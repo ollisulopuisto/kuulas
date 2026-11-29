@@ -733,20 +733,23 @@ def _raise_buffer(engine, rig):
     assert rig.stream.blocksize == 2048
 
 
+@pytest.fixture
+def instant_callbacks(monkeypatch):
+    """The audio callback calls a block late when it really took longer than its period.
+    A slow CI runner must not decide these tests, so the engine's stopwatch reads zero."""
+    shim = SimpleNamespace(perf_counter=lambda: 0.0, thread_time=time.thread_time,
+                           monotonic=time.monotonic, time=time.time, sleep=time.sleep)
+    monkeypatch.setattr(engine_module, "time", shim)
+
+
 def _play_quietly(engine, rig, clock, seconds):
     for _ in range(int(seconds / 0.25)):
         clock.now += 0.25
-        late = engine._late
         rig.stream.pump()
-        # The callback also counts a block as late when it really took longer than its
-        # period: a slow CI runner (macOS) must not turn a quiet pump into a late one.
-        if engine._late != late:
-            engine._late = late
-            engine._late_times.clear()
         engine._tick()
 
 
-def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock):
+def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock, instant_callbacks):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
@@ -759,7 +762,7 @@ def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock):
     assert engine.status()["blocksize"] == 1024
 
 
-def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock):
+def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock, instant_callbacks):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
@@ -770,7 +773,7 @@ def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock):
     assert rig.stream.blocksize == 2048
 
 
-def test_a_late_block_restarts_the_quiet_count(rig, clock):
+def test_a_late_block_restarts_the_quiet_count(rig, clock, instant_callbacks):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
@@ -783,7 +786,7 @@ def test_a_late_block_restarts_the_quiet_count(rig, clock):
     assert rig.stream.blocksize == 2048
 
 
-def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock):
+def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock, instant_callbacks):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
