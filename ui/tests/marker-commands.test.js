@@ -5,7 +5,7 @@ import { deleteTarget, newMarkerId, registerMarkerCommands } from "../marker-com
 
 const m = (id, start, extra = {}) => ({ id, name: id, start, kind: "marker", ...extra });
 
-function setup(initial, recordingFrame = () => null) {
+function setup(initial, recordingFrame = () => null, markerDiag = undefined) {
   let state = { playhead: 0, inPoint: null, outPoint: null, ...initial };
   const registry = createRegistry();
   const calls = { edits: [], toasts: [], seeks: [], patches: [] };
@@ -24,12 +24,31 @@ function setup(initial, recordingFrame = () => null) {
       },
       toast: (text, options) => calls.toasts.push([text, options]),
       recordingFrame,
+      markerDiag,
       seek: (frame) => calls.seeks.push(frame),
       jump: (frame) => calls.seeks.push(frame),
     },
   });
   return { registry, calls, get: () => state };
 }
+
+describe("marker.add temporary timing debug", () => {
+  test("the toast carries the three sources; nothing extra without the hook", () => {
+    const { registry, calls, get } = setup(
+      { project: { rate: 48000, markers: [] }, playhead: 48000 },
+      () => null,
+      () => ({ state: 48000, drawn: 81600, ageMs: 120, playing: true, speed: 1 }),
+    );
+    registry.run("marker.add", null, get());
+    assert.match(
+      calls.toasts[0][0],
+      /marker 1\.000 s, state 1\.000 s, cursor 1\.700 s, anchor age 120 ms, playing x1/,
+    );
+    const plain = setup({ project: { markers: [] }, playhead: 10 });
+    plain.registry.run("marker.add", null, plain.get());
+    assert.ok(!plain.calls.toasts[0][0].includes("temp debug"));
+  });
+});
 
 describe("marker.add", () => {
   test("adds a marker at the playhead, selects it, toasts with Undo", () => {
@@ -182,4 +201,35 @@ test("number jumps use current time order, skip chapters and regions, keep panel
   assert.deepEqual(s.calls.seeks, [300, 200]);
   assert.equal(s.registry.can("marker.jump_9", s.get()), false);
   assert.equal(s.registry.can("marker.jump_1", {}), false);
+});
+
+describe("a marker and the playhead share one time-to-pixel mapping", () => {
+  test("at his zoom (about 0.5 s = 200 px, 20:38) the flag and the cursor have the same x", async () => {
+    const { flagLayout } = await import("../markers-model.js");
+    const { drawPlayhead } = await import("../playhead-render.js");
+    const rate = 48000;
+    const zoom = (0.5 * rate) / 200;
+    const scroll = (20 * 60 + 37.2) * rate;
+    const frame = Math.round((20 * 60 + 38.3) * rate);
+    const { flags } = flagLayout([{ id: "k", kind: "marker", name: "M", start: frame }], {
+      scroll,
+      zoom,
+      width: 900,
+      measure: () => 10,
+    });
+    const moves = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get:
+          () =>
+          (...a) =>
+            moves.push(a),
+        set: () => true,
+      },
+    );
+    drawPlayhead(ctx, { frame, scroll, zoom, width: 900, height: 300, color: "#f00" });
+    assert.equal(flags[0].x, (frame - scroll) / zoom);
+    assert.equal(moves.find((a) => a.length === 2)[0], flags[0].x);
+  });
 });

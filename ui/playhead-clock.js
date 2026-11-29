@@ -185,6 +185,8 @@ export function createPlayheadClock() {
       return Math.round(display(now));
     },
     playing: () => Boolean(anchor?.playing),
+    /** TEMPORARY (marker timing debug): ms since the anchor in use was dated, or null. */
+    anchorAgeMs: (now) => (anchor ? Math.round(now - anchor.at) : null),
     /** Space/Stop: freeze where the cursor is now, before the engine answers. */
     stop(now) {
       const frame = anchor ? this.frameAt(now) : 0;
