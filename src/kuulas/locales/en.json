@@ -422,6 +422,7 @@
   "history.op.set_sync_anchor": "Sync anchor: {track}",
   "history.op.split_clips": "Split: {where} at {at}",
   "history.op.mute_range": "Mute {length} at {at}",
+  "history.op.clear_range": "Delete {length} at {at}, gap kept",
   "history.op.cut_range": "Cut {length} at {at}",
   "history.op.nudge_clips": {
     "one": "Nudge {count} clip by {delta}: {where}",
@@ -1178,7 +1179,7 @@
     "other": "Merged {count} clips into {into}; {left} could not be merged (not touching, different source or different gain)"
   },
   "cmd.edit.cut.hint": "Remove the selection or in-out range and close the gap",
-  "cmd.edit.delete.hint": "Delete selected clips (Undo restores them); with an in-out range, mute it in place so it can be restored",
+  "cmd.edit.delete.hint": "Delete selected clips (Undo restores them); with an in-out range, delete it and leave the gap (Undo restores it)",
   "cmd.clip.mute.hint": "Mute the selected clips, or unmute them",
   "ui.edit.label.split": "Split",
   "ui.edit.label.delete_range": "Delete",

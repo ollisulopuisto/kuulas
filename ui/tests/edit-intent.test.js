@@ -79,12 +79,12 @@ describe("the plans follow the intent", () => {
   const clipsFirst = base({ ...marks, selection: picked, intent: "clips" });
   const rangeFirst = base({ ...marks, selection: picked, intent: "range" });
 
-  test("Backspace: removes selected clips, or soft-mutes the range", () => {
+  test("Backspace: removes selected clips, or deletes the range and keeps the gap", () => {
     const onClips = deletePlan(clipsFirst);
     assert.equal(onClips.op, "delete_clips");
     assert.deepEqual(onClips.args, { clip_ids: ["a2", "v1"] });
     const onRange = deletePlan(rangeFirst);
-    assert.equal(onRange.op, "mute_range");
+    assert.equal(onRange.op, "clear_range");
     assert.deepEqual(onRange.args, {
       start: 2 * S,
       end: 6 * S,
@@ -127,7 +127,7 @@ describe("the plans follow the intent", () => {
   });
 
   test("clearing the selection leaves the range as the target, clearing the marks the clips", () => {
-    assert.equal(deletePlan({ ...clipsFirst, selection: new Set() }).op, "mute_range");
+    assert.equal(deletePlan({ ...clipsFirst, selection: new Set() }).op, "clear_range");
     const noMarks = { ...clipsFirst, inPoint: null, outPoint: null };
     assert.equal(deletePlan(noMarks).op, "delete_clips");
   });

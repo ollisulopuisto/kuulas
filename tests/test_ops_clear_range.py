@@ -48,3 +48,12 @@ def test_a_range_covering_a_clip_removes_it():
 def test_an_empty_range_is_an_error():
     with pytest.raises(ops.EditError):
         ops.clear_range(project(), 10, 10, ["t1"])
+
+
+def test_clear_range_is_an_edit_op_so_backspace_can_delete_a_range():
+    """Backspace with an in-out range sends ``clear_range``: audio goes, gap stays."""
+    assert "clear_range" in ops.OPS
+    args = {"start": 30, "end": 60, "track_ids": ["t1"]}
+    out = ops.apply(project(), "clear_range", args)
+    assert spans(out, "t1") == [(0, 30, 0), (60, 40, 60)]
+    assert all(not c.muted for t in out.tracks for c in t.clips)

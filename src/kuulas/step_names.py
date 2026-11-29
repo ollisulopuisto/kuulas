@@ -287,6 +287,7 @@ DESCRIBERS: dict[str, Describer] = {
     "set_sync_anchor": _on_clip,
     "split_clips": _on_clips,
     "mute_range": _range,
+    "clear_range": _range,
     "cut_range": _range,
     "nudge_clips": _on_clips,
     "move_clips_to_track": _on_clips,

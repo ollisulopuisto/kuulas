@@ -11,7 +11,7 @@ because the owner knows them.
 |---|---|---|---|---|---|
 | Take a stretch out and close the gap, nothing kept | **Delete and close the gap** | X | Poista ja sulje aukko | Tyhjennä (clear) / Leikkaa | no clipboard |
 | Take a stretch out, close the gap, keep it on the clipboard | **Cut** | Cmd+X | Leikkaa | Leikkaa | the only one that fills the clipboard |
-| Silence a stretch in place, the gap stays | **Mute selection** (today "Delete (keep the gap)") | Backspace | Mykistä valinta | (Delete leaves gap) | soft; can be undone by muting back |
+| Silence a stretch in place, the gap stays | **Mute selection** (today "Delete (keep the gap)") | Backspace | Mykistä valinta | (Delete leaves gap) | Backspace deletes (gap stays); mute is M |
 | Mute or unmute whole selected clips | **Mute clips** (toggle) | N | Mykistä leike | – | |
 | Copy to the clipboard, change nothing | **Copy** | Cmd+C | Kopioi | Kopioi | |
 | Put clipboard content in | **Paste** (overwrite) / **Paste and insert** | Cmd+V | Sijoita / Sijoita päälle | Sijoita, Lisää | |

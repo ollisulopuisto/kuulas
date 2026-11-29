@@ -2188,7 +2188,7 @@ OPS = {
         shift_clips, set_clips, delete_clips, align_points, mark_in_sync,
         resync, set_free,
         send_home, set_sync_anchor,
-        split_clips, mute_range, cut_range, nudge_clips, move_clips_to_track,
+        split_clips, mute_range, clear_range, cut_range, nudge_clips, move_clips_to_track,
         trim_clips, adjust_clip_gain,
         restore_cuts, roll_trim, ripple_trim, group_clips, ungroup_clips, merge_clips,
     )
