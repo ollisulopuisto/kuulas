@@ -132,6 +132,72 @@ export function rowForKey(event, platform, count) {
   return index < count ? index : null;
 }
 
+// -- the buttons' keys ---------------------------------------------------------
+
+// The start page's buttons and their keys. The combos mirror keymap-default.js
+// (ids app.open, app.new, app.import_nhsx); this file is inlined into the start
+// page, which cannot import it, so the three combos repeat here.
+export const BUTTON_KEYS = [
+  { button: "open", combo: "Mod+O" },
+  { button: "new", combo: "Mod+N" },
+  { button: "import-nhsx", combo: "Alt+Mod+I" },
+];
+
+const MOD_GLYPH = { Mod: "\u2318", Alt: "\u2325", Shift: "\u21e7", Control: "\u2303" };
+const ARIA_MOD = { Mod: "Meta", Alt: "Alt", Shift: "Shift", Control: "Control" };
+
+const splitCombo = (combo) => {
+  const parts = combo.split("+");
+  return { key: parts[parts.length - 1], mods: parts.slice(0, -1) };
+};
+
+/** The chip a button shows for `combo`: "\u2318O" on a Mac, "Ctrl+O" elsewhere. */
+export function buttonChip(combo, platform) {
+  const { key, mods } = splitCombo(combo);
+  if (platform === "mac") {
+    const order = ["Control", "Alt", "Shift", "Mod"];
+    const glyphs = [...mods].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    return `${glyphs.map((mod) => MOD_GLYPH[mod] ?? mod).join("")}${key.toUpperCase()}`;
+  }
+  const order = ["Mod", "Alt", "Shift", "Control"];
+  const names = [...mods]
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b))
+    .map((mod) => (mod === "Mod" ? "Ctrl" : mod));
+  return [...names, key.toUpperCase()].join("+");
+}
+
+/** The aria-keyshortcuts value for `combo`: "Meta+O" on a Mac, "Control+O" elsewhere. */
+export function buttonAria(combo, platform) {
+  const { key, mods } = splitCombo(combo);
+  const order =
+    platform === "mac" ? ["Control", "Alt", "Shift", "Mod"] : ["Mod", "Alt", "Shift", "Control"];
+  const names = [...mods]
+    .sort((a, b) => order.indexOf(a) - order.indexOf(b))
+    .map((mod) => (platform === "mac" ? (ARIA_MOD[mod] ?? mod) : mod === "Mod" ? "Control" : mod));
+  return [...names, key.toUpperCase()].join("+");
+}
+
+/**
+ * The button a key press triggers (`button` in BUTTON_KEYS), or null. The letter is
+ * read by position (`code`, the same on a Finnish board: Option+i types a dead key);
+ * every modifier in the combo must be down and the others up. A held key fires once.
+ */
+export function buttonForKey(event, platform, buttons = BUTTON_KEYS) {
+  if (event.repeat) return null;
+  for (const { button, combo } of buttons) {
+    const { key, mods } = splitCombo(combo);
+    const mod = platform === "mac" ? event.metaKey : event.ctrlKey;
+    const other = platform === "mac" ? event.ctrlKey : event.metaKey;
+    if (other) continue;
+    if (Boolean(mods.includes("Mod")) !== Boolean(mod)) continue;
+    if (Boolean(mods.includes("Alt")) !== Boolean(event.altKey)) continue;
+    if (Boolean(mods.includes("Shift")) !== Boolean(event.shiftKey)) continue;
+    if (mods.includes("Control")) continue; // no start-page key uses a literal Control
+    if ((event.code ?? "") === `Key${key.toUpperCase()}`) return button;
+  }
+  return null;
+}
+
 // -- removing entries: only the list changes, never a project folder (ground rule 17) -------
 
 /** The list without `path`, what went and where (`index` -1 when it was not there). */

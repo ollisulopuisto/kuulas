@@ -230,9 +230,17 @@ describe("held modifiers", () => {
   test("an item with no alternate for the held key stays as it is", () => {
     const item = find(make({ held: { shift: true }, state: { canUndo: true } }), "edit.undo");
     assert.equal(item.id, "edit.redo");
-    const imp = find(make({ held: { alt: true } }), "app.import");
-    assert.equal(imp.id, "app.import");
-    assert.equal(imp.alternate, false);
+    const open = find(make({ held: { alt: true } }), "app.open");
+    assert.equal(open.id, "app.open");
+    assert.equal(open.alternate, false);
+  });
+
+  test("holding Alt swaps Import for Import Hindenburg session, its Alt layer", () => {
+    const held = find(make({ held: { alt: true } }), "app.import");
+    assert.equal(held.id, "app.import_nhsx");
+    assert.equal(held.baseId, "app.import");
+    assert.equal(held.alternate, true);
+    assert.equal(held.keys, "Ctrl+Alt+I");
   });
 });
 

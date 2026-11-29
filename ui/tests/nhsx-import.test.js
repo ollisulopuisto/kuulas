@@ -71,10 +71,10 @@ describe("the result", () => {
 });
 
 describe("the command", () => {
-  test("is in the keymap without a key, in the File menu, and named in both languages", () => {
+  test("is in the keymap (Alt+Mod+I), in the File menu, and named in both languages", () => {
     const entry = DEFAULT_KEYMAP.find((e) => e.id === "app.import_nhsx");
     assert.ok(entry);
-    assert.deepEqual(entry.keys, { mac: null, other: null });
+    assert.deepEqual(entry.keys, { mac: "Alt+Mod+I", other: "Alt+Mod+I" });
     const file = MENU.find((menu) => menu.id === "file");
     assert.ok(menuTargets([file]).includes("app.import_nhsx"));
     for (const lang of ["en", "fi"]) {
