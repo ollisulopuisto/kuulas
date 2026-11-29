@@ -2914,6 +2914,8 @@
   "ui.colab.saved": "Colab transcription settings saved.",
   "ui.colab.preparing": "Starting Colab transcription…",
   "ui.colab.running": "Colab is transcribing…",
+  "ui.colab.last_update": "Last update {minutes} min ago.",
+  "ui.colab.quiet_hint": "No news for {minutes} min. Check the Colab notebook: is the runtime still connected and running?",
   "ui.colab.running_line": "Colab is transcribing: {line}",
   "ui.colab.running_percent": "Colab is transcribing… {percent} %: {line}",
   "ui.colab.done": "Transcribed on Colab: {names}",

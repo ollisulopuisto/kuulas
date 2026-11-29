@@ -188,7 +188,8 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
         def report(fraction, message="", indeterminate=False):
             status.line(message)
             status.update(progress=max(status.data["progress"], min(1.0, fraction)),
-                          message=message, indeterminate=bool(indeterminate))
+                          message=message, indeterminate=bool(indeterminate),
+                          updated=bgjobs.now_iso())
 
         params = {"model": job.get("model"), "language": job.get("language")}
         settings = dict(job.get("settings") or {})

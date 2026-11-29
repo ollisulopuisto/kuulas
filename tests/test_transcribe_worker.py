@@ -137,6 +137,21 @@ def test_colab_success_keeps_timing_and_language(folder):
     }
 
 
+def test_colab_reports_stamp_the_time_of_the_last_news(folder):
+    job_id = make(folder, "colab", settings={"command": ["x"]})
+
+    def colab(items, params, settings, report, cancel):
+        report(0.5, "halfway", False)
+        return {"results": {i["id"]: {"words": WORDS, "timing": "ctc-v1",
+                                      "language": "fi", "rejected": 0}
+                            for i in items}}
+
+    run_job(bgjobs.job_file(folder, job_id), colab=colab)
+    stamp = status(folder, job_id)["updated"]
+    assert stamp.endswith("Z")
+    assert bgjobs.describe(folder, job_id)["updated"] == stamp
+
+
 def test_failure_is_recorded_with_its_message_key(folder):
     job_id = make(folder, "colab")
 
