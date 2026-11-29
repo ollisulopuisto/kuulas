@@ -443,6 +443,23 @@ def run(items: list[dict], params: dict, settings: dict, report: Report,
             elif kind == "stage" and event.get("state") == "start":
                 now["stage"] = _stage_text(event)
                 say(now["stage"], indeterminate=reached[0] == 0.0)
+            elif kind == "heartbeat":
+                # The tool says it is alive (every 30 s of a long remote run, even when
+                # the run prints nothing): the toast keeps its text and adds how long
+                # the run has been going, and the time of the last news moves on.
+                elapsed = event.get("elapsed")
+                minutes = (int(elapsed) // 60 if isinstance(elapsed, int | float)
+                           and not isinstance(elapsed, bool) and elapsed >= 0 else 0)
+                alive = t("ui.colab.alive", minutes=minutes)
+                text = f"{now['message']} · {alive}" if now["message"] else alive
+                report(reached[0], text, indeterminate=reached[0] == 0.0)
+            elif kind == "transfer":
+                done, total = event.get("done"), event.get("total")
+                if (isinstance(done, int | float) and isinstance(total, int | float)
+                        and not isinstance(done, bool) and total > 0):
+                    say(t("ui.colab.transfer", name=str(event.get("name") or ""),
+                          done=round(done / 1048576), total=round(total / 1048576)),
+                        indeterminate=reached[0] == 0.0)
             elif kind == "session" and event.get("state") in ("new", "reuse", "reset"):
                 report(reached[0], t(f"ui.colab.session.{event['state']}"),
                        indeterminate=reached[0] == 0.0)
