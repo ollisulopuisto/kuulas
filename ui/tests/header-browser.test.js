@@ -209,6 +209,19 @@ test("the card's pan dial is 60 px, beside the buttons; the level rail has its o
   assert.ok(pan.gainFullWidth, "the level rail spans the card");
 });
 
+for (const [lane, above] of [
+  [80, false],
+  [129, false],
+  [130, true],
+  [240, true],
+]) {
+  test(`${lane}px lane: the name pill is ${above ? "above" : "right of"} the control pill`, async () => {
+    const { namePos } = await measure(`density=comfortable&lane=${lane}&namepos=Alice`);
+    assert.equal(namePos.above, above, JSON.stringify(namePos));
+    assert.equal(namePos.right, !above, JSON.stringify(namePos));
+  });
+}
+
 for (const lane of [80, 140, 240]) {
   test(`${lane}px lane: the pinned popover leaves the resize grip alone`, async () => {
     const result = await measure(`density=comfortable&lane=${lane}&open=Bob`);

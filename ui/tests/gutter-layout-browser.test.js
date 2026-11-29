@@ -57,9 +57,9 @@ test("the wave area starts at the gutter's right edge", async () => {
   const text = dom.match(/<pre id="result">([\s\S]*?)<\/pre>/)[1];
   const result = JSON.parse(text.replaceAll("&quot;", '"').replaceAll("&amp;", "&"));
   assert.equal(result.error, undefined);
-  assert.equal(result.gutter, 80, "the gutter width is not wired into the theme");
-  assert.equal(result.canvasLeft, 80, "the timeline canvas starts at the stack's left edge");
-  assert.equal(result.canvasWidth, result.stackWidth - 80, "the canvas runs under the gutter");
+  assert.equal(result.gutter, 60, "the gutter width is not wired into the theme");
+  assert.equal(result.canvasLeft, 60, "the timeline canvas starts at the stack's left edge");
+  assert.equal(result.canvasWidth, result.stackWidth - 60, "the canvas runs under the gutter");
   assert.equal(
     result.sizeWidth,
     result.canvasWidth,

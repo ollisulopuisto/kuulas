@@ -267,7 +267,7 @@ button.chip {
   /* The header column's width: the transcript text starts where the timeline does, so the dock
      measures from here. Follows the grid-template-columns below. */
   --heads-col: var(--heads-w);
-  --tx-speaker-w: 120px; /* the speaker name and time, left of the text */
+  --tx-speaker-w: calc(var(--track-gutter-w) + 36px); /* the speaker name and time, left of the text; follows the track gutter */
 }
 .editor > * {
   min-width: 0;
@@ -2850,12 +2850,9 @@ input[type="text"] {
   display: grid;
   /* The text's left edge is the timeline's (heads column + the 1 px grid gap); the speaker
      column sits in the free space left of it, under the track headers. */
-  margin-left: calc(
-    var(--heads-col) +
-    1px -
-    var(--pad-panel) -
-    var(--tx-speaker-w) -
-    var(--space-7)
+  margin-left: max(
+    0px,
+    calc(var(--heads-col) + 1px - var(--pad-panel) - var(--tx-speaker-w) - var(--space-7))
   );
   grid-template-columns: var(--tx-speaker-w) minmax(0, var(--reading-max));
   gap: var(--space-7);
@@ -6696,6 +6693,21 @@ legend.form-heading {
   /* Constant padding, open or collapsed: the card opening must never shift
      what the pointer rests on (owner, 2026-11-19). */
   padding: 4px 9px;
+}
+/* Adaptive name pill (owner, 2026-11-29): on a lane of 130 px or more (name 22 + gap 6 +
+   control pill 100) the collapsed name sits on top of the control pill, otherwise right of it. */
+.track-header.name-top:not(.bus-header):not(.hover-open, :focus-within, .controls-open) .th-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.track-header.name-top:not(.bus-header):not(.hover-open, :focus-within, .controls-open) .th-main {
+  display: contents;
+}
+.track-header.name-top:not(.bus-header):not(.hover-open, :focus-within, .controls-open)
+  .th-main
+  > .track-name {
+  order: -1;
 }
 /* A track card (design C, owner 2026-11-19): the persistent strip at the left,
    the right column stacking name / ".." + summary / level + pan. */
