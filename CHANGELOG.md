@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## [v26.11.29.4] - 2026-11-29
+
+- **Clipping shows as one dot on the clip border.** The timeline is calmer when zoomed out, with fewer dashed edges (#295).
+- **Cmd+Alt+click inside an Auto-Silence portion selects from its nearest border.** It splits at that border on speech tracks only, then selects from there. Music and narration tracks are never split (#298).
+- **Follow mode keeps the view on the playhead.** Following no longer reads a stale view state or scrolls past the end of the project (#299).
+
 ## [v26.11.29.3] - 2026-11-29
 
 - **Option+digit picks a command palette row.** In the Mod+K palette, Option+2 to Option+9 run rows 2 to 9 (row 1 stays Enter), and each of those rows shows its key as a small pill. Option+digit no longer types symbols such as @ in the palette search (#293).
