@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.11.29.2] - 2026-11-29
+
+- **Startup no longer fails with "The string did not match the expected pattern".** The clipboard panel's drag handle set an attribute name that browsers reject as a dataset key, so drawing a clipboard row threw, and Kuulas reported it at startup as "clipboard-shared" (#291).
+
 ## [v26.11.29.1] - 2026-11-29
 
 - **The Start page buttons show their shortcuts.** Button shortcuts come from the same command map the menus use and are printed on the buttons, so a changed shortcut can no longer disagree with what the button claims (#288).
