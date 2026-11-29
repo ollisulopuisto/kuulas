@@ -62,6 +62,9 @@ for (const [name, x, y] of [
     new PointerEvent("pointermove", { clientX: box.left + x, clientY: box.top + y }),
   );
   await new Promise((resolve) => setTimeout(resolve, 60));
-  samples[name] = pills.map((p) => p.slice(0, 4));
+  // Two redraws can land inside the wait (the pointer move and one already scheduled): the same
+  // pill drawn twice is still one pill, so count each distinct rectangle once.
+  const rects = pills.map((p) => JSON.stringify(p.slice(0, 4)));
+  samples[name] = [...new Set(rects)].map((r) => JSON.parse(r));
 }
 document.getElementById("result").textContent = JSON.stringify(samples);
