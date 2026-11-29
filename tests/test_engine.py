@@ -749,20 +749,25 @@ def _play_quietly(engine, rig, clock, seconds):
         engine._tick()
 
 
-def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock, instant_callbacks):
+@pytest.mark.usefixtures("instant_callbacks")
+def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
     _play_quietly(engine, rig, clock, 130)
     assert rig.stream.blocksize == 2048, "never changed while playing"
     engine.stop()
+    why = (f"clean={engine._clean_play_s} late={engine._late} seen={engine._seen_late} "
+           f"keep_safe={engine._keep_safe} bs={engine._blocksize} "
+           f"times={len(engine._late_times)}")
     engine._tick()
     engine.play(0)
-    assert rig.stream.blocksize == 1024
+    assert rig.stream.blocksize == 1024, why
     assert engine.status()["blocksize"] == 1024
 
 
-def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock, instant_callbacks):
+@pytest.mark.usefixtures("instant_callbacks")
+def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
@@ -773,7 +778,8 @@ def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock, instant_callbac
     assert rig.stream.blocksize == 2048
 
 
-def test_a_late_block_restarts_the_quiet_count(rig, clock, instant_callbacks):
+@pytest.mark.usefixtures("instant_callbacks")
+def test_a_late_block_restarts_the_quiet_count(rig, clock):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
@@ -786,7 +792,8 @@ def test_a_late_block_restarts_the_quiet_count(rig, clock, instant_callbacks):
     assert rig.stream.blocksize == 2048
 
 
-def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock, instant_callbacks):
+@pytest.mark.usefixtures("instant_callbacks")
+def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock):
     engine, _, _ = make(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
