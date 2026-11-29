@@ -173,7 +173,8 @@ jobs:
         EXPECTED_SHA: ${{ inputs.source_sha }}
       run: |
         set -euo pipefail
-        SHA=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)
+        # Integration-branch test build: build the dispatched ref, not main.
+        SHA="${GITHUB_SHA}"
         [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
         if [[ -n "$EXPECTED_SHA" && "$EXPECTED_SHA" != "$SHA" ]]; then
           echo 'Main changed after dispatch; request a fresh build.' >&2
