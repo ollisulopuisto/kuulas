@@ -28,14 +28,9 @@ import { registerTranscriptCommands } from "../transcript-commands.js";
 // Parked commands: their keys are reserved in the keymap while their work
 // package has not landed, and keys.js leaves a parked key to the browser.
 // Adding to this list is a visible decision; empty it as the commands land.
-// select.to_end / to_start and their _all twins ship in #303.
 const PARKED = [
   "clip.pan_left",
   "clip.pan_right",
-  "select.to_end",
-  "select.to_end_all",
-  "select.to_start",
-  "select.to_start_all",
   "transcript.mark_candidate",
 ];
 
