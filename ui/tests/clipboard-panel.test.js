@@ -8,7 +8,20 @@ class FakeNode {
   constructor(tag) {
     this.tagName = tag;
     this.children = [];
-    this.dataset = {};
+    // Like a browser: a dataset name with a hyphen before a lowercase letter throws (WebKit's
+    // "The string did not match the expected pattern."), as "aria-hidden" did at startup.
+    this.dataset = new Proxy(
+      {},
+      {
+        set(target, key, value) {
+          if (typeof key === "string" && /-[a-z]/.test(key)) {
+            throw new SyntaxError("The string did not match the expected pattern.");
+          }
+          target[key] = value;
+          return true;
+        },
+      },
+    );
     this.attrs = {};
     this.listeners = {};
     this.className = "";

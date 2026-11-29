@@ -125,7 +125,7 @@ describe("playhead clock entry", () => {
 // before Enter (or Escape) acts.
 const GUARDED = {
   "ab-value.js": [75],
-  "clipboard-panel.js": [117, 616],
+  "clipboard-panel.js": [118, 618],
   "clock.js": [77],
   "history-panel.js": [316],
   "inspector-track.js": [89, 233],
@@ -155,7 +155,7 @@ describe("every flagged Enter handler guards IME composition", () => {
 // keydown must keep doing so - the guard goes AFTER stopPropagation, or a
 // composing Escape bubbles to dismissFlyoutOnEscape and closes the flyout.
 const CONTAINED = {
-  "clipboard-panel.js": [117, 616],
+  "clipboard-panel.js": [118, 618],
   "clock.js": [77],
   "history-panel.js": [316],
   "markers-panel.js": [42],
