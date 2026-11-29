@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  BUTTON_KEYS,
+  buttonAria,
+  buttonChip,
+  buttonForKey,
   folderName,
   formatDuration,
   formatSize,
@@ -213,5 +217,90 @@ describe("start page keys", () => {
     assert.equal(rowForKey(press("Digit0", { metaKey: true }), "mac", 3), null);
     assert.equal(rowForKey(press("KeyA", { metaKey: true }), "mac", 3), null);
     assert.equal(rowForKey(press("Digit1"), "mac", 3), null);
+  });
+});
+
+describe("BUTTON_KEYS", () => {
+  test("open, new and import, in the buttons' order", () => {
+    assert.deepEqual(
+      BUTTON_KEYS.map(({ button, combo }) => [button, combo]),
+      [
+        ["open", "Mod+O"],
+        ["new", "Mod+N"],
+        ["import-nhsx", "Alt+Mod+I"],
+      ],
+    );
+  });
+});
+
+describe("buttonChip", () => {
+  test("Mac glyphs, modifier order ctrl-alt-shift-cmd", () => {
+    assert.equal(buttonChip("Mod+O", "mac"), "\u2318O");
+    assert.equal(buttonChip("Mod+N", "mac"), "\u2318N");
+    assert.equal(buttonChip("Alt+Mod+I", "mac"), "\u2325\u2318I");
+  });
+  test("other platforms name the keys", () => {
+    assert.equal(buttonChip("Mod+O", "other"), "Ctrl+O");
+    assert.equal(buttonChip("Alt+Mod+I", "other"), "Ctrl+Alt+I");
+  });
+});
+
+describe("buttonAria", () => {
+  test("aria-keyshortcuts names", () => {
+    assert.equal(buttonAria("Mod+O", "mac"), "Meta+O");
+    assert.equal(buttonAria("Mod+O", "other"), "Control+O");
+    assert.equal(buttonAria("Alt+Mod+I", "mac"), "Alt+Meta+I");
+    assert.equal(buttonAria("Alt+Mod+I", "other"), "Control+Alt+I");
+  });
+});
+
+const keyEvent = (code, mods = {}) => ({
+  code,
+  metaKey: false,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  repeat: false,
+  ...mods,
+});
+
+describe("buttonForKey", () => {
+  test("Cmd+O opens, Cmd+N starts a new project on a Mac", () => {
+    assert.equal(buttonForKey(keyEvent("KeyO", { metaKey: true }), "mac"), "open");
+    assert.equal(buttonForKey(keyEvent("KeyN", { metaKey: true }), "mac"), "new");
+  });
+  test("Ctrl+O and Ctrl+N elsewhere", () => {
+    assert.equal(buttonForKey(keyEvent("KeyO", { ctrlKey: true }), "other"), "open");
+    assert.equal(buttonForKey(keyEvent("KeyN", { ctrlKey: true }), "other"), "new");
+  });
+  test("Alt+Cmd+I imports a Hindenburg session", () => {
+    assert.equal(
+      buttonForKey(keyEvent("KeyI", { metaKey: true, altKey: true }), "mac"),
+      "import-nhsx",
+    );
+    assert.equal(
+      buttonForKey(keyEvent("KeyI", { ctrlKey: true, altKey: true }), "other"),
+      "import-nhsx",
+    );
+  });
+  test("the letter is read by position: a dead-key Option+i still matches", () => {
+    assert.equal(
+      buttonForKey({ ...keyEvent("KeyI", { metaKey: true, altKey: true }), key: "Dead" }, "mac"),
+      "import-nhsx",
+    );
+  });
+  test("the wrong platform's modifier does nothing", () => {
+    assert.equal(buttonForKey(keyEvent("KeyO", { ctrlKey: true }), "mac"), null);
+    assert.equal(buttonForKey(keyEvent("KeyO", { metaKey: true }), "other"), null);
+  });
+  test("extra modifiers rule a key out", () => {
+    assert.equal(buttonForKey(keyEvent("KeyO", { metaKey: true, shiftKey: true }), "mac"), null);
+    assert.equal(buttonForKey(keyEvent("KeyI", { metaKey: true }), "mac"), null);
+  });
+  test("a held key fires once", () => {
+    assert.equal(buttonForKey(keyEvent("KeyO", { metaKey: true, repeat: true }), "mac"), null);
+  });
+  test("unbound letters do nothing", () => {
+    assert.equal(buttonForKey(keyEvent("KeyQ", { metaKey: true }), "mac"), null);
   });
 });

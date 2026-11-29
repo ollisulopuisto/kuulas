@@ -37,7 +37,13 @@ h2{margin:var(--space-7) 0 var(--space-4);font-size:var(--text-sm);
  font-weight:var(--weight-strong);color:var(--text-secondary);
  text-transform:uppercase;letter-spacing:.04em}
 .actions{display:flex;gap:var(--space-4);flex-wrap:wrap}
+.actions .button{display:inline-flex;align-items:center}
 .button{font:inherit;font-size:var(--text-sm)}
+.keyhint{margin-left:var(--space-3);min-width:18px;height:18px;padding:0 var(--space-2);
+ box-sizing:border-box;font:var(--weight-medium) var(--text-xs)/16px var(--font-ui);
+ font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;
+ color:var(--kbd-text);background:var(--kbd-bg);border:1px solid var(--kbd-border);
+ border-bottom-width:2px;border-radius:var(--radius-xs)}
 #recent-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3)}
 .row{position:relative;display:block;width:100%;box-sizing:border-box;text-align:left;font:inherit;
  color:var(--text);cursor:pointer;padding:var(--space-4) var(--space-5);
@@ -128,6 +134,9 @@ _MAIN = """
 installIcons(document);
 const data = JSON.parse(document.getElementById("recent-data").textContent);
 const api = () => window.pywebview?.api;
+const hostOs = navigator.userAgentData?.platform ?? navigator.platform ?? "";
+const platform = /mac/i.test(hostOs) ? "mac" : "other";
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const el = (tag, cls, text) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -149,11 +158,15 @@ const wire = (id, icon, method) => {
 wire("open", "import", "choose_project");
 wire("new", "follow", "new_project");
 wire("import-nhsx", "import", "import_nhsx_project");
+// Each button shows and owns its key (BUTTON_KEYS in launcher-model.js mirrors
+// keymap-default.js: app.open, app.new, app.import_nhsx).
+for (const { button, combo } of BUTTON_KEYS) {
+  const node = document.getElementById(button);
+  node.append(el("kbd", "keyhint", buttonChip(combo, platform)));
+  node.setAttribute("aria-keyshortcuts", buttonAria(combo, platform));
+}
 
 const list = document.getElementById("recent-list");
-const hostOs = navigator.userAgentData?.platform ?? navigator.platform ?? "";
-const platform = /mac/i.test(hostOs) ? "mac" : "other";
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const L = data.labels;
 let entries = data.rows;
 let models = [];
@@ -297,12 +310,12 @@ function render() {
 render();
 
 document.addEventListener("keydown", (event) => {
-  // Cmd/Ctrl+O is the Open button's action, as on the project
-  // page's File > Open project (the key does not reach this page from there).
-  if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey
-      && (event.key === "o" || event.key === "O")) {
+  // A button's key clicks it, as on the project page's File menu (the key does not
+  // reach this page from there).
+  const button = buttonForKey(event, platform);
+  if (button !== null) {
     event.preventDefault();
-    document.getElementById("open").click();
+    document.getElementById(button).click();
     return;
   }
   const at = rowForKey(event, platform, models.length);
@@ -410,8 +423,7 @@ def launcher_html(recent: list) -> str:
 <h1><img class="mark" alt="" width="40" height="40"
 src="data:image/svg+xml;base64,{mark}"> kuulas</h1>
 <div class="actions">
-<button type="button" class="button primary" id="open"
-aria-keyshortcuts="Meta+O Control+O">{open_}</button>
+<button type="button" class="button primary" id="open">{open_}</button>
 <button type="button" class="button" id="new">{new}</button>
 <button type="button" class="button" id="import-nhsx">{import_nhsx}</button>
 </div>

@@ -1412,8 +1412,10 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.app.import",
   },
   {
+    // Alt+Mod+I: a layer of Mod+I (import). Shift+Mod+I is transcribe. Also the start
+    // page's Hindenburg button key (launcher-model.js BUTTON_KEYS mirrors this).
     id: "app.import_nhsx",
-    keys: { mac: null, other: null },
+    keys: { mac: "Alt+Mod+I", other: "Alt+Mod+I" },
     context: "global",
     labelKey: "cmd.app.import_nhsx",
   },
