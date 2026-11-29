@@ -513,3 +513,17 @@ def test_the_bridge_reports_the_draw_outcome_to_the_page(tmp_path, monkeypatch):
     while len(calls) < 2 and time.monotonic() < deadline:
         time.sleep(0.01)
     assert "__kuulasNativeMenuResult(true)" in calls[-1]
+
+
+def test_the_key_column_grows_with_the_longest_title_of_a_menu():
+    # a short menu keeps the minimum; a long title pushes every key out
+    assert native_menu.hint_tab([(120.0, 30.0)]) == native_menu._HINT_TAB
+    assert native_menu.hint_tab([]) == native_menu._HINT_TAB
+    wide = native_menu.hint_tab([(120.0, 30.0), (360.0, 12.0)])
+    assert wide >= 360.0 + 12.0 + native_menu._HINT_GAP
+    # an item without keys does not widen the column
+    assert native_menu.hint_tab([(900.0, 0.0), (120.0, 30.0)]) == native_menu._HINT_TAB
+
+
+def test_a_menu_without_appkit_font_measures_by_character_count():
+    assert native_menu._width(object(), "abcd") == 4 * native_menu._CHAR_PT

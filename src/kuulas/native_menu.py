@@ -36,8 +36,15 @@ MENU_TAG = 0x4B4D
 NATIVE_EDIT_IDS = frozenset({"edit.cut", "edit.copy", "edit.paste", "edit.select_all"})
 _NATIVE_EDIT_ACTIONS = ("cut:", "copy:", "paste:", "selectAll:")
 
-#: Right edge of the key hint inside a menu, in points.
+#: Narrowest right edge of the key hint inside a menu, in points. A menu with longer
+#: titles pushes it out (``hint_tab``), so a long title never wraps its key.
 _HINT_TAB = 300.0
+#: Space between the widest title and the widest key hint of one menu, in points.
+_HINT_GAP = 28.0
+#: Room AppKit keeps at the right of an item for a submenu arrow, in points.
+_ARROW = 18.0
+#: Fallback width of one character when AppKit cannot measure, in points.
+_CHAR_PT = 7.5
 
 #: What pywebview's menus held, kept across installs (an install moves them).
 _kept: dict[str, list[Any]] = {"edit": [], "view": []}
@@ -139,14 +146,50 @@ def _make_target(appkit: Any, run: Callable[[dict], None]) -> Any:
     return _target
 
 
-def _titled(appkit: Any, title: str, keys: str) -> tuple[str, Any]:
+def hint_tab(titles_and_keys: list[tuple[float, float]]) -> float:
+    """Right edge of the key column for one menu, from each item's (title, keys) width.
+
+    The widest title, a gap and the widest key hint, never less than ``_HINT_TAB``, plus
+    the arrow room: every key ends at the same x and no title is longer than the tab.
+    """
+    wide = max((t + _HINT_GAP + k for t, k in titles_and_keys if k > 0), default=0.0)
+    return max(_HINT_TAB, wide + _ARROW)
+
+
+def _width(appkit: Any, text: str) -> float:
+    """Width of ``text`` in the menu font, or an estimate when AppKit cannot say."""
+    try:
+        font = appkit.NSFont.menuFontOfSize_(0)
+        size = appkit.NSAttributedString.alloc().initWithString_attributes_(
+            text, {appkit.NSFontAttributeName: font}
+        ).size()
+        width = float(size.width)
+    except Exception:  # noqa: BLE001 - a missing class or a mock: estimate
+        width = 0.0
+    return width if width > 0 else len(text) * _CHAR_PT
+
+
+def _menu_tab(appkit: Any, entries: list[dict]) -> float:
+    """The key column's right edge for the leaf items of one menu."""
+    return hint_tab(
+        [
+            (_width(appkit, e["label"]), _width(appkit, e["keys"]) if e["keys"] else 0.0)
+            for e in entries
+            if e.get("kind") == "item"
+        ]
+    )
+
+
+def _titled(
+    appkit: Any, title: str, keys: str, tab: float = _HINT_TAB
+) -> tuple[str, Any]:
     """(plain title, attributed title or None): key right-aligned if AppKit can."""
     if not keys:
         return title, None
     try:
         style = appkit.NSMutableParagraphStyle.alloc().init()
         stop = appkit.NSTextTab.alloc().initWithTextAlignment_location_options_(
-            appkit.NSTextAlignmentRight, _HINT_TAB, {}
+            appkit.NSTextAlignmentRight, tab, {}
         )
         style.setTabStops_([stop])
         text = appkit.NSMutableAttributedString.alloc().initWithString_(
@@ -160,8 +203,8 @@ def _titled(appkit: Any, title: str, keys: str) -> tuple[str, Any]:
         return title + hint_suffix(keys), None
 
 
-def _leaf(appkit: Any, entry: dict, target: Any) -> Any:
-    plain, attributed = _titled(appkit, entry["label"], entry["keys"])
+def _leaf(appkit: Any, entry: dict, target: Any, tab: float = _HINT_TAB) -> Any:
+    plain, attributed = _titled(appkit, entry["label"], entry["keys"], tab)
     node = appkit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
         plain, "invoke:", ""
     )
@@ -188,6 +231,7 @@ def _fill(
     swap: bool = False,
 ) -> None:
     """``swap``: pywebview's clipboard items stand in for ours (if it had any)."""
+    tab = _menu_tab(appkit, entries)
     for entry in entries:
         kind = entry["kind"]
         if kind == "separator":
@@ -207,7 +251,7 @@ def _fill(
                     menu.addItem_(kept)
                 native.clear()
         else:
-            menu.addItem_(_leaf(appkit, entry, target))
+            menu.addItem_(_leaf(appkit, entry, target, tab))
 
 
 def _detach(node: Any) -> None:
