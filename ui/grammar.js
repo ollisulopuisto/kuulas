@@ -323,7 +323,7 @@ export const SIGNALS = [
     atRest: true,
     always: false,
     tokens: ["--signal-clipping"],
-    twin: "a 3 px block on top of the clipped column (shape) and a line in the inspector",
+    twin: "one dot with a ring on the clip's top border per cluster of clipped columns (shape) and a line in the inspector",
     when: "a peak at or above −0.1 dBFS",
     key: "",
     status: "built",

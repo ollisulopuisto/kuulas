@@ -241,6 +241,8 @@ describe("stretchEdges: the pseudo-borders of each closed stretch (owner, 2026-1
 
   test("a run too narrow for two lines gets none", () => {
     assert.deepEqual(stretchEdges([100, 103], { width: 800 }), []);
+    assert.deepEqual(stretchEdges([100, 111], { width: 800 }), [], "11 px: zoomed out, no dashes");
+    assert.equal(stretchEdges([100, 112], { width: 800 }).length, 2, "12 px keeps both");
   });
 });
 
