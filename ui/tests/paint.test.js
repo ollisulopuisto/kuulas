@@ -140,6 +140,30 @@ describe("painting waveforms (what the worker runs)", () => {
     assert.equal(count(none, "arc"), 0);
   });
 
+  test("the dot stays inside the lane and its ring matches an alternate-tone body", () => {
+    const hot = () => {
+      const tile = new Float32Array(TILE_PEAKS * 2);
+      for (let i = 0; i < TILE_PEAKS; i += 1) {
+        tile[2 * i] = -1;
+        tile[2 * i + 1] = 1;
+      }
+      return tile;
+    };
+    const alt = { ...palette[0], fillAlt: "#789" };
+    const j = job({ clipping: "#ff0000", palette: [alt] });
+    j.rows[0].clips[0].step = 1;
+    const { ctx, calls, sets } = fakeContext();
+    paintWaveforms(ctx, j, hot);
+    const laneTop = j.rulerHeight + j.rows[0].top;
+    for (const [, , cy, radius] of calls.filter((c) => c[0] === "arc")) {
+      assert.ok(cy - radius >= laneTop, "the dot is not cut by the lane or viewport top");
+    }
+    const ring = calls.findIndex((c) => c[0] === "arc");
+    const fillsBeforeRing = sets.filter((x) => x[0] === "fillStyle").map((x) => x[1]);
+    assert.ok(fillsBeforeRing.includes("#789"));
+    assert.ok(ring >= 0);
+  });
+
   test("clusterColumns merges runs closer than the gap", () => {
     const f = new Uint8Array(100);
     for (const i of [2, 3, 10, 60]) f[i] = 1;

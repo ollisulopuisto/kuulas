@@ -24,8 +24,8 @@ const SILENCE_DB = -200;
  * 2026-11-29: the red columns were too busy). Columns keep the wave colour. Clusters closer than
  * CLIP_CLUSTER_GAP px merge, so a zoomed-out lane shows a few calm dots, not hundreds.
  */
-const CLIP_DOT_RADIUS = 3.5;
-const CLIP_DOT_RING = 1.5;
+const CLIP_DOT_RADIUS = 3;
+const CLIP_DOT_RING = 1;
 export const CLIP_CLUSTER_GAP = 24;
 /** Bars are opaque: --track-N-wave on --track-N-body is checked at >= 3:1 (tokens.test.js). */
 const WAVE_ALPHA = 1;
@@ -224,8 +224,9 @@ export function paintWaveforms(ctx, job, lookup) {
       const y = top + BODY_INSET;
       const h = row.height - 2 * BODY_INSET;
       // Zebra: a clip from a different file than its neighbour takes the other tone.
-      ctx.fillStyle = clip.step === 1 && colours.fillAlt ? colours.fillAlt : colours.fill;
-      if (clip.missing && job.missingFill) ctx.fillStyle = job.missingFill;
+      let bodyFill = clip.step === 1 && colours.fillAlt ? colours.fillAlt : colours.fill;
+      if (clip.missing && job.missingFill) bodyFill = job.missingFill;
+      ctx.fillStyle = bodyFill;
       ctx.fillRect(left, y, Math.max(1, right - left), h);
       // Missing media (owner, 2026-10-21): no waveform at all, not even an outline (silent is
       // an outline), and no tile is asked for. The overlay draws the error sign over it.
@@ -235,6 +236,7 @@ export function paintWaveforms(ctx, job, lookup) {
         to,
         y,
         h,
+        fill: bodyFill,
         colours,
         level,
         lookup,
@@ -255,7 +257,7 @@ export function paintWaveforms(ctx, job, lookup) {
  * columns outlined in the preview colour. Silent columns never clip (they do not play).
  */
 function paintClipWave(ctx, job, row, clip, view) {
-  const { from, to, y, h, colours, level, lookup, missing, overs } = view;
+  const { from, to, y, h, fill, colours, level, lookup, missing, overs } = view;
   const count = to - from;
   const startFrame = clip.offset + (job.scroll + from * job.zoom - clip.start);
   const { data, missing: absent } = columnsFromTiles({
@@ -334,18 +336,21 @@ function paintClipWave(ctx, job, row, clip, view) {
   // of clipping columns, at the cluster's middle (the shape twin of the colour, grammar.js).
   if (flagged) {
     const reach = CLIP_DOT_RADIUS + CLIP_DOT_RING;
+    // The whole dot stays inside the lane (the first lane's top is the viewport's edge): its
+    // centre is `reach` below the lane top, which sits BODY_INSET above the clip body.
+    const cy = y - BODY_INSET + reach;
     for (const [first, last] of clusterColumns(flagged, CLIP_CLUSTER_GAP)) {
       const x = Math.min(
         Math.max(from + (first + last + 1) / 2, from + reach),
         Math.max(from + reach, to - reach),
       );
-      ctx.fillStyle = colours.fill;
+      ctx.fillStyle = fill;
       ctx.beginPath();
-      ctx.arc(x, y, reach, 0, 2 * Math.PI);
+      ctx.arc(x, cy, reach, 0, 2 * Math.PI);
       ctx.fill();
       ctx.fillStyle = job.clipping;
       ctx.beginPath();
-      ctx.arc(x, y, CLIP_DOT_RADIUS, 0, 2 * Math.PI);
+      ctx.arc(x, cy, CLIP_DOT_RADIUS, 0, 2 * Math.PI);
       ctx.fill();
     }
   }
