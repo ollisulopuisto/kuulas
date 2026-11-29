@@ -248,7 +248,10 @@ def test_webview_start_options_persist_and_only_what_is_accepted(tmp_path, monke
 def test_launcher_page_open_button_has_mod_o_shortcut():
     page = desktop.launcher_html(['/x/A.kuulas'])
     assert 'id="open"' in page
-    assert 'aria-keyshortcuts="Meta+O Control+O"' in page
+    # the shortcut comes from the command map (BUTTON_KEYS mirrors keymap-default.js)
+    assert '{ button: "open", combo: "Mod+O" }' in page
+    assert 'buttonForKey(event, platform)' in page
     # the key does exactly what the button does: click it, no copy of the action
-    assert 'getElementById("open").click()' in page
-    assert 'event.key === "o"' in page
+    assert 'document.getElementById(button).click()' in page
+    # the button shows and names its key
+    assert 'node.setAttribute("aria-keyshortcuts", buttonAria(combo, platform))' in page
