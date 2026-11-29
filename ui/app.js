@@ -200,6 +200,7 @@ import { spotPlan } from "./spot.js";
 import { createStatsDialog } from "./stats-dialog.js";
 import { nextStopMode } from "./stop-mode.js";
 import { anchorPatch, getState, reduceLive, serverPatch, setState, subscribe } from "./store.js";
+import { startupError } from "./startup-error.js";
 import { createSyncConfirm } from "./sync-confirm.js";
 import { createSyncReview } from "./sync-review.js";
 import { driftingAmong } from "./sync-state.js";
@@ -405,6 +406,12 @@ const NOTICE_RECHECK_MS = 1500;
 $("notice-action").addEventListener("click", () => noticeAction?.run());
 $("notice-action2").addEventListener("click", () => noticeAction2?.run());
 const showError = (error) => showNotice(error?.message || t("ui.error.title"));
+// A startup failure names its stage (ui.error.startup); the raw engine message
+// alone ("The string did not match the expected pattern.") gave no clue what failed.
+const showStartupError = (stage, error) => {
+  console.error(`startup: ${stage} failed`, error);
+  showNotice(t("ui.error.startup", startupError(stage, error)), "error");
+};
 $("notice-close").addEventListener("click", () => {
   $("notice").hidden = true;
   noticeHold.hold();
@@ -3691,7 +3698,7 @@ async function refreshClipboard(pending = api.getClipboard()) {
   try {
     setState({ clipboard: (await pending).entries });
   } catch (error) {
-    showError(error);
+    showStartupError("clipboard", error);
   }
   void loadSharedClipboard();
   void loadSeriesShelf();
@@ -3716,7 +3723,7 @@ async function loadSharedClipboard() {
   try {
     setState({ clipboardShared: (await api.getClipboardShared()).entries });
   } catch (error) {
-    showError(error);
+    showStartupError("clipboard-shared", error);
   }
 }
 
@@ -5258,7 +5265,7 @@ try {
   void refreshSeries();
   subscribe(scheduleSeriesRefresh);
 } catch (error) {
-  showError(error);
+  showStartupError("state", error);
 }
 void watchBackgroundJobs();
 setInterval(() => void watchBackgroundJobs(), BACKGROUND_POLL_MS);
