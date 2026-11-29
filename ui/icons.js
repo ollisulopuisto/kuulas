@@ -6,6 +6,8 @@
 
 const s = (d) => d;
 export const ICONS = {
+  bolt: s("M13 3 5 13.5h6L10 21l9-11h-6.5Z"),
+  shield: s("M12 3 5 6v6c0 4.5 3 7.6 7 9 4-1.4 7-4.5 7-9V6Z"),
   undo: s("M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"),
   redo: s("m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"),
   bookmark: s("M6 3h12v18l-6-4.5L6 21Z"),

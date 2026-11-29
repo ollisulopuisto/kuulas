@@ -54,6 +54,10 @@ export const getBuild = () => json("/api/build");
 export const getLanguage = () => json("/api/language");
 export const putLanguage = (setting) =>
   json("/api/language", { method: "PUT", body: JSON.stringify({ setting }) });
+/** Preferences > Audio buffer: { mode: "low" | "auto" | "safe", blocksize }. */
+export const getBuffer = () => json("/api/engine/buffer");
+export const putBuffer = (mode) =>
+  json("/api/engine/buffer", { method: "PUT", body: JSON.stringify({ mode }) });
 /** Help > Log level: { level, setting, levels, from_environment }. */
 export const getLogLevel = () => json("/api/log-level");
 export const putLogLevel = (level) => post("/api/log-level", { level });

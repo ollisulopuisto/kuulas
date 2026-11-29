@@ -961,6 +961,18 @@ function setMusicUnder(db) {
   prefs.set(MUSIC_UNDER_KEY, value);
 }
 
+// Preferences > Audio buffer: the choice is remembered here and told to the engine at start.
+const BUFFER_KEY = "bufferMode";
+const normaliseBuffer = (value) => (["low", "auto", "safe"].includes(value) ? value : "auto");
+setState({ bufferMode: normaliseBuffer(prefs.get(BUFFER_KEY)) });
+if (getState().bufferMode !== "auto") api.putBuffer(getState().bufferMode).catch(() => {});
+function setBufferMode(mode) {
+  const value = normaliseBuffer(mode);
+  setState({ bufferMode: value });
+  prefs.set(BUFFER_KEY, value);
+  api.putBuffer(value).catch((error) => showNotice(error.message));
+}
+
 const FAST_KEY = "fast";
 setState({ fast: fromStored(prefs.getJson(FAST_KEY, null)) });
 function changeFast(change) {
@@ -3677,6 +3689,7 @@ function openPreferences() {
       playBefore: (seconds) => setPlayBeforeLength(seconds),
       quickMute: (seconds) => setQuickMuteLength(seconds),
       musicUnder: (db) => setMusicUnder(db),
+      bufferMode: (mode) => setBufferMode(mode),
     },
     run: (command) => keyboard.registry.run(command, null, getState()),
     canRun: (command) => keyboard.registry.can(command, getState()),

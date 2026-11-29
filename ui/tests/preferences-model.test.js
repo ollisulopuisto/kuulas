@@ -42,6 +42,7 @@ describe("the fields", () => {
         "language",
         "stopMode",
         "preroll",
+        "bufferMode",
         "confirmSync",
         "showSyncDrift",
         "clipboardLimit",
@@ -94,6 +95,7 @@ describe("currentValues", () => {
     );
     assert.deepEqual(values, {
       language: "fi",
+      bufferMode: "auto",
       stopMode: "hold",
       preroll: "30",
       confirmSync: false,
@@ -215,5 +217,32 @@ describe("applyField", () => {
     assert.equal(applyField("fast", "abc", current, setters), false);
     assert.equal(applyField("nope", "x", current, setters), false);
     assert.deepEqual(calls, []);
+  });
+});
+
+describe("the audio buffer stops", () => {
+  test("are Low delay, Auto, Safe, left to right, each with an icon and both languages' names", () => {
+    const field = PREFERENCE_FIELDS.find((f) => f.id === "bufferMode");
+    assert.equal(field.kind, "stops");
+    assert.deepEqual(
+      field.options.map((o) => o.value),
+      ["low", "auto", "safe"],
+    );
+    for (const option of field.options) {
+      assert.ok(option.icon, `${option.value} has an icon`);
+      for (const lang of ["en", "fi"]) {
+        assert.ok(catalog(lang)[option.labelKey], `${lang} names ${option.value}`);
+      }
+    }
+  });
+
+  test("start at Auto and apply a valid choice through the setter, never an invalid one", () => {
+    assert.equal(currentValues({}, {}).bufferMode, "auto");
+    const { calls, setters } = recorder();
+    const current = currentValues({}, {});
+    assert.equal(applyField("bufferMode", "safe", current, setters), true);
+    assert.equal(applyField("bufferMode", "auto", current, setters), false, "unchanged");
+    assert.equal(applyField("bufferMode", "turbo", current, setters), false, "not a stop");
+    assert.deepEqual(calls, [["bufferMode", "safe"]]);
   });
 });

@@ -144,6 +144,11 @@ SAFE_BLOCKSIZE = 2048
 #: at 2048, either way); other host APIs size their buffers by it.
 LATENCY = "low"
 SAFE_LATENCY = "high"
+
+#: The visible buffer setting (Preferences): ``low`` always opens the small buffer,
+#: ``safe`` the big one, ``auto`` starts small, raises it when playback stutters and
+#: gives it back (see ``GIVE_BACK_S``).
+BUFFER_MODES = ("low", "auto", "safe")
 #: A play or seek while playing that lands further than this from the heard
 #: frame drops the queued audio (the stream is aborted and started again).
 #: Nearer (a nudge, a J/K/L speed change in place) it plays on: the abort
@@ -577,6 +582,8 @@ class Engine:
         self._seen_late = 0
         self._last_tick = clock()
         self._keep_safe = False
+        self._buffer_mode = "auto"
+        self._buffer_dirty = False
         self._notices: deque = deque(maxlen=MAX_NOTICES)
         self._notice_id = 0
         self._closed = False
@@ -900,6 +907,23 @@ class Engine:
             self._last_callback = self._clock()
             self._start_thread()
 
+    def set_buffer_mode(self, mode: str) -> str:
+        """The audio buffer choice: "low", "auto" or "safe". The open stream is not
+        touched while playing; the next play (after a stop) opens the size it gives."""
+        if mode not in BUFFER_MODES:
+            raise ValueError(mode)
+        with self._ctl:
+            self._buffer_mode = mode
+            if mode == "low":
+                self._blocksize, self._latency_setting = BLOCKSIZE, LATENCY
+            elif mode == "safe":
+                self._blocksize, self._latency_setting = SAFE_BLOCKSIZE, SAFE_LATENCY
+            self._keep_safe = False
+            self._play_after_give_back = None
+            self._clean_play_s = 0.0
+            self._buffer_dirty = True
+        return mode
+
     def set_rate(self, rate: float) -> bool:
         """Change the speed of a pitch-kept run that is playing, stepless and
         without a click (the stretcher takes the new speed at its next hop,
@@ -1038,6 +1062,7 @@ class Engine:
                 "device_rate": self._dev_rate,
                 "resampling": self._dev_rate != self.rate,
                 "blocksize": self._blocksize,
+                "buffer_mode": self._buffer_mode,
                 "failed_blocks": self._failed,
                 "late_blocks": self._late,
                 "damaged": sorted(self._store.damaged),
@@ -1776,6 +1801,9 @@ class Engine:
                     self._reopen(resume=True, key="notice.engine.restarted")
                 elif self._struggling(now):
                     self._escalate(now)
+                elif not playing and self._buffer_dirty:
+                    self._buffer_dirty = False
+                    self._close_stream()
                 elif not playing and self._due_give_back():
                     self._give_back()
                 elif not playing and now - self._last_active > IDLE_CLOSE_S:
@@ -1798,8 +1826,8 @@ class Engine:
                 self._play_after_give_back += gap
 
     def _due_give_back(self) -> bool:
-        return (self._blocksize > BLOCKSIZE and not self._keep_safe
-                and self._clean_play_s >= GIVE_BACK_S)
+        return (self._buffer_mode == "auto" and self._blocksize > BLOCKSIZE
+                and not self._keep_safe and self._clean_play_s >= GIVE_BACK_S)
 
     def _give_back(self) -> None:
         """Playback has been fine for a while and is stopped: the next play opens
@@ -1828,7 +1856,9 @@ class Engine:
             # Struggling again soon after the give-back: this machine needs it.
             self._keep_safe = self._play_after_give_back < RETRY_S
             self._play_after_give_back = None
-        if self._blocksize < SAFE_BLOCKSIZE or self._latency_setting != SAFE_LATENCY:
+        raise_it = (self._blocksize < SAFE_BLOCKSIZE
+                    or self._latency_setting != SAFE_LATENCY)
+        if self._buffer_mode != "low" and raise_it:
             if self._probe is not None:
                 numbers = self._debug_numbers((0, 0, 0, 0), self._blocksize)[0]
                 diag.emit(diag.format_raise(
