@@ -48,10 +48,18 @@ class FakeEngine:
         self.until = None
         self.notices: list[dict] = []
         self.fail_play = False
+        self.buffer_mode = "auto"
+
+    def set_buffer_mode(self, mode):
+        if mode not in ("low", "auto", "safe"):
+            raise ValueError(mode)
+        self.buffer_mode = mode
+        return mode
 
     def status(self):
         return {"playing": self.playing, "position": self.position,
-                "until": self.until, "notices": list(self.notices)}
+                "until": self.until, "notices": list(self.notices),
+                "buffer_mode": self.buffer_mode, "blocksize": 1024}
 
     def play(self, at=None, until=None, *, rate=1.0, preserve_pitch=True, skip=None,
              loop=None):
@@ -1541,3 +1549,13 @@ def test_solo_music_warning_is_in_api_and_downloads(client, session, monkeypatch
         assert notice in response.text
     assert client.get(f"/api/music-report?start={RATE * 2}&end={RATE * 3}").json() == {
         "rows": []}
+
+
+def test_buffer_setting_round_trip_and_refuses_unknown_choices(client):
+    assert client.get("/api/engine/buffer").json() == {"mode": "auto", "blocksize": 1024}
+    r = client.put("/api/engine/buffer", json={"mode": "safe"})
+    assert r.json()["mode"] == "safe"
+    assert client.get("/api/engine/buffer").json()["mode"] == "safe"
+    r = client.put("/api/engine/buffer", json={"mode": "turbo"})
+    assert r.status_code == 400
+    assert client.get("/api/engine/buffer").json()["mode"] == "safe"

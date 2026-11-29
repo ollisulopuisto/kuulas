@@ -27,6 +27,13 @@ import { STOP_MODES } from "./stop-mode.js";
 
 const LANGUAGES = ["auto", "fi", "en"];
 
+/** The audio buffer stops, left to right (owner pick: one slider, three stops, icons above). */
+export const BUFFER_MODES = [
+  { value: "low", icon: "bolt" },
+  { value: "auto", icon: "reset" },
+  { value: "safe", icon: "shield" },
+];
+
 /** The settings, in the order the dialog shows them. */
 export const PREFERENCE_FIELDS = [
   {
@@ -49,6 +56,16 @@ export const PREFERENCE_FIELDS = [
       value: String(seconds),
       labelKey: seconds === 0 ? "ui.record.preroll.off" : "ui.record.preroll.seconds",
       params: { seconds },
+    })),
+  },
+  {
+    id: "bufferMode",
+    kind: "stops",
+    labelKey: "ui.prefs.buffer",
+    options: BUFFER_MODES.map(({ value, icon }) => ({
+      value,
+      icon,
+      labelKey: `ui.prefs.buffer.${value}`,
     })),
   },
   { id: "confirmSync", kind: "switch", labelKey: "cmd.sync.confirm" },
@@ -113,6 +130,7 @@ export function readoutText(field, value) {
 export function currentValues(state, record) {
   return {
     language: state?.languageChoice ?? "auto",
+    bufferMode: state?.bufferMode ?? "auto",
     stopMode: record?.stopMode ?? STOP_MODES[0],
     preroll: String(record?.preroll ?? 60),
     confirmSync: state?.confirmSync !== false,
@@ -136,7 +154,7 @@ const optionValues = (id) =>
 export function applyField(id, value, current, setters) {
   if (!(id in current)) return false;
   let typed = value;
-  if (id === "language" || id === "stopMode" || id === "preroll") {
+  if (id === "language" || id === "stopMode" || id === "preroll" || id === "bufferMode") {
     if (!optionValues(id).includes(String(value))) return false;
     typed = id === "preroll" ? Number(value) : String(value);
   } else if (id === "fast" || id === "quickMute" || id === "musicUnder" || id === "playBefore") {

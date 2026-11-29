@@ -1043,3 +1043,54 @@ def test_hardware_tests_run_only_when_asked_for():
     assert "test_play.py" not in collect("-p", "no:cacheprovider")
     assert "test_play.py" in collect("tests/hardware/test_play.py",
                                      "-p", "no:cacheprovider")
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_low_delay_never_raises_the_buffer(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.set_buffer_mode("low")
+    engine.play(0)
+    rig.stream.pump(underflow=True)
+    rig.stream.pump(underflow=True)
+    engine._tick()
+    assert rig.stream.blocksize == 1024
+    assert len(rig.streams) == 1
+    assert engine.status()["buffer_mode"] == "low"
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_safe_opens_the_big_buffer_and_keeps_it(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.set_buffer_mode("safe")
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048, "safe never gives the buffer back"
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_a_new_choice_reaches_the_stream_at_the_next_play(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+    engine.set_buffer_mode("safe")
+    assert rig.stream.blocksize == 1024, "the playing stream is left alone"
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+    engine.stop()
+    engine.set_buffer_mode("low")
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+
+
+def test_an_unknown_buffer_choice_is_refused(rig, clock):
+    engine, _, _ = make(rig, clock)
+    with pytest.raises(ValueError, match="fast"):
+        engine.set_buffer_mode("fast")
+    assert engine.status()["buffer_mode"] == "auto"

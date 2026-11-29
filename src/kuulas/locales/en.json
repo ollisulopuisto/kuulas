@@ -1345,6 +1345,10 @@
     "other": "Muted {seconds} s around the cursor on {count} tracks"
   },
   "ui.quick_mute.already": "That stretch is already muted.",
+  "ui.prefs.buffer": "Audio buffer",
+  "ui.prefs.buffer.low": "Low delay",
+  "ui.prefs.buffer.auto": "Auto",
+  "ui.prefs.buffer.safe": "Safe",
   "ui.prefs.quick_mute": "Quick mute length (s)",
   "cmd.bus.collapse.hint": "Shows the bus as one row.",
   "cmd.bus.expand.hint": "Shows the bus's tracks again.",

@@ -7530,3 +7530,30 @@ legend.form-heading {
 .track-header.bus-header .th-row1 > .bus-compact-summary {
   display: none;
 }
+
+/* Preferences > Audio buffer: one slider, three stops, an icon above each stop and its name below
+   (owner pick B, 2026-11-29). */
+.form-stops {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.form-stop-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.form-stop-row > * {
+  justify-self: center;
+}
+.form-stop-row > :first-child {
+  justify-self: start;
+}
+.form-stop-row > :last-child {
+  justify-self: end;
+}
+.form-stop-icon.tab-icon {
+  width: 16px;
+  height: 16px;
+}
