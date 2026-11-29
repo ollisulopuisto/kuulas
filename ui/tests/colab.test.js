@@ -212,14 +212,15 @@ describe("colabNotice", () => {
     const now = Date.parse("2026-11-29T20:00:00Z");
     const at = (minutes) => new Date(now - minutes * 60000).toISOString();
     const job = (minutes) => ({
-      state: "running", indeterminate: false, message: "x", progress: 0.84, updated: at(minutes),
+      state: "running",
+      indeterminate: false,
+      message: "x",
+      progress: 0.84,
+      updated: at(minutes),
     });
     const base = 'ui.colab.running_percent{"percent":84,"line":"x"}';
     assert.equal(colabNotice(job(0.5), t, "", now).text, base);
-    assert.equal(
-      colabNotice(job(3), t, "", now).text,
-      `${base} ui.colab.last_update{"minutes":3}`,
-    );
+    assert.equal(colabNotice(job(3), t, "", now).text, `${base} ui.colab.last_update{"minutes":3}`);
     assert.equal(
       colabNotice(job(12), t, "", now).text,
       `${base} ui.colab.last_update{"minutes":12} ui.colab.quiet_hint{"minutes":12}`,
@@ -227,7 +228,10 @@ describe("colabNotice", () => {
     // a job with no time (a local one, an older worker) shows no note
     assert.equal(colabNotice({ ...job(30), updated: null }, t, "", now).text, base);
     // a finished job never shows it
-    assert.equal(colabNotice({ ...job(30), state: "completed" }, t, "", now).text.includes("last_update"), false);
+    assert.equal(
+      colabNotice({ ...job(30), state: "completed" }, t, "", now).text.includes("last_update"),
+      false,
+    );
   });
 
   test("done, failed and cancelled", () => {
