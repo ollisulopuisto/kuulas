@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.11.29.3] - 2026-11-29
+
+- **Option+digit picks a command palette row.** In the Mod+K palette, Option+2 to Option+9 run rows 2 to 9 (row 1 stays Enter), and each of those rows shows its key as a small pill. Option+digit no longer types symbols such as @ in the palette search (#293).
+
 ## [v26.11.29.2] - 2026-11-29
 
 - **Startup no longer fails with "The string did not match the expected pattern".** The clipboard panel's drag handle set an attribute name that browsers reject as a dataset key, so drawing a clipboard row threw, and Kuulas reported it at startup as "clipboard-shared" (#291).
