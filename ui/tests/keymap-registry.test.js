@@ -28,11 +28,7 @@ import { registerTranscriptCommands } from "../transcript-commands.js";
 // Parked commands: their keys are reserved in the keymap while their work
 // package has not landed, and keys.js leaves a parked key to the browser.
 // Adding to this list is a visible decision; empty it as the commands land.
-const PARKED = [
-  "clip.pan_left",
-  "clip.pan_right",
-  "transcript.mark_candidate",
-];
+const PARKED = ["clip.pan_left", "clip.pan_right", "transcript.mark_candidate"];
 
 const stub = new Proxy({}, { get: () => () => {} });
 const t = (key) => key;
