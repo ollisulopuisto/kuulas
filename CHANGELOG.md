@@ -6,6 +6,7 @@
 - **Cmd+Alt+click inside an Auto-Silence portion selects from its nearest border.** It splits at that border on speech tracks only, then selects from there. Music and narration tracks are never split (#298).
 - **Follow mode keeps the view on the playhead.** Following no longer reads a stale view state or scrolls past the end of the project (#299).
 - **The Colab transcription toast says how fresh it is.** It shows the stage and file the Colab tool is in, "last update N min ago", and after 10 quiet minutes a hint to check Colab. Raw library warning lines stay in the log, not the toast (#301).
+- **The small audio buffer comes back.** After the buffer was raised to 2048 frames because playback struggled, two minutes of playing with no late block give it back at the next stop. If it struggles again within a minute of playing, it stays at 2048 for the session (#302).
 
 ## [v26.11.29.3] - 2026-11-29
 
