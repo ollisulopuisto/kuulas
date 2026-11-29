@@ -286,11 +286,18 @@ def test_stored_default_command_upgrades_the_quiet_probe_revision(tmp_path):
     ]
     got = ct.resolve_settings({"command": old})["command"]
     expected = list(old)
-    expected[expected.index("--from") + 1] = (
-        "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38"
-        "#subdirectory=colab-transcribe"
-    )
+    expected[expected.index("--from") + 1] = ct._REMOTE_SOURCE
     assert got == expected
+
+
+def test_stored_default_command_upgrades_the_pre_heartbeat_pin(tmp_path):
+    old = [
+        "uvx", "--python", "3.13",
+        "--from",
+        "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38#subdirectory=colab-transcribe",
+        "colab-transcribe",
+    ]
+    assert ct.resolve_settings({"command": old})["command"] == ct.default_command(tmp_path)
 
 
 def test_stored_default_command_upgrades_the_previous_pin(tmp_path):
