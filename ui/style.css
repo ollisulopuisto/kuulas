@@ -2569,6 +2569,18 @@ input[type="text"] {
   margin-left: auto;
   color: var(--text-secondary);
 }
+/* The Option+digit that picks palette row 2..9: a small outlined pill after the row's own keys. */
+.palette-row kbd.palette-pos {
+  margin-left: var(--space-1, 4px);
+  padding: 0 0.45em;
+  border: 1px solid var(--kbd-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.palette-row .palette-name + kbd.palette-pos {
+  margin-left: auto;
+}
 .menu-item[aria-disabled="true"] kbd {
   color: var(--text-disabled);
 }
