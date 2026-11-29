@@ -39,6 +39,15 @@ export function forwardFromFrame(project, frame, tracks = null) {
   return found;
 }
 
+/** Every clip whose start is before `frame`: the one holding it and all earlier ones. */
+export function untilFrame(project, frame, tracks = null) {
+  const found = new Set();
+  for (const track of tracksIn(project, tracks)) {
+    for (const clip of track.clips ?? []) if (clip.start < frame) found.add(clip.id);
+  }
+  return found;
+}
+
 /**
  * Per track holding a selected clip: its earliest selected clip and every clip after it.
  * With `allTracks`: the selected clips and every clip on every track that starts at or after the
