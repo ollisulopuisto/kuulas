@@ -5135,10 +5135,10 @@ function follow(state, moved = false) {
     scroll: state.scroll,
     zoom: state.zoom,
     width: width(),
+    totalFrames: viewEnd(),
   });
-  const scroll = View.clampScroll(next.scroll, state.zoom, width(), viewEnd());
-  if (scroll !== state.scroll || next.paused !== state.followPaused) {
-    setState({ scroll, followPaused: next.paused });
+  if (next.scroll !== state.scroll || next.paused !== state.followPaused) {
+    setState({ scroll: next.scroll, followPaused: next.paused });
   }
 }
 
