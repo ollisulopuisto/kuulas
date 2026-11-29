@@ -267,7 +267,8 @@ button.chip {
   /* The header column's width: the transcript text starts where the timeline does, so the dock
      measures from here. Follows the grid-template-columns below. */
   --heads-col: var(--heads-w);
-  --tx-speaker-w: calc(var(--track-gutter-w) + 36px); /* the speaker name and time, left of the text; follows the track gutter */
+  /* the speaker name and time, left of the text; follows the track gutter */
+  --tx-speaker-w: calc(var(--track-gutter-w) + 36px);
 }
 .editor > * {
   min-width: 0;
