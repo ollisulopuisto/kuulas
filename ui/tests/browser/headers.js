@@ -237,6 +237,21 @@ if (query.get("busescape")) {
     out.intentAfter = getComputedStyle(node.querySelector(".th-controls")).display;
     finish();
   }, 200);
+} else if (query.get("namepos")) {
+  // Adaptive name pill (owner, 2026-11-29): above the control pill on a lane of 130 px or
+  // more, right of it below that.
+  const node = [...root.querySelectorAll(".track-header[data-track]")].find(
+    (header) => header.querySelector(".track-name").textContent === query.get("namepos"),
+  );
+  const nameBox = node.querySelector(".track-name").getBoundingClientRect();
+  const stripBox = node.querySelector(".th-strip").getBoundingClientRect();
+  out.namePos = {
+    above: nameBox.bottom <= stripBox.top + 0.5,
+    right: nameBox.left >= stripBox.right - 0.5,
+    nameBottom: Math.round(nameBox.bottom),
+    stripTop: Math.round(stripBox.top),
+  };
+  finish();
 } else if (query.get("pan")) {
   // Devin (#233): in the expanded card the pan dial's hover/focus readout must
   // stay hidden - shown, its stale fixed positioning lands at the viewport top.

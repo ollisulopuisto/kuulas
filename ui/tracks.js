@@ -44,6 +44,9 @@ const HEADER_CLOSE_GRACE_MS = 250;
 /** Below the smallest lane a user can size (lanes.js MIN_LANE) a header is a focus-mode strip
  *  (WP28): the name only, small. */
 const STRIP_BELOW_PX = 24;
+// On a lane this tall the collapsed name pill sits above the control pill (name 22 + gap 6 +
+// control pill 100 = 128; owner sketch, 2026-11-29), else to its right.
+const NAME_TOP_FROM_PX = 130;
 
 /** "L 30", "R 30" or "C" for a pan in -1..1. */
 // A committed rename needs a non-empty, actually-changed name; a blanked or
@@ -1213,6 +1216,10 @@ export function createTrackHeaders({ root, editor, actions, onBusCreated = () =>
         row.height <= COMPACT_BELOW_PX && row.kind === "track",
       );
       parts.node.classList.toggle("strip", row.height < STRIP_BELOW_PX && row.kind === "track");
+      parts.node.classList.toggle(
+        "name-top",
+        row.height >= NAME_TOP_FROM_PX && row.kind === "track",
+      );
       if (parts.kind === "track") {
         const track = state.project.tracks[row.index];
         parts.node.classList.toggle("current", state.focusTrack === track.id);
