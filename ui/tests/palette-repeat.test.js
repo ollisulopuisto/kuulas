@@ -148,3 +148,77 @@ describe("palette: repeatable commands", () => {
     assert.deepEqual(ran, ["edit.split"]);
   });
 });
+
+describe("palette: Option+digit picks a row", () => {
+  const ROWS = ["a", "b", "c", "d"].map((id) => ({
+    id: `cmd.${id}`,
+    labelKey: `cmd.${id}`,
+    raw: [],
+  }));
+  const keyEvent = (init) => ({
+    key: "@",
+    preventDefault() {
+      this.prevented = true;
+    },
+    stopPropagation() {
+      this.stopped = true;
+    },
+    ...init,
+  });
+  const send = (node, event) => {
+    for (const fn of node.listeners.keydown ?? []) fn(event);
+    return event;
+  };
+
+  test("positionDigit reads the key position, not the typed character", async () => {
+    const { positionDigit } = await import("../palette.js");
+    assert.equal(positionDigit({ altKey: true, code: "Digit2", key: "@" }), 2);
+    assert.equal(positionDigit({ altKey: true, code: "Digit9", key: "\u00ab" }), 9);
+    assert.equal(positionDigit({ altKey: true, key: "2" }), null);
+    assert.equal(positionDigit({ altKey: true, code: "Digit1" }), null);
+    assert.equal(positionDigit({ altKey: true, code: "Digit0" }), null);
+    assert.equal(positionDigit({ altKey: false, code: "Digit2" }), null);
+    assert.equal(positionDigit({ altKey: true, metaKey: true, code: "Digit1" }), null);
+    assert.equal(positionDigit({ altKey: true, ctrlKey: true, code: "Digit2" }), null);
+    assert.equal(positionDigit({ altKey: true, shiftKey: true, code: "Digit2" }), null);
+  });
+
+  test("Option+3 runs the third row and the field never sees the key", () => {
+    const { palette, input, ran } = build({ entries: ROWS });
+    palette.open();
+    const event = send(input, keyEvent({ altKey: true, code: "Digit3" }));
+    assert.deepEqual(ran, ["cmd.c"]);
+    assert.equal(event.prevented, true);
+    assert.equal(event.stopped, true);
+    assert.equal(palette.isOpen(), false);
+  });
+
+  test("a row that does not exist is swallowed, nothing runs, the palette stays open", () => {
+    const { palette, input, ran } = build({ entries: ROWS });
+    palette.open();
+    const event = send(input, keyEvent({ altKey: true, code: "Digit9" }));
+    assert.deepEqual(ran, []);
+    assert.equal(event.prevented, true);
+    assert.equal(palette.isOpen(), true);
+  });
+
+  test("Alt+Cmd+1 and Alt+0 are left alone for the global keymap", () => {
+    const { palette, input, ran } = build({ entries: ROWS });
+    palette.open();
+    const one = send(input, keyEvent({ altKey: true, metaKey: true, code: "Digit1" }));
+    const zero = send(input, keyEvent({ altKey: true, code: "Digit0" }));
+    assert.deepEqual(ran, []);
+    assert.notEqual(one.prevented, true);
+    assert.notEqual(zero.prevented, true);
+  });
+
+  test("rows 2 to 9 carry an Option+digit pill, row 1 none", () => {
+    const { palette } = build({ entries: ROWS });
+    palette.open();
+    const list = palette.element.children[1];
+    const pills = list.children.map(
+      (li) => li.children.find((node) => node.className === "palette-pos")?.textContent ?? null,
+    );
+    assert.deepEqual(pills, [null, "\u23252", "\u23253", "\u23254"]);
+  });
+});

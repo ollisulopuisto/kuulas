@@ -88,6 +88,18 @@ export function moveSelection(index, direction, count) {
 }
 
 /**
+ * Option+digit picks a palette row (owner rule, 2026-11-29: Cmd+digit switches tabs, Option+digit
+ * activates the nth row of a palette; row 1 is Enter). -> the row number 2..9, or null.
+ * Matched by key position (`code`): Option+digit types another character on a Mac, so `key`
+ * is not the digit. Anything with Ctrl or Cmd stays a global shortcut (Alt+Mod+1 ...).
+ */
+export function positionDigit(event) {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+  const match = /^Digit([2-9])$/.exec(event.code ?? "");
+  return match ? Number(match[1]) : null;
+}
+
+/**
  * The docked bar. `getRows(query)` returns paletteRows; `run(id)` runs a command and
  * returns false when it could not (planned, cannot apply). Focus returns where it was.
  */
@@ -166,6 +178,13 @@ export function createPalette({ getRows, run, t, root = document.body }) {
         kbd.textContent = key;
         li.append(kbd);
       }
+      // Rows 2..9 show the Option+digit that picks them (row 1 is Enter).
+      if (index >= 1 && index <= 8) {
+        const pos = document.createElement("kbd");
+        pos.className = "palette-pos";
+        pos.textContent = `⌥${index + 1}`;
+        li.append(pos);
+      }
       li.addEventListener("pointerdown", (event) => {
         event.preventDefault(); // keep focus in the field
         selected = index;
@@ -223,7 +242,16 @@ export function createPalette({ getRows, run, t, root = document.body }) {
       event.preventDefault();
       event.stopPropagation();
     };
-    if (event.key === "Escape") {
+    const position = positionDigit(event);
+    if (position !== null) {
+      // Consumed before the field types the character (Option+2 is @ on a Finnish Mac).
+      take();
+      if (position - 1 < rows.length) {
+        selected = position - 1;
+        selectedId = rows[selected].id;
+        accept();
+      }
+    } else if (event.key === "Escape") {
       take();
       close();
     } else if (event.key === "Enter") {
