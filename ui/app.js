@@ -1796,6 +1796,7 @@ const keyboard = setupKeyboard({
     seriesMusicClipboard: () => void seriesMusicClipboard(),
     openRecord: () => void recordView.open(),
     recordingFrame: () => recordView.liveFrame(),
+    playheadFrame: () => playheadNow(),
     cycleStopMode: () => cycleStopMode(),
     cyclePreroll: () => cyclePreroll(),
     toggleLiveTranscript: () => toggleLiveTranscript(),

@@ -27,13 +27,18 @@ export function deleteTarget(state) {
 
 /**
  * `app`: getState, patch(statePatch), edit(change), toast(text, { undo }), seek(frame),
- * recordingFrame() (the take's place on the timeline while recording, else null).
+ * recordingFrame() (the take's place on the timeline while recording, else null),
+ * playheadFrame() (optional: the frame the cursor is drawn at now, which is the heard frame;
+ * the state's playhead is a copy that trails it by a push interval and a frame).
  * `t` translates.
  */
 export function registerMarkerCommands(registry, { app, t, makeId = newMarkerId }) {
   // While a take records, "now" is where the take is on the timeline, not the playhead
-  // (app.recordingFrame, from the record view; null when nothing records).
-  const nowFrame = (state) => app.recordingFrame?.() ?? state.playhead;
+  // (app.recordingFrame, from the record view; null when nothing records). While playing it is
+  // the drawn cursor (app.playheadFrame), which the engine has already moved back by the
+  // output latency and the stretch lag and which follows the playback speed, not the state's
+  // copy (owner, 2026-11-29: markers landed earlier than the timecode he pressed at).
+  const nowFrame = (state) => app.recordingFrame?.() ?? app.playheadFrame?.() ?? state.playhead;
   const def = (id, run, can) => registry.register(id, run, { can, hintKey: `cmd.${id}.hint` });
 
   function add(kind, start, end, label) {

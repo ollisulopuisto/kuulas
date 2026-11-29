@@ -5,7 +5,7 @@ import { deleteTarget, newMarkerId, registerMarkerCommands } from "../marker-com
 
 const m = (id, start, extra = {}) => ({ id, name: id, start, kind: "marker", ...extra });
 
-function setup(initial, recordingFrame = () => null) {
+function setup(initial, recordingFrame = () => null, playheadFrame = undefined) {
   let state = { playhead: 0, inPoint: null, outPoint: null, ...initial };
   const registry = createRegistry();
   const calls = { edits: [], toasts: [], seeks: [], patches: [] };
@@ -24,12 +24,36 @@ function setup(initial, recordingFrame = () => null) {
       },
       toast: (text, options) => calls.toasts.push([text, options]),
       recordingFrame,
+      playheadFrame,
       seek: (frame) => calls.seeks.push(frame),
       jump: (frame) => calls.seeks.push(frame),
     },
   });
   return { registry, calls, get: () => state };
 }
+
+describe("marker.add while playing", () => {
+  test("lands on the drawn cursor, not the state's trailing copy (also at 2x)", () => {
+    // The state's playhead trails the cursor; at 2x the gap is twice as long in programme frames.
+    const { registry, calls, get } = setup(
+      { project: { markers: [] }, playhead: 960_000, playing: true, speed: 2 },
+      () => null,
+      () => 962_400,
+    );
+    assert.equal(registry.run("marker.add", null, get()), true);
+    assert.equal(calls.edits[0].args.start, 962_400);
+  });
+
+  test("a take still wins over the cursor", () => {
+    const { registry, calls, get } = setup(
+      { project: { markers: [] }, playhead: 0 },
+      () => 777,
+      () => 5,
+    );
+    registry.run("marker.add", null, get());
+    assert.equal(calls.edits[0].args.start, 777);
+  });
+});
 
 describe("marker.add", () => {
   test("adds a marker at the playhead, selects it, toasts with Undo", () => {
