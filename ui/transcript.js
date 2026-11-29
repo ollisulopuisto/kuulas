@@ -257,11 +257,10 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     });
     pauses = pauseMarkers(words, paragraphs, rate());
     displayRows = buildTranscriptRows(paragraphs, state.project?.placeholders ?? []);
-    displayIndexByParagraph = new Map(
-      displayRows
-        .filter((row) => row.kind === "paragraph")
-        .map((row, index) => [row.paragraphIndex, index]),
-    );
+    displayIndexByParagraph = new Map();
+    displayRows.forEach((row, index) => {
+      if (row.kind === "paragraph") displayIndexByParagraph.set(row.paragraphIndex, index);
+    });
     measured.clear();
     listWidth = list.clientWidth || root.clientWidth;
     layout();
@@ -771,7 +770,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       rect = wordRect(i);
     }
     if (!rect) return;
-    const low = header + 8;
+    const low = headingRow.offsetHeight + 8;
     const high = root.clientHeight - 24;
     if (place || rect.top < low || rect.bottom > high) {
       scrollTo(root.scrollTop + rect.top - root.clientHeight / 3);
