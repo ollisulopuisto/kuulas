@@ -408,7 +408,7 @@ $("notice-action2").addEventListener("click", () => noticeAction2?.run());
 const showError = (error) => showNotice(error?.message || t("ui.error.title"));
 // A startup failure names its stage (ui.error.startup); the raw engine message
 // alone ("The string did not match the expected pattern.") gave no clue what failed.
-const showStartupError = (stage, error) => {
+const showStartupFailure = (stage, error) => {
   console.error(`startup: ${stage} failed`, error);
   showNotice(t("ui.error.startup", startupError(stage, error)), "error");
 };
@@ -3698,7 +3698,7 @@ async function refreshClipboard(pending = api.getClipboard()) {
   try {
     setState({ clipboard: (await pending).entries });
   } catch (error) {
-    showStartupError("clipboard", error);
+    showStartupFailure("clipboard", error);
   }
   void loadSharedClipboard();
   void loadSeriesShelf();
@@ -3723,7 +3723,7 @@ async function loadSharedClipboard() {
   try {
     setState({ clipboardShared: (await api.getClipboardShared()).entries });
   } catch (error) {
-    showStartupError("clipboard-shared", error);
+    showStartupFailure("clipboard-shared", error);
   }
 }
 
@@ -5265,7 +5265,7 @@ try {
   void refreshSeries();
   subscribe(scheduleSeriesRefresh);
 } catch (error) {
-  showStartupError("state", error);
+  showStartupFailure("state", error);
 }
 void watchBackgroundJobs();
 setInterval(() => void watchBackgroundJobs(), BACKGROUND_POLL_MS);
