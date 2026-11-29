@@ -4943,14 +4943,19 @@ function render(state, patch, previous = null) {
     }
   }
   // Starting or stopping playback puts Follow back on (follow-model.js).
-  if (previous && previous.playing !== state.playing && state.followPaused)
-    followEvent({ type: state.playing ? "play-start" : "play-stop" });
-  if (touched("playhead", "playing", "zoom", "scroll", "followMode", "followPaused"))
-    follow(state, touched("playhead"));
+  let current = state;
+  if (previous && previous.playing !== current.playing && current.followPaused) {
+    followEvent({ type: current.playing ? "play-start" : "play-stop" });
+    current = getState();
+  }
+  if (touched("playhead", "playing", "zoom", "scroll", "followMode", "followPaused")) {
+    follow(current, touched("playhead"));
+    current = getState();
+  }
   if (touched("playhead", "playing", "zoom", "scroll", "followPaused", "project"))
-    updateFollowChip(state);
+    updateFollowChip(current);
   toolbarRail?.update();
-  transcript.update(state, patch);
+  transcript.update(current, patch);
 }
 
 // The Follow chip in the timeline corner (on = accent, off = dim) and, with Follow off and the
@@ -5130,6 +5135,7 @@ function follow(state, moved = false) {
     scroll: state.scroll,
     zoom: state.zoom,
     width: width(),
+    totalFrames: viewEnd(),
   });
   if (next.scroll !== state.scroll || next.paused !== state.followPaused) {
     setState({ scroll: next.scroll, followPaused: next.paused });

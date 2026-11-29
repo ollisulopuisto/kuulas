@@ -69,3 +69,24 @@ describe("following the playhead", () => {
     assert.equal(byHand.scroll, 20_000);
   });
 });
+
+describe("following stays inside the view's end", () => {
+  test("continuous mode near the end of a 20 000-frame view does not scroll past it", () => {
+    const out = followScroll({
+      ...base,
+      mode: "continuous",
+      scroll: 9000,
+      playhead: 20_100,
+      totalFrames: 20_000,
+    });
+    assert.equal(out.scroll, 20_000 - (1000 * 10) / 2);
+  });
+  test("without totalFrames nothing is clamped, as before", () => {
+    const out = followScroll({ ...base, mode: "continuous", scroll: 9000, playhead: 19_990 });
+    assert.equal(out.scroll, 19_990 - 5000);
+  });
+  test("a view that fits whole stays at 0", () => {
+    const out = followScroll({ ...base, playhead: 500, totalFrames: 5000 });
+    assert.equal(out.scroll, 0);
+  });
+});
