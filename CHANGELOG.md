@@ -7,6 +7,13 @@
 - **Follow mode keeps the view on the playhead.** Following no longer reads a stale view state or scrolls past the end of the project (#299).
 - **The Colab transcription toast says how fresh it is.** It shows the stage and file the Colab tool is in, "last update N min ago", and after 10 quiet minutes a hint to check Colab. Raw library warning lines stay in the log, not the toast (#301).
 - **The small audio buffer comes back.** After the buffer was raised to 2048 frames because playback struggled, two minutes of playing with no late block give it back at the next stop. If it struggles again within a minute of playing, it stays at 2048 for the session (#302).
+- **Shift+End and Shift+Home select to the end or the start.** From the playhead on the selected tracks; the "all tracks" pair covers every track (#303).
+- **Long menu titles no longer wrap their shortcut.** The key column in the native menus moves out to fit the longest title (#305).
+- **Reveal in the transcript lands on the right paragraph.** The paragraph offset and the sticky header threshold were wrong when placeholders were present (#312).
+- **The track card's pan dial is bigger.** 60 px beside the buttons, with the level on its own full-width row (#313).
+- **Colab shows a sign of life during long steps.** The remote tool sends a heartbeat every 30 s, so a slow alignment is not mistaken for a stuck run; Kuulas uses the new colab-transcribe (#304).
+- **Track names sit above the control pill on tall lanes.** The track gutter is 60 px instead of 80, and the transcript speaker column follows it (#315).
+- **Audio buffer setting in Preferences.** A slider with three stops: Low delay, Auto, Safe (#316).
 
 ## [v26.11.29.3] - 2026-11-29
 
