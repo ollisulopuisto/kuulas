@@ -297,7 +297,8 @@ def test_stored_default_command_upgrades_the_pre_heartbeat_pin(tmp_path):
         "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38#subdirectory=colab-transcribe",
         "colab-transcribe",
     ]
-    assert ct.resolve_settings({"command": old})["command"] == ct.default_command(tmp_path)
+    got = ct.resolve_settings({"command": old})["command"]
+    assert got == ct.default_command(tmp_path)
 
 
 def test_stored_default_command_upgrades_the_previous_pin(tmp_path):
