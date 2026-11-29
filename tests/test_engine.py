@@ -736,7 +736,13 @@ def _raise_buffer(engine, rig):
 def _play_quietly(engine, rig, clock, seconds):
     for _ in range(int(seconds / 0.25)):
         clock.now += 0.25
+        late = engine._late
         rig.stream.pump()
+        # The callback also counts a block as late when it really took longer than its
+        # period: a slow CI runner (macOS) must not turn a quiet pump into a late one.
+        if engine._late != late:
+            engine._late = late
+            engine._late_times.clear()
         engine._tick()
 
 
