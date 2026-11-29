@@ -697,8 +697,9 @@ def test_a_failing_block_plays_silence_is_counted_and_reported(rig, clock, monke
     assert rig.stream.pump().any()  # the stream kept running
 
 
+@pytest.mark.usefixtures("instant_callbacks")
 def test_underflows_raise_the_buffer_then_report_struggling(rig, clock):
-    engine, _, _ = make(rig, clock)
+    engine, _, _ = _long_engine(rig, clock)
     engine.play(0)
     first = rig.stream
     first.pump(underflow=True)
@@ -742,6 +743,12 @@ def instant_callbacks(monkeypatch):
     monkeypatch.setattr(engine_module, "time", shim)
 
 
+def _long_engine(rig, clock):
+    """Audio that outlasts the longest quiet stretch, so playback never ends by itself
+    (on a slow runner the end of a short file stopped the clean-play count)."""
+    return make(rig, clock, {"m": np.zeros((1, 250 * RATE), dtype=np.float32)})
+
+
 def _play_quietly(engine, rig, clock, seconds):
     for _ in range(int(seconds / 0.25)):
         clock.now += 0.25
@@ -751,24 +758,21 @@ def _play_quietly(engine, rig, clock, seconds):
 
 @pytest.mark.usefixtures("instant_callbacks")
 def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock):
-    engine, _, _ = make(rig, clock)
+    engine, _, _ = _long_engine(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
     _play_quietly(engine, rig, clock, 130)
     assert rig.stream.blocksize == 2048, "never changed while playing"
     engine.stop()
-    why = (f"clean={engine._clean_play_s} late={engine._late} seen={engine._seen_late} "
-           f"keep_safe={engine._keep_safe} bs={engine._blocksize} "
-           f"times={len(engine._late_times)}")
     engine._tick()
     engine.play(0)
-    assert rig.stream.blocksize == 1024, why
+    assert rig.stream.blocksize == 1024
     assert engine.status()["blocksize"] == 1024
 
 
 @pytest.mark.usefixtures("instant_callbacks")
 def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock):
-    engine, _, _ = make(rig, clock)
+    engine, _, _ = _long_engine(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
     _play_quietly(engine, rig, clock, 60)
@@ -780,7 +784,7 @@ def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock):
 
 @pytest.mark.usefixtures("instant_callbacks")
 def test_a_late_block_restarts_the_quiet_count(rig, clock):
-    engine, _, _ = make(rig, clock)
+    engine, _, _ = _long_engine(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
     _play_quietly(engine, rig, clock, 100)
@@ -794,7 +798,7 @@ def test_a_late_block_restarts_the_quiet_count(rig, clock):
 
 @pytest.mark.usefixtures("instant_callbacks")
 def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock):
-    engine, _, _ = make(rig, clock)
+    engine, _, _ = _long_engine(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
     _play_quietly(engine, rig, clock, 130)
@@ -811,8 +815,9 @@ def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock):
     assert rig.stream.blocksize == 2048, "kept for the session"
 
 
+@pytest.mark.usefixtures("instant_callbacks")
 def test_struggling_long_after_the_give_back_may_give_back_again(rig, clock):
-    engine, _, _ = make(rig, clock)
+    engine, _, _ = _long_engine(rig, clock)
     engine.play(0)
     _raise_buffer(engine, rig)
     _play_quietly(engine, rig, clock, 130)
