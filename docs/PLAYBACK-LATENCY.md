@@ -45,7 +45,9 @@ How the cursor follows the sound, what was measured, and how to check by ear.
   subtracts it (`Engine._stretch_lag`). Before, the cursor led the sound by that much.
   `tests/test_playhead_sync.py` measures both with a ramp signal on a fake device.
 - **Buffer.** The stream asks for `latency="low"`; two late blocks within 5 s raise it
-  to `"high"` and 2048 frames.
+  to `"high"` and 2048 frames. After 2 minutes of playing with no late block it goes back
+  to 1024 at the next stop (`GIVE_BACK_S`); struggling again within 1 minute of playing
+  after that keeps 2048 for the session (`RETRY_S`).
 
 ## Measured on the Mac Studio (2026-10-20, silent output, no listening test)
 

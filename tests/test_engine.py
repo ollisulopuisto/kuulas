@@ -726,6 +726,92 @@ def test_underflows_raise_the_buffer_then_report_struggling(rig, clock):
     assert again[-1]["id"] > struggling[-1]["id"]  # shown again, never silent
 
 
+def _raise_buffer(engine, rig):
+    rig.stream.pump(underflow=True)
+    rig.stream.pump(underflow=True)
+    engine._tick()
+    assert rig.stream.blocksize == 2048
+
+
+def _play_quietly(engine, rig, clock, seconds):
+    for _ in range(int(seconds / 0.25)):
+        clock.now += 0.25
+        rig.stream.pump()
+        engine._tick()
+
+
+def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock):
+    engine, _, _ = make(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    assert rig.stream.blocksize == 2048, "never changed while playing"
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+    assert engine.status()["blocksize"] == 1024
+
+
+def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock):
+    engine, _, _ = make(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 60)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+
+
+def test_a_late_block_restarts_the_quiet_count(rig, clock):
+    engine, _, _ = make(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 100)
+    rig.stream.pump(underflow=True)
+    _play_quietly(engine, rig, clock, 100)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+
+
+def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock):
+    engine, _, _ = make(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+    _play_quietly(engine, rig, clock, 20)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 200)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048, "kept for the session"
+
+
+def test_struggling_long_after_the_give_back_may_give_back_again(rig, clock):
+    engine, _, _ = make(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    _play_quietly(engine, rig, clock, 90)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+
+
 def test_a_single_underflow_is_counted_but_changes_nothing(rig, clock):
     engine, _, _ = make(rig, clock)
     engine.play(0)
