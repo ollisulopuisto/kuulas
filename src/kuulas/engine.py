@@ -177,6 +177,12 @@ WATCHDOG_S = 1.0
 #: only counted.
 LATE_COUNT = 2
 LATE_WINDOW_S = 5.0
+#: Playing this long with no late block gives the small buffer back, at the next
+#: stop (the stream is closed and the next play opens it at ``BLOCKSIZE`` again).
+GIVE_BACK_S = 120.0
+#: Struggling again within this much playing after a give-back keeps the safe
+#: buffer for the rest of the session (a machine that really needs it).
+RETRY_S = 60.0
 #: An idle stream is closed after this long, so the next play opens the
 #: device that is the default then (PortAudio's device list is read again).
 IDLE_CLOSE_S = 30.0
@@ -563,6 +569,14 @@ class Engine:
         self._died = False
         self._last_active = clock()
         self._last_escalation = -math.inf
+        #: Playing time with no late block since the last one (or the raise), the
+        #: playing time since a give-back (None: none happened or it was kept), the
+        #: late blocks the helper has seen, and whether the safe buffer is kept.
+        self._clean_play_s = 0.0
+        self._play_after_give_back: float | None = None
+        self._seen_late = 0
+        self._last_tick = clock()
+        self._keep_safe = False
         self._notices: deque = deque(maxlen=MAX_NOTICES)
         self._notice_id = 0
         self._closed = False
@@ -1754,6 +1768,7 @@ class Engine:
             with self._tlock:
                 playing = self._playing
             stream = self._stream
+            self._count_clean_play(now, playing)
             if stream is not None:
                 if self._died or (not stream.active and not self._parked):
                     self._reopen(resume=False, key="notice.engine.device_changed")
@@ -1761,12 +1776,42 @@ class Engine:
                     self._reopen(resume=True, key="notice.engine.restarted")
                 elif self._struggling(now):
                     self._escalate(now)
+                elif not playing and self._due_give_back():
+                    self._give_back()
                 elif not playing and now - self._last_active > IDLE_CLOSE_S:
                     self._close_stream()
                 if playing:
                     self._last_active = now
         if playing:
             self._prefetch()
+
+    def _count_clean_play(self, now: float, playing: bool) -> None:
+        """Playing time without a late block, and since a give-back."""
+        gap = min(max(now - self._last_tick, 0.0), 1.0)
+        self._last_tick = now
+        if self._late != self._seen_late:
+            self._seen_late = self._late
+            self._clean_play_s = 0.0
+        if playing:
+            self._clean_play_s += gap
+            if self._play_after_give_back is not None:
+                self._play_after_give_back += gap
+
+    def _due_give_back(self) -> bool:
+        return (self._blocksize > BLOCKSIZE and not self._keep_safe
+                and self._clean_play_s >= GIVE_BACK_S)
+
+    def _give_back(self) -> None:
+        """Playback has been fine for a while and is stopped: the next play opens
+        the small buffer again, quietly (the notice said what happened when it
+        was raised)."""
+        log.info("buffer back to %d frames after %.0f s without a late block",
+                 BLOCKSIZE, self._clean_play_s)
+        self._blocksize = BLOCKSIZE
+        self._latency_setting = LATENCY
+        self._play_after_give_back = 0.0
+        self._clean_play_s = 0.0
+        self._close_stream()
 
     def _struggling(self, now: float) -> bool:
         recent = [x for x in self._late_times if now - x < LATE_WINDOW_S]
@@ -1778,6 +1823,11 @@ class Engine:
         heaviest real-time layer comes with WP23a; there are none yet."""
         self._last_escalation = now
         self._late_times.clear()
+        self._clean_play_s = 0.0
+        if self._play_after_give_back is not None:
+            # Struggling again soon after the give-back: this machine needs it.
+            self._keep_safe = self._play_after_give_back < RETRY_S
+            self._play_after_give_back = None
         if self._blocksize < SAFE_BLOCKSIZE or self._latency_setting != SAFE_LATENCY:
             if self._probe is not None:
                 numbers = self._debug_numbers((0, 0, 0, 0), self._blocksize)[0]
