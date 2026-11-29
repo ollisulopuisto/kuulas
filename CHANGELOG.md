@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [v26.11.29.1] - 2026-11-29
+
+- **The Start page buttons show their shortcuts.** Button shortcuts come from the same command map the menus use and are printed on the buttons, so a changed shortcut can no longer disagree with what the button claims (#288).
+
+- **A failed startup names the stage that threw.** Instead of a bare error, a startup failure says which step failed, so a broken launch is easier to report and fix (#289).
+
+- **A flaky benchmark no longer fails at random.** The cut-preview lock benchmark now measures with the outermost CPU samples. Test-only change, no change to the app (#287).
+
 ## [v26.11.26.1] - 2026-11-26
 
 - **A flaky recorder test no longer fails at random.** `test_live_start_keeps_the_cached_status_when_the_recheck_cannot_reach_the_recorder` ran with the record session's watcher thread, which also asks the recorder for its status and, when the test made that fail, replaced the cache with idle: the very thing the test says must not happen. The test now runs without the watcher and reads the status once itself. It still fails if `_live_start` replaces the cached status (checked by breaking the code on purpose). No change to the app.
