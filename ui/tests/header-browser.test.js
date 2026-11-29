@@ -199,6 +199,16 @@ test("the card's pan dial never reveals the stray fixed readout (Devin, #233)", 
   assert.equal(result.panOutputDisplay, "none", "the pan readout shows in the card");
 });
 
+test("the card's pan dial is 60 px, beside the buttons; the level rail has its own row", async () => {
+  const { pan } = await measure(`density=comfortable&pan=Bob`);
+  assert.equal(pan.dialW, 60);
+  assert.equal(pan.dialH, 60);
+  assert.equal(pan.buttonH, 48, "the buttons keep their size");
+  assert.ok(pan.dialClearOfButtons, "the dial does not overlap the buttons");
+  assert.ok(pan.gainBelowButtons, "the level sits under the buttons row");
+  assert.ok(pan.gainFullWidth, "the level rail spans the card");
+});
+
 for (const lane of [80, 140, 240]) {
   test(`${lane}px lane: the pinned popover leaves the resize grip alone`, async () => {
     const result = await measure(`density=comfortable&lane=${lane}&open=Bob`);
