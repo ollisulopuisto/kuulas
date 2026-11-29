@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { makeWaveformJob, paintWaveforms } from "../paint.js";
+import { clusterColumns, makeWaveformJob, paintWaveforms } from "../paint.js";
 import { TILE_PEAKS } from "../waveform.js";
 
 function fakeContext() {
@@ -121,7 +121,7 @@ describe("painting waveforms (what the worker runs)", () => {
     assert.ok(!fills.includes("#111111"));
   });
 
-  test("a clipped column gets a cap; a clean one does not", () => {
+  test("clipping is one dot per cluster, not a recoloured column; a clean clip has none", () => {
     const hot = () => {
       const tile = new Float32Array(TILE_PEAKS * 2);
       for (let i = 0; i < TILE_PEAKS; i += 1) {
@@ -132,10 +132,22 @@ describe("painting waveforms (what the worker runs)", () => {
     };
     const { ctx, calls } = fakeContext();
     paintWaveforms(ctx, job({ clipping: "#ff0000" }), hot);
-    assert.equal(count(calls, "fillRect"), 1 + 100, "the body and one cap per column");
+    assert.equal(count(calls, "fillRect"), 1, "only the body: no recoloured column, no cap");
+    assert.equal(count(calls, "arc"), 2, "one dot (ring + dot) for the one cluster");
     const { ctx: clean, calls: none } = fakeContext();
     paintWaveforms(clean, job({ clipping: "#ff0000" }), () => loud());
     assert.equal(count(none, "fillRect"), 1);
+    assert.equal(count(none, "arc"), 0);
+  });
+
+  test("clusterColumns merges runs closer than the gap", () => {
+    const f = new Uint8Array(100);
+    for (const i of [2, 3, 10, 60]) f[i] = 1;
+    assert.deepEqual(clusterColumns(f, 24), [
+      [2, 10],
+      [60, 60],
+    ]);
+    assert.deepEqual(clusterColumns(new Uint8Array(5), 24), []);
   });
 
   test("a bus member's lane carries the bus band behind its clips", () => {

@@ -19,7 +19,14 @@ import { columnsFromTiles, pickLevel, waveformColumns } from "./waveform.js";
 
 /** Below this a gain is silence: JSON cannot carry -Infinity, so the job clamps to it. */
 const SILENCE_DB = -200;
-const CAP_PX = 3;
+/**
+ * Clipping is one dot on the clip's top border per cluster of clipping columns (owner,
+ * 2026-11-29: the red columns were too busy). Columns keep the wave colour. Clusters closer than
+ * CLIP_CLUSTER_GAP px merge, so a zoomed-out lane shows a few calm dots, not hundreds.
+ */
+const CLIP_DOT_RADIUS = 3.5;
+const CLIP_DOT_RING = 1.5;
+export const CLIP_CLUSTER_GAP = 24;
 /** Bars are opaque: --track-N-wave on --track-N-body is checked at >= 3:1 (tokens.test.js). */
 const WAVE_ALPHA = 1;
 /** Pixels between the lines of a diagonal hatch (cut candidates, collateral, edge drags). */
@@ -297,7 +304,7 @@ function paintClipWave(ctx, job, row, clip, view) {
   ctx.globalAlpha = WAVE_ALPHA;
   ctx.beginPath();
   for (let column = 0; column < count; column += 1) {
-    if (silent[column] || preview?.[column] || flagged?.[column]) continue;
+    if (silent[column] || preview?.[column]) continue;
     const barTop = bars[2 * column];
     const barBottom = bars[2 * column + 1];
     if (barBottom > barTop) ctx.rect(from + column, y + barTop, 1, barBottom - barTop);
@@ -308,7 +315,7 @@ function paintClipWave(ctx, job, row, clip, view) {
   ctx.globalAlpha = WAVE_ALPHA * SILENT_WAVE_ALPHA;
   ctx.beginPath();
   for (let column = 0; column < count; column += 1) {
-    if (!silent[column] || preview?.[column] || flagged?.[column]) continue;
+    if (!silent[column] || preview?.[column]) continue;
     const barTop = bars[2 * column];
     const barBottom = bars[2 * column + 1];
     if (barBottom > barTop) ctx.rect(from + column, y + barTop, 1, barBottom - barTop);
@@ -323,23 +330,41 @@ function paintClipWave(ctx, job, row, clip, view) {
       colour: job.previewColour || colours.wave,
     });
   }
-  // Clipping: the whole bar of a column over the limit in the clipping colour, with a cap on
-  // top (the shape twin of the colour, grammar.js `clipping`).
+  // Clipping: one coral dot with a ring in the body colour on the clip's top border per cluster
+  // of clipping columns, at the cluster's middle (the shape twin of the colour, grammar.js).
   if (flagged) {
-    ctx.fillStyle = job.clipping;
-    ctx.beginPath();
-    for (let column = 0; column < count; column += 1) {
-      if (!flagged[column]) continue;
-      const barTop = bars[2 * column];
-      const barBottom = bars[2 * column + 1];
-      if (barBottom > barTop) ctx.rect(from + column, y + barTop, 1, barBottom - barTop);
-    }
-    ctx.fill();
-    for (let column = 0; column < count; column += 1) {
-      if (flagged[column]) ctx.fillRect(from + column, y + bars[2 * column], 1, CAP_PX);
+    const reach = CLIP_DOT_RADIUS + CLIP_DOT_RING;
+    for (const [first, last] of clusterColumns(flagged, CLIP_CLUSTER_GAP)) {
+      const x = Math.min(
+        Math.max(from + (first + last + 1) / 2, from + reach),
+        Math.max(from + reach, to - reach),
+      );
+      ctx.fillStyle = colours.fill;
+      ctx.beginPath();
+      ctx.arc(x, y, reach, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = job.clipping;
+      ctx.beginPath();
+      ctx.arc(x, y, CLIP_DOT_RADIUS, 0, 2 * Math.PI);
+      ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
+}
+
+/**
+ * Runs of flagged columns as [first, last] (inclusive), merged when the gap between two runs is
+ * under `gap` columns. Pure; the dots of one clip come from it.
+ */
+export function clusterColumns(flagged, gap) {
+  const out = [];
+  for (let column = 0; column < flagged.length; column += 1) {
+    if (!flagged[column]) continue;
+    const last = out[out.length - 1];
+    if (last && column - last[1] <= gap) last[1] = column;
+    else out.push([column, column]);
+  }
+  return out;
 }
 
 /** Stroke the envelope outline (silence-visuals.js envelopeOutline) of each column run. */

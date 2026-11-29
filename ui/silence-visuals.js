@@ -136,9 +136,11 @@ export function openLockSpot({ after, limit, iconPx, gap }) {
  * own piece): the x of a 1 px dashed line at each end of every run, on the run's own first and
  * last pixel. Not a clip border: dashed, in the lock colour, no handles, not draggable (hitTest
  * knows nothing of them). An end the view cuts off is no edge; an end within 2 px of a real
- * clip edge (`clipEdges`) is left to the real border, drawn above; a run under 4 px wide gets
- * no lines (the outline alone says silent there).
+ * clip edge (`clipEdges`) is left to the real border, drawn above; a run under
+ * MIN_STRETCH_EDGE_PX wide gets no lines (zoomed out, the dimmed body alone says silent there;
+ * owner, 2026-11-29: the dashes were too busy).
  */
+export const MIN_STRETCH_EDGE_PX = 12;
 /** The dash of a stretch edge: short, so it never reads as a clip's solid border. */
 export const STRETCH_EDGE_DASH = [3, 3];
 
@@ -147,7 +149,7 @@ export function stretchEdges(runs, { width, clipEdges = [] }) {
   const out = [];
   for (let i = 0; i < runs.length; i += 2) {
     const [x0, x1] = [runs[i], runs[i + 1]];
-    if (x1 - x0 < 4) continue;
+    if (x1 - x0 < MIN_STRETCH_EDGE_PX) continue;
     if (x0 > 0 && !nearClip(x0)) out.push(x0);
     if (x1 < width && !nearClip(x1)) out.push(x1 - 1);
   }
