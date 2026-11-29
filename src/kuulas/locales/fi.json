@@ -2918,6 +2918,8 @@
   "ui.colab.saved": "Colab-litteroinnin asetukset tallennettu.",
   "ui.colab.preparing": "Käynnistetään Colab-litterointia…",
   "ui.colab.running": "Colab litteroi…",
+  "ui.colab.alive": "{minutes} min käynnissä, yhä työn alla",
+  "ui.colab.transfer": "Lähetetään {name}: {done} / {total} Mt",
   "ui.colab.last_update": "Viimeisin päivitys {minutes} min sitten.",
   "ui.colab.quiet_hint": "Ei uutta {minutes} minuuttiin. Tarkista Colab: onko ajoympäristö yhä yhteydessä ja käynnissä?",
   "ui.colab.running_line": "Colab litteroi: {line}",

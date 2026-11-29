@@ -55,12 +55,14 @@ from .processes import kill_process_group
 log = logging.getLogger("kuulas.colab_transcribe")
 
 _REMOTE_SOURCE = (
-    "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38"
+    "git+https://github.com/ollisulopuisto/podcast@8fc053937b0e25e2f7707ada6d1d416d2be4ec52"
     "#subdirectory=colab-transcribe"
 )
 #: Earlier pinned sources a stored command may still carry; all are upgraded
 #: to ``_REMOTE_SOURCE`` when read back.
 _STALE_REMOTE_SOURCES = (
+    "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38"
+    "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@1bdf95dc1478ecbf8ea8dd6267b82524890e57ba"
     "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@c3e1e8a06f8784ec3de30ef6c04a38f70c04472b"
@@ -443,6 +445,23 @@ def run(items: list[dict], params: dict, settings: dict, report: Report,
             elif kind == "stage" and event.get("state") == "start":
                 now["stage"] = _stage_text(event)
                 say(now["stage"], indeterminate=reached[0] == 0.0)
+            elif kind == "heartbeat":
+                # The tool says it is alive (every 30 s of a long remote run, even when
+                # the run prints nothing): the toast keeps its text and adds how long
+                # the run has been going, and the time of the last news moves on.
+                elapsed = event.get("elapsed")
+                minutes = (int(elapsed) // 60 if isinstance(elapsed, int | float)
+                           and not isinstance(elapsed, bool) and elapsed >= 0 else 0)
+                alive = t("ui.colab.alive", minutes=minutes)
+                text = f"{now['message']} · {alive}" if now["message"] else alive
+                report(reached[0], text, indeterminate=reached[0] == 0.0)
+            elif kind == "transfer":
+                done, total = event.get("done"), event.get("total")
+                if (isinstance(done, int | float) and isinstance(total, int | float)
+                        and not isinstance(done, bool) and total > 0):
+                    say(t("ui.colab.transfer", name=str(event.get("name") or ""),
+                          done=round(done / 1048576), total=round(total / 1048576)),
+                        indeterminate=reached[0] == 0.0)
             elif kind == "session" and event.get("state") in ("new", "reuse", "reset"):
                 report(reached[0], t(f"ui.colab.session.{event['state']}"),
                        indeterminate=reached[0] == 0.0)

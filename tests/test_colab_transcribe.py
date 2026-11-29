@@ -50,6 +50,15 @@ FAKE = textwrap.dedent('''
         print("long noisy log line one", flush=True)
         print("long noisy log line two", flush=True)
         sys.exit(4)
+    if mode == "events_beat":
+        ev(event="stage", stage="upload", state="start", name="Olli.wav", total=50000000)
+        ev(event="transfer", name="Olli.wav", via="direct", done=20971520, total=52428800)
+        ev(event="stage", stage="align", state="start", index=1, total=2, name="Olli.wav")
+        ev(event="progress", percent=84, message="Aligning words")
+        ev(event="heartbeat", elapsed=754, stage="align", index=1, total=2,
+           name="Olli.wav")
+        ev(event="heartbeat", elapsed="soon")
+        print("a library warning", flush=True)
     if mode in ("events", "events_lost", "events_warn"):
         ev(event="session", state="new")
         ev(event="stage", stage="upload", state="start")
@@ -277,11 +286,19 @@ def test_stored_default_command_upgrades_the_quiet_probe_revision(tmp_path):
     ]
     got = ct.resolve_settings({"command": old})["command"]
     expected = list(old)
-    expected[expected.index("--from") + 1] = (
-        "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38"
-        "#subdirectory=colab-transcribe"
-    )
+    expected[expected.index("--from") + 1] = ct._REMOTE_SOURCE
     assert got == expected
+
+
+def test_stored_default_command_upgrades_the_pre_heartbeat_pin(tmp_path):
+    old = [
+        "uvx", "--python", "3.13",
+        "--from",
+        "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38#subdirectory=colab-transcribe",
+        "colab-transcribe",
+    ]
+    got = ct.resolve_settings({"command": old})["command"]
+    assert got == ct.default_command(tmp_path)
 
 
 def test_stored_default_command_upgrades_the_previous_pin(tmp_path):
@@ -790,6 +807,18 @@ def test_a_raw_warning_line_stays_in_the_log_and_the_toast_keeps_its_stage(
     after = [m for f, m, _i in reports.items if f > 0.8 and "Aligning words" in m]
     assert len(after) >= 2
     assert all("Olli.wav" in m for m in after)
+
+
+def test_heartbeat_and_transfer_events_show_in_the_toast(tmp_path, fake, temp_root):
+    fake["extra_args"] = ["--mode", "events_beat"]
+    _result, reports = run(files(tmp_path, "Olli.wav"), fake)
+    shown = [m for _f, m, _i in reports.items]
+    assert any("20 of 50 MB" in m and "Olli.wav" in m for m in shown), shown
+    alive = [m for m in shown if "12 min in" in m]
+    assert alive
+    assert all("Aligning words" in m and "Olli.wav" in m for m in alive)
+    # a heartbeat with no usable time still says the tool is alive (0 min in)
+    assert any("0 min in" in m for m in shown)
 
 
 def test_event_lines_are_not_part_of_the_log(tmp_path, fake, temp_root):
