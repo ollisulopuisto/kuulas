@@ -1,0 +1,12 @@
+<!doctype html><html data-theme="dark"><head><meta charset="utf-8"><link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css"></head>
+<body style="background:#14161a;padding:20px;width:520px;height:300px;position:relative">
+<div class="editor" data-rail="icons" style="position:relative;display:block">
+<div id="track-headers" style="position:relative;width:420px;height:200px">
+<div class="track-header hover-open" data-track="t1" style="position:relative;height:200px;--track-colour:#d2aa5a">
+<div class="th-card"><div class="th-strip"><div class="ms"><button class="ms-button">M</button><button class="ms-button">S</button></div></div>
+<div class="th-main"><span class="track-name">Karde</span>
+<div class="th-row2"><button class="th-disclosure">..</button><span class="track-compact-summary">mono · 0,0 dB · K</span></div>
+<div class="th-controls"><div class="th-ms-big"><button class="ms-button">M</button><button class="ms-button">S</button><button class="ms-button wide">Mykistä</button></div>
+<label class="slider-control control-gain"><span class="slider-caption">TASO</span><input type="range"><output>0,0 dB</output></label>
+<label class="slider-control control-pan pan dial"><span class="slider-caption">PAN</span><input type="range"><output>C</output></label></div>
+</div></div></div></div></div><pre id=o></pre><script>addEventListener("load",()=>{const r=[];for(const s of [".th-main",".track-name",".th-row2",".th-ms-big",".control-gain",".pan"]){const e=document.querySelector(s);const b=e.getBoundingClientRect();const c=getComputedStyle(e);r.push(s+" "+[b.x,b.y,b.width,b.height].map(Math.round)+" pos="+c.position+" ga="+c.gridArea+" disp="+c.display)}document.getElementById("o").textContent=r.join("\n")})</script></body></html>
