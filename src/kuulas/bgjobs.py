@@ -316,6 +316,9 @@ def describe(folder: Path | str, job_id: str) -> dict | None:
             "progress": float(progress) if isinstance(progress, int | float) else 0.0,
             "message": str(status.get("message") or ""),
             "indeterminate": bool(status.get("indeterminate")),
+            # When the Colab tool last said anything (Colab jobs), for "last update".
+            "updated": status.get("updated") if isinstance(status.get("updated"), str)
+            else None,
             "remaining_seconds": None, "error": error, "foreign": not mine,
             "host": job.get("host"), "background": True}
 

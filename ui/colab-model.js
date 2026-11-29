@@ -68,7 +68,7 @@ export function colabSettingsBody(form) {
  * { kind, text, sticky, cancel }. `names` are the recordings, for the done message. While the
  * tool has printed no PROGRESS line there is no number, only its last line.
  */
-export function colabNotice(job, t, names = "") {
+export function colabNotice(job, t, names = "", now = Date.now()) {
   // WP79: every transcription is a background job; a local one has its own words.
   const p = job.backend === "local" ? "ui.transcribe" : "ui.colab";
   if (job.state === "completed") {
@@ -92,7 +92,23 @@ export function colabNotice(job, t, names = "") {
       line: job.message ?? "",
     });
   }
-  return { kind: "ok", text, sticky: true, cancel: true };
+  return { kind: "ok", text: `${text}${quietNote(job, t, now)}`, sticky: true, cancel: true };
+}
+
+/** After this many minutes without news from Colab the toast says to look at Colab. */
+export const QUIET_HINT_MINUTES = 10;
+
+/**
+ * " Last update N min ago." once a minute has passed since the Colab tool last said anything,
+ * and the hint to check Colab after QUIET_HINT_MINUTES. "" for a job with no `updated` time.
+ */
+export function quietNote(job, t, now = Date.now()) {
+  const at = typeof job.updated === "string" ? Date.parse(job.updated) : NaN;
+  if (!Number.isFinite(at)) return "";
+  const minutes = Math.floor((now - at) / 60000);
+  if (minutes < 1) return "";
+  const note = ` ${t("ui.colab.last_update", { minutes })}`;
+  return minutes >= QUIET_HINT_MINUTES ? `${note} ${t("ui.colab.quiet_hint", { minutes })}` : note;
 }
 
 /**

@@ -50,7 +50,7 @@ FAKE = textwrap.dedent('''
         print("long noisy log line one", flush=True)
         print("long noisy log line two", flush=True)
         sys.exit(4)
-    if mode in ("events", "events_lost"):
+    if mode in ("events", "events_lost", "events_warn"):
         ev(event="session", state="new")
         ev(event="stage", stage="upload", state="start")
         ev(event="progress", percent=40, message="Uploading the audio")
@@ -59,6 +59,11 @@ FAKE = textwrap.dedent('''
             ev(event="stage", stage="transcribe", state="start", index=n,
                total=len(audio), name=os.path.basename(path))
         ev(event="progress", percent=80, message="Aligning")
+        if mode == "events_warn":
+            ev(event="stage", stage="align", state="start", index=1,
+               total=len(audio), name=os.path.basename(audio[0]))
+            ev(event="progress", percent=84, message="Aligning words")
+            print("aligned_tokens = F.forced_align(emission, targets)", flush=True)
     noise = [
         "[colab] A new version of Colab CLI is available: 0.7.5 (current: 0.7.5.dev3)",
         "[colab] Run 'colab update' to update.",
@@ -773,6 +778,18 @@ def test_progress_and_stage_events_drive_the_bar_and_the_text(tmp_path, fake, te
     assert any("Maija.flac" in m and "2/2" in m for m in shown)
     assert max(fractions) >= 0.79 * 0.99
     assert fractions == sorted(fractions)
+
+
+def test_a_raw_warning_line_stays_in_the_log_and_the_toast_keeps_its_stage(
+        tmp_path, fake, temp_root):
+    fake["extra_args"] = ["--mode", "events_warn"]
+    result, reports = run(files(tmp_path, "Olli.wav"), fake)
+    assert any("forced_align" in line for line in result["log"])
+    assert not any("forced_align" in m for _f, m, _i in reports.items)
+    # the warning still counts as news: the report after it repeats the stage and message
+    after = [m for f, m, _i in reports.items if f > 0.8 and "Aligning words" in m]
+    assert len(after) >= 2
+    assert all("Olli.wav" in m for m in after)
 
 
 def test_event_lines_are_not_part_of_the_log(tmp_path, fake, temp_root):
