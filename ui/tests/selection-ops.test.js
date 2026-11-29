@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  clipsCrossing,
   clipsInRange,
   forwardFromClip,
   forwardFromClips,
   forwardFromFrame,
   invert,
+  nearestBorder,
   rangeFromClips,
+  startingFrom,
 } from "../selection-ops.js";
 
 const clip = (id, start, length, muted = false) => ({ id, start, length, muted });
@@ -128,5 +131,27 @@ describe("forwardFromClip (Cmd+Alt+click)", () => {
   });
   test("an unknown clip selects nothing", () => {
     assert.equal(forwardFromClip(project, "nope").size, 0);
+  });
+});
+
+describe("Cmd+Alt+click inside an Auto-Silence portion", () => {
+  test("the nearest border of the portion; a tie takes the start", () => {
+    assert.equal(nearestBorder([100, 300], 140), 100);
+    assert.equal(nearestBorder([100, 300], 260), 300);
+    assert.equal(nearestBorder([100, 300], 200), 100);
+  });
+  test("clips crossing the border on every track are the ones to split", () => {
+    assert.deepEqual(clipsCrossing(project, 250).sort(), ["a2"]);
+    assert.deepEqual(clipsCrossing(project, 100).sort(), ["b1"]);
+    assert.deepEqual(clipsCrossing(project, 200), []);
+  });
+  test("after the split, everything starting at or after the border is selected", () => {
+    const split = {
+      tracks: [
+        { id: "A", clips: [clip("a2", 200, 50), clip("a2r", 250, 50), clip("a3", 400, 100)] },
+        { id: "B", clips: [clip("b1", 50, 100), clip("b2", 300, 100)] },
+      ],
+    };
+    assert.deepEqual(ids(startingFrom(split, 250)), ["a2r", "a3", "b2"]);
   });
 });

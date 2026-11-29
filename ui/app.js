@@ -164,7 +164,7 @@ import { createPreferencesDialog } from "./preferences-dialog.js";
 import { loadPrefs } from "./prefs.js";
 import { nextPreroll, prerollLabel } from "./preroll.js";
 import { createProjectDialog } from "./project-dialog.js";
-import { patchClip } from "./provisional.js";
+import { patchClip, splitClipsProvisional } from "./provisional.js";
 import { normaliseQuickMute, QUICK_MUTE_KEY } from "./quick-mute.js";
 import { pasteRangeNotice, rangeLine } from "./range-info.js";
 import { rememberRange, stepRangeMemory } from "./range-memory.js";
@@ -182,7 +182,7 @@ import { createRecordView } from "./record-view.js";
 import { createRelinkConfirm, relinkPlan } from "./relink-media.js";
 import { renderWhen, selectionChoice } from "./render-listen-model.js";
 import { createRenderListenView } from "./render-listen-view.js";
-import { forwardFromClip } from "./selection-ops.js";
+import { clipsCrossing, forwardFromClip, nearestBorder, startingFrom } from "./selection-ops.js";
 import { createSendCopyDialog } from "./send-copy-dialog.js";
 import { arrivedValues, windowChoice } from "./send-window-model.js";
 import { createSeriesDialog } from "./series-dialog.js";
@@ -1376,7 +1376,27 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
   // A narration placeholder is picked like a clip (WP43): one at a time, never with a clip.
   if (!additive)
     patch.placeholderSelected = hit.placeholder && !hit.clip ? hit.placeholder.id : null;
-  if (mod && event.altKey && hit.clip && hit.row?.kind === "track") {
+  if (mod && event.altKey && hit.clip && hit.row?.kind === "track" && hit.gate?.range) {
+    // Cmd+Alt+click inside an Auto-Silence portion: its nearest border counts as a clip border.
+    // Every clip crossing it is split there (one undo step), then everything from there on is
+    // selected, on all tracks (owner, 2026-11-29).
+    const at = nearestBorder(hit.gate.range, hit.frame);
+    const crossing = clipsCrossing(state.project, at);
+    const pick = () => expandGroups(getState().project, startingFrom(getState().project, at));
+    if (crossing.length === 0) patch.selection = pick();
+    else {
+      editor.change({
+        op: "split_clips",
+        args: { at, clip_ids: crossing },
+        label: t("ui.edit.label.split"),
+        provisional: (project) => splitClipsProvisional(project, at, crossing),
+        // The server's answer carries its own ids: pick again from the project it sent.
+        done: () => setState({ selection: pick() }),
+      });
+      // The split shows at once (provisional): select from the screen's project now.
+      patch.selection = pick();
+    }
+  } else if (mod && event.altKey && hit.clip && hit.row?.kind === "track") {
     // Cmd+Alt+click (Hindenburg): this clip and every clip after it, on all tracks.
     patch.selection = expandGroups(state.project, forwardFromClip(state.project, hit.clip.id));
   } else if (event.shiftKey && hit.row?.kind === "bus" && hit.row.collapsed) {

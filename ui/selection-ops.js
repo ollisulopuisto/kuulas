@@ -78,6 +78,36 @@ export function forwardFromClip(project, clipId) {
   return known ? forwardFromClips(project, new Set([clipId]), { allTracks: true }) : new Set();
 }
 
+/**
+ * Cmd+Alt+click inside an Auto-Silence portion (owner, 2026-11-29: "if the cursor is inside an
+ * auto-silenced clip, use the nearest auto-silence borders"): the border of the portion
+ * `range` ([start, end) frames) nearest to `frame`; a tie takes the start.
+ */
+export function nearestBorder(range, frame) {
+  const [a, b] = range;
+  return Math.abs(frame - a) <= Math.abs(b - frame) ? a : b;
+}
+
+/** The clips with the frame strictly inside them, on every track: what splitting there cuts. */
+export function clipsCrossing(project, frame) {
+  const found = [];
+  for (const track of project?.tracks ?? []) {
+    for (const clip of track.clips ?? []) {
+      if (clip.start < frame && frame < end(clip)) found.push(clip.id);
+    }
+  }
+  return found;
+}
+
+/** Every clip on every track that starts at or after `frame` (after the split, the right pieces). */
+export function startingFrom(project, frame) {
+  const found = new Set();
+  for (const track of project?.tracks ?? []) {
+    for (const clip of track.clips ?? []) if (clip.start >= frame) found.add(clip.id);
+  }
+  return found;
+}
+
 /** The clips on the given tracks that are not selected. */
 export function invert(project, selection, tracks = null) {
   const found = new Set();
