@@ -88,10 +88,15 @@ export function nearestBorder(range, frame) {
   return Math.abs(frame - a) <= Math.abs(b - frame) ? a : b;
 }
 
-/** The clips with the frame strictly inside them, on every track: what splitting there cuts. */
+/**
+ * The clips with the frame strictly inside them: what splitting there cuts. Only speech tracks:
+ * Auto-Silence measures nothing else (analysis.py), so a music bed or narration track has no
+ * borders and a long clip over the border is left whole (owner, 2026-11-29).
+ */
 export function clipsCrossing(project, frame) {
   const found = [];
   for (const track of project?.tracks ?? []) {
+    if ((track.kind ?? "speech") !== "speech") continue;
     for (const clip of track.clips ?? []) {
       if (clip.start < frame && frame < end(clip)) found.push(clip.id);
     }

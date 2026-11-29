@@ -145,6 +145,17 @@ describe("Cmd+Alt+click inside an Auto-Silence portion", () => {
     assert.deepEqual(clipsCrossing(project, 100).sort(), ["b1"]);
     assert.deepEqual(clipsCrossing(project, 200), []);
   });
+  test("music and narration tracks are never split, whatever crosses the border", () => {
+    const mixed = {
+      tracks: [
+        { id: "S", kind: "speech", clips: [clip("s1", 0, 400)] },
+        { id: "M", kind: "music", clips: [clip("m1", 0, 1000)] },
+        { id: "N", kind: "narration", clips: [clip("n1", 100, 500)] },
+      ],
+    };
+    assert.deepEqual(clipsCrossing(mixed, 250), ["s1"]);
+    assert.deepEqual(ids(startingFrom(mixed, 250)), []);
+  });
   test("after the split, everything starting at or after the border is selected", () => {
     const split = {
       tracks: [
