@@ -6985,7 +6985,7 @@ legend.form-heading {
   grid-template-columns: minmax(0, auto) auto;
   grid-template-areas:
     "big dial"
-    "gain dial";
+    "gain gain";
   gap: 10px 14px;
   align-items: center;
 }
@@ -7021,7 +7021,7 @@ legend.form-heading {
   grid-template-rows: auto;
   gap: 0 10px;
   align-items: center;
-  width: min(320px, 100%);
+  width: 100%;
 }
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
   .th-controls
@@ -7055,8 +7055,9 @@ legend.form-heading {
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-controls
   .slider-control.pan {
   grid-area: dial;
-  width: 56px;
-  grid-template-rows: auto 56px;
+  width: var(--pan-dial, 60px);
+  grid-template-rows: var(--pan-dial, 60px) auto;
+  justify-self: end;
 }
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
   .th-controls
@@ -7072,9 +7073,9 @@ legend.form-heading {
   .th-controls
   .slider-control.pan
   input[type="range"] {
-  grid-area: 2 / 1;
-  width: 56px;
-  height: 56px;
+  grid-area: 1 / 1;
+  width: var(--pan-dial, 60px);
+  height: var(--pan-dial, 60px);
 }
 
 /* Level blocks overview: gain proposals around a shared zero, not a quality score

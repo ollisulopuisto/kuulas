@@ -247,6 +247,25 @@ if (query.get("busescape")) {
   const panWrap = node.querySelector(".th-controls .slider-control.pan");
   panWrap.querySelector("input").focus();
   out.panOutputDisplay = getComputedStyle(panWrap.querySelector("output")).display;
+  // Pan sketch, option 2 with the big knob (owner, 2026-11-29): the dial is 60 px, the
+  // level rail has its own full-width row below the buttons.
+  const rect = (el) => el.getBoundingClientRect();
+  const dial = rect(panWrap.querySelector("input"));
+  const gainWrap = node.querySelector(".th-controls .slider-control.control-gain");
+  const gainBox = rect(gainWrap);
+  const big = rect(node.querySelector(".th-ms-big"));
+  const controls = rect(node.querySelector(".th-controls"));
+  const card = rect(node.querySelector(".th-card"));
+  out.pan = {
+    dialW: Math.round(dial.width),
+    dialH: Math.round(dial.height),
+    gainBelowButtons: gainBox.top >= big.bottom - 0.5,
+    gainFullWidth: Math.abs(gainBox.width - controls.width) < 1.5,
+    dialClearOfButtons: dial.left >= big.right - 0.5,
+    cardW: Math.round(card.width),
+    cardH: Math.round(card.height),
+    buttonH: Math.round(big.height),
+  };
   finish();
 } else if (query.get("treatment")) {
   // Approved flyout treatment (owner, 2026-11-20, sketch 2): the expanded
