@@ -17,6 +17,7 @@ export function escapeAction({
   rangeTracks,
   inPoint,
   outPoint,
+  timeArea = null,
   trackSelection,
   rangeMode,
   focusMode = null,
@@ -27,7 +28,7 @@ export function escapeAction({
   if (inTextField) return "blur";
   // The track selection goes first (WP83): the next Esc clears the clips and the range.
   if ((trackSelection?.size ?? 0) > 0 || rangeMode === "selected") return "clear_tracks";
-  const marked = (inPoint ?? null) !== null || (outPoint ?? null) !== null;
+  const marked = (inPoint ?? null) !== null || (outPoint ?? null) !== null || timeArea != null;
   if ((selection?.size ?? 0) > 0 || (rangeTracks?.size ?? 0) > 0 || marked) return "clear";
   // Focus mode is a deliberate view: Esc peels the marks first, then leaves it.
   if (focusMode) return "leave_focus";

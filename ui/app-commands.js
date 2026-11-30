@@ -13,6 +13,7 @@ import { focusTrack } from "./range-scope.js";
 import { playSelectionRequest, rehearseRequest } from "./rehearse.js";
 import { opensSidebar } from "./sidebar-model.js";
 import { PAUSE_CHOICES } from "./transcript-model.js";
+import { selectionSpan } from "./view.js";
 
 /** Mod+1 to Mod+6: command id -> side-panel tab, in the tab row's order. */
 export const SIDE_TAB_COMMANDS = {
@@ -418,11 +419,22 @@ export function registerAppCommands(registry, { actions, app }) {
   // from the record view; null when nothing records), not the parked playhead. The same
   // rule as marker.add (marker-commands.js), so I and O work during a take.
   const nowFrame = (state) => app.recordingFrame?.() ?? state.playhead;
+  // I and O read the selection first (#352): the painted area's start/end, else the selected
+  // clips' earliest start / latest end, else the playhead (or the take being recorded).
+  const markFrame = (state, kind) => {
+    if (app.recordingFrame?.() == null) {
+      const a = state.timeArea;
+      if (a && a.end > a.start) return kind === "in" ? a.start : a.end;
+      const span = selectionSpan(state.project, state.selection);
+      if (span) return kind === "in" ? span.start : span.end;
+    }
+    return nowFrame(state);
+  };
   def(
     "mark.in",
     () => {
       const state = app.getState();
-      app.patch({ ...placeMark(state, "in", nowFrame(state)), rangeTracks: new Set() });
+      app.patch({ ...placeMark(state, "in", markFrame(state, "in")), rangeTracks: new Set() });
     },
     hasProject,
   );
@@ -430,7 +442,7 @@ export function registerAppCommands(registry, { actions, app }) {
     "mark.out",
     () => {
       const state = app.getState();
-      app.patch({ ...placeMark(state, "out", nowFrame(state)), rangeTracks: new Set() });
+      app.patch({ ...placeMark(state, "out", markFrame(state, "out")), rangeTracks: new Set() });
     },
     hasProject,
   );
@@ -443,6 +455,7 @@ export function registerAppCommands(registry, { actions, app }) {
       app.patch({
         inPoint: null,
         outPoint: null,
+        timeArea: null,
         ghost: clearGhost(),
         guessedMarks: { in: null, out: null },
         rangeTracks: new Set(),

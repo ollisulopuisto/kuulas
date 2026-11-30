@@ -345,6 +345,7 @@ export function createTimeline({
     if (marksVeiled) overlay.globalAlpha = MARKS_VEILED_ALPHA;
     drawRange(state, height, spans);
     overlay.restore();
+    drawTimeArea(state, layout);
     const dimmed = inactiveTracks(state);
     const look = inactiveLook(state.inactiveStyle);
     for (const row of visibleRows(layout, state.scrollY, height - RULER_HEIGHT)) {
@@ -726,8 +727,24 @@ export function createTimeline({
   // The band in the ruler too (drawn after the ruler, under the flags), and the length as a
   // small accent-outlined pill centred on it; it hides the time labels under it, as the other
   // ruler flags do. No pill when the band is too narrow (marks.js lengthPill); no dashes.
+  function drawTimeArea(state, layout) {
+    const area = state.timeArea;
+    if (!area || !(area.end > area.start)) return;
+    const x1 = frameToX(area.start, state.scroll, state.zoom);
+    const x2 = frameToX(area.end, state.scroll, state.zoom);
+    overlay.fillStyle = theme.range;
+    for (const row of layout.rows) {
+      if (area.tracks && area.tracks.size > 0 && !area.tracks.has(row.id)) continue;
+      if (row.kind !== "track") continue;
+      const top = RULER_HEIGHT + row.top - state.scrollY;
+      overlay.fillRect(x1, top, x2 - x1, row.height);
+    }
+  }
+
   function drawRangeInRuler(state, rate) {
-    const { range } = markDrawing(state);
+    const area = state.timeArea;
+    const areaRange = area && area.end > area.start ? { start: area.start, end: area.end } : null;
+    const range = areaRange ?? markDrawing(state).range;
     if (range === null) return;
     const x1 = frameToX(range.start, state.scroll, state.zoom);
     const x2 = frameToX(range.end, state.scroll, state.zoom);
