@@ -1682,6 +1682,18 @@
   "ui.transcript.rerun_cancel": "Säilytä nykyinen litteraatti",
   "ui.transcript.rerun_confirm": "Litteroi uudelleen",
   "ui.transcript.background": "Toimii taustalla; voit jatkaa muokkausta.",
+  "ui.transcript.run_title": "Litteroi",
+  "ui.transcript.files_label": "Äänitteet",
+  "ui.transcript.progress_count": "Litteroitu {done} / {total}",
+  "ui.transcript.engine_whisper_sub": "Suositus. Hitaampi.",
+  "ui.transcript.engine_orukeet_sub": "Toimii tällä koneella.",
+  "ui.transcript.engine_colab_sub": "Lähettää äänen Googlelle.",
+  "ui.transcript.run_missing": {
+    "one": "Litteroi {count} puuttuva",
+    "other": "Litteroi {count} puuttuvaa"
+  },
+  "ui.transcript.rerun_all": "Litteroi kaikki uudelleen",
+  "ui.transcript.rerun_note": "Uudelleenlitterointi korvaa olemassa olevan litteraatin.",
   "ui.transcript.running": "Litteroidaan taustalla; voit jatkaa muokkausta.",
   "ui.transcript.progress": "Litteroinnin eteneminen",
   "ui.transcript.music_skipped": "Musiikkiraita: ei litteroida",
