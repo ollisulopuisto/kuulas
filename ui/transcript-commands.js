@@ -10,6 +10,7 @@ import {
   cutRange,
   cutWordsPlan,
   deleteWordsPlan,
+  muteWordsPlan,
   noSelection,
   ownerTracks,
   selectedIndices,
@@ -33,33 +34,36 @@ export function registerTranscriptCommands(registry, { app, t }) {
     return found?.speaker || found?.name || track;
   };
 
+  // Backspace deletes (gap kept), Shift+Backspace mutes in place; both on the speaker's own track.
+  const editWords = (plan, labelKey, toastKey) => () => {
+    const state = app.getState();
+    const indices = chosenWords(state);
+    const edits = plan(state.words, indices);
+    if (!edits) return;
+    const who = ownerTracks(state.words, indices).map((track) => nameOf(state, track));
+    edits.forEach((edit, n) => {
+      app.edit({
+        op: edit.op,
+        args: edit.args,
+        label: t(labelKey),
+        done: () => {
+          if (n === edits.length - 1)
+            app.toast(t(toastKey, { count: indices.length, name: who.join(", ") }), {
+              undo: true,
+            });
+        },
+      });
+    });
+  };
   def(
     "transcript.delete_words",
-    () => {
-      const state = app.getState();
-      const indices = chosenWords(state);
-      const edits = deleteWordsPlan(state.words, indices);
-      if (!edits) return;
-      const who = ownerTracks(state.words, indices).map((track) => nameOf(state, track));
-      edits.forEach((edit, n) => {
-        app.edit({
-          op: edit.op,
-          args: edit.args,
-          label: t("ui.transcript.label.delete"),
-          done: () => {
-            if (n === edits.length - 1)
-              app.toast(
-                t("ui.transcript.toast.delete", {
-                  count: indices.length,
-                  name: who.join(", "),
-                }),
-                { undo: true },
-              );
-          },
-        });
-      });
-    },
+    editWords(deleteWordsPlan, "ui.transcript.label.delete", "ui.transcript.toast.delete"),
     (state) => deleteWordsPlan(state.words ?? [], chosenWords(state)) !== null,
+  );
+  def(
+    "transcript.mute_words",
+    editWords(muteWordsPlan, "ui.transcript.label.mute", "ui.transcript.toast.mute"),
+    (state) => muteWordsPlan(state.words ?? [], chosenWords(state)) !== null,
   );
 
   // X: delete the words' stretch on every track and close the gap; the clipboard is left alone

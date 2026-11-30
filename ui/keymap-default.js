@@ -19,7 +19,7 @@
 // selection or in-out; no view command lives on a modified Z (Cmd+Z and Cmd+Shift+Z are undo and redo).
 // Mod+1 to Mod+6 show the side-panel tabs in their row order (owner, 2026-10-23; the tab
 // convention, it was Alt+1..5). Mod+1/Mod+2 no longer also set the marks: I and O do that.
-// Owner decisions (18.10.2026) kept here: Backspace is Delete (soft cut, gap kept),
+// Owner decisions (18.10.2026) kept here: Backspace is a real delete (gap kept; Shift+Backspace mutes in the transcript only),
 // X is Cut (ripple, to the clipboard), Mod+C copies; Spot is Mod+J, find is Mod+F,
 // fade is G, import is Mod+I (Mod+T in the desktop wrapper), K keeps a candidate (in the Candidates tab),
 // No default is on [ or ] (owner, 2026-10-19: they need AltGr/Option+8/9 on a Finnish keyboard):
@@ -1357,6 +1357,12 @@ export const DEFAULT_KEYMAP = [
     keys: { mac: ["Backspace", "Delete"], other: ["Backspace", "Delete"] },
     context: "transcript",
     labelKey: "cmd.transcript.delete_words",
+  },
+  {
+    id: "transcript.mute_words",
+    keys: { mac: "Shift+Backspace", other: "Shift+Backspace" },
+    context: "transcript",
+    labelKey: "cmd.transcript.mute_words",
   },
   {
     id: "transcript.remove_words",

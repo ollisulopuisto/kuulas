@@ -187,6 +187,7 @@ describe("Text", () => {
       ">menu.transcribe.local",
       ">menu.transcribe.colab",
       "transcript.delete_words",
+      "transcript.mute_words",
       "transcript.remove_words",
       "transcript.cut_words",
       "transcript.correct",

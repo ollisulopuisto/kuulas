@@ -721,8 +721,8 @@ def apply_plan(p: Project, c: Candidate, tracks: Iterable[str] | None = None,
                mode: str = "soft") -> Plan:
     """What accepting ``c`` does, without doing it.
 
-    ``soft`` (the default; Delete) mutes the candidate in place with
-    ``ops.mute_range`` and leaves the gap. ``ripple`` (Cut) removes it with
+    ``soft`` (the default; Backspace) deletes the candidate with
+    ``ops.clear_range`` and leaves the gap. ``ripple`` (Cut) removes it with
     ``ops.cut_range``, last span first so the earlier ones stay where they
     are. ``tracks``: where to apply (default: the tracks that play the
     candidate's recording). The track set follows ``_scope``: a group candidate
@@ -741,7 +741,7 @@ def apply_plan(p: Project, c: Candidate, tracks: Iterable[str] | None = None,
     out, touched = p, set()
     for a, b in reversed(cut):
         scope = _scope(out, c, base, a, b, mode)
-        out = (ops.mute_range(out, a, b, scope) if mode == "soft"
+        out = (ops.clear_range(out, a, b, scope) if mode == "soft"
                else ops.cut_range(out, a, b, scope))
         touched.update(scope)
     pad = round(PREVIEW_PAD_S * p.rate)

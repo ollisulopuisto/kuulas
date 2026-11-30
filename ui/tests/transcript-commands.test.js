@@ -87,12 +87,21 @@ describe("transcript commands", () => {
     assert.deepEqual(chosenWords(stateWith(sel, { wordsHead: 3 })), []);
   });
 
-  test("Backspace sends one mute_range on the speaker's own track", () => {
+  test("Shift+Backspace sends one mute_range on the speaker's own track", () => {
+    const state = stateWith(extendTo(placeCursor(0), 1));
+    const { registry, calls } = setup(state);
+    assert.equal(registry.run("transcript.mute_words", null, state), true);
+    assert.equal(calls.edits.length, 1);
+    assert.equal(calls.edits[0].op, "mute_range");
+    assert.deepEqual(calls.edits[0].args.track_ids, ["a"]);
+  });
+
+  test("Backspace sends one clear_range on the speaker's own track", () => {
     const state = stateWith(extendTo(placeCursor(0), 1));
     const { registry, calls } = setup(state);
     assert.equal(registry.run("transcript.delete_words", null, state), true);
     assert.equal(calls.edits.length, 1);
-    assert.equal(calls.edits[0].op, "mute_range");
+    assert.equal(calls.edits[0].op, "clear_range");
     assert.deepEqual(calls.edits[0].args.track_ids, ["a"]);
     assert.equal(calls.cuts.length, 0);
     assert.match(calls.toasts[0], /"count":2,"name":"Anna"/);
