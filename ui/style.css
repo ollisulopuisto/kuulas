@@ -5513,6 +5513,36 @@ legend.form-heading {
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
+.cl-footer span {
+  flex: 1;
+}
+.cl-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.cl-pager-label {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+.cl-pager-dots {
+  display: flex;
+  gap: var(--space-2);
+  margin-right: auto;
+}
+.cl-pager-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  opacity: 0.4;
+}
+.cl-pager-dot.on {
+  background: var(--accent);
+  opacity: 1;
+}
 
 /* The Material tab (material-panel.js): filters, a search field and one row per recording with
    a bar of what the edit plays (used), only mutes (cut) and leaves out (unused). */

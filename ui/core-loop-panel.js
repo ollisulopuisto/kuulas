@@ -1,13 +1,17 @@
-// The core-loop onboarding panel (core-loop-model.js): a card docked at the bottom of the
-// timeline stack, kept open while the user edits. Each row shows the key the command has
+// The core-loop onboarding panel (core-loop-model.js): a paged card docked at the bottom of the
+// timeline stack, kept open while the user edits. Page 1 is the editing loop, the rest one
+// aspect each; Back/Next and quiet dots page between them. Each row shows the key the command has
 // now (remaps show), and ticks when the command runs - app.js feeds it from the registry.
-// The two-step panelkeys row shows one example of the pattern (Cmd+3, then 3) and ticks
-// when both halves have really run. A non-modal section, never a dialog: the loop is tried
-// by editing, and a modal would be in the way of exactly that.
+// Gesture rows (drag, click, marquee) show literal chips and are fed from the pointer code.
+// A non-modal section, never a dialog: the loop is tried by editing, and a modal would be in
+// the way of exactly that.
 
-import { CORE_LOOP, TOTAL, triedCount } from "./core-loop-model.js";
+import { CORE_LOOP, PAGE_COUNT, TOTAL, triedCount } from "./core-loop-model.js";
 import { keyName } from "./i18n.js";
 import { parseCombo } from "./keys.js";
+
+// Modifier names inside literal gesture chips get the platform's glyph like any combo.
+const MOD_CHIPS = new Set(["Mod", "Alt", "Shift", "Ctrl"]);
 
 /**
  * One chip per key: "Shift+Mod+Space" -> ["⇧", "⌘", "Space"] on a Mac, named
@@ -40,17 +44,20 @@ export function comboParts(combo, platform = "other") {
 /**
  * `root`: the <section id="core-loop"> from index.html. `keyOf(command)` is the command's
  * current combo or null; `undoCombo` fills the cut row's "{undo} brings it back".
- * `onHide()` persists the dismissal; the panel only hides itself.
+ * `onHide()` persists the dismissal; `onRestart()` resets the progress.
+ * The panel only hides itself.
  */
-export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHide }) {
+export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHide, onRestart }) {
   const rows = new Map();
   let progress = null;
+  let page = 1;
   // The combos on show and the last state applied: a keys/language refresh rebuilds only
   // when a shown combo really changed (a bare modifier press refreshes the keyboard layer
   // too, and rebuilding then would steal the focus from Hide tips).
+  const comboOf = (entry) => keyOf(entry.combo ?? entry.command ?? entry.example?.panel) ?? null;
   const signature = () =>
     JSON.stringify([
-      ...CORE_LOOP.map((entry) => keyOf(entry.command ?? entry.example?.panel) ?? null),
+      ...CORE_LOOP.map((entry) => (entry.chips ? null : comboOf(entry))),
       undoCombo ?? null,
     ]);
   let rendered = null;
@@ -63,10 +70,17 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
   }
 
   // A plain row shows its command's combo; the steps row shows the pattern as an example:
-  // the panel key, an arrow, the bare number.
+  // the panel key, an arrow, the bare number. A gesture row (drag, click, marquee) shows
+  // literal chips: no command combo exists for a mouse drag. `combo` rows show another
+  // command's combo plus loose extra chips (the nudge row: Cmd+Left, then Right).
   function buildKeys(entry) {
     const keys = document.createElement("div");
     keys.className = "cl-keys";
+    if (entry.chips) {
+      for (const part of entry.chips)
+        keys.append(kbdChip(MOD_CHIPS.has(part) ? keyName(part, platform) : part));
+      return keys;
+    }
     if (entry.example) {
       for (const part of comboParts(keyOf(entry.example.panel), platform))
         keys.append(kbdChip(part));
@@ -77,7 +91,8 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
       keys.append(arrow, kbdChip(entry.example.key));
       return keys;
     }
-    for (const part of comboParts(keyOf(entry.command), platform)) keys.append(kbdChip(part));
+    for (const part of comboParts(comboOf(entry), platform)) keys.append(kbdChip(part));
+    for (const extra of entry.extraKeys ?? []) keys.append(kbdChip(keyName(extra, platform)));
     return keys;
   }
 
@@ -110,6 +125,22 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
     return row;
   }
 
+  function smallButton(labelKey, onClick) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button ghost small";
+    button.textContent = t(labelKey);
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
+  function goToPage(next) {
+    page = Math.min(Math.max(next, 1), PAGE_COUNT);
+    render();
+    rendered = signature();
+    if (lastState) apply(lastState);
+  }
+
   function render() {
     rows.clear();
     root.replaceChildren();
@@ -118,7 +149,7 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
     header.className = "cl-header";
     const title = document.createElement("h2");
     title.className = "cl-title";
-    title.textContent = t("ui.coreloop.title");
+    title.textContent = t(`ui.coreloop.page.${page}`);
     progress = document.createElement("span");
     progress.className = "cl-progress";
     progress.setAttribute("aria-live", "polite");
@@ -126,12 +157,12 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
 
     const intro = document.createElement("p");
     intro.className = "cl-intro";
-    intro.textContent = t("ui.coreloop.intro");
+    intro.textContent = t(`ui.coreloop.page.${page}.intro`);
 
     const list = document.createElement("div");
     list.className = "cl-rows";
     list.setAttribute("role", "list");
-    for (const entry of CORE_LOOP) {
+    for (const entry of CORE_LOOP.filter((row) => row.page === page)) {
       const row = buildRow(entry);
       rows.set(entry.id, row);
       list.append(row);
@@ -141,17 +172,34 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
     footer.className = "cl-footer";
     const note = document.createElement("span");
     note.textContent = t("ui.coreloop.footer");
-    const hide = document.createElement("button");
-    hide.type = "button";
-    hide.className = "button ghost small";
-    hide.textContent = t("ui.coreloop.hide");
-    hide.addEventListener("click", () => {
+    const hide = smallButton("ui.coreloop.hide", () => {
       root.hidden = true;
       onHide?.();
     });
-    footer.append(note, hide);
+    const restart = smallButton("ui.coreloop.restart", () => onRestart?.());
+    footer.append(note, restart, hide);
 
-    root.append(header, intro, list, footer);
+    const pager = document.createElement("div");
+    pager.className = "cl-pager";
+    const dots = document.createElement("span");
+    dots.className = "cl-pager-dots";
+    for (let i = 1; i <= PAGE_COUNT; i += 1) {
+      const dot = document.createElement("span");
+      dot.className = i === page ? "cl-pager-dot on" : "cl-pager-dot";
+      dots.append(dot);
+    }
+    const pageLabel = document.createElement("span");
+    pageLabel.className = "cl-pager-label";
+    pageLabel.textContent = t("ui.coreloop.pager", { page, pages: PAGE_COUNT });
+    const back = smallButton("ui.coreloop.back", () => goToPage(page - 1));
+    back.disabled = page === 1;
+    const next = smallButton(page === PAGE_COUNT ? "ui.coreloop.done" : "ui.coreloop.next", () => {
+      if (page === PAGE_COUNT) root.hidden = true;
+      else goToPage(page + 1);
+    });
+    pager.append(pageLabel, dots, back, next);
+
+    root.append(header, intro, list, footer, pager);
   }
 
   /** The remembered state on the rows: done ticks, the counter. Re-applied after a rebuild. */
@@ -195,6 +243,10 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
       render();
       rendered = now;
       if (lastState) apply(lastState);
+    },
+    /** Back to page 1 (after a restart). */
+    firstPage() {
+      goToPage(1);
     },
     /** The row that just ticked flashes; the done class stays. */
     flash(id) {

@@ -605,6 +605,7 @@ export const MENU = [
       item("help.open"),
       item("help.keys"),
       item("help.core_loop"),
+      item("help.core_loop_restart"),
       item("help.whats_new"),
       {
         kind: "submenu",
