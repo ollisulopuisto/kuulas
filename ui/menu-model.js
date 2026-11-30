@@ -6,7 +6,7 @@
 import { busOfFocus } from "./bus-collapse.js";
 import { trackRoleChoice } from "./bus-role.js";
 import { EXPORT_FORMAT_IDS } from "./export-commands.js";
-import { formatCombo } from "./keymap-config.js";
+import { comboForNative, formatCombo } from "./keymap-config.js";
 import { modifierLayers, pickLayer } from "./modifiers.js";
 
 const item = (id) => ({ kind: "item", id });
@@ -663,6 +663,8 @@ export function resolveMenu({ menu, entries, registry, state, label, platform, h
     let keys = entry?.raw.length ? formatCombo(entry.raw[0], platform) : "";
     const gesture = CLICK_GESTURES[baseId]?.[platform === "mac" ? "mac" : "other"];
     if (gesture) keys = keys ? `${keys}, ${gesture}` : gesture;
+    // The native macOS menu draws the key itself when it gets a real equivalent (#330).
+    const combo = entry?.raw.length ? comboForNative(entry.raw[0], platform) : null;
     const hintKey = registry.hintKey(id);
     const hint = hintKey ? label(hintKey) : name;
     return {
@@ -671,6 +673,7 @@ export function resolveMenu({ menu, entries, registry, state, label, platform, h
       baseId,
       label: name,
       keys,
+      ...(combo ? { combo } : {}),
       enabled: !planned && registry.can(id, state),
       checked: CHECKED[baseId] ? CHECKED[baseId](state) : undefined,
       planned,
