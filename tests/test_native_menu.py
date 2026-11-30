@@ -293,7 +293,7 @@ def test_the_menus_follow_the_app_menu_and_replace_pywebviews_edit_and_view():
     main = pywebview_menu()
     ok, _target, _runs = run_install(main)
     assert ok is True
-    assert titles(main) == ["kuulas", "Tiedosto", "Muokkaa", "Näytä"]
+    assert titles(main) == ["Kuulas", "Tiedosto", "Muokkaa", "Näytä"]
 
 
 def test_the_native_clipboard_items_stay_pywebviews_and_ours_for_them_are_dropped():
@@ -357,7 +357,7 @@ def test_a_second_install_replaces_the_first_and_keeps_the_native_items():
     main = pywebview_menu()
     run_install(main)
     run_install(main, spec=[SPEC[1]])
-    assert titles(main) == ["kuulas", "Muokkaa"]
+    assert titles(main) == ["Kuulas", "Muokkaa"]
     edit = main.items[1].submenu()
     assert [
         i.title()
@@ -527,3 +527,11 @@ def test_the_key_column_grows_with_the_longest_title_of_a_menu():
 
 def test_a_menu_without_appkit_font_measures_by_character_count():
     assert native_menu._width(object(), "abcd") == 4 * native_menu._CHAR_PT
+
+
+def test_the_app_menu_starts_with_about_kuulas_opening_the_standard_panel():
+    main = pywebview_menu()
+    run_install(main)
+    about = main.items[0].submenu().items[0]
+    assert about.title() == "About Kuulas"
+    assert about.action() == "orderFrontStandardAboutPanel:"

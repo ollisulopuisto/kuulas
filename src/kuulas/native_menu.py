@@ -281,6 +281,24 @@ def _take_pywebview_menus(main: Any, taken: list | None = None) -> None:
             main.removeItem_(item)
 
 
+#: pywebview names the app menu after the process ("kuulas"); the bundle's name is this.
+_APP_NAME = "Kuulas"
+
+
+def _name_app_menu(main: Any) -> None:
+    """Spell the app menu and its items "Kuulas": "About kuulas" becomes "About Kuulas".
+    The About item keeps pywebview's standard-panel action, which shows the bundle's
+    name, icon and version."""
+    items = main.itemArray()
+    if not items:
+        return
+    app_item = items[0]
+    sub = app_item.submenu()
+    for node in [app_item, sub, *(sub.itemArray() if sub is not None else [])]:
+        if node is not None and "kuulas" in str(node.title()):
+            node.setTitle_(str(node.title()).replace("kuulas", _APP_NAME))
+
+
 def _build(
     spec: list[dict],
     run: Callable[[dict], None],
@@ -300,6 +318,8 @@ def _build(
     except Exception:
         _restore(main, taken)
         raise
+    # Only once the draw held: a failed install leaves the app menu as pywebview made it.
+    _name_app_menu(main)
     return True
 
 
