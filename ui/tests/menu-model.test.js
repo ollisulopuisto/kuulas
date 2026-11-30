@@ -143,6 +143,28 @@ describe("resolving a menu", () => {
     assert.equal(find(menus, "edit.redo").keys, "⇧⌘Z");
   });
 
+  test("a bound item carries its combo for the native menu (#330)", () => {
+    const menus = make({ platform: "mac", state: { canUndo: true, canRedo: true } });
+    assert.deepEqual(find(menus, "edit.undo").combo, {
+      mod: true,
+      ctrl: false,
+      alt: false,
+      shift: false,
+      key: "Z",
+      kind: "code",
+    });
+    assert.deepEqual(find(menus, "edit.redo").combo, {
+      mod: true,
+      ctrl: false,
+      alt: false,
+      shift: true,
+      key: "Z",
+      kind: "code",
+    });
+    // An unbound command has no combo.
+    assert.equal(find(make({ state: {} }), "view.clip_words").combo, undefined);
+  });
+
   test("clip.mute shows both M and the click gesture", () => {
     const mac = make({ platform: "mac" });
     assert.equal(find(mac, "clip.mute").keys, "M, ⌥-click");

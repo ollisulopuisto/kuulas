@@ -74,6 +74,25 @@ describe("nativeMenuSpec", () => {
     );
   });
 
+  test("a clean combo rides along for the native key equivalent (#330)", () => {
+    const combo = { mod: true, ctrl: false, alt: false, shift: true, key: "Z", kind: "code" };
+    const spec = nativeMenuSpec([
+      {
+        id: "edit",
+        label: "Muokkaa",
+        items: [
+          item("edit.redo", { combo }),
+          item("edit.bogus", { combo: { mod: "yes" } }),
+          item("edit.long", { combo: { ...combo, key: "x".repeat(80) } }),
+        ],
+      },
+    ]);
+    const [redo, bogus, long] = spec[0].items;
+    assert.deepEqual(redo.combo, combo);
+    assert.equal("combo" in bogus, false);
+    assert.equal(long.combo.key.length, 24);
+  });
+
   test("separators never lead, trail or repeat, and an empty submenu goes", () => {
     const spec = nativeMenuSpec([
       {
