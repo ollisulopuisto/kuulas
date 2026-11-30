@@ -81,7 +81,7 @@ describe("facts for a label", () => {
     assert.equal(facts.name, "");
     assert.equal(facts.take, "1");
     assert.equal(facts.person, "Olli");
-    assert.equal(clipLabel(facts, 600, { measure }), "Olli 1 · 0:00–0:05 · “Terve”");
+    assert.equal(clipLabel(facts, 600, { measure }), "Olli 1 · 0:00–0:05");
   });
 
   test("interrupted take name is also recognized as auto take name", () => {
@@ -124,9 +124,9 @@ describe("the label for the width there is", () => {
     assert.equal(clipLabel(facts, 120, { measure }), "Olli 3");
   });
 
-  test("wide: plus the source range; very wide: plus the first words", () => {
+  test("wide and very wide: person, take and the source range, never words (#351)", () => {
     assert.equal(clipLabel(facts, 200, { measure }), "Olli 3 · 1:20–3:20");
-    assert.equal(clipLabel(facts, 600, { measure }), "Olli 3 · 1:20–3:20 · “Mitä ajattelit”");
+    assert.equal(clipLabel(facts, 600, { measure }), "Olli 3 · 1:20–3:20");
   });
 
   test("a manual name wins at every width that fits it", () => {

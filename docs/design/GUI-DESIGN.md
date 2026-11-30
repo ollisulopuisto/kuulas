@@ -1396,13 +1396,14 @@ draws it today):
 | 48 – 99 px | `{person}` | Olli |
 | 100 – 169 px | `{person} {take}` | Olli 3 |
 | 170 – 399 px | `{person} {take} · {in}–{out}` | Olli 3 · 1:20–3:20 |
-| ≥ 400 px | `… · “{words}”` | Olli 3 · 1:20–3:20 · “Mitä ajattelit” |
+| ≥ 400 px | same as 170–399 (no transcript words, #351) | Olli 3 · 1:20–3:20 |
 
 - `{person}`: the media's person (WP41), else the interview title, else the
   file name; `{take}`: the last number in the file name; `{in}`/`{out}`: the
   source range on the **recording's own clock**, so two clips cut from one file
-  read as consecutive (1:20–3:20, 3:20–4:10) or gapped; `{words}`: the first five
-  transcript words under the clip; `{file}`, `{interview}`, `{part}` available.
+  read as consecutive (1:20–3:20, 3:20–4:10) or gapped; `{words}` (the first five
+  transcript words under the clip) is no longer in the default templates (#351)
+  but stays available; `{file}`, `{interview}`, `{part}` available.
 - A label that does not fit steps down a tier; it never overflows. Long file
   names are cut **in the middle, keeping the trailing number whole**
   ("haast…lle_12").
