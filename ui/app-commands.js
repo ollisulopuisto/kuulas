@@ -387,6 +387,9 @@ export function registerAppCommands(registry, { actions, app }) {
     def(`${prefix}.next_stop`, () => actions.tabStop(1), hasProject);
     def(`${prefix}.prev_stop`, () => actions.tabStop(-1), hasProject);
   }
+  // Ctrl+Tab / Ctrl+Shift+Tab: the same, and also at the borders of silent stretches.
+  def("nav.next_stop_silence", () => actions.tabStop(1, { silence: true }), hasProject);
+  def("nav.prev_stop_silence", () => actions.tabStop(-1, { silence: true }), hasProject);
   def("nav.tab_target_cycle", () => actions.cycleTabScope(), hasProject);
   const stepFocus = (direction) => () => {
     const state = app.getState();

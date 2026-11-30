@@ -160,3 +160,18 @@ describe("Shift+Tab reaches the start of the session", () => {
     assert.equal(prevStopOrStart([], 0), null);
   });
 });
+
+describe("silence borders (Ctrl+Tab)", () => {
+  test("they are added to the scope's own stops and the markers", () => {
+    const server = [10, 40];
+    const markers = [{ start: 25 }];
+    assert.deepEqual(stopsForScope("edge", { server, markers, silence: [30, 40, 5] }), [
+      5, 10, 25, 30, 40,
+    ]);
+    assert.deepEqual(stopsForScope("edge", { server, markers }), [10, 25, 40]);
+  });
+  test("they work in the word scope too", () => {
+    const words = [{ s: 100, track: "a" }];
+    assert.deepEqual(stopsForScope("word", { words, silence: [50] }), [50, 100]);
+  });
+});
