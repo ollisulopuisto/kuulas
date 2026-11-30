@@ -2716,11 +2716,16 @@ const silenceOptions = () => normaliseSilence(getState().autoSilence);
  * dialog's choice.
  */
 async function autoSilence(options = silenceOptions()) {
+  // One run at a time: the button shows a ring and ignores clicks, and so do the key and menu.
+  if (getState().autoSilenceBusy) return;
+  setState({ autoSilenceBusy: true });
   try {
     apply(await api.command("auto_silence", options));
     showNotice(t("ui.auto_silence.done"), "ok", { undo: true });
   } catch (error) {
     showError(error);
+  } finally {
+    setState({ autoSilenceBusy: false });
   }
 }
 
