@@ -122,3 +122,69 @@ export function layoutClipWords({
   }
   return items;
 }
+
+/** A caption line holds on after its last word for this long (seconds), then the band hides. */
+export const CAPTION_HOLD_S = 1.2;
+/** A pause longer than this (seconds) between two words of one speaker starts a new line. */
+export const CAPTION_BREAK_S = 0.7;
+const CAPTION_SCAN = 400;
+const SENTENCE_END = /[.?!…]$/u;
+
+/**
+ * The fixed caption of one speaker's lane at `frame`: a line of that track's words that stays
+ * put while it is spoken, the word under the cursor marked "current". Lines are cut from the
+ * start of a phrase (a pause, or a sentence end) greedily to `widthPx`, so the text does not
+ * slide as the cursor moves; the next line replaces it when the cursor reaches it.
+ * Returns [{ index, text, x, w, mark }] (x from 0, in px), or [] when this track has no word at
+ * the cursor (nothing is spoken there, or the last word ended more than CAPTION_HOLD_S ago).
+ * `words` is state.words (sorted by start, `track` set); `measure(text) -> px`.
+ */
+export function captionLine({ words, trackId, frame, rate, widthPx, measure }) {
+  if (!words?.length || !(widthPx > 0)) return [];
+  const own = (word) => word.track === trackId;
+  // The latest word of this track that has started.
+  let cur = firstStartingAt(words, frame + 1) - 1;
+  for (let n = 0; cur >= 0 && n < CAPTION_SCAN && !own(words[cur]); n++) cur--;
+  if (cur < 0 || !own(words[cur])) return [];
+  if (frame > words[cur].e + CAPTION_HOLD_S * rate) return [];
+  const breaks = (previous, word) =>
+    word.s - previous.e > CAPTION_BREAK_S * rate || SENTENCE_END.test(previous.w);
+  // Back to the start of the phrase.
+  let start = cur;
+  let last = words[cur];
+  for (let i = cur - 1, n = 0; i >= 0 && n < CAPTION_SCAN; i--, n++) {
+    if (!own(words[i])) continue;
+    if (breaks(words[i], last)) break;
+    start = i;
+    last = words[i];
+  }
+  // Forward from there, line by line, until the line holding the cursor is complete.
+  const space = measure(" ");
+  let line = [];
+  let x = 0;
+  let previous = null;
+  const finished = () => line.some((item) => item.index === cur);
+  for (let i = start, n = 0; i < words.length && n < CAPTION_SCAN; i++, n++) {
+    const word = words[i];
+    if (!own(word)) continue;
+    const w = measure(word.w);
+    const wrap = line.length > 0 && x + space + w > widthPx;
+    if (line.length > 0 && (wrap || (previous && breaks(previous, word)))) {
+      if (finished()) break;
+      line = [];
+      x = 0;
+    }
+    if (line.length > 0) x += space;
+    line.push({ index: i, text: word.w, x, w, mark: i === cur ? "current" : "plain" });
+    x += w;
+    previous = word;
+  }
+  return finished() ? line : [];
+}
+
+/** A lane is audible when it is not muted and, if any track is soloed, it is one of them. */
+export function trackAudible(project, track) {
+  if (track.mute) return false;
+  const tracks = project?.tracks ?? [];
+  return !tracks.some((t) => t.solo) || Boolean(track.solo);
+}
