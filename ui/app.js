@@ -182,7 +182,13 @@ import { createRecordView } from "./record-view.js";
 import { createRelinkConfirm, relinkPlan } from "./relink-media.js";
 import { renderWhen, selectionChoice } from "./render-listen-model.js";
 import { createRenderListenView } from "./render-listen-view.js";
-import { clipsCrossing, forwardFromClip, nearestBorder, startingFrom } from "./selection-ops.js";
+import {
+  clipsCrossing,
+  forwardFromClip,
+  forwardFromClips,
+  nearestBorder,
+  startingFrom,
+} from "./selection-ops.js";
 import { createSendCopyDialog } from "./send-copy-dialog.js";
 import { arrivedValues, windowChoice } from "./send-window-model.js";
 import { createSeriesDialog } from "./series-dialog.js";
@@ -1411,6 +1417,12 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
   } else if (mod && event.altKey && hit.clip && hit.row?.kind === "track") {
     // Cmd+Alt+click (Hindenburg): this clip and every clip after it, on all tracks.
     patch.selection = expandGroups(state.project, forwardFromClip(state.project, hit.clip.id));
+  } else if (mod && event.shiftKey && !event.altKey && hit.clip && hit.row?.kind === "track") {
+    // Shift+Cmd+click (owner, 2026-11-30): this clip and every clip after it on its own track.
+    patch.selection = expandGroups(
+      state.project,
+      forwardFromClips(state.project, new Set([hit.clip.id])),
+    );
   } else if (event.shiftKey && hit.row?.kind === "bus" && hit.row.collapsed) {
     // Shift+click on a folded bus: add the member clips under the pointer to the selection.
     const selection = new Set(state.selection);
