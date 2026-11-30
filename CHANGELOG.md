@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.11.30.3] - 2026-11-30
+
+- **The Mac app menu says "About Kuulas".** It was spelled "kuulas" after the process name. About still opens the standard macOS panel with the name, icon and version.
+
 ## [v26.11.30.2] - 2026-11-30
 
 - **The lane name pill stays in place when the controls card opens.** On name-top lanes the pill no longer jumps when the card drops in below the row (#332).
