@@ -255,6 +255,35 @@ if (query.get("busescape")) {
     stripTop: Math.round(stripBox.top),
   };
   finish();
+} else if (query.get("namestay")) {
+  // Name-top fix (#331): on a lane of 130 px or more the resting name pill
+  // sits above the strip; opening the card must leave it (and the strip)
+  // exactly where they are.
+  const node = [...root.querySelectorAll(".track-header[data-track]")].find(
+    (header) => header.querySelector(".track-name").textContent === query.get("namestay"),
+  );
+  const name = node.querySelector(".track-name");
+  const strip = node.querySelector(".th-strip");
+  const collapsedName = rect(name);
+  const collapsedStrip = rect(strip);
+  const metrics = () => {
+    const style = getComputedStyle(name);
+    return `${style.fontSize} lh:${style.lineHeight} pad:${style.padding} bw:${style.borderTopWidth} box:${style.boxSizing}`;
+  };
+  const collapsedMetrics = metrics();
+  node.classList.add("hover-open");
+  out.nameStay = {
+    nameTop: node.classList.contains("name-top"),
+    collapsedName,
+    collapsedStrip,
+    collapsedMetrics,
+    openMetrics: metrics(),
+    openName: rect(name),
+    openStrip: rect(strip),
+    notchColour: getComputedStyle(node.querySelector(".th-row2"), "::before").borderRightColor,
+    nameBg: getComputedStyle(name).backgroundColor,
+  };
+  finish();
 } else if (query.get("pan")) {
   // Devin (#233): in the expanded card the pan dial's hover/focus readout must
   // stay hidden - shown, its stale fixed positioning lands at the viewport top.
