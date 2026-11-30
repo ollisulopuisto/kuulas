@@ -162,9 +162,12 @@ if (query.get("busescape")) {
   finish();
 } else if (query.get("bushover")) {
   const card = bus.querySelector(".th-card");
+  const strip = bus.querySelector(".th-strip");
   const visible = () => getComputedStyle(bus.querySelector(".th-controls")).display !== "none";
   out.busResting = visible();
+  // The card itself no longer opens on hover: only the strip does.
   card.dispatchEvent(new PointerEvent("pointerenter"));
+  strip.dispatchEvent(new PointerEvent("pointerenter"));
   setTimeout(() => {
     out.busEarly = visible();
   }, 60);
