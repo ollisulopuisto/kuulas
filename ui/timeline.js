@@ -24,7 +24,7 @@ import {
 } from "./clip-drag.js";
 import { overLabel } from "./clip-overs.js";
 import { implicitPortions, implicitSilenceRanges } from "./clip-silence.js";
-import { captionLine, trackAudible } from "./clip-words.js";
+import { averageWordFrames, layoutClipWords, wordsWideEnough } from "./clip-words.js";
 import { dropTarget as clipboardDropTarget, dropOutlines } from "./clipboard-drag.js";
 import {
   gripPill,
@@ -129,6 +129,7 @@ import {
 import { readTheme } from "./theme.js";
 import { createTileStore } from "./tiles.js";
 import { createRestDelay } from "./tooltip.js";
+import { selectionBounds, wordAtTime } from "./transcript-model.js";
 import { pickLevel, waveformColumns } from "./waveform.js";
 import { createWaveformLayer } from "./waveform-layer.js";
 import { wheelIntent } from "./wheel.js";
@@ -140,14 +141,14 @@ const LABEL_H = 14;
 const LABEL_BACKING_ALPHA = 0.85;
 // The words row (WP69) sits under the label strip; it needs a lane tall enough to leave
 // waveform below it. Plain words are the label colour dimmed, so they read as secondary.
+const WORDS_FONT_PX = 10;
+const WORDS_ROW_H = 12;
 const WORDS_MIN_LANE = 52;
-// The caption band (owner, 2026-11-30: "a fixed caption that hilites current word"): a band at
-// the bottom of an audible speech lane holding one fixed line of that speaker's words, the word
-// under the cursor highlighted. Its background opacity is this one number; tweak it here.
-const CAPTION_BAND_ALPHA = 0.55;
-const CAPTION_FONT_PX = 13;
-const CAPTION_BAND_H = 22;
-const CAPTION_PAD_X = 10;
+const WORDS_PLAIN_ALPHA = 0.7;
+const WORDS_BACKING_ALPHA = 0.55;
+const WORDS_SELECTED_ALPHA = 0.5;
+/** The longest word that can start before the view and still reach into it (seconds). */
+const WORDS_LOOKBACK_S = 10;
 const POINT_RADIUS = 3;
 const XFADE_ALPHA = 0.3;
 const GAIN_ALPHA = 0.75;
@@ -868,7 +869,6 @@ export function createTimeline({
       },
       clips: () => {
         drawClips(state, track, row, top, colours);
-        drawCaptionBand(state, track, row, top);
         drawLiveTake(state, track, row, top, colours);
       },
       placeholders: () => drawPlaceholders(state, track, row, top),
@@ -931,6 +931,7 @@ export function createTimeline({
     const { width } = size;
     const marked = needsFileMark(track);
     const siblings = siblingsOf(state.project, state.selection);
+    const wordsView = clipWordsView(state);
     for (const clip of paintOrder(track.clips)) {
       const left = frameToX(clip.start, state.scroll, state.zoom);
       const right = frameToX(clipEnd(clip), state.scroll, state.zoom);
@@ -958,6 +959,8 @@ export function createTimeline({
       if (clip.xfade_in) drawCrossfade(left, y, h, clip.xfade_in / state.zoom, colours.ink);
       if (clip.xfade_out) drawCrossfade(right, y, h, clip.xfade_out / state.zoom, colours.ink);
       if (row.height >= 36) drawName(state, clip, left, y, w, colours, marked, laneInset(track.id));
+      if (wordsView && row.height >= WORDS_MIN_LANE)
+        drawClipWords(state, track, clip, wordsView, { left, y, w }, colours);
       // The gain line only where it says something: not 0 dB, an envelope, or selected.
       if (row.height >= 40 && gainLineVisible(clip, selected || Object.hasOwn(clipOvers, clip.id)))
         drawGain(state, track, clip, left, right, top, row.height);
@@ -1217,9 +1220,9 @@ export function createTimeline({
     // Under the name strip (and the words row), where no label can paint over it.
     const offset = lockTop(row.height, {
       label: LABEL_H,
-      words: 0,
+      words: WORDS_ROW_H,
       icon: ICON_PX,
-      wordsShown: false,
+      wordsShown: Boolean(clipWordsView(state)) && row.height >= WORDS_MIN_LANE,
     });
     if (offset === null) return;
     const y = top + offset;
@@ -1544,39 +1547,63 @@ export function createTimeline({
     }
   }
 
-  // The caption band: one fixed line of the speaker's words at the bottom of an audible speech
-  // lane, the word under the cursor highlighted (clip-words.js captionLine).
-  function drawCaptionBand(state, track, row, top) {
-    if (state.showClipWords === false || !state.words?.length) return;
-    if (row.height < WORDS_MIN_LANE || (track.kind ?? "speech") !== "speech") return;
-    if (!trackAudible(state.project, track)) return;
-    const rate = state.project?.rate ?? 48000;
-    overlay.font = `${CAPTION_FONT_PX}px ${theme.font}`;
-    const line = captionLine({
-      words: state.words,
+  // Words in the clips (WP69, clip-words.js). Nothing is looked up when the option is off, there
+  // are no words, or the zoom is too wide for the average word to be readable; the average is
+  // measured once per words list.
+  let averageFrom = null;
+  let averageFrames = 0;
+  function clipWordsView(state) {
+    const words = state.words;
+    if (state.showClipWords === false || !words?.length) return null;
+    if (words !== averageFrom) {
+      averageFrom = words;
+      averageFrames = averageWordFrames(words);
+    }
+    if (!wordsWideEnough(averageFrames, state.zoom)) return null;
+    return {
+      words,
+      current: wordAtTime(words, state.playhead ?? 0),
+      selected: selectionBounds(state.transcriptSelection),
+      lookback: WORDS_LOOKBACK_S * (state.project?.rate ?? 48000),
+    };
+  }
+
+  function drawClipWords(state, track, clip, view, box, colours) {
+    const { left, y, w } = box;
+    overlay.font = `${WORDS_FONT_PX}px ${theme.font}`;
+    const items = layoutClipWords({
+      words: view.words,
       trackId: track.id,
-      frame: state.playhead ?? 0,
-      rate,
-      widthPx: size.width - 2 * CAPTION_PAD_X,
+      clip,
+      scroll: state.scroll,
+      zoom: state.zoom,
+      viewWidth: size.width,
+      lookback: view.lookback,
       measure: (text) => overlay.measureText(text).width,
+      current: view.current,
+      selected: view.selected,
     });
-    if (line.length === 0) return;
-    const y = top + row.height - CAPTION_BAND_H - 2;
+    if (items.length === 0) return;
+    const rowY = y + LABEL_H + 4;
     overlay.save();
-    overlay.fillStyle = theme.panel;
-    overlay.globalAlpha = CAPTION_BAND_ALPHA;
-    overlay.fillRect(0, y, size.width, CAPTION_BAND_H);
-    overlay.globalAlpha = 1;
-    overlay.textBaseline = "middle";
-    const mid = y + CAPTION_BAND_H / 2;
-    for (const item of line) {
-      const x = CAPTION_PAD_X + item.x;
-      if (item.mark === "current") {
-        overlay.fillStyle = theme.accent;
-        overlay.fillRect(x - 3, y + 3, item.w + 6, CAPTION_BAND_H - 6);
-        overlay.fillStyle = theme.accentText;
-      } else overlay.fillStyle = theme.ink;
-      overlay.fillText(item.text, x, mid);
+    overlay.beginPath();
+    overlay.rect(left + 1, rowY, w - 2, WORDS_ROW_H);
+    overlay.clip();
+    const base = 1; // a muted clip is outline-only, never dimmed (SILENCE-VISUALS.md)
+    overlay.textBaseline = "top";
+    overlay.fillStyle = colours.fill;
+    overlay.globalAlpha = base * WORDS_BACKING_ALPHA;
+    overlay.fillRect(left + 1, rowY, w - 2, WORDS_ROW_H);
+    overlay.fillStyle = theme.selection;
+    overlay.globalAlpha = base * WORDS_SELECTED_ALPHA;
+    for (const item of items) {
+      if (item.mark === "selected") overlay.fillRect(item.x, rowY, item.w, WORDS_ROW_H);
+    }
+    for (const item of items) {
+      const bright = item.mark !== "plain";
+      overlay.fillStyle = bright ? theme.ink : colours.label;
+      overlay.globalAlpha = base * (bright ? 1 : WORDS_PLAIN_ALPHA);
+      overlay.fillText(item.text, item.x, rowY + 1);
     }
     overlay.restore();
   }
