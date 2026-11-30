@@ -183,3 +183,34 @@ test("number jumps use current time order, skip chapters and regions, keep panel
   assert.equal(s.registry.can("marker.jump_9", s.get()), false);
   assert.equal(s.registry.can("marker.jump_1", {}), false);
 });
+
+describe("a marker and the playhead share one time-to-pixel mapping", () => {
+  test("at his zoom (about 0.5 s = 200 px, 20:38) the flag and the cursor have the same x", async () => {
+    const { flagLayout } = await import("../markers-model.js");
+    const { drawPlayhead } = await import("../playhead-render.js");
+    const rate = 48000;
+    const zoom = (0.5 * rate) / 200;
+    const scroll = (20 * 60 + 37.2) * rate;
+    const frame = Math.round((20 * 60 + 38.3) * rate);
+    const { flags } = flagLayout([{ id: "k", kind: "marker", name: "M", start: frame }], {
+      scroll,
+      zoom,
+      width: 900,
+      measure: () => 10,
+    });
+    const moves = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get:
+          () =>
+          (...a) =>
+            moves.push(a),
+        set: () => true,
+      },
+    );
+    drawPlayhead(ctx, { frame, scroll, zoom, width: 900, height: 300, color: "#f00" });
+    assert.equal(flags[0].x, (frame - scroll) / zoom);
+    assert.equal(moves.find((a) => a.length === 2)[0], flags[0].x);
+  });
+});
