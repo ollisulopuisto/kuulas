@@ -1686,6 +1686,18 @@
   "ui.transcript.rerun_cancel": "Keep current transcript",
   "ui.transcript.rerun_confirm": "Rerun",
   "ui.transcript.background": "Runs in the background; you can keep editing.",
+  "ui.transcript.run_title": "Transcribe",
+  "ui.transcript.files_label": "Recordings",
+  "ui.transcript.progress_count": "Transcribed {done} / {total}",
+  "ui.transcript.engine_whisper_sub": "Recommended. Slower.",
+  "ui.transcript.engine_orukeet_sub": "Runs on this machine.",
+  "ui.transcript.engine_colab_sub": "Sends the audio to Google.",
+  "ui.transcript.run_missing": {
+    "one": "Transcribe {count} missing file",
+    "other": "Transcribe {count} missing files"
+  },
+  "ui.transcript.rerun_all": "Re-transcribe all",
+  "ui.transcript.rerun_note": "Re-transcribing replaces the existing transcript.",
   "ui.transcript.running": "Transcribing in the background; you can keep editing.",
   "ui.transcript.progress": "Transcription progress",
   "ui.transcript.music_skipped": "Music track: not transcribed",

@@ -3017,12 +3017,6 @@ input[type="text"] {
 .tx-empty strong {
   color: var(--text);
 }
-.tx-missing-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-3) var(--space-5);
-}
 .tx-colab-auth {
   font-size: var(--text-sm);
 }
@@ -3033,41 +3027,157 @@ input[type="text"] {
 .tx-colab-auth[data-state="unavailable"] {
   color: var(--warning-text, var(--text-secondary));
 }
-.tx-missing {
+/* The transcribe view (the owner's C2, 2026-11-30): the recordings on the left, one engine
+   card on the right. */
+.tx-run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+  gap: var(--space-5) var(--space-7);
+  width: 100%;
+  align-items: start;
+}
+.tx-run-list {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.tx-run-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  font-size: var(--text-sm);
+}
+.tx-run-progress progress,
+.tx-run-state progress {
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  height: 4px;
+  background: var(--border-subtle);
+  accent-color: var(--accent);
+}
+.tx-run-progress progress::-webkit-progress-bar,
+.tx-run-state progress::-webkit-progress-bar {
+  background: var(--border-subtle);
+}
+.tx-run-progress progress::-webkit-progress-value,
+.tx-run-state progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 2px;
+}
+.tx-run-progress progress {
+  flex: 1;
+  max-width: 16rem;
+}
+.tx-run-files {
   list-style: none;
   margin: 0;
   padding: 0;
+  width: 100%;
   display: grid;
-  gap: var(--space-3);
-  max-width: 100%;
+  gap: var(--space-2);
 }
-.tx-miss-row {
-  display: flex;
-  flex-wrap: wrap;
+.tx-run-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
 }
-.tx-miss-name {
+.tx-run-name {
   color: var(--text);
-  min-width: 12ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tx-run-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tx-run-state .dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+.tx-run-state.done .dot {
+  background: var(--accent);
+}
+.tx-run-state progress {
+  width: 8rem;
+  flex: none;
+}
+.tx-run-message {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-.tx-miss-status {
-  min-width: 10ch;
-}
-.tx-miss-buttons {
-  display: flex;
-  flex-wrap: wrap;
+.tx-run-card {
+  display: grid;
   gap: var(--space-3);
+  justify-items: stretch;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.tx-run-card > strong {
+  color: var(--text);
+}
+.tx-engine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.tx-engine:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+.tx-engine input {
+  margin-top: var(--space-1);
+  accent-color: var(--accent);
+}
+.tx-engine-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.tx-engine-text b {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+.tx-engine-sub {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.tx-run-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+.tx-run-actions .button {
+  justify-content: center;
 }
 .tx-music-note {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-5);
-}
-.tx-miss-row progress {
-  width: 160px;
 }
 .tx-error {
   color: var(--danger-text, var(--text));
@@ -5575,35 +5685,6 @@ legend.form-heading {
   border-bottom: 1px solid var(--border);
 }
 
-.tx-provenance {
-  display: grid;
-  gap: 4px;
-  padding: 0 12px 8px;
-}
-
-.tx-provenance[hidden] {
-  display: none;
-}
-
-.tx-provenance-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.tx-provenance-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tx-rerun {
-  flex: 0 0 auto;
-}
 #panel-transcript .tx-heading h2 {
   flex: none;
   padding-left: 0;
@@ -5641,42 +5722,9 @@ legend.form-heading {
   justify-items: stretch;
   container-type: inline-size;
 }
-.tx-missing {
-  width: 100%;
-}
-.tx-miss-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
-}
-.tx-miss-name,
-.tx-miss-status {
-  min-width: 0;
-}
-.tx-miss-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tx-miss-status {
-  overflow-wrap: anywhere;
-}
-.tx-miss-buttons {
-  flex-wrap: nowrap;
-}
-.tx-transcribe-button {
-  min-width: 76px;
-  min-height: 76px;
-  white-space: nowrap;
-}
-.tx-miss-row progress {
-  width: 100%;
-}
-@container (max-width: 540px) {
-  .tx-miss-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .tx-miss-name {
-    grid-column: 1 / -1;
+@container (max-width: 700px) {
+  .tx-run {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .corner .t-row:not(.render-ab) {
@@ -6329,17 +6377,6 @@ legend.form-heading {
 .track-header.micro-controls[data-track] .dial.control-pan::before {
   width: 22px;
   height: 22px;
-}
-
-/* Waiting/running details use the normal status column; long engine messages wrap below. */
-.tx-miss-message {
-  grid-column: 1 / -1;
-  overflow-wrap: anywhere;
-  color: var(--text-secondary);
-}
-.tx-miss-status progress {
-  display: block;
-  margin-top: var(--space-2);
 }
 
 /* Independent post-mix RMS levels. dBFS average, not calibrated VU or LUFS. */

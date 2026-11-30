@@ -1,7 +1,7 @@
 // The transcript dock's "Transcription missing" list: one row per untranscribed recording.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { colabAuthState, offerRows } from "../transcript-offer.js";
+import { colabAuthState, engineOptions, offerRows, runRows } from "../transcript-offer.js";
 
 const media = [
   { id: "a", name: "Anna.wav" },
@@ -94,6 +94,19 @@ describe("offerRows", () => {
   });
 });
 
+test("a transcribed recording stays out of the offer even while a rerun job is in flight", () => {
+  const { rows, all } = offerRows({
+    media,
+    transcribed: ["a", "b"],
+    jobs: [job({ media: ["a"] })],
+  });
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["c"],
+  );
+  assert.equal(all, null);
+});
+
 test("active rows retain job identity and waiting message for cancel", () => {
   const { rows } = offerRows({
     media,
@@ -102,4 +115,90 @@ test("active rows retain job identity and waiting message for cancel", () => {
   });
   assert.equal(rows[1].jobId, "local-2");
   assert.equal(rows[1].message, "waiting");
+});
+
+describe("runRows", () => {
+  const info = {
+    a: { engine: { backend: "local", tool: "whisper" } },
+    b: { engine: { backend: "local", tool: "orukeet" } },
+  };
+
+  test("every recording once, in project order, transcribed ones with their engine", () => {
+    const { rows, done, startable, rerunnable } = runRows({
+      media,
+      transcribed: ["a", "b"],
+      jobs: [],
+      transcriptInfo: info,
+    });
+    assert.deepEqual(
+      rows.map((row) => [row.id, row.status, row.engine]),
+      [
+        ["a", "transcribed", "whisper"],
+        ["b", "transcribed", "orukeet"],
+        ["c", "none", null],
+      ],
+    );
+    assert.equal(done, 2);
+    assert.deepEqual(startable, ["c"]);
+    assert.deepEqual(rerunnable, ["a", "b", "c"]);
+  });
+
+  test("a Colab transcript is labelled colab whatever the tool was", () => {
+    const { rows } = runRows({
+      media: [{ id: "a", name: "Anna.wav" }],
+      transcribed: ["a"],
+      jobs: [],
+      transcriptInfo: { a: { engine: { backend: "colab", tool: "whisper" } } },
+    });
+    assert.equal(rows[0].engine, "colab");
+  });
+
+  test("a missing transcript info still labels the row whisper", () => {
+    const { rows } = runRows({
+      media: [{ id: "a", name: "Anna.wav" }],
+      transcribed: ["a"],
+      jobs: [],
+      transcriptInfo: {},
+    });
+    assert.equal(rows[0].engine, "whisper");
+  });
+
+  test("a job in flight on a transcribed recording shows the job, keeps the engine, blocks reruns", () => {
+    const { rows, done, startable, rerunnable } = runRows({
+      media,
+      transcribed: ["a", "b"],
+      jobs: [job({ media: ["a"] })],
+      transcriptInfo: info,
+    });
+    assert.deepEqual(
+      rows.map((row) => [row.id, row.status, row.engine, row.progress]),
+      [
+        ["a", "running", "whisper", 0.4],
+        ["b", "transcribed", "orukeet", 0],
+        ["c", "none", null, 0],
+      ],
+    );
+    assert.equal(done, 2);
+    assert.deepEqual(startable, ["c"]);
+    assert.deepEqual(rerunnable, ["b", "c"]);
+  });
+
+  test("a failed recording is startable again and keeps its error", () => {
+    const { rows, startable } = runRows({
+      media,
+      transcribed: [],
+      jobs: [job({ media: ["b"], state: "failed", error: { text: "boom" } })],
+    });
+    assert.equal(rows[1].status, "failed");
+    assert.equal(rows[1].error, "boom");
+    assert.deepEqual(startable, ["a", "b", "c"]);
+  });
+});
+
+describe("engineOptions", () => {
+  test("maps the card's choice to transcribe() options", () => {
+    assert.deepEqual(engineOptions("whisper"), {});
+    assert.deepEqual(engineOptions("orukeet"), { localEngine: "orukeet" });
+    assert.deepEqual(engineOptions("colab"), { backend: "colab" });
+  });
 });

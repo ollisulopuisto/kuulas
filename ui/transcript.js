@@ -60,7 +60,7 @@ import {
   wordBefore,
   wordRefs,
 } from "./transcript-model.js";
-import { anyActive, colabAuthState, offerRows } from "./transcript-offer.js";
+import { anyActive, colabAuthState, engineOptions, runRows } from "./transcript-offer.js";
 import { provenanceLabel, rerunOptions } from "./transcript-provenance.js";
 
 const MARGIN_PX = 600;
@@ -141,8 +141,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     headingRow.append(openJobs);
   }
   headingRow.append(findBar);
-  const provenance = el("div", "tx-provenance");
-  root.append(headingRow, provenance, removed, follow, empty, list, pop);
+  root.append(headingRow, removed, follow, empty, list, pop);
   list.setAttribute("role", "document");
 
   // -- derived from the words (rebuilt only when they change) -----------------------------
@@ -180,6 +179,10 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   let also = new Set();
   let allJobs = [];
   let lastRows = [];
+  let lastStartable = [];
+  let lastRerunnable = [];
+  // The engine the card's radios picked; survives the job-poll re-renders.
+  let engineChoice = "whisper";
   let colabAuthStatus = null;
   let colabAuthRequest = null;
 
@@ -286,89 +289,197 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     return project.media.filter((item) => used.has(item.id));
   }
 
-  /** The offer: one row per recording without a transcript (transcript-offer.js). */
+  /** The transcribe view (the owner's C2, 2026-11-30): the recordings on the left, one card. */
   function renderEmptyState() {
     const has = words.length > 0;
     const placeholders = getState().project?.placeholders ?? [];
     list.hidden = !has && placeholders.length === 0;
     const targets = transcribeTargets();
-    const { rows, all } = offerRows({
+    const transcribed = transcribedMedia(getState(), words);
+    const view = runRows({
       media: targets,
-      transcribed: transcribedMedia(getState(), words),
+      transcribed,
       jobs: allJobs,
+      transcriptInfo: getState().transcriptInfo ?? {},
     });
-    lastRows = rows;
-    renderProvenance();
+    lastRows = view.rows;
+    lastStartable = view.startable;
+    lastRerunnable = view.rerunnable;
     // A selected clip of a music recording: a plain note, never the transcribe offer.
     const note = musicNote({
       project: getState().project,
       selection: getState().selection,
-      transcribed: transcribedMedia(getState(), words),
+      transcribed,
     });
     empty.hidden =
-      !getState().project || ((has || placeholders.length > 0) && rows.length === 0 && !note);
+      !getState().project || (view.rows.length === 0 && !note && (has || placeholders.length > 0));
     empty.replaceChildren();
     if (empty.hidden) return;
     if (note) empty.append(musicNoteBlock(note));
-    if (note && rows.length === 0) return;
-    if (rows.length === 0) {
+    if (note && view.rows.length === 0) return;
+    if (view.rows.length === 0) {
       if (placeholders.length > 0) return;
       empty.append(el("strong", "", t("ui.transcript.empty")));
       return;
     }
-    const missingHeading = el("div", "tx-missing-heading");
-    missingHeading.append(el("strong", "", t("ui.transcript.missing")));
-    const colabStatus = el("span", "tx-colab-auth");
-    colabStatus.setAttribute("role", "status");
-    colabStatus.setAttribute("aria-live", "polite");
-    missingHeading.append(colabStatus);
-    empty.append(missingHeading);
+    empty.append(runBlock(view, targets.length));
     renderColabAuthStatus();
-    const table = el("ul", "tx-missing");
-    for (const row of rows) table.append(offerRow(row));
-    if (all) table.append(offerRow({ all }));
-    empty.append(
-      table,
-      el("span", "tx-hint", t("ui.transcript.remote_note")),
-      el("span", "tx-hint", t("ui.transcript.background")),
-    );
     if (typeof actions.colabAuthStatus === "function" && colabAuthStatus == null) {
       refreshColabAuthStatus();
     }
     scheduleWindow();
   }
 
-  function renderProvenance() {
-    const info = getState().transcriptInfo ?? {};
-    const project = getState().project;
-    const mediaById = new Map((project?.media ?? []).map((item) => [item.id, item]));
-    const entries = Object.entries(info).filter(([id]) => mediaById.has(id));
-    provenance.replaceChildren();
-    provenance.hidden = entries.length === 0;
-    for (const [id, item] of entries) {
-      const row = el("div", "tx-provenance-row");
-      const name = mediaById.get(id).name;
-      const label = el(
-        "span",
-        "tx-provenance-label",
-        provenanceLabel(item.engine, item.created_utc, t, (value) => {
-          const date = new Date(value);
-          return Number.isNaN(date.getTime())
-            ? t("ui.transcript.time_unknown")
-            : new Intl.DateTimeFormat(getLanguage(), {
-                dateStyle: "medium",
-                timeStyle: "short",
-              }).format(date);
-        }),
+  /** The C2 block: progress and the recordings on the left, the engine card on the right. */
+  function runBlock({ rows, done, startable }, total) {
+    const block = el("div", "tx-run");
+    const left = el("div", "tx-run-list");
+    const progress = el("div", "tx-run-progress");
+    const progressText = t("ui.transcript.progress_count", { done, total });
+    const bar = el("progress");
+    bar.max = total;
+    bar.value = done;
+    bar.setAttribute("aria-label", progressText);
+    progress.append(el("span", "", progressText), bar);
+    const files = el("ul", "tx-run-files");
+    files.setAttribute("aria-label", t("ui.transcript.files_label"));
+    for (const row of rows) files.append(runFileRow(row));
+    left.append(progress, files, el("span", "tx-hint", t("ui.transcript.rerun_note")));
+    const card = el("div", "tx-run-card");
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", t("ui.transcript.run_title"));
+    card.append(el("strong", "", t("ui.transcript.run_title")));
+    for (const engine of ["whisper", "orukeet", "colab"]) card.append(engineRadio(engine));
+    const runButtons = el("div", "tx-run-actions");
+    if (startable.length > 0) {
+      const go = setIcon(
+        el("button", "button primary", t("ui.transcript.run_missing", { count: startable.length })),
+        "play",
       );
-      label.title = name;
-      const rerun = el("button", "button tx-rerun", t("ui.transcript.rerun"));
-      rerun.type = "button";
-      rerun.dataset.mediaId = id;
-      rerun.dataset.icon = "play";
-      row.append(label, rerun);
-      provenance.append(row);
+      go.type = "button";
+      go.dataset.act = "transcribe-missing";
+      runButtons.append(go);
     }
+    if (done > 0) {
+      const again = el("button", "button", t("ui.transcript.rerun_all"));
+      again.type = "button";
+      again.dataset.act = "transcribe-all";
+      runButtons.append(again);
+    }
+    card.append(runButtons, el("span", "tx-hint", t("ui.transcript.background")));
+    block.append(left, card);
+    return block;
+  }
+
+  const ENGINE_LABEL = {
+    whisper: "ui.transcript.transcribe",
+    orukeet: "ui.transcript.transcribe_orukeet",
+    colab: "ui.transcript.transcribe_colab",
+  };
+  const ENGINE_NAME = {
+    whisper: "ui.transcript.tool.whisper",
+    orukeet: "ui.transcript.tool.orukeet",
+    colab: "ui.transcript.transcribe_colab",
+  };
+
+  /** One engine choice on the card; the Colab one carries the sign-in state. */
+  function engineRadio(engine) {
+    const input = el("input");
+    input.type = "radio";
+    input.name = "tx-engine";
+    input.value = engine;
+    input.checked = engineChoice === engine;
+    input.addEventListener("change", () => {
+      engineChoice = engine;
+    });
+    const text = el("span", "tx-engine-text");
+    text.append(el("b", "", t(ENGINE_LABEL[engine])));
+    if (engine === "colab") {
+      const sub = el("span", "tx-engine-sub");
+      sub.append(`${t("ui.transcript.engine_colab_sub")} `);
+      const auth = el("span", "tx-colab-auth");
+      auth.setAttribute("role", "status");
+      auth.setAttribute("aria-live", "polite");
+      sub.append(auth);
+      text.append(sub);
+    } else {
+      text.append(el("span", "tx-engine-sub", t(`ui.transcript.engine_${engine}_sub`)));
+    }
+    const label = el("label", "tx-engine");
+    label.append(input, text);
+    return label;
+  }
+
+  /** A recording in the list: the name, its state, and at most the one fitting action. */
+  function runFileRow(row) {
+    const item = el("li", "tx-run-file");
+    const name = el("span", "tx-run-name", row.name);
+    name.title = row.name;
+    item.append(name);
+    if (row.status === "queued" || row.status === "running") {
+      const detail = el("span", "tx-run-state", t(`ui.transcript.status.${row.status}`));
+      if (row.status === "running") {
+        const bar = el("progress");
+        bar.max = 1;
+        bar.value = row.progress;
+        bar.setAttribute("aria-label", t("ui.transcript.progress"));
+        detail.append(bar);
+      }
+      item.append(detail);
+      if (row.jobId) {
+        const cancel = setIcon(el("button", "button icon", ""), "close");
+        cancel.type = "button";
+        cancel.dataset.act = "transcribe-cancel";
+        cancel.dataset.jobId = row.jobId;
+        cancel.title = t("ui.transcript.cancel");
+        cancel.setAttribute("aria-label", cancel.title);
+        item.append(cancel);
+      }
+      // The status label already says "transcribing": repeat a message only when it adds to it.
+      if (row.message && row.message !== t(`ui.transcript.status.${row.status}`))
+        item.append(el("span", "tx-run-message", row.message));
+      return item;
+    }
+    if (row.status === "transcribed") {
+      const state = el("span", "tx-run-state done");
+      state.append(el("span", "dot"), t(ENGINE_NAME[row.engine]));
+      const info = getState().transcriptInfo?.[row.id];
+      if (info) {
+        state.title = provenanceLabel(info.engine, info.created_utc, t, formatProvenanceTime);
+      }
+      const redo = setIcon(el("button", "button icon ghost tx-run-redo", ""), "redo");
+      redo.type = "button";
+      redo.dataset.mediaId = row.id;
+      redo.title = t("ui.transcript.rerun");
+      redo.setAttribute("aria-label", redo.title);
+      item.append(state, redo);
+      return item;
+    }
+    const state = el(
+      "span",
+      row.status === "failed" && !row.cancelled ? "tx-run-state tx-error" : "tx-run-state",
+    );
+    state.append(el("span", "dot"));
+    state.append(
+      row.status === "failed"
+        ? row.cancelled
+          ? t("ui.transcript.cancelled")
+          : row.error || t("ui.transcript.retry")
+        : t("ui.transcript.status.none"),
+    );
+    item.append(state);
+    return item;
+  }
+
+  /** A timestamp in the provenance tooltip: medium date and short time, or "unknown". */
+  function formatProvenanceTime(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? t("ui.transcript.time_unknown")
+      : new Intl.DateTimeFormat(getLanguage(), {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(date);
   }
 
   /** "Music track: not transcribed" with the one explicit way round it (local only: no upload). */
@@ -389,68 +500,10 @@ export function createTranscript({ root, getState, setState, api, actions }) {
 
   function offerButton(act, ids, text, icon, primary) {
     const button = el("button", primary ? "button block primary" : "button block", text);
-    button.classList.add("tx-transcribe-button");
     button.type = "button";
     button.dataset.act = act;
     button.dataset.ids = ids.join(",");
     return setIcon(button, icon);
-  }
-
-  /** A row: the name, what is happening, and the two ways (or the progress of the job). */
-  function offerRow(row) {
-    const item = el("li", "tx-miss-row");
-    const ids = row.all ?? [row.id];
-    item.dataset.ids = ids.join(",");
-    const name = row.all ? t("ui.transcript.all_files", { count: row.all.length }) : row.name;
-    const nameLabel = el("span", "tx-miss-name", name);
-    nameLabel.title = name;
-    item.append(nameLabel);
-    const status = row.all ? "none" : row.status;
-    if (status === "queued" || status === "running") {
-      const bar = el("progress");
-      bar.max = 1;
-      bar.value = row.progress;
-      bar.setAttribute("aria-label", t("ui.transcript.progress"));
-      const detail = el("span", "tx-miss-status", t(`ui.transcript.status.${status}`));
-      if (status === "running") detail.append(bar);
-      item.append(detail);
-
-      if (row.jobId) {
-        const cancel = offerButton(
-          "transcribe-cancel",
-          ids,
-          t("ui.transcript.cancel"),
-          "close",
-          false,
-        );
-        cancel.classList.remove("block", "tx-transcribe-button");
-        cancel.dataset.jobId = row.jobId;
-        item.append(cancel);
-      }
-      if (row.message) item.append(el("span", "tx-miss-message", row.message));
-      return item;
-    }
-    item.append(
-      el(
-        "span",
-        status === "failed" && !row.cancelled ? "tx-miss-status tx-error" : "tx-miss-status",
-        status === "failed"
-          ? row.cancelled
-            ? t("ui.transcript.cancelled")
-            : row.error || t("ui.transcript.retry")
-          : row.all
-            ? ""
-            : t("ui.transcript.status.none"),
-      ),
-    );
-    const buttons = el("span", "tx-miss-buttons");
-    buttons.append(
-      offerButton("transcribe", ids, t("ui.transcript.transcribe"), "play", true),
-      offerButton("transcribe-orukeet", ids, t("ui.transcript.transcribe_orukeet"), "play", false),
-      offerButton("transcribe-colab", ids, t("ui.transcript.transcribe_colab"), "export", false),
-    );
-    item.append(buttons);
-    return item;
   }
 
   async function transcribe(
@@ -945,17 +998,28 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     if (!paused) setPaused(true);
   });
   empty.addEventListener("click", (event) => {
+    const redo = event.target.closest?.("button[data-media-id]");
+    if (redo) {
+      const info = getState().transcriptInfo?.[redo.dataset.mediaId];
+      if (info) {
+        void transcribe([redo.dataset.mediaId], {
+          ...rerunOptions(info.engine),
+          overwriteConfirmed: false,
+        });
+      }
+      return;
+    }
     const button = event.target.closest?.("button[data-act]");
     if (!button) return;
-    const ids = (button.dataset.ids ?? "").split(",").filter(Boolean);
-    if (button.dataset.act === "transcribe") void transcribe(ids);
-    else if (button.dataset.act === "transcribe-anyway") void transcribe(ids, { force: true });
-    else if (button.dataset.act === "transcribe-orukeet") {
-      void transcribe(ids, { localEngine: "orukeet" });
-    } else if (button.dataset.act === "transcribe-colab") {
-      refreshColabAuthStatus();
-      void transcribe(ids, { backend: "colab" });
-    } else if (button.dataset.act === "transcribe-cancel") {
+    const act = button.dataset.act;
+    if (act === "transcribe-missing" || act === "transcribe-all") {
+      const options = engineOptions(engineChoice);
+      if (options.backend === "colab") refreshColabAuthStatus();
+      void transcribe(act === "transcribe-missing" ? lastStartable : lastRerunnable, options);
+    } else if (act === "transcribe-anyway") {
+      const ids = (button.dataset.ids ?? "").split(",").filter(Boolean);
+      void transcribe(ids, { force: true });
+    } else if (act === "transcribe-cancel") {
       button.disabled = true;
       void api
         .cancelJob(button.dataset.jobId)
@@ -965,13 +1029,6 @@ export function createTranscript({ root, getState, setState, api, actions }) {
           actions.showError(error);
         });
     }
-  });
-  provenance.addEventListener("click", (event) => {
-    const rerun = event.target.closest?.("button[data-media-id]");
-    if (!rerun) return;
-    const id = rerun.dataset.mediaId;
-    const info = getState().transcriptInfo?.[id];
-    if (info) void transcribe([id], { ...rerunOptions(info.engine), overwriteConfirmed: false });
   });
 
   // -- the pop-up over the selection ----------------------------------------------------------------
