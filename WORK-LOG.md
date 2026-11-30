@@ -1,5 +1,14 @@
 # Work log
 
+## 2026-11-30: CUDA 13 stages verified on a Colab Tesla T4
+
+Owner ran the podcast `cuda13_test.py` runner (pinned Kuulas experiment and podcast
+commits, `--kuulas-path` with the JFK sample) on a free Colab Tesla T4 session; all
+requested stages exited 0. Recorded line: CUDA 13 stages verified on a Colab Tesla T4
+(driver 580.82.07, torch 2.13.0+cu130); alignment quality, full GUI, CTC model and other
+GPUs untested. This is the GPU testing the 2026-11-21 security advisory entry left
+pending; the Torch 2.13 dependency change itself is not made here.
+
 ## 2026-11-26: Bolt: one serialization for a commit and its state answer
 
 Branch `bolt/kuulas-20261126-state-dict-memo`. Every edit serialized the project twice:
@@ -79,6 +88,8 @@ additions; kept both histories. Security-pilot files from main were not modified
 Branch: `agent/security-advisory-fixes`. Owner: Instinct. Status: Review pending.
 
 Patch the locked opentelemetry-api dependency without changing the editor. This removes CVE-2026-126360. The Torch advisories remain because the tested resolver path to Torch 2.13 changes Linux CUDA 12 to CUDA 13, which needs an owner decision and GPU testing. No merge or release is requested.
+
+GPU testing recorded: see the 2026-11-30 entry - the CUDA 13 stages passed on a Colab Tesla T4; alignment quality, full GUI, CTC model and other GPUs remain untested.
 
 
 <details><summary>Verification and limits</summary>
