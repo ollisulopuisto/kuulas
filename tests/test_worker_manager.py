@@ -123,10 +123,11 @@ def test_a_burst_of_curve_requests_while_playing_starts_no_worker(gate, manager,
     sampler = Sampler(marker)
     threads, results = in_threads(50, lambda _i: manager.run(
         sleeper(marker, 0.2), key="curves", pause=True))
-    time.sleep(1.0)
-    assert children(marker) == []  # deferred while playing, not started and stopped
-    # Every request but the newest has been superseded already.
+    # Every request but the newest has been superseded already: that is the
+    # deterministic point where any worker the burst was going to start would
+    # exist, so no fixed settle delay is needed before asserting none did.
     assert wait_for(lambda: sum(r is not None for r in results) == 49)
+    assert children(marker) == []  # deferred while playing, not started and stopped
     assert all(isinstance(r[1], offload.SupersededError)
                for r in results if r is not None)
     gate["playing"] = False
