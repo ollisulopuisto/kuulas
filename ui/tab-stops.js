@@ -8,6 +8,9 @@ export const TAB_SCOPES = ["word", "edge", "sound"];
 /** The edit_points mode (src/kuulas/edit_points.py) each server-side scope asks for. */
 export const SCOPE_MODE = { edge: "edges", sound: "transients" };
 
+/** The edit_points mode of the silent stretches' borders (gate edges, muted clips): Ctrl+Tab. */
+export const SILENCE_MODE = "silence";
+
 /** Remembered choices from the old word/transient/both cycle. */
 const LEGACY_SCOPE = { transient: "sound", both: "word" };
 
@@ -99,8 +102,12 @@ export function wordStops(words, trackId = null) {
  * which are stops in every scope. Word stops are the focused track's; a track
  * without words (music) falls back to all words.
  */
-export function stopsForScope(scope, { words = [], track = null, server = [], markers = [] } = {}) {
-  const marked = markerStops(markers);
+export function stopsForScope(
+  scope,
+  { words = [], track = null, server = [], markers = [], silence = [] } = {},
+) {
+  // `silence`: the borders of silent stretches (Ctrl+Tab), added to whatever the scope stops at.
+  const marked = mergeStops(markerStops(markers), silence);
   if (scope === "word") {
     const own = wordStops(words, track);
     return mergeStops(own.length > 0 || track === null ? own : wordStops(words), marked);

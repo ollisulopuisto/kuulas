@@ -102,6 +102,8 @@ const GO = submenu("menu.go", [
   SEP,
   item("nav.prev_stop"),
   item("nav.next_stop"),
+  item("nav.prev_stop_silence"),
+  item("nav.next_stop_silence"),
   item("nav.tab_target_cycle"),
   SEP,
   item("track.prev"),

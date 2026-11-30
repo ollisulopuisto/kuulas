@@ -26,6 +26,9 @@ class EditPointsError(KuulasError, ValueError):
 #: Edit point modes cycled by next_mode().
 MODES: tuple[str, ...] = ("edges", "transients", "words")
 
+#: Not part of the cycle: Ctrl+Tab adds these stops to whatever mode is current.
+SILENCE_MODE = "silence"
+
 
 def edit_points(
     project: Project,
@@ -44,8 +47,11 @@ def edit_points(
 
     If ``track_id`` is given, only edit points on that track are returned.
     """
-    if mode not in MODES:
+    if mode not in (*MODES, SILENCE_MODE):
         raise EditPointsError("error.edit_points.unknown_mode", mode=mode)
+
+    if mode == SILENCE_MODE:
+        return _silence_points(project, track_id)
 
     if mode == "edges":
         points: list[int] = []
@@ -81,6 +87,23 @@ def edit_points(
         return sorted(set(starts))
 
     raise EditPointsError("error.edit_points.unknown_mode", mode=mode)
+
+
+def _silence_points(project: Project, track_id: str | None) -> list[int]:
+    """The borders of every silent stretch on unmuted tracks: the edges of the
+    Auto-Silence gate where they lie in a clip, and the start and end of each
+    muted clip. Ctrl+Tab adds them to the current Tab scope."""
+    points: set[int] = set()
+    for track in project.tracks:
+        if track.mute or (track_id is not None and track.id != track_id):
+            continue
+        for clip in track.clips:
+            if clip.muted:
+                points.update((clip.start, clip.end))
+            points.update(
+                edge for a, b in track.gate for edge in (a, b)
+                if clip.start <= edge <= clip.end)
+    return sorted(points)
 
 
 def next_point(points: Sequence[int], frame: int) -> int | None:

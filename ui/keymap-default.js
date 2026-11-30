@@ -374,6 +374,20 @@ export const DEFAULT_KEYMAP = [
     context: "transcript",
     labelKey: "cmd.transcript.next_stop",
   },
+  // Ctrl+Tab (Mac only: elsewhere Ctrl is Mod and browsers keep Ctrl+Tab): the same stops
+  // and also the borders of silent stretches (Auto-Silence gate edges, muted clips).
+  {
+    id: "nav.prev_stop_silence",
+    keys: { mac: "Ctrl+Shift+Tab", other: null },
+    context: "global",
+    labelKey: "cmd.nav.prev_stop_silence",
+  },
+  {
+    id: "nav.next_stop_silence",
+    keys: { mac: "Ctrl+Tab", other: null },
+    context: "global",
+    labelKey: "cmd.nav.next_stop_silence",
+  },
   {
     id: "nav.tab_target_cycle",
     keys: { mac: "Alt+Tab", other: "Shift+T" },

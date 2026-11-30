@@ -216,6 +216,7 @@ import {
   nextStop,
   prevStopOrStart,
   SCOPE_MODE,
+  SILENCE_MODE,
   scopeChoice,
   scopeIndicatorKey,
   stopsForScope,
@@ -1202,7 +1203,7 @@ const actions = {
     prefs.set(PAUSE_BREAK_KEY, id);
     setState({ pauseBreak: id });
   },
-  tabStop: (direction) => void tabStop(direction),
+  tabStop: (direction, options) => void tabStop(direction, options),
   /** Alt+Tab (Shift+T): word, edge or sound scope, remembered per user, named in a notice. */
   cycleTabScope() {
     const scope = cycleScope(tabScope());
@@ -2022,19 +2023,22 @@ async function ensureWords() {
   }
 }
 
-async function tabStop(direction) {
+async function tabStop(direction, { silence = false } = {}) {
   const state = getState();
   if (!state.project) return;
   const scope = tabScope();
   const track = state.focusTrack ?? null;
   try {
     let stops;
+    // Ctrl+Tab: the silent stretches' borders too, on every track.
+    const silent = silence ? await serverStops(SILENCE_MODE, null) : [];
     if (scope === "word") {
       await ensureWords();
       stops = stopsForScope(scope, {
         words: getState().words,
         track,
         markers: state.project.markers,
+        silence: silent,
       });
     } else {
       // Seams are on any track; sounds follow the focused track.
@@ -2042,6 +2046,7 @@ async function tabStop(direction) {
       stops = stopsForScope(scope, {
         server: await serverStops(SCOPE_MODE[scope], serverTrack),
         markers: state.project.markers,
+        silence: silent,
       });
     }
     const from = getState().playhead ?? 0;
