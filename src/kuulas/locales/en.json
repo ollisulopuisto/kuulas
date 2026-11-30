@@ -2244,7 +2244,7 @@
   "cmd.view.show_playhead": "Show the playhead",
   "cmd.view.show_playhead.hint": "Scrolls the view to the playhead and turns Follow on again.",
   "cmd.view.clip_words": "Words in clips",
-  "cmd.view.clip_words.hint": "Shows or hides the transcript words along the top of each speech clip when you are zoomed in far enough to read them. The word under the play cursor is brighter.",
+  "cmd.view.clip_words.hint": "Shows or hides the transcript words along the top of each speech clip when you are zoomed in far enough to read them. The words stay still while the audio plays.",
   "ui.clip_words.on": "Words are shown in the clips when zoomed in.",
   "ui.clip_words.off": "Words in the clips are hidden.",
   "cmd.view.focus": "Focus on the current track",

@@ -102,8 +102,8 @@ export function clipWordIndices(words, { trackId, clip, from, to, lookback = 0 }
 
 /**
  * The words to draw in one clip: [{ index, text, x, w, mark }] with x and w in px, `text`
- * already fitted, `mark` "plain", "current" (the word under the play cursor, index
- * `current`) or "selected" (inside `selected` = [first, last] word index, or null).
+ * already fitted, `mark` "plain" or "selected" (inside `selected` = [first, last] word index, or null).
+ * The lane is static: the word under the play cursor is not marked.
  * A word is drawn from its own start to its own end, so two never overlap.
  *
  * `stride` (from wordStride) thins the words when the zoom is tight: every `stride`-th word
@@ -111,8 +111,7 @@ export function clipWordIndices(words, { trackId, clip, from, to, lookback = 0 }
  * word, and each skipped word leaves an ellipsis marker ({ marker: true }) in its own slot
  * so the position information survives. The marker slides right of whatever came before but
  * never into the next drawn word; it is dropped only when its slot has no room left (long
- * words eat the skipped slots). A skipped current or selected word marks its marker instead;
- * the current word's marker is never dropped, so the highlight always shows.
+ * words eat the skipped slots). A skipped selected word marks its marker instead.
  */
 export function layoutClipWords({
   words,
@@ -123,7 +122,6 @@ export function layoutClipWords({
   viewWidth,
   lookback,
   measure,
-  current = -1,
   selected = null,
   stride = 1,
 }) {
@@ -136,7 +134,6 @@ export function layoutClipWords({
   });
   const clipEnd = clip.start + clip.length;
   const markOf = (index) => {
-    if (index === current) return "current";
     if (selected && index >= selected[0] && index <= selected[1]) return "selected";
     return "plain";
   };
@@ -186,10 +183,9 @@ export function layoutClipWords({
         nextShown < shown.length ? xOf(shown[nextShown].word) : Number.POSITIVE_INFINITY;
       const w = measure(ELLIPSIS);
       // The marker keeps the skipped word's slot: it slides right of whatever came before
-      // but never into the next drawn word, and is dropped only when no room is left - the
-      // current word's marker always stays, so the highlight never disappears mid-clip.
+      // but never into the next drawn word, and is dropped only when no room is left.
       const mx = Math.max(x, contentRight + WORD_GAP_PX);
-      if (entry.index !== current && mx + w + WORD_GAP_PX > nextX) continue;
+      if (mx + w + WORD_GAP_PX > nextX) continue;
       items.push({
         index: entry.index,
         text: ELLIPSIS,

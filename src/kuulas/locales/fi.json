@@ -2240,7 +2240,7 @@
   "cmd.view.show_playhead": "Näytä toistokohta",
   "cmd.view.show_playhead.hint": "Vierittää näkymän toistokohtaan ja kytkee seurannan takaisin päälle.",
   "cmd.view.clip_words": "Sanat leikkeissä",
-  "cmd.view.clip_words.hint": "Näyttää tai piilottaa litteroidut sanat puheleikkeiden yläreunassa, kun lähennys on tarpeeksi suuri sanojen lukemiseen. Toistokohdan alla oleva sana on kirkkaampi.",
+  "cmd.view.clip_words.hint": "Näyttää tai piilottaa litteroidut sanat puheleikkeiden yläreunassa, kun lähennys on tarpeeksi suuri sanojen lukemiseen. Sanat pysyvät paikallaan toiston aikana.",
   "ui.clip_words.on": "Sanat näytetään leikkeissä lähennettäessä.",
   "ui.clip_words.off": "Sanat on piilotettu leikkeistä.",
   "cmd.view.focus": "Keskity valittuun raitaan",

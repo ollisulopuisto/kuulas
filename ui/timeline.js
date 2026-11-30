@@ -129,7 +129,7 @@ import {
 import { readTheme } from "./theme.js";
 import { createTileStore } from "./tiles.js";
 import { createRestDelay } from "./tooltip.js";
-import { selectionBounds, wordAtTime } from "./transcript-model.js";
+import { selectionBounds } from "./transcript-model.js";
 import { pickLevel, waveformColumns } from "./waveform.js";
 import { createWaveformLayer } from "./waveform-layer.js";
 import { wheelIntent } from "./wheel.js";
@@ -1582,7 +1582,6 @@ export function createTimeline({
     if (stride === 0) return null;
     return {
       words,
-      current: wordAtTime(words, state.playhead ?? 0),
       selected: selectionBounds(state.transcriptSelection),
       lookback: WORDS_LOOKBACK_S * (state.project?.rate ?? 48000),
       stride,
@@ -1601,7 +1600,6 @@ export function createTimeline({
       viewWidth: size.width,
       lookback: view.lookback,
       measure: (text) => overlay.measureText(text).width,
-      current: view.current,
       selected: view.selected,
       stride: view.stride,
     });
