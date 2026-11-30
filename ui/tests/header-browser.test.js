@@ -233,6 +233,36 @@ for (const lane of [80, 140, 240]) {
   });
 }
 
+for (const lane of [140, 240]) {
+  test(`${lane}px lane: the name pill stays in place when the card opens (#331)`, async () => {
+    const { nameStay } = await measure(`density=comfortable&lane=${lane}&namestay=Alice`);
+    assert.equal(nameStay.nameTop, true, "expected a name-top lane");
+    const still = (open, resting) =>
+      Math.abs(open.top - resting.top) < 1 && Math.abs(open.left - resting.left) < 1;
+    assert.ok(
+      still(nameStay.openName, nameStay.collapsedName),
+      `the name moved on open: ${JSON.stringify(nameStay)}`,
+    );
+    assert.ok(
+      still(nameStay.openStrip, nameStay.collapsedStrip),
+      `the strip moved on open: ${JSON.stringify(nameStay)}`,
+    );
+    // The pointer notch survives: .th-main is display:contents in this layout,
+    // so it hangs off row 2 instead.
+    assert.ok(nameStay.notchColour, "no notch colour on row 2");
+    assert.notEqual(nameStay.notchColour, "rgba(0, 0, 0, 0)", "the notch is transparent");
+  });
+}
+
+test("80px lane: the name still becomes the card's header band in place", async () => {
+  const { nameStay } = await measure("density=comfortable&lane=80&namestay=Alice");
+  assert.equal(nameStay.nameTop, false, "expected a side-by-side lane");
+  assert.ok(
+    nameStay.openName.width > nameStay.collapsedName.width,
+    `the band did not stretch on open: ${JSON.stringify(nameStay)}`,
+  );
+});
+
 for (const density of ["comfortable", "compact"]) {
   test(`${density} density: the hover rule - intent, grace, pin, no gap trigger`, async () => {
     const result = await measure(`density=${density}&hover=Bob`);
