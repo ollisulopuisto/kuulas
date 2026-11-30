@@ -24,7 +24,7 @@ import {
 } from "./clip-drag.js";
 import { overLabel } from "./clip-overs.js";
 import { implicitPortions, implicitSilenceRanges } from "./clip-silence.js";
-import { averageWordFrames, layoutClipWords, wordsWideEnough } from "./clip-words.js";
+import { averageWordFrames, layoutClipWords, wordStride } from "./clip-words.js";
 import { dropTarget as clipboardDropTarget, dropOutlines } from "./clipboard-drag.js";
 import {
   gripPill,
@@ -145,6 +145,7 @@ const WORDS_FONT_PX = 10;
 const WORDS_ROW_H = 12;
 const WORDS_MIN_LANE = 52;
 const WORDS_PLAIN_ALPHA = 0.7;
+const WORDS_MARKER_ALPHA = 0.55;
 const WORDS_BACKING_ALPHA = 0.55;
 const WORDS_SELECTED_ALPHA = 0.5;
 /** The longest word that can start before the view and still reach into it (seconds). */
@@ -1548,8 +1549,9 @@ export function createTimeline({
   }
 
   // Words in the clips (WP69, clip-words.js). Nothing is looked up when the option is off, there
-  // are no words, or the zoom is too wide for the average word to be readable; the average is
-  // measured once per words list.
+  // are no words, or the zoom is past the thinning ladder's last rung; the average is measured
+  // once per words list. The ladder (wordStride) thins the words instead of truncating them:
+  // every 2nd, then every 3rd word drawn whole, the skipped ones marked with an ellipsis.
   let averageFrom = null;
   let averageFrames = 0;
   function clipWordsView(state) {
@@ -1559,12 +1561,14 @@ export function createTimeline({
       averageFrom = words;
       averageFrames = averageWordFrames(words);
     }
-    if (!wordsWideEnough(averageFrames, state.zoom)) return null;
+    const stride = wordStride(averageFrames, state.zoom);
+    if (stride === 0) return null;
     return {
       words,
       current: wordAtTime(words, state.playhead ?? 0),
       selected: selectionBounds(state.transcriptSelection),
       lookback: WORDS_LOOKBACK_S * (state.project?.rate ?? 48000),
+      stride,
     };
   }
 
@@ -1582,6 +1586,7 @@ export function createTimeline({
       measure: (text) => overlay.measureText(text).width,
       current: view.current,
       selected: view.selected,
+      stride: view.stride,
     });
     if (items.length === 0) return;
     const rowY = y + LABEL_H + 4;
@@ -1602,7 +1607,8 @@ export function createTimeline({
     for (const item of items) {
       const bright = item.mark !== "plain";
       overlay.fillStyle = bright ? theme.ink : colours.label;
-      overlay.globalAlpha = base * (bright ? 1 : WORDS_PLAIN_ALPHA);
+      const faint = item.marker ? WORDS_MARKER_ALPHA : WORDS_PLAIN_ALPHA;
+      overlay.globalAlpha = base * (bright ? 1 : faint);
       overlay.fillText(item.text, item.x, rowY + 1);
     }
     overlay.restore();
