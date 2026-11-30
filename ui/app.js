@@ -37,6 +37,7 @@ import { openContextMenu } from "./context-menu.js";
 import { contextMenuItems } from "./context-menu-model.js";
 import {
   noteRun as coreLoopNoteRun,
+  emptyCoreLoop,
   readCoreLoop,
   showsOnLaunch,
   writeCoreLoop,
@@ -1415,9 +1416,11 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
       // The split shows at once (provisional): select from the screen's project now.
       patch.selection = pick();
     }
+    noteCoreLoop("select.forward_all_tracks_from_clips");
   } else if (mod && event.altKey && hit.clip && hit.row?.kind === "track") {
     // Cmd+Alt+click (Hindenburg): this clip and every clip after it, on all tracks.
     patch.selection = expandGroups(state.project, forwardFromClip(state.project, hit.clip.id));
+    noteCoreLoop("select.forward_all_tracks_from_clips");
   } else if (mod && event.shiftKey && !event.altKey && hit.clip && hit.row?.kind === "track") {
     // Shift+Cmd+click (owner, 2026-11-30): this clip and every clip after it on its own track.
     patch.selection = expandGroups(
@@ -1434,6 +1437,8 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
   else if (intent.selection === "clear") patch.selection = new Set();
   else if (intent.selection === "toggle")
     patch.selection = toggleGroupSelection(state.project, state.selection, intent.clip.id);
+  // A click that picked clips ticks the onboarding card's click-select row.
+  if (patch.selection?.size) noteCoreLoop("timeline.click_select");
   setState(patch);
   // A click on the playhead handle or line puts Follow back on; it is in view, so the view
   // does not move. A click merely near its time does not (follow-model.js).
@@ -1452,7 +1457,9 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
 // touched (`selection`), the marks at their span and their tracks.
 function onRangeDragged({ start, end, tracks, trackId, selection }) {
   // Released with Alt held the drag was a marquee: the onboarding card's marquee row ticks.
+  // Otherwise it painted the range (empty-space or Shift drag): the page-1 range row ticks.
   if (selection) noteCoreLoop("timeline.marquee_select");
+  else noteCoreLoop("timeline.range_paint");
   setState({
     ...(selection ? { selection } : {}),
     inPoint: start,
@@ -1606,6 +1613,7 @@ const keyboard = setupKeyboard({
     openHelp: () => void help.open(),
     openWhatsNew: (after) => openWhatsNew(after),
     openCoreLoop: () => openCoreLoop(),
+    restartCoreLoop: () => restartCoreLoop(),
     revealSidebar: () => setSidebar(true),
     undo: () => undo(),
     redo: () => redo(),
@@ -4431,6 +4439,7 @@ const timeline = createTimeline({
       // Nothing but an explicit group moves along with it (WP83).
       const change = clipDragChange(ids, move);
       if (!change) return;
+      noteCoreLoop("timeline.clip_move");
       setState({ selection: new Set(ids) }); // the press selected one clip; a move keeps all
       editor.change({
         op: change.op,
@@ -5071,6 +5080,7 @@ coreLoopPanel = createCoreLoopPanel({
     coreLoop = { ...coreLoop, hidden: true };
     writeCoreLoop(prefs, coreLoop);
   },
+  onRestart: () => restartCoreLoop(),
 });
 coreLoopPanel.update(coreLoop);
 // One noting path for command runs and for the marquee gesture (fed from onRangeDragged,
@@ -5089,6 +5099,16 @@ if (showsOnLaunch(coreLoop)) openCoreLoop();
 
 // Help > A few keys for editing…: the card again, even after it was hidden or finished.
 function openCoreLoop() {
+  coreLoopPanel.show();
+  coreLoopPanel.update(coreLoop);
+}
+
+// Start over (the card's button, or Help > Start the tour over): the progress is cleared,
+// the card comes back on page 1, and it keeps showing on launch again.
+function restartCoreLoop() {
+  coreLoop = { ...emptyCoreLoop(), hidden: false };
+  writeCoreLoop(prefs, coreLoop);
+  coreLoopPanel.firstPage();
   coreLoopPanel.show();
   coreLoopPanel.update(coreLoop);
 }

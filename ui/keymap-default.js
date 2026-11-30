@@ -1949,6 +1949,13 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.help.core_loop",
   },
   {
+    // Start over: clears the card's ticks and shows it from page 1 (Help menu, palette).
+    id: "help.core_loop_restart",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.help.core_loop_restart",
+  },
+  {
     id: "help.whats_new",
     keys: { mac: null, other: null },
     context: "global",

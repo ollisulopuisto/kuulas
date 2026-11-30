@@ -1,12 +1,14 @@
-// The core-loop onboarding (the owner's sketch v2, "build it" 2026-11-12): the five keys
-// of the editing loop as rows the app ticks when each command really runs, so a new user
-// learns the loop by doing it. The sixth row (owner, 2026-11-17) teaches the two-step panel
-// keys: open a panel with its Cmd+number key, then let a bare number act in it. The
-// seventh row teaches the Alt+drag marquee selection: not a command but a pointer gesture,
-// so app.js feeds its id when a marquee selection really happens (onRangeDragged).
+// The core-loop onboarding: a paged card (owner, 2026-11-30: one page of the most
+// important stuff, then a few pages per aspect of the app). Each row is a key or gesture
+// the app ticks when it really happens, so a new user learns by doing. Page 1 is the
+// editing loop; page 2 selects and moves clips; page 3 is panels and views; page 4 is the
+// clipboard, marks and listening. Gesture rows (drag, click, marquee) are not registry
+// commands: app.js feeds their ids when the pointer work really happens.
 // The model is pure: tried rows, half-done steps and the hidden flag go in and come out; the counter
 // lives in this browser only (core-loop prefs in app.js), like the use-hints counter
 // (use-hints.js).
+
+export const PAGE_COUNT = 4;
 
 // The two halves of the panelkeys row: any side panel opened by its command, then any bare
 // number that acts in one (1-9 jump in Markers, 1-7 play in Clipboard).
@@ -24,24 +26,68 @@ export const NUMBER_COMMANDS = Object.freeze([
 ]);
 
 export const CORE_LOOP = Object.freeze([
-  { id: "in", command: "mark.in" },
-  { id: "out", command: "mark.out" },
-  { id: "preview", command: "transport.rehearse" },
-  { id: "cut", command: "edit.remove" },
-  { id: "play", command: "transport.play_before" },
+  // Page 1: the editing loop.
+  { id: "space", command: "transport.play", page: 1 },
+  { id: "areadrag", command: "timeline.range_paint", chips: ["drag"], page: 1 },
+  { id: "in", command: "mark.in", page: 1 },
+  { id: "out", command: "mark.out", page: 1 },
+  { id: "preview", command: "transport.rehearse", page: 1 },
+  { id: "cut", command: "edit.remove", page: 1 },
+  { id: "delete", command: "edit.delete", page: 1 },
+  { id: "play", command: "transport.play_before", page: 1 },
+  { id: "undo", command: "edit.undo", page: 1 },
+  { id: "palette", command: "palette.open", page: 1 },
+  // Page 2: clips, select and move.
+  { id: "marquee", command: "timeline.marquee_select", chips: ["Alt", "drag"], page: 2 },
+  { id: "clickselect", command: "timeline.click_select", chips: ["click"], page: 2 },
+  { id: "moveclip", command: "timeline.clip_move", chips: ["Mod", "drag"], page: 2 },
+  { id: "selecttrack", command: "edit.select_all_track", page: 2 },
+  {
+    id: "nudge",
+    // One step holding both directions: either arrow ticks the row. The keys cell shows
+    // the first command's combo plus the other arrow.
+    steps: [["edit.nudge_left", "edit.nudge_right"]],
+    combo: "edit.nudge_left",
+    extraKeys: ["ArrowRight"],
+    page: 2,
+  },
+  { id: "group", command: "edit.group", page: 2 },
+  {
+    id: "selfforward",
+    // A click gesture (app.js, Hindenburg-style): Cmd+Alt+click a clip picks it and
+    // everything after it on all tracks. Also in the clip context menu.
+    command: "select.forward_all_tracks_from_clips",
+    chips: ["Mod", "Alt", "click"],
+    page: 2,
+  },
+  // Page 3: panels and views.
   {
     id: "panelkeys",
     steps: [PANEL_COMMANDS, NUMBER_COMMANDS],
     // The keys cell shows one example of the pattern: Cmd+3, then 3.
     example: { panel: "panel.show_markers", key: "3" },
+    page: 3,
   },
   {
-    id: "marquee",
-    // A pointer gesture, not a registry command: app.js feeds this id when an Alt+drag
-    // marquee selection happens. The keys cell shows the gesture as literal chips.
-    command: "timeline.marquee_select",
-    chips: ["Alt", "drag"],
+    id: "openpanel",
+    // Any panel key ticks it (after panelkeys, which matches first); the keys cell shows
+    // Cmd+1 ... 6.
+    steps: [PANEL_COMMANDS],
+    combo: "panel.show_inspector",
+    extraKeys: ["...", "6"],
+    page: 3,
   },
+  { id: "fit", command: "view.fit_selection", page: 3 },
+  { id: "fitall", command: "view.fit", page: 3 },
+  { id: "zoomtoggle", command: "view.toggle", page: 3 },
+  { id: "focus", command: "view.focus", page: 3 },
+  // Page 4: clipboard, marks and listening.
+  { id: "copy", command: "edit.copy", page: 4 },
+  { id: "paste", command: "edit.paste", page: 4 },
+  { id: "split", command: "edit.split", page: 4 },
+  { id: "mute", command: "clip.mute", page: 4 },
+  { id: "candidate", command: "candidate.mark", page: 4 },
+  { id: "shortcuts", command: "help.keys", page: 4 },
 ]);
 
 export const TOTAL = CORE_LOOP.length;
@@ -84,10 +130,12 @@ export const writeCoreLoop = (prefs, state) => prefs.setJson(KEY, state);
  * none of the rows' business or the row was done.
  */
 export function noteRun(state, command) {
-  const row = CORE_LOOP.find((entry) =>
-    entry.steps ? entry.steps.some((step) => step.includes(command)) : entry.command === command,
-  );
-  if (!row || state.tried.includes(row.id)) return { state, ticked: null };
+  // An untried row wins: panelkeys (earlier) shares its panel commands with openpanel, and
+  // once panelkeys has ticked, those commands must reach openpanel instead.
+  const matches = (entry) =>
+    entry.steps ? entry.steps.some((step) => step.includes(command)) : entry.command === command;
+  const row = CORE_LOOP.find((entry) => matches(entry) && !state.tried.includes(entry.id));
+  if (!row) return { state, ticked: null };
   if (!row.steps) return { state: { ...state, tried: [...state.tried, row.id] }, ticked: row.id };
   const done = new Set(state.steps?.[row.id] ?? []);
   row.steps.forEach((step, index) => {

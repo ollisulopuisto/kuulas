@@ -22,6 +22,10 @@ const ALLOWED = new Map([
     "ui.coreloop.row.marquee.hint",
     "Fixed modifier for the marquee drag, outside the command keymap.",
   ],
+  [
+    "ui.coreloop.row.areadrag.hint",
+    "Fixed modifier for the range drag, outside the command keymap.",
+  ],
   ["cmd.view.drag_mode.hint", "Fixed mouse gesture modifiers, outside the command keymap."],
 
   ["cli.open.serving", "Terminal interrupt belongs to the terminal, not the editor keymap."],
