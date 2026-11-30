@@ -357,7 +357,7 @@ def test_a_second_install_replaces_the_first_and_keeps_the_native_items():
     main = pywebview_menu()
     run_install(main)
     run_install(main, spec=[SPEC[1]])
-    assert titles(main) == ["kuulas", "Muokkaa"]
+    assert titles(main) == ["Kuulas", "Muokkaa"]
     edit = main.items[1].submenu()
     assert [
         i.title()

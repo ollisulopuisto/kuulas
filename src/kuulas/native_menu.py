@@ -309,7 +309,6 @@ def _build(
     if main is None:
         return False
     target = target_factory(run) if target_factory else _make_target(appkit, run)
-    _name_app_menu(main)
     for old in [i for i in main.itemArray() if i.tag() == MENU_TAG]:
         main.removeItem_(old)
     taken: list = []
@@ -319,6 +318,8 @@ def _build(
     except Exception:
         _restore(main, taken)
         raise
+    # Only once the draw held: a failed install leaves the app menu as pywebview made it.
+    _name_app_menu(main)
     return True
 
 
