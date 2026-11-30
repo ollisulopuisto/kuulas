@@ -150,6 +150,18 @@ describe("resolving a menu", () => {
     assert.equal(find(other, "clip.mute").keys, "M, Alt-click");
   });
 
+  test("the forward-select commands show their click gestures (#353)", () => {
+    const mac = make({ platform: "mac" });
+    // No key of their own: the gesture stands alone.
+    assert.equal(find(mac, "select.forward_all_tracks_from_clips").keys, "⌥⌘-click");
+    assert.equal(find(mac, "select.forward_from_clips").keys, "⇧⌘-click");
+    const other = make({ platform: "other" });
+    assert.equal(find(other, "select.forward_all_tracks_from_clips").keys, "Ctrl+Alt-click");
+    assert.equal(find(other, "select.forward_from_clips").keys, "Ctrl+Shift-click");
+    // The from-playhead variant has no click gesture: nothing invented.
+    assert.equal(find(mac, "select.forward").keys, "");
+  });
+
   test("a remapped item shows the new key at once", () => {
     const menus = make({ overrides: { "edit.undo": "Alt+U" }, state: { canUndo: true } });
     assert.equal(find(menus, "edit.undo").keys, "Alt+U");

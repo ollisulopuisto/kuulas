@@ -641,6 +641,14 @@ export function menuTargets(menu) {
  *    alternate, hint, tooltip } | { kind: "separator" } | { kind: "submenu", label, items }] }]
  * `keys` is the first key of the command ("" when it has none), `held` the modifiers down.
  */
+// Commands a pointer gesture also fires: the menu shows the gesture next to the key (or
+// alone when the command has no key) so it can be discovered (owner, 2026-11-30, #353).
+const CLICK_GESTURES = {
+  "clip.mute": { mac: "⌥-click", other: "Alt-click" },
+  "select.forward_from_clips": { mac: "⇧⌘-click", other: "Ctrl+Shift-click" },
+  "select.forward_all_tracks_from_clips": { mac: "⌥⌘-click", other: "Ctrl+Alt-click" },
+};
+
 export function resolveMenu({ menu, entries, registry, state, label, platform, held }) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const layers = modifierLayers(entries, platform);
@@ -653,10 +661,8 @@ export function resolveMenu({ menu, entries, registry, state, label, platform, h
     const name = entry ? label(entry.labelKey) : baseId;
     const planned = registry.status(id) !== "ready";
     let keys = entry?.raw.length ? formatCombo(entry.raw[0], platform) : "";
-    if (baseId === "clip.mute") {
-      const clickGesture = platform === "mac" ? "⌥-click" : "Alt-click";
-      keys = keys ? `${keys}, ${clickGesture}` : clickGesture;
-    }
+    const gesture = CLICK_GESTURES[baseId]?.[platform === "mac" ? "mac" : "other"];
+    if (gesture) keys = keys ? `${keys}, ${gesture}` : gesture;
     const hintKey = registry.hintKey(id);
     const hint = hintKey ? label(hintKey) : name;
     return {
