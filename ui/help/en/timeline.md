@@ -25,7 +25,7 @@ Density, waveform and follow settings are in the View menu. {show:view-menu} So 
 
 Two-finger scrolling on a trackpad zooms the time axis around the pointer by default; sideways movement scrolls time, and up or down with the shift key held scrolls the lanes (the scrollbar and keys work too). A mouse wheel still scrolls, and scrolling with the command or control key held, like pinching, always zooms. Change it here: {run:view.wheel_mode}
 
-Zoomed in far enough to read them, each speech clip writes its words under its name, so you see which word is where in the waveform. The word under the play cursor is brighter, and words you select in the transcript stand out. {run:view.clip_words}
+Zoomed in far enough to read them, each speech clip writes its words under its name, so you see which word is where in the waveform. The words stay still while the audio plays; words you select in the transcript stand out. {run:view.clip_words}
 
 To give the timeline more width, hide the whole side panel (the x on its tab strip, or here). Opening Help, Auto-Silence options or a side tab shows it again. {run:view.toggle_sidebar}
 

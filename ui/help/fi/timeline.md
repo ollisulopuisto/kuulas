@@ -25,7 +25,7 @@ Tiheys, aaltomuoto ja seuranta ovat Näkymä-valikossa. {show:view-menu} Samoin 
 
 Kahden sormen vieritys ohjauslevyllä zoomaa aika-akselia osoittimen kohdalta oletuksena; sivuttain liikkuminen vierittää aikaa, ja ylös tai alas vaihtonäppäin pohjassa vierittää raitoja (myös vierityspalkki ja näppäimet toimivat). Hiiren rulla vierittää edelleen, ja vieritys komento- tai control-näppäin pohjassa sekä nipistys zoomaavat aina. Vaihda tästä: {run:view.wheel_mode}
 
-Kun lähennys on tarpeeksi suuri sanojen lukemiseen, jokainen puheleike kirjoittaa sanansa nimensä alle, joten näet, missä aaltomuodon kohdassa mikin sana on. Toistokohdan alla oleva sana on kirkkaampi, ja litteraatiosta valitut sanat erottuvat. {run:view.clip_words}
+Kun lähennys on tarpeeksi suuri sanojen lukemiseen, jokainen puheleike kirjoittaa sanansa nimensä alle, joten näet, missä aaltomuodon kohdassa mikin sana on. Sanat pysyvät paikallaan toiston aikana; litteraatiosta valitut sanat erottuvat. {run:view.clip_words}
 
 Jos haluat aikajanalle enemmän leveyttä, piilota koko sivupaneeli (välilehtirivin x tai tästä). Ohjeen, Auto-Silencen asetusten tai sivuvälilehden avaaminen näyttää sen taas. {run:view.toggle_sidebar}
 

@@ -160,17 +160,16 @@ test("layoutClipWords skips words that cannot fit even an ellipsis", () => {
   assert.deepEqual(layoutClipWords({ ...base, zoom: 25 }), []); // 4 px per word
 });
 
-test("layoutClipWords marks the current word and the selected words", () => {
+test("layoutClipWords marks only the selected words, never the word under the cursor", () => {
   const at = (text) => sorted.findIndex((w) => w.w === text);
   const items = layoutClipWords({
     ...base,
     zoom: 5,
-    current: at("two"),
     selected: [at("three"), at("four")],
   });
   const marks = Object.fromEntries(items.map((i) => [sorted[i.index].w, i.mark]));
   assert.equal(marks.one, "plain");
-  assert.equal(marks.two, "current");
+  assert.equal(marks.two, "plain");
   assert.equal(marks.three, "selected");
   assert.equal(marks.four, "selected");
 });
@@ -237,9 +236,8 @@ test("layoutClipWords drops a marker only when its slot has no room left", () =>
     tight.map((i) => tightWords[i.index].w),
     ["longword", "next"],
   );
-  // ...unless it is the current word: its marker always stays so the highlight never
-  // disappears, even when it crowds the next word.
-  const kept = layoutClipWords({
+  // The playhead word gets no special treatment: a `current` argument changes nothing.
+  const same = layoutClipWords({
     ...base,
     words: tightWords,
     clip: { id: "c1", start: 0, length: 200 },
@@ -248,11 +246,9 @@ test("layoutClipWords drops a marker only when its slot has no room left", () =>
     current: 1,
   });
   assert.deepEqual(
-    kept.map((i) => tightWords[i.index].w),
-    ["longword", "skip", "next"],
+    same.map((i) => tightWords[i.index].w),
+    ["longword", "next"],
   );
-  assert.equal(kept[1].mark, "current");
-  assert.equal(kept[1].marker, true);
 });
 
 test("layoutClipWords: the thinning phase holds still while scrolling", () => {
@@ -274,7 +270,7 @@ test("layoutClipWords: the thinning phase holds still while scrolling", () => {
   );
 });
 
-test("layoutClipWords marks the skipped current or selected word's marker", () => {
+test("layoutClipWords marks the skipped selected word's marker", () => {
   const at = (text) => sorted.findIndex((w) => w.w === text);
   const items = layoutClipWords({
     ...base,
@@ -285,7 +281,7 @@ test("layoutClipWords marks the skipped current or selected word's marker", () =
   });
   const marks = Object.fromEntries(items.map((i) => [sorted[i.index].w, i.mark]));
   assert.equal(marks.one, "plain");
-  assert.equal(marks.two, "current"); // the marker carries the highlight
+  assert.equal(marks.two, "plain"); // no playhead highlight, even on a marker
   assert.equal(marks.three, "plain");
   assert.equal(marks.four, "selected"); // the nudged marker keeps its mark
   assert.equal(marks.five, "plain");
