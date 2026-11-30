@@ -353,11 +353,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     const runButtons = el("div", "tx-run-actions");
     if (startable.length > 0) {
       const go = setIcon(
-        el(
-          "button",
-          "button primary",
-          t("ui.transcript.run_missing", { count: startable.length }),
-        ),
+        el("button", "button primary", t("ui.transcript.run_missing", { count: startable.length })),
         "play",
       );
       go.type = "button";

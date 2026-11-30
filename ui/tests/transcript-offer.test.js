@@ -100,7 +100,10 @@ test("a transcribed recording stays out of the offer even while a rerun job is i
     transcribed: ["a", "b"],
     jobs: [job({ media: ["a"] })],
   });
-  assert.deepEqual(rows.map((row) => row.id), ["c"]);
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["c"],
+  );
   assert.equal(all, null);
 });
 
