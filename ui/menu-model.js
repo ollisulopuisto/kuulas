@@ -439,6 +439,7 @@ export const MENU = [
       TRANSCRIBE_LOCAL,
       TRANSCRIBE_COLAB,
       item("transcript.delete_words"),
+      item("transcript.mute_words"),
       item("transcript.remove_words"),
       item("transcript.cut_words"),
       item("transcript.correct"),

@@ -16,6 +16,7 @@ import {
   extendTo,
   moveCursor,
   mutedInputsKey,
+  muteWordsPlan,
   noSelection,
   offsetsOf,
   ownerTracks,
@@ -308,9 +309,9 @@ describe("delete on this speaker only", () => {
     assert.deepEqual(deleteSpan(words, [1, 2], "a"), deleteSpan(words, [1], "a"));
     assert.equal(deleteSpan(words, [1], "b"), null);
   });
-  test("the plan is one mute_range on that track alone, group editing off", () => {
+  test("the plan is one clear_range on that track alone, group editing off", () => {
     assert.deepEqual(deleteWordsPlan(words, [1]), [
-      { op: "mute_range", args: { start: 55, end: 210, track_ids: ["a"] } },
+      { op: "clear_range", args: { start: 55, end: 210, track_ids: ["a"] } },
     ]);
   });
   test("a selection over two speakers mutes each on their own track", () => {
@@ -323,6 +324,12 @@ describe("delete on this speaker only", () => {
   });
   test("nothing selected, nothing sent", () => {
     assert.equal(deleteWordsPlan(words, []), null);
+  });
+  test("Shift+Backspace is the same stretch, muted in place", () => {
+    assert.deepEqual(muteWordsPlan(words, [1]), [
+      { op: "mute_range", args: { start: 55, end: 210, track_ids: ["a"] } },
+    ]);
+    assert.equal(muteWordsPlan(words, []), null);
   });
 });
 

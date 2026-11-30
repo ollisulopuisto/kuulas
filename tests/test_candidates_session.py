@@ -140,11 +140,13 @@ def test_applying_soft_cuts_the_speakers_track_in_one_undo_step(session):
     assert out["spans"] == [[fr(1.4), fr(1.7)]]
     assert steps(session) == n + 1
     track_a = session.state.track(a.id)
-    assert [(c.start, c.end) for c in track_a.clips if c.muted] == [(fr(1.4), fr(1.7))]
+    assert not any(c.start < fr(1.7) and c.end > fr(1.4) for c in track_a.clips)
+    assert not any(c.muted for c in track_a.clips)
     assert session.state.track(b.id) == before_b
     assert store(session)[um]["state"] == "cut"
     session.undo()
-    assert not any(c.muted for c in session.state.track(a.id).clips)
+    back = session.state.track(a.id).clips
+    assert any(c.start < fr(1.7) and c.end > fr(1.4) for c in back)
     assert store(session)[um]["state"] == "open"
 
 
