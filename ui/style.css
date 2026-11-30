@@ -3049,10 +3049,28 @@ input[type="text"] {
   width: 100%;
   font-size: var(--text-sm);
 }
+.tx-run-progress progress,
+.tx-run-state progress {
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  height: 4px;
+  background: var(--border-subtle);
+  accent-color: var(--accent);
+}
+.tx-run-progress progress::-webkit-progress-bar,
+.tx-run-state progress::-webkit-progress-bar {
+  background: var(--border-subtle);
+}
+.tx-run-progress progress::-webkit-progress-value,
+.tx-run-state progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 2px;
+}
 .tx-run-progress progress {
   flex: 1;
   max-width: 16rem;
-  height: 4px;
 }
 .tx-run-files {
   list-style: none;
@@ -3099,6 +3117,7 @@ input[type="text"] {
 }
 .tx-run-state progress {
   width: 8rem;
+  flex: none;
 }
 .tx-run-message {
   grid-column: 1 / -1;
