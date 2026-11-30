@@ -41,6 +41,8 @@ const COMPACT_BELOW_PX = 40;
 // grace; a name click pins it until a click elsewhere or Escape.
 const HEADER_OPEN_INTENT_MS = 120;
 const HEADER_CLOSE_GRACE_MS = 250;
+/** A press this soon after a bus card opens, with the pointer not moved, is not meant for a control. */
+const BUS_FIRST_PRESS_MS = 300;
 /** Below the smallest lane a user can size (lanes.js MIN_LANE) a header is a focus-mode strip
  *  (WP28): the name only, small. */
 const STRIP_BELOW_PX = 24;
@@ -942,17 +944,53 @@ export function createTrackHeaders({ root, editor, actions, onBusCreated = () =>
     row1.append(strip, name, roleLabel, reapply, compactSummary);
     card.append(row1, controls);
     node.append(card);
+    // The track header's way (owner, 2026-11-30: a bus row must not change gain by a stray
+    // pointer): only the strip opens the card on hover, after the intent delay; the card
+    // closes a grace period after the pointer leaves; the first press right after it opens,
+    // with no pointer movement, is swallowed so a mouse that just arrived cannot grab a control.
     let intent = null;
     let grace = null;
     let pin = null;
-    card.addEventListener("pointerenter", () => {
+    let openedAt = 0;
+    let movedSinceOpen = false;
+    const openCard = () => {
+      openedAt = Date.now();
+      movedSinceOpen = false;
+      node.classList.add("hover-open");
+    };
+    strip.addEventListener("pointerenter", () => {
       window.clearTimeout(grace);
-      intent = window.setTimeout(() => node.classList.add("hover-open"), HEADER_OPEN_INTENT_MS);
+      if (!node.classList.contains("hover-open"))
+        intent = window.setTimeout(openCard, HEADER_OPEN_INTENT_MS);
     });
-    card.addEventListener("pointerleave", () => {
+    strip.addEventListener("pointerleave", () => {
+      if (!node.classList.contains("hover-open")) window.clearTimeout(intent);
+    });
+    card.addEventListener("pointerenter", () => window.clearTimeout(grace));
+    card.addEventListener("pointerleave", (event) => {
+      if (card.contains(event.relatedTarget)) return;
       window.clearTimeout(intent);
       grace = window.setTimeout(() => node.classList.remove("hover-open"), HEADER_CLOSE_GRACE_MS);
     });
+    card.addEventListener("pointermove", () => {
+      movedSinceOpen = true;
+    });
+    card.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (
+          movedSinceOpen ||
+          Date.now() - openedAt >= BUS_FIRST_PRESS_MS ||
+          !node.classList.contains("hover-open") ||
+          node.classList.contains("controls-open") ||
+          !event.target.closest(".th-controls")
+        )
+          return;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      true,
+    );
     name.addEventListener("click", () => {
       window.clearTimeout(pin);
       pin = window.setTimeout(() => node.classList.toggle("controls-open"), 200);

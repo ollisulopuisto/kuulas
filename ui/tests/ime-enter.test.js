@@ -133,7 +133,7 @@ const GUARDED = {
   "markers-panel.js": [42],
   "marks-corner.js": [160],
   "timeline.js": [2009],
-  "tracks.js": [126, 167, 1092],
+  "tracks.js": [128, 169, 1130],
 
   "transcript.js": [1141, 1406],
 };
@@ -161,7 +161,7 @@ const CONTAINED = {
   "markers-panel.js": [42],
   "marks-corner.js": [160],
   "timeline.js": [2009],
-  "tracks.js": [164],
+  "tracks.js": [169],
 };
 
 describe("contained handlers keep stopPropagation ahead of the guard", () => {

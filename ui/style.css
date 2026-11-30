@@ -6632,7 +6632,7 @@ legend.form-heading {
   gap: 4px;
 }
 .track-header.bus-header:hover .th-controls,
-.track-header.bus-header:focus-within .th-controls {
+.track-header.bus-header:has(:focus-visible) .th-controls {
   visibility: visible;
 }
 .bus-compact-summary {
@@ -6647,10 +6647,6 @@ legend.form-heading {
 .bus-header .th-controls {
   grid-row: 2;
   grid-column: 1;
-}
-.bus-header:hover .bus-compact-summary,
-.bus-header:focus-within .bus-compact-summary {
-  visibility: hidden;
 }
 
 /* Numbered point markers: badge beside both name and time, never on ruler flags. */
@@ -6857,62 +6853,34 @@ legend.form-heading {
 .track-header:not(.bus-header, .compact):is(.hover-open, :focus-within, .controls-open) .th-strip {
   align-self: stretch;
 }
-/* The expanded bus card keeps the one-row layout: the strip dissolves into it. */
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-row1 {
-  align-items: center;
-  gap: 6px 8px;
+/* The bus card (owner, 2026-11-30): the row stays as it rests; the level and pan controls drop
+   in a card below it, opened from the strip like a track card, never by the whole row. */
+.track-header.bus-header .th-card > .th-controls {
+  display: none;
 }
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-strip {
-  display: contents;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open)
-  :is(.track-handle, .bus-chevron, .bus-badge, .th-rec-dot) {
-  order: 1;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-row1 > .bus-name {
-  order: 2;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  border-radius: 0;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-strip .ms {
-  order: 3;
-  flex-direction: row;
-  gap: 4px;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .ms .ms-button {
-  width: 24px;
-  height: 20px;
-  font-size: 11px;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-row1 > .th-disclosure {
-  display: inline-flex;
-  order: 4;
-  width: 22px;
-  height: 20px;
-  padding: 0;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open)
-  .th-row1
-  > :is(.bus-role:not([hidden]), .bus-reapply:not([hidden])) {
-  display: inline-flex;
-  order: 4;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open)
-  .th-row1
-  > :is(.track-compact-summary, .bus-compact-summary) {
-  display: block;
-  order: 5;
-  font-size: 11px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-card > .th-controls {
+.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible))
+  .th-card
+  > .th-controls {
   display: flex;
-  gap: 8px;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  width: 260px;
+  gap: 10px;
   align-items: center;
+  padding: 8px 10px;
+  visibility: visible;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-dialog);
+}
+.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible))
+  .th-card
+  > .th-controls
+  .fader-label {
+  display: none;
 }
 /* In the card the pan is a dial and its value is the summary's job. */
 .th-card .slider-control.pan {
@@ -7537,11 +7505,8 @@ legend.form-heading {
 .track-header.bus-header .th-card > .th-controls {
   display: none;
 }
-.track-header.bus-header:is(.hover-open, .controls-open, :focus-within) .th-card > .th-controls {
-  display: flex;
-}
 .track-header.bus-header .th-row1 > .bus-compact-summary {
-  display: none;
+  display: block;
 }
 
 /* Preferences > Audio buffer: one slider, three stops, an icon above each stop and its name below
