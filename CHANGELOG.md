@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.11.30.2] - 2026-11-30
+
+- **The lane name pill stays in place when the controls card opens.** On name-top lanes the pill no longer jumps when the card drops in below the row (#332).
+
 ## [v26.11.30.1] - 2026-11-30
 
 - **Backspace with an in-out range deletes the range and keeps the gap.** Previously it only muted the range; now the audio goes and the silence stays (#320).
