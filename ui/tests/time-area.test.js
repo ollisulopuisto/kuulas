@@ -48,3 +48,38 @@ describe("time area", () => {
     assert.equal(escapeAction({ timeArea: null }), "home");
   });
 });
+
+import { partRange } from "../part-versions-model.js";
+import { scopeChip } from "../range-scope.js";
+
+describe("area-first readers (#352 review)", () => {
+  test("partRange uses the area on the current track", () => {
+    const state = {
+      ...initialState(),
+      project,
+      focusTrack: "a1",
+      focusBus: null,
+      selection: new Set(),
+      rangeTracks: new Set(),
+      timeArea: area,
+    };
+    assert.deepEqual(partRange(state), { track_id: "a1", start: 100, end: 300 });
+  });
+  test("scopeChip reports the area's start and end", () => {
+    const state = {
+      ...initialState(),
+      project,
+      selection: new Set(),
+      rangeTracks: new Set(["a1"]),
+      trackSelection: new Set(),
+      focusTrack: null,
+      focusBus: null,
+      rangeMode: "all",
+      timeArea: area,
+    };
+    const chip = scopeChip(state);
+    assert.equal(chip.kind, "range");
+    assert.equal(chip.start, 100);
+    assert.equal(chip.end, 300);
+  });
+});

@@ -31,19 +31,12 @@ export function editTarget(state) {
   return clips ? INTENT_CLIPS : null;
 }
 
-/** The painted time area as { start, end }, or null. */
-export function areaRange(state) {
-  const a = state?.timeArea;
-  return a && Number.isFinite(a.start) && Number.isFinite(a.end) && a.end > a.start
-    ? { start: a.start, end: a.end }
-    : null;
-}
-
 /** The marked range when it is what the next edit touches, else null. */
 export function editRange(state) {
   // The painted time area wins over In/Out (#352: selection first, In/Out then).
-  const area = areaRange(state);
-  if (area) return area;
+  const a = state?.timeArea;
+  if (a && Number.isFinite(a.start) && Number.isFinite(a.end) && a.end > a.start)
+    return { start: a.start, end: a.end };
   return editTarget(state) === INTENT_RANGE ? markedRange(state) : null;
 }
 
