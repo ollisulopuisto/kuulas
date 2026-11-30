@@ -21,14 +21,21 @@ import * as i18n from "../i18n.js";
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
 describe("the rows", () => {
-  test("are In, Out, rehearse, remove, play-before and the two-step panel keys, in action order", () => {
+  test("are In, Out, rehearse, remove, play-before, the two-step panel keys and the marquee, in action order", () => {
     assert.deepEqual(
       CORE_LOOP.map((row) => row.id),
-      ["in", "out", "preview", "cut", "play", "panelkeys"],
+      ["in", "out", "preview", "cut", "play", "panelkeys", "marquee"],
     );
     assert.deepEqual(
       CORE_LOOP.filter((row) => row.command).map((row) => row.command),
-      ["mark.in", "mark.out", "transport.rehearse", "edit.remove", "transport.play_before"],
+      [
+        "mark.in",
+        "mark.out",
+        "transport.rehearse",
+        "edit.remove",
+        "transport.play_before",
+        "timeline.marquee_select",
+      ],
     );
     const panelkeys = CORE_LOOP.find((row) => row.id === "panelkeys");
     assert.ok(panelkeys.steps[0].includes("panel.show_markers"), "open a panel");
@@ -36,6 +43,9 @@ describe("the rows", () => {
     assert.ok(panelkeys.steps[1].includes("marker.jump_3"), "a bare number acts");
     assert.ok(panelkeys.steps[1].includes("clipboard.play_slot_7"));
     assert.deepEqual(panelkeys.example, { panel: "panel.show_markers", key: "3" });
+    // The marquee row is a pointer gesture: literal chips, fed by app.js, not the registry.
+    const marquee = CORE_LOOP.find((row) => row.id === "marquee");
+    assert.deepEqual(marquee.chips, ["Alt", "drag"]);
   });
 });
 
@@ -47,13 +57,19 @@ describe("noteRun: a row ticks when its command runs", () => {
       assert.equal(step.ticked, row.id);
       state = step.state;
     }
-    assert.equal(triedCount(state), 5);
+    assert.equal(triedCount(state), 6);
     assert.ok(!complete(state), "the panelkeys row is still open");
     const done = ["panel.show_markers", "marker.jump_1"].reduce(
       (s, id) => noteRun(s, id).state,
       state,
     );
     assert.ok(complete(done));
+  });
+
+  test("the marquee row ticks when an Alt+drag selection happens", () => {
+    const step = noteRun(emptyCoreLoop(), "timeline.marquee_select");
+    assert.equal(step.ticked, "marquee");
+    assert.deepEqual(step.state.tried, ["marquee"]);
   });
 
   test("the panelkeys row ticks only after both halves ran, in any order", () => {
@@ -153,7 +169,7 @@ describe("remembering the panel", () => {
     assert.ok(!showsOnLaunch({ tried: [], hidden: true }));
     assert.ok(
       !showsOnLaunch({
-        tried: ["in", "out", "preview", "cut", "play", "panelkeys"],
+        tried: ["in", "out", "preview", "cut", "play", "panelkeys", "marquee"],
         hidden: false,
       }),
     );
@@ -279,16 +295,22 @@ describe("the panel", () => {
       keys: { "mark.in": "I", "mark.out": "O", "transport.rehearse": "Shift+Mod+Space" },
     });
     const rows = root.findAll((c) => c.classList.contains("cl-row"));
-    assert.equal(rows.length, 6);
+    assert.equal(rows.length, 7);
     assert.deepEqual(
       rows.map((r) => r.dataset.row),
-      ["in", "out", "preview", "cut", "play", "panelkeys"],
+      ["in", "out", "preview", "cut", "play", "panelkeys", "marquee"],
     );
     const rehearse = rows[2];
     const chips = rehearse.find((c) => c.classList.contains("cl-keys")).children;
     assert.deepEqual(
       chips.map((k) => k.textContent),
       ["⇧", "⌘", "Space"],
+    );
+    // The gesture row shows literal chips: Alt, drag.
+    const marqueeChips = rows[6].find((c) => c.classList.contains("cl-keys")).children;
+    assert.deepEqual(
+      marqueeChips.map((k) => k.textContent),
+      ["Alt", "drag"],
     );
     assert.ok(root.find((c) => c.tagName === "H2"));
   });
@@ -331,7 +353,7 @@ describe("the panel", () => {
     assert.ok(rows[3].classList.contains("done"));
     const progress = root.find((c) => c.classList.contains("cl-progress"));
     assert.match(progress.textContent, /"tried":2/);
-    assert.match(progress.textContent, /"total":6/);
+    assert.match(progress.textContent, /"total":7/);
   });
 
   test("flash marks the row that just ticked", () => {

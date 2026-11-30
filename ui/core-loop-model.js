@@ -1,8 +1,10 @@
 // The core-loop onboarding (the owner's sketch v2, "build it" 2026-11-12): the five keys
 // of the editing loop as rows the app ticks when each command really runs, so a new user
 // learns the loop by doing it. The sixth row (owner, 2026-11-17) teaches the two-step panel
-// keys: open a panel with its Cmd+number key, then let a bare number act in it. The model is
-// pure: tried rows, half-done steps and the hidden flag go in and come out; the counter
+// keys: open a panel with its Cmd+number key, then let a bare number act in it. The
+// seventh row teaches the Alt+drag marquee selection: not a command but a pointer gesture,
+// so app.js feeds its id when a marquee selection really happens (onRangeDragged).
+// The model is pure: tried rows, half-done steps and the hidden flag go in and come out; the counter
 // lives in this browser only (core-loop prefs in app.js), like the use-hints counter
 // (use-hints.js).
 
@@ -32,6 +34,13 @@ export const CORE_LOOP = Object.freeze([
     steps: [PANEL_COMMANDS, NUMBER_COMMANDS],
     // The keys cell shows one example of the pattern: Cmd+3, then 3.
     example: { panel: "panel.show_markers", key: "3" },
+  },
+  {
+    id: "marquee",
+    // A pointer gesture, not a registry command: app.js feeds this id when an Alt+drag
+    // marquee selection happens. The keys cell shows the gesture as literal chips.
+    command: "timeline.marquee_select",
+    chips: ["Alt", "drag"],
   },
 ]);
 

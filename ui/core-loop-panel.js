@@ -50,7 +50,9 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
   // too, and rebuilding then would steal the focus from Hide tips).
   const signature = () =>
     JSON.stringify([
-      ...CORE_LOOP.map((entry) => keyOf(entry.command ?? entry.example?.panel) ?? null),
+      ...CORE_LOOP.map((entry) =>
+        entry.chips ? null : (keyOf(entry.command ?? entry.example?.panel) ?? null),
+      ),
       undoCombo ?? null,
     ]);
   let rendered = null;
@@ -63,10 +65,15 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
   }
 
   // A plain row shows its command's combo; the steps row shows the pattern as an example:
-  // the panel key, an arrow, the bare number.
+  // the panel key, an arrow, the bare number. A gesture row (the marquee) shows literal
+  // chips: no command combo exists for a mouse drag.
   function buildKeys(entry) {
     const keys = document.createElement("div");
     keys.className = "cl-keys";
+    if (entry.chips) {
+      for (const part of entry.chips) keys.append(kbdChip(part));
+      return keys;
+    }
     if (entry.example) {
       for (const part of comboParts(keyOf(entry.example.panel), platform))
         keys.append(kbdChip(part));

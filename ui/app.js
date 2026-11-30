@@ -1451,6 +1451,8 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
 // `rangeTracks` for when they take a set. Released with Alt held it is the clips the drag
 // touched (`selection`), the marks at their span and their tracks.
 function onRangeDragged({ start, end, tracks, trackId, selection }) {
+  // Released with Alt held the drag was a marquee: the onboarding card's marquee row ticks.
+  if (selection) noteCoreLoop("timeline.marquee_select");
   setState({
     ...(selection ? { selection } : {}),
     inPoint: start,
@@ -5071,14 +5073,17 @@ coreLoopPanel = createCoreLoopPanel({
   },
 });
 coreLoopPanel.update(coreLoop);
-keyboard.registry.onRun((id) => {
+// One noting path for command runs and for the marquee gesture (fed from onRangeDragged,
+// where the pointer work really happened - not on a bare Alt+press).
+function noteCoreLoop(id) {
   const step = coreLoopNoteRun(coreLoop, id);
   if (step.state === coreLoop) return;
   coreLoop = step.state;
   writeCoreLoop(prefs, coreLoop);
   coreLoopPanel.update(coreLoop);
   if (step.ticked) coreLoopPanel.flash(step.ticked);
-});
+}
+keyboard.registry.onRun(noteCoreLoop);
 // show() rebuilds the rows (remaps, the language), so the state goes back on after it.
 if (showsOnLaunch(coreLoop)) openCoreLoop();
 

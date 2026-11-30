@@ -3680,6 +3680,8 @@
   "ui.coreloop.row.play.hint": "Go back 3 seconds and listen again by default.",
   "ui.coreloop.row.panelkeys": "Two-step panel keys",
   "ui.coreloop.row.panelkeys.hint": "Open Markers with {panel} (the tab shows its key); a bare number then jumps to a marker. Clipboard plays its slots the same way.",
+  "ui.coreloop.row.marquee": "Select clips with a rectangle",
+  "ui.coreloop.row.marquee.hint": "Hold Alt and drag from anywhere, even starting on a clip. Release with Alt held: every clip inside becomes the selection.",
   "ui.coreloop.footer": "Keep editing while this stays open.",
   "ui.coreloop.hide": "Hide tips",
   "cmd.marker.jump_1": "Jump to marker 1",
