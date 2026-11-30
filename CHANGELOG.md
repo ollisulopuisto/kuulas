@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+## [v26.11.30.5] - 2026-11-30
+
+- **First run shows a paged onboarding card.** It walks through the loop, clips, panels and the clipboard (#354).
+- **Menus show the click gestures for the forward-select commands.** The gesture is listed next to the command (#355).
+- **Native menus carry real key equivalents, aligned with the submenu arrows.** The shortcut column and the arrows line up (#333).
+- **Area selection drags paint a time area, never In/Out points.** Dragging on the timeline selects a range instead of moving the in-out marks (#356).
+- **Clip headers no longer show transcript words in the label.** The label is the clip name only (#357).
+
 ## [v26.11.30.4] - 2026-11-30
 
 - **Clip words thin out instead of vanishing when you zoom out.** Every 2nd, then every 3rd word stays whole; a skipped word leaves an ellipsis marker at its own spot, so the position information survives (#342).
