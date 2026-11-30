@@ -70,6 +70,8 @@ export function intentPatch(state, patch) {
     ("outPoint" in patch && patch.outPoint !== state.outPoint);
   const next = { ...state, ...patch };
   const marked =
+    // A newly painted time area is a range touch too (#352): its lanes may not have changed.
+    ("timeArea" in patch && patch.timeArea != null && patch.timeArea !== state.timeArea) ||
     (marksMoved && markedRange(next) !== null) ||
     ("rangeTracks" in patch &&
       patch.rangeTracks?.size > 0 &&

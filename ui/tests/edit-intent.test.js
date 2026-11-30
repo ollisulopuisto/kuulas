@@ -309,3 +309,12 @@ describe("the painted area joins the intent tie (#352, last touch wins)", () => 
     assert.equal(rangeDimmed(state), false);
   });
 });
+
+test("painting a new area is a range touch even when its lanes are unchanged (#352)", () => {
+  const state = base({ selection: picked, intent: "clips", rangeTracks: new Set(["a1"]) });
+  const patch = {
+    timeArea: { start: 4 * S, end: 8 * S, tracks: new Set(["a1"]) },
+    rangeTracks: new Set(["a1"]),
+  };
+  assert.deepEqual(intentPatch(state, patch), { intent: "range" });
+});
