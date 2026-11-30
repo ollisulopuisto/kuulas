@@ -24,25 +24,37 @@ const sameSet = (a, b) => {
  * intent decides (none yet: the range, as before); with only one, that one.
  */
 export function editTarget(state) {
-  const range = markedRange(state) !== null;
+  const range = areaValid(state) || markedRange(state) !== null;
   const clips = selectedClips(state).length > 0;
   if (range && clips) return state?.intent === INTENT_CLIPS ? INTENT_CLIPS : INTENT_RANGE;
   if (range) return INTENT_RANGE;
   return clips ? INTENT_CLIPS : null;
 }
 
-/** The marked range when it is what the next edit touches, else null. */
-export function editRange(state) {
-  // The painted time area wins over In/Out (#352: selection first, In/Out then).
+/** The painted time area as { start, end } when it is a usable range, else null. */
+function areaValid(state) {
   const a = state?.timeArea;
-  if (a && Number.isFinite(a.start) && Number.isFinite(a.end) && a.end > a.start)
-    return { start: a.start, end: a.end };
-  return editTarget(state) === INTENT_RANGE ? markedRange(state) : null;
+  return a && Number.isFinite(a.start) && Number.isFinite(a.end) && a.end > a.start
+    ? { start: a.start, end: a.end }
+    : null;
 }
 
-/** True when a range is marked but the selected clips are the target (the marks are dimmed). */
+/**
+ * The range the next edit touches, or null: the painted time area first, else the marked
+ * In/Out range - but only when the range is the target at all (#352: selection first,
+ * In/Out then; and "last touch wins": clips picked after the area take the edit back,
+ * the same tie the in/out marks always had).
+ */
+export function editRange(state) {
+  if (editTarget(state) !== INTENT_RANGE) return null;
+  return areaValid(state) ?? markedRange(state);
+}
+
+/** True when a range (the marks or a painted area) is set but the selected clips are the target. */
 export function rangeDimmed(state) {
-  return markedRange(state) !== null && editTarget(state) === INTENT_CLIPS;
+  return (
+    (areaValid(state) !== null || markedRange(state) !== null) && editTarget(state) === INTENT_CLIPS
+  );
 }
 
 /**

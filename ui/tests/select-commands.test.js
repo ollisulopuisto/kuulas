@@ -146,7 +146,10 @@ describe("the Select commands", () => {
 
 describe("the painted time area (#352)", () => {
   test("clips in range selects from the area when no marks are set", () => {
-    const state = base({ focusTrack: null, timeArea: { start: 40, end: 260, tracks: new Set(["A", "B"]) } });
+    const state = base({
+      focusTrack: null,
+      timeArea: { start: 40, end: 260, tracks: new Set(["A", "B"]) },
+    });
     assert.equal(setup(state).registry.can("select.clips_in_range", state), true);
     const patches = run("select.clips_in_range", state);
     assert.deepEqual(ids(patches[0].selection), ["a1", "a2", "b1"]);

@@ -344,8 +344,8 @@ export function createTimeline({
     overlay.save();
     if (marksVeiled) overlay.globalAlpha = MARKS_VEILED_ALPHA;
     drawRange(state, height, spans);
-    overlay.restore();
     drawTimeArea(state, layout);
+    overlay.restore();
     const dimmed = inactiveTracks(state);
     const look = inactiveLook(state.inactiveStyle);
     for (const row of visibleRows(layout, state.scrollY, height - RULER_HEIGHT)) {
