@@ -1112,6 +1112,7 @@ const actions = {
         rangeTracks: state.rangeTracks,
         inPoint: state.inPoint,
         outPoint: state.outPoint,
+        timeArea: state.timeArea,
         trackSelection: state.trackSelection,
         rangeMode: state.rangeMode,
         focusMode: state.focusMode,
@@ -1124,7 +1125,13 @@ const actions = {
         clearTracks: () => setState(clearTrackSelection()),
         // Clear the clip selection, the range and the in and out marks (owner, 2026-10-18).
         clearMarks: () =>
-          setState({ selection: new Set(), rangeTracks: new Set(), inPoint: null, outPoint: null }),
+          setState({
+            selection: new Set(),
+            rangeTracks: new Set(),
+            inPoint: null,
+            outPoint: null,
+            timeArea: null,
+          }),
         leaveFocus: () => leaveFocus(),
         focusTimeline: () => focusPanel("timeline"),
       },
@@ -1377,6 +1384,8 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
   const patch = {
     panel: "timeline",
     rangeTracks: new Set(),
+    // A click on a lane or clip ends the painted time area (#352); Shift/Cmd picks keep it.
+    ...(additive ? {} : { timeArea: null }),
     implicitRangeTarget: hit.gate?.implicit
       ? {
           trackId: hit.gate.trackId,
@@ -1460,10 +1469,11 @@ function onRangeDragged({ start, end, tracks, trackId, selection }) {
   // Otherwise it painted the range (empty-space or Shift drag): the page-1 range row ticks.
   if (selection) noteCoreLoop("timeline.marquee_select");
   else noteCoreLoop("timeline.range_paint");
+  // A drag never sets In/Out (#352): the marquee selects clips, anything else paints a time area.
   setState({
-    ...(selection ? { selection } : {}),
-    inPoint: start,
-    outPoint: end,
+    ...(selection
+      ? { selection, timeArea: null }
+      : { timeArea: { start, end, tracks: new Set(tracks) } }),
     rangeTracks: new Set(tracks),
     focusTrack: trackId,
     focusBus: null,
@@ -4744,6 +4754,7 @@ function render(state, patch, previous = null) {
       "silencePreview",
       "inPoint",
       "outPoint",
+      "timeArea",
     )
   ) {
     overview.redraw();
@@ -4775,7 +4786,7 @@ function render(state, patch, previous = null) {
     $("play-icon").textContent = sounding ? "■" : "▶";
     $("play-label").textContent = t(sounding ? "ui.transport.stop" : "ui.transport.play");
   }
-  if (touched("loop", "project", "inPoint", "outPoint", "selection")) {
+  if (touched("loop", "project", "inPoint", "outPoint", "timeArea", "selection")) {
     const button = $("loop");
     button.setAttribute("aria-pressed", String(state.loop));
     button.disabled = !keyboard.registry.can("transport.loop", state);
@@ -4851,6 +4862,7 @@ function render(state, patch, previous = null) {
       "project",
       "inPoint",
       "outPoint",
+      "timeArea",
       "rangeMode",
       "trackSelection",
       "rangeTracks",

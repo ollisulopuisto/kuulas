@@ -300,6 +300,7 @@ describe("the commands the app registers", () => {
         "patch",
         {
           inPoint: null,
+          timeArea: null,
           outPoint: null,
           ghost: null,
           guessedMarks: { in: null, out: null },

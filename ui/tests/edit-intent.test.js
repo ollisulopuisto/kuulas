@@ -8,7 +8,7 @@ import {
   liftCutPlan,
   removePlan,
 } from "../edit-plans.js";
-import { editRange, editTarget, intentPatch } from "../intent.js";
+import { editRange, editTarget, intentPatch, rangeDimmed } from "../intent.js";
 import { activeLoop, rangeAvailable } from "../loop-range.js";
 import { dimmedTracks, scopeChip } from "../range-scope.js";
 import { playSelectionRequest } from "../rehearse.js";
@@ -284,4 +284,37 @@ describe("commands that are not edits keep marks first", () => {
     const state = base({ ...marks, selection: picked, intent: "clips" });
     assert.deepEqual(playSelectionRequest(state), { at: 2 * S, until: 6 * S, skip: null });
   });
+});
+
+describe("the painted area joins the intent tie (#352, last touch wins)", () => {
+  const areaState = (extra = {}) =>
+    base({ timeArea: { start: 4 * S, end: 8 * S, tracks: new Set() }, ...extra });
+
+  test("an area alone is the target", () => {
+    assert.equal(editTarget(areaState()), "range");
+    assert.deepEqual(editRange(areaState()), { start: 4 * S, end: 8 * S });
+  });
+
+  test("clips picked after the area take the edit back", () => {
+    const state = areaState({ selection: picked, intent: "clips" });
+    assert.equal(editTarget(state), "clips");
+    assert.equal(editRange(state), null);
+    assert.equal(rangeDimmed(state), true);
+  });
+
+  test("the area painted after clips is the target, and beats the marks", () => {
+    const state = areaState({ ...marks, selection: picked, intent: "range" });
+    assert.equal(editTarget(state), "range");
+    assert.deepEqual(editRange(state), { start: 4 * S, end: 8 * S });
+    assert.equal(rangeDimmed(state), false);
+  });
+});
+
+test("painting a new area is a range touch even when its lanes are unchanged (#352)", () => {
+  const state = base({ selection: picked, intent: "clips", rangeTracks: new Set(["a1"]) });
+  const patch = {
+    timeArea: { start: 4 * S, end: 8 * S, tracks: new Set(["a1"]) },
+    rangeTracks: new Set(["a1"]),
+  };
+  assert.deepEqual(intentPatch(state, patch), { intent: "range" });
 });

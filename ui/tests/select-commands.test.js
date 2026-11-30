@@ -143,3 +143,19 @@ describe("the Select commands", () => {
     assert.equal(registry.can("select.to_start", base({ playhead: 900 })), true);
   });
 });
+
+describe("the painted time area (#352)", () => {
+  test("clips in range selects from the area when no marks are set", () => {
+    const state = base({
+      focusTrack: null,
+      timeArea: { start: 40, end: 260, tracks: new Set(["A", "B"]) },
+    });
+    assert.equal(setup(state).registry.can("select.clips_in_range", state), true);
+    const patches = run("select.clips_in_range", state);
+    assert.deepEqual(ids(patches[0].selection), ["a1", "a2", "b1"]);
+  });
+  test("range on all tracks is available with only an area", () => {
+    const state = base({ timeArea: { start: 40, end: 260, tracks: new Set(["A"]) } });
+    assert.equal(setup(state).registry.can("select.range_all_tracks", state), true);
+  });
+});

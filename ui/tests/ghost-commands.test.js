@@ -50,7 +50,14 @@ describe("mark.in and mark.out use the ghost of the last cut", () => {
     const { registry, patches } = marksHarness(state);
     registry.run("mark.clear");
     assert.deepEqual(patches, [
-      { inPoint: null, outPoint: null, ghost: null, guessedMarks: none, rangeTracks: new Set() },
+      {
+        inPoint: null,
+        outPoint: null,
+        timeArea: null,
+        ghost: null,
+        guessedMarks: none,
+        rangeTracks: new Set(),
+      },
     ]);
   });
 });
@@ -111,5 +118,33 @@ describe("a finished cut remembers its splice as the ghost", () => {
     h.registry.run("edit.delete", null, state);
     h.sent[0].done?.({ project });
     assert.deepEqual(h.patches, []);
+  });
+});
+
+describe("mark.in and mark.out read the selection first (#352)", () => {
+  const base = { project, inPoint: null, outPoint: null, guessedMarks: none, playhead: 7 * S };
+  test("a painted area gives its start to I and its end to O", () => {
+    const state = { ...base, timeArea: { start: 2 * S, end: 4 * S, tracks: new Set() } };
+    const a = marksHarness(state);
+    a.registry.run("mark.in");
+    assert.equal(a.patches[0].inPoint, 2 * S);
+    assert.equal(a.patches[0].outPoint, null);
+    const b = marksHarness(state);
+    b.registry.run("mark.out");
+    assert.equal(b.patches[0].outPoint, 4 * S);
+  });
+  test("selected clips give their earliest start and latest end", () => {
+    const state = { ...base, selection: new Set(["a1"]) };
+    const a = marksHarness(state);
+    a.registry.run("mark.in");
+    assert.equal(a.patches[0].inPoint, 0);
+    const b = marksHarness(state);
+    b.registry.run("mark.out");
+    assert.equal(b.patches[0].outPoint, 10 * S);
+  });
+  test("nothing selected: the playhead", () => {
+    const a = marksHarness({ ...base, selection: new Set() });
+    a.registry.run("mark.in");
+    assert.equal(a.patches[0].inPoint, 7 * S);
   });
 });

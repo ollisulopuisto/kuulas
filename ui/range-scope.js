@@ -11,7 +11,7 @@
 //   - `rangeMode` is "all" or "selected". Selecting a header sets "selected"; clearing the
 //     track selection returns to "all"; E flips it; project open resets it to "all".
 import { editTarget, INTENT_CLIPS, rangeDimmed } from "./intent.js";
-import { markedRange, selectedClips } from "./selection.js";
+import { rangeOrArea, selectedClips } from "./selection.js";
 
 export const MODE_ALL = "all";
 export const MODE_SELECTED = "selected";
@@ -127,7 +127,7 @@ export function scopeChip(state) {
     return { kind: "clips", count: selectedClips(state).length };
   const scope = resolveScope(state);
   if (scope.none) return { kind: "none" };
-  const range = markedRange(state);
+  const range = rangeOrArea(state);
   const all = scope.tracks.length === scope.total;
   if (!range && scope.source === "all") return null;
   const names = all

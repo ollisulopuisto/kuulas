@@ -220,6 +220,7 @@ describe("the editing commands", () => {
           outPoint: null,
           rangeTracks: new Set(),
           selection: new Set(),
+          timeArea: null,
         },
       );
       if (["edit.cut", "edit.cut_track", "edit.lift_cut"].includes(id))

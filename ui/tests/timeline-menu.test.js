@@ -321,3 +321,15 @@ describe("the menus only name commands that exist", () => {
     for (const id of timelineMenuIds()) assert.ok(known.has(id), id);
   });
 });
+
+test("a painted time area is the range target (#352)", () => {
+  const state = { ...base, timeArea: { start: 10, end: 20, tracks: new Set(["t1"]) } };
+  assert.equal(
+    timelineTarget({ area: "lane", frame: 15, row: trackRow("t1") }, state).kind,
+    "range",
+  );
+  assert.equal(
+    timelineTarget({ area: "lane", frame: 25, row: trackRow("t1") }, state).kind,
+    "lane",
+  );
+});

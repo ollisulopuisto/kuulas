@@ -84,6 +84,8 @@ export const initialState = () => ({
   placeholderSelected: null,
   playhead: 0,
   inPoint: null,
+  // The transient painted "time area" (span x tracks): what a drag marks. Never In/Out.
+  timeArea: null,
   outPoint: null,
   // The hidden "ghost" of the last cut ({ frame } or null, ghost-marker.js) and the frames the
   // in and out marks were guessed at from it ({ in, out }; null for a mark set by hand).

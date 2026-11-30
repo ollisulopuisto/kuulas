@@ -5,7 +5,7 @@
 // tracks; with none of those, every track.
 import { expandGroups } from "./clip-groups.js";
 import { resolveScope } from "./range-scope.js";
-import { currentTrack, markedRange, selectedClips } from "./selection.js";
+import { currentTrack, rangeOrArea, selectedClips } from "./selection.js";
 import {
   clipsInRange,
   forwardFromClips,
@@ -54,7 +54,7 @@ export function registerSelectCommands(registry, { app }) {
   // it and `can()` asks it, so the two cannot disagree.
   const chooser = {
     "select.clips_in_range": (state) => {
-      const range = markedRange(state);
+      const range = rangeOrArea(state);
       return range ? clipsInRange(state.project, range, scope(state)) : null;
     },
     "select.forward": (state) =>
@@ -89,7 +89,7 @@ export function registerSelectCommands(registry, { app }) {
     "select.range_all_tracks",
     () =>
       app.patch({ rangeTracks: new Set(app.getState().project.tracks.map((track) => track.id)) }),
-    (state) => hasProject(state) && state.project.tracks.length > 0 && markedRange(state) !== null,
+    (state) => hasProject(state) && state.project.tracks.length > 0 && rangeOrArea(state) !== null,
   );
   def(
     "select.range_from_clips",
