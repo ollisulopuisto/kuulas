@@ -7,6 +7,7 @@ import {
   fitWord,
   layoutClipWords,
   WORD_MIN_AVG_PX,
+  wordStride,
   wordsWideEnough,
 } from "../clip-words.js";
 
@@ -177,4 +178,117 @@ test("layoutClipWords marks the current word and the selected words", () => {
 test("layoutClipWords only lays out what is on screen", () => {
   const items = layoutClipWords({ ...base, zoom: 5, scroll: 200, viewWidth: 40 });
   assert.deepEqual(names(items.map((i) => i.index)), ["three", "four"]);
+});
+
+test("wordStride: the thinning ladder, then hidden", () => {
+  assert.equal(wordStride(10000, 100), 1); // 100 px average: every word
+  assert.equal(wordStride(2800, 100), 1); // exactly at the threshold
+  assert.equal(wordStride(2000, 100), 2); // 20 px: every 2nd word
+  assert.equal(wordStride(1400, 100), 2); // 14 px: the last 2-rung
+  assert.equal(wordStride(1000, 100), 3); // 10 px: every 3rd word
+  assert.equal(wordStride(900, 100), 0); // 9 px: too far out, hidden
+  assert.equal(wordStride(0, 100), 0);
+  assert.equal(wordStride(10000, 0), 0);
+});
+
+test("layoutClipWords stride 2: every 2nd word whole, ellipses between", () => {
+  // 20 px per word slot; a drawn word reaches into the skipped slot, so "three" (30 px)
+  // is whole where stride 1 cut it to "th…".
+  const items = layoutClipWords({ ...base, zoom: 5, stride: 2 });
+  assert.deepEqual(names(items.map((i) => i.index)), ["one", "two", "three", "four", "five"]);
+  assert.deepEqual(
+    items.map((i) => i.text),
+    ["one", ELLIPSIS, "three", ELLIPSIS, `fi${ELLIPSIS}`],
+  );
+  assert.deepEqual(
+    items.map((i) => Boolean(i.marker)),
+    [false, true, false, true, false],
+  );
+  // "three" drawn whole reaches 70 px over the skipped "four" slot: the marker slides to
+  // the slot's free tail (72 px) instead of overlapping the text.
+  assert.equal(items[3].x, 72);
+});
+
+test("layoutClipWords stride 3: every 3rd word, two ellipses between", () => {
+  const items = layoutClipWords({ ...base, zoom: 5, stride: 3 });
+  assert.deepEqual(names(items.map((i) => i.index)), ["one", "two", "three", "four", "five"]);
+  assert.deepEqual(
+    items.map((i) => i.text),
+    ["one", ELLIPSIS, ELLIPSIS, "four", ELLIPSIS],
+  );
+  assert.deepEqual(
+    items.map((i) => Boolean(i.marker)),
+    [false, true, true, false, true],
+  );
+});
+
+test("layoutClipWords drops a marker only when its slot has no room left", () => {
+  // The skipped word's slot is 4 px: sliding right cannot free the 8 px the marker needs,
+  // so it is dropped; the drawn words still never overlap.
+  const tightWords = [word("longword", 0, 100), word("skip", 100, 104), word("next", 104, 200)];
+  const tight = layoutClipWords({
+    ...base,
+    words: tightWords,
+    clip: { id: "c1", start: 0, length: 200 },
+    zoom: 1,
+    stride: 2,
+  });
+  assert.deepEqual(
+    tight.map((i) => tightWords[i.index].w),
+    ["longword", "next"],
+  );
+  // ...unless it is the current word: its marker always stays so the highlight never
+  // disappears, even when it crowds the next word.
+  const kept = layoutClipWords({
+    ...base,
+    words: tightWords,
+    clip: { id: "c1", start: 0, length: 200 },
+    zoom: 1,
+    stride: 2,
+    current: 1,
+  });
+  assert.deepEqual(
+    kept.map((i) => tightWords[i.index].w),
+    ["longword", "skip", "next"],
+  );
+  assert.equal(kept[1].mark, "current");
+  assert.equal(kept[1].marker, true);
+});
+
+test("layoutClipWords: the thinning phase holds still while scrolling", () => {
+  const at0 = layoutClipWords({ ...base, zoom: 5, stride: 2, viewWidth: 200 });
+  // Scrolled so "two" is the first visible word: a view-relative phase would draw it as a
+  // word; the clip-relative phase keeps it a marker and "three" and "five" as the words.
+  const at100 = layoutClipWords({
+    ...base,
+    zoom: 5,
+    stride: 2,
+    scroll: 100,
+    viewWidth: 200,
+  });
+  assert.deepEqual(names(at0.map((i) => i.index)), ["one", "two", "three", "four", "five"]);
+  assert.deepEqual(names(at100.map((i) => i.index)), ["two", "three", "four", "five"]);
+  assert.deepEqual(
+    at100.map((i) => Boolean(i.marker)),
+    [true, false, true, false],
+  );
+});
+
+test("layoutClipWords marks the skipped current or selected word's marker", () => {
+  const at = (text) => sorted.findIndex((w) => w.w === text);
+  const items = layoutClipWords({
+    ...base,
+    zoom: 5,
+    stride: 2,
+    current: at("two"),
+    selected: [at("four"), at("four")],
+  });
+  const marks = Object.fromEntries(items.map((i) => [sorted[i.index].w, i.mark]));
+  assert.equal(marks.one, "plain");
+  assert.equal(marks.two, "current"); // the marker carries the highlight
+  assert.equal(marks.three, "plain");
+  assert.equal(marks.four, "selected"); // the nudged marker keeps its mark
+  assert.equal(marks.five, "plain");
+  assert.equal(items.find((i) => sorted[i.index].w === "two").marker, true);
+  assert.equal(items.find((i) => sorted[i.index].w === "four").marker, true);
 });
