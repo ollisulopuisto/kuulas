@@ -454,6 +454,21 @@ button.chip {
   max-width: 100%;
   font-size: var(--text-xs);
 }
+/* Busy (owner, 2026-11-30, Auto-Silence option A): the icon is an open ring that turns; under
+   reduced motion it stands still. */
+@keyframes rail-busy-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rail-btn[data-busy]::before {
+  animation: rail-busy-turn 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-btn[data-busy]::before {
+    animation: none;
+  }
+}
 .rail-btn[aria-disabled="true"] {
   color: var(--text-disabled);
   cursor: default;

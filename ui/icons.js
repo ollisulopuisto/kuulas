@@ -6,6 +6,8 @@
 
 const s = (d) => d;
 export const ICONS = {
+  // An open ring: the busy state of a toolbar button (it turns while the command runs).
+  ring: s("M12 3a9 9 0 1 0 9 9"),
   bolt: s("M13 3 5 13.5h6L10 21l9-11h-6.5Z"),
   shield: s("M12 3 5 6v6c0 4.5 3 7.6 7 9 4-1.4 7-4.5 7-9V6Z"),
   undo: s("M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"),

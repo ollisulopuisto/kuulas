@@ -12,6 +12,20 @@ const t = (key) => `<${key}>`;
 const keyOf = (id) => (id === "edit.undo" ? "Cmd+Z" : "");
 
 describe("toolbarItems", () => {
+  test("a running Auto-Silence shows a ring and is disabled until it is done", () => {
+    const layout = ["app.auto_silence"];
+    const run = (state) => toolbarItems({ layout, registry: registry(layout), state, t, keyOf })[0];
+    const idle = run({});
+    assert.equal(idle.busy, false);
+    assert.equal(idle.enabled, true);
+    assert.equal(idle.icon, "silence");
+    const busy = run({ autoSilenceBusy: true });
+    assert.equal(busy.busy, true);
+    assert.equal(busy.enabled, false);
+    assert.equal(busy.icon, "ring");
+    assert.ok("ring" in ICONS);
+  });
+
   test("one item per layout entry, in the layout's order", () => {
     const layout = ["app.export", "edit.undo", "app.import"];
     const items = toolbarItems({ layout, registry: registry(layout), state: {}, t, keyOf });
