@@ -6858,7 +6858,9 @@ legend.form-heading {
 .track-header.bus-header .th-card > .th-controls {
   display: none;
 }
-.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible)) .th-card > .th-controls {
+.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible))
+  .th-card
+  > .th-controls {
   display: flex;
   position: absolute;
   left: 0;
@@ -6874,7 +6876,10 @@ legend.form-heading {
   border-radius: var(--radius-md, 8px);
   box-shadow: var(--shadow-dialog);
 }
-.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible)) .th-card > .th-controls .fader-label {
+.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible))
+  .th-card
+  > .th-controls
+  .fader-label {
   display: none;
 }
 /* In the card the pan is a dial and its value is the summary's job. */
