@@ -38,8 +38,10 @@ as the in-window bar, so enabled state and behaviour cannot drift apart.
   Its Edit items (Cut, Copy, Paste, Select All) replace ours, because WKWebView needs
   the responder-chain items for text fields. Its Enter Full Screen closes our View.
   Where pywebview has no such menu, ours stays whole.
-- Keys are display-only: the item shows the key hint but has no key equivalent, so the
-  keymap keeps owning keys and nothing flashes or fires twice.
+- Keys are real key equivalents, so AppKit draws them in its own column, aligned with
+  the submenu arrows (#330). A key activation is swallowed (`_key_triggered`): the
+  keymap keeps owning keys and nothing fires twice. A combo AppKit cannot draw (the
+  position-matched `[ ] ` \` group) keeps the text hint in the title.
 - The launcher page pushes no native menu; its window keeps the previous bar.
 - Not verifiable in CI: the AppKit path needs a check in a built DMG.
 
@@ -49,7 +51,8 @@ as the in-window bar, so enabled state and behaviour cannot drift apart.
   `gir1.2-webkit2-4.1`) or Qt. CI uses GTK/WebKit2 4.1.
 - Windows needs the WebView2 runtime.
 - macOS WKWebView is Safari's engine: pinch arrives as gesture events.
-- Native menus are basic (no icons, no key equivalents from pywebview), so ours show hints only.
+- Native menus are basic (no icons, no key equivalents from pywebview), so ours bind
+  their own from the combo the page sends.
 - No built-in updater. Signing and notarising the Mac app, and packaging
   (PyInstaller), are separate later chores.
 - Dropped-file paths exist only through pywebview's own DOM event API.

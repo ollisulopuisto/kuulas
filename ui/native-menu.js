@@ -3,7 +3,9 @@
 // (menu-model.js `resolveMenu`) into plain data and hands it to the desktop wrapper, which
 // draws it as native menus. A native item does nothing by itself: choosing it sends the
 // command id (and `arg`) back to `window.__kuulasNativeRun`, which runs the same command
-// as the in-window item. Keys are shown, never bound, so the keymap stays the one owner of keys.
+// as the in-window item. Keys travel as combos and are bound as real key equivalents, so
+// AppKit draws them aligned with the submenu arrows (#330); a key activation is swallowed
+// on the Python side, so the keymap stays the one owner of keys.
 
 /** Longest menu the wrapper accepts; the real menu is a few hundred items. */
 export const MAX_NATIVE_ITEMS = 800;
@@ -41,6 +43,17 @@ export function nativeMenuSpec(menus) {
         keys: String(entry.keys ?? ""),
         enabled: Boolean(entry.enabled),
       };
+      if (entry.combo && typeof entry.combo === "object") {
+        const combo = {
+          mod: Boolean(entry.combo.mod),
+          ctrl: Boolean(entry.combo.ctrl),
+          alt: Boolean(entry.combo.alt),
+          shift: Boolean(entry.combo.shift),
+          key: String(entry.combo.key ?? "").slice(0, 24),
+          kind: ["code", "char", "physical"].includes(entry.combo.kind) ? entry.combo.kind : "code",
+        };
+        if (combo.key) item.combo = combo;
+      }
       if (entry.arg !== undefined && entry.arg !== null) item.arg = String(entry.arg);
       if (typeof entry.checked === "boolean") item.checked = entry.checked;
       out.push(item);
