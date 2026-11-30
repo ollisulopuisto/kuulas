@@ -1,8 +1,13 @@
 ## [Unreleased]
 
+## [v26.11.30.4] - 2026-11-30
+
+- **Clip words thin out instead of vanishing when you zoom out.** Every 2nd, then every 3rd word stays whole; a skipped word leaves an ellipsis marker at its own spot, so the position information survives (#342).
+
 ## [v26.11.30.3] - 2026-11-30
 
 - **The Mac app menu says "About Kuulas".** It was spelled "kuulas" after the process name. About still opens the standard macOS panel with the name, icon and version.
+- **The clip words stay put again.** Each clip shows its own words at their own spots along the clip; the playhead-following caption band is gone (#341, shipped in this version, entry added retroactively).
 
 ## [v26.11.30.2] - 2026-11-30
 
