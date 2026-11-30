@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+## [v26.11.30.1] - 2026-11-30
+
+- **Backspace with an in-out range deletes the range and keeps the gap.** Previously it only muted the range; now the audio goes and the silence stays (#320).
+- **Ctrl+Tab and Ctrl+Shift+Tab jump between edit stops, silence borders included (Mac).** The stop list now also counts the borders of silent portions (#321).
+- **Bus controls open from the strip into a card below the row.** Only the left strip opens the card on hover, the resting row keeps M/S and shows gain and pan as text (#322).
+- **Auto-Silence shows a turning ring while it runs.** The button ignores clicks until the run finishes, so a second press no longer starts a second run; the ring is static under reduced motion (#325).
+- **Shift+Cmd+click selects a clip and the rest of its track.** From that clip to the end of the track (#326).
+- **The transcript caption band shows one fixed line per audible lane.** The current word is highlighted; the line does not wrap (#327).
+
 ## [v26.11.29.4] - 2026-11-29
 
 - **Clipping shows as one dot on the clip border.** The timeline is calmer when zoomed out, with fewer dashed edges (#295).
