@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.12.1.1] - 2026-12-01
+
+- **Lane words no longer highlight the word under the playhead.** The moving current-word highlight is gone; the click selection highlight stays (#343, #359).
+
 ## [v26.11.30.5] - 2026-11-30
 
 - **First run shows a paged onboarding card.** It walks through the loop, clips, panels and the clipboard (#354).
