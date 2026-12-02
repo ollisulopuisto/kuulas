@@ -6990,6 +6990,11 @@ legend.form-heading {
    outline and a header band in the track colour, a soft dialog shadow, a
    pointer notch aimed at the tab, labelled TASO/PANO sections and 48 px
    buttons. Actions unchanged; the strip keeps its collapsed size. */
+/* An open card paints over the lanes below it: headers are positioned siblings, so without
+   this the next lane's name pill showed through the open card. */
+.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) {
+  z-index: 4;
+}
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-card {
   background: var(--panel-bg);
   border-color: var(--track-colour);

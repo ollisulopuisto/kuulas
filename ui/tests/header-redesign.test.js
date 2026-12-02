@@ -34,3 +34,10 @@ test("the recording dot syncs with the header update, not on every render", () =
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /\)\s*\{\s*trackHeaders\.update\(state\);\s*trackHeaders\.setRecording\(/);
 });
+
+test("an open header card paints over the lanes below it", () => {
+  assert.match(
+    css,
+    /\.track-header:not\(\.bus-header\):is\(\.hover-open, :focus-within, \.controls-open\)\s*\{\s*z-index:\s*\d+/,
+  );
+});
