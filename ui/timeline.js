@@ -63,6 +63,7 @@ import {
 } from "./ghost-wave.js";
 import { busHues, fileMark, needsFileMark, ribbonLayout, seamKind } from "./grammar.js";
 import { groupOutlines } from "./group-outline.js";
+import { gutterRulerSeek } from "./gutter-ruler.js";
 import { drawHistoryPreview, historyPreviewBoxes } from "./history-preview.js";
 import { detectPlatform, formatNumber, t } from "./i18n.js";
 import { ICONS } from "./icons.js";
@@ -3010,6 +3011,24 @@ export function createTimeline({
     },
     { passive: false },
   );
+
+  // The empty corner left of 0:00 at ruler height (the gutter's top, no canvas there): a press
+  // puts the play cursor at 0:00 (#346). Only a press on the stack itself counts: headers and
+  // controls in the gutter keep their own clicks.
+  stack.addEventListener("pointerdown", (event) => {
+    if (event.target !== stack || event.button !== 0 || !getState().project) return;
+    const box = stack.getBoundingClientRect();
+    const gutter = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--track-gutter-w"),
+    );
+    const frame = gutterRulerSeek({
+      x: event.clientX - box.left,
+      y: event.clientY - box.top,
+      gutter,
+      ruler: RULER_HEIGHT,
+    });
+    if (frame !== null) actions.seek(frame);
+  });
 
   measure();
   return {
