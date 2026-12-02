@@ -3675,6 +3675,8 @@
   "ui.coreloop.page.3.intro": "Liikkuminen sovelluksessa.",
   "ui.coreloop.page.4": "Leikepöytä, merkit ja kuuntelu",
   "ui.coreloop.page.4.intro": "Äänen siirtelyä ja merkitsemistä kuunnellessa.",
+  "ui.coreloop.chip": "Vinkit {tried}/{total}",
+  "ui.coreloop.chip.label": "Näytä vinkkikortti",
   "ui.coreloop.progress": "{tried}/{total} kokeiltu",
   "ui.coreloop.pager": "{page}/{pages}",
   "ui.coreloop.back": "Takaisin",

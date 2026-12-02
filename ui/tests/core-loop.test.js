@@ -338,6 +338,9 @@ const t = (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key);
 function makePanel({ keys = {}, undoCombo = "Mod+Z" } = {}) {
   const root = new El("section");
   root.hidden = true; // the index.html section starts hidden
+  root.after = (node) => {
+    root.chip = node; // the "Tips n/5" chip the panel puts next to the card
+  };
   const calls = { hidden: 0, restarted: 0 };
   const panel = createCoreLoopPanel({
     root,
@@ -358,6 +361,106 @@ function makePanel({ keys = {}, undoCombo = "Mod+Z" } = {}) {
 const buttonByLabel = (root, label) =>
   root.find((c) => c.tagName === "BUTTON" && c.textContent === label);
 const rowsOn = (root) => root.findAll((c) => c.classList.contains("cl-row"));
+
+// matchMedia and timers stubbed per test: reduced motion on or off, the leave timer by hand.
+function withMotion(reduced, run) {
+  const prevMedia = globalThis.matchMedia;
+  const prevTimeout = globalThis.setTimeout;
+  const timers = [];
+  globalThis.matchMedia = () => ({ matches: reduced });
+  globalThis.setTimeout = (fn) => {
+    timers.push(fn);
+    return timers.length;
+  };
+  try {
+    run(() => {
+      while (timers.length) timers.shift()();
+    });
+  } finally {
+    globalThis.matchMedia = prevMedia;
+    globalThis.setTimeout = prevTimeout;
+  }
+}
+
+describe("the Tips chip", () => {
+  test("hiding with reduced motion swaps the card for the chip at once", () => {
+    withMotion(true, () => {
+      const { panel, root, calls } = makePanel();
+      panel.update({ tried: ["in", "out"], hidden: false, steps: {} });
+      panel.show();
+      buttonByLabel(root, "ui.coreloop.hide").click();
+      assert.ok(root.hidden);
+      assert.ok(!root.classList.contains("cl-leaving"));
+      assert.equal(root.chip.hidden, false);
+      assert.equal(calls.hidden, 1);
+      assert.match(root.chip.textContent, /^ui\.coreloop\.chip \{"tried":2,"total":/);
+    });
+  });
+
+  test("hiding with motion shrinks first, then the chip shows", () => {
+    withMotion(false, (flush) => {
+      const { panel, root } = makePanel();
+      panel.show();
+      buttonByLabel(root, "ui.coreloop.hide").click();
+      assert.ok(root.classList.contains("cl-leaving"));
+      assert.equal(root.hidden, false, "the card stays until the shrink ends");
+      assert.equal(root.chip.hidden, true);
+      flush();
+      assert.ok(root.hidden);
+      assert.ok(!root.classList.contains("cl-leaving"));
+      assert.equal(root.chip.hidden, false);
+    });
+  });
+
+  test("the chip click grows the card back and hides the chip", () => {
+    withMotion(false, (flush) => {
+      const { panel, root } = makePanel();
+      panel.show();
+      buttonByLabel(root, "ui.coreloop.hide").click();
+      flush();
+      root.chip.click();
+      assert.equal(root.hidden, false);
+      assert.equal(root.chip.hidden, true);
+      assert.ok(root.classList.contains("cl-entering"));
+      flush();
+      assert.ok(!root.classList.contains("cl-entering"));
+    });
+  });
+
+  test("with reduced motion the chip click opens the card with no animation class", () => {
+    withMotion(true, () => {
+      const { panel, root } = makePanel();
+      panel.show();
+      buttonByLabel(root, "ui.coreloop.hide").click();
+      root.chip.click();
+      assert.equal(root.hidden, false);
+      assert.ok(!root.classList.contains("cl-entering"));
+    });
+  });
+
+  test("a hidden launch shows the chip alone; the progress follows the state", () => {
+    const { panel, root } = makePanel();
+    panel.update({ tried: ["in"], hidden: true, steps: {} });
+    panel.showChip();
+    assert.ok(root.hidden);
+    assert.equal(root.chip.hidden, false);
+    panel.update({ tried: ["in", "out", "cut"], hidden: true, steps: {} });
+    assert.match(root.chip.textContent, /"tried":3/);
+  });
+
+  test("Done on the last page also leaves the chip; show() and hide() clear it", () => {
+    const { panel, root } = makePanel();
+    panel.show();
+    for (let i = 0; i < 3; i += 1) buttonByLabel(root, "ui.coreloop.next").click();
+    buttonByLabel(root, "ui.coreloop.done").click();
+    assert.equal(root.chip.hidden, false);
+    panel.show();
+    assert.equal(root.chip.hidden, true);
+    panel.hide();
+    assert.ok(root.hidden);
+    assert.equal(root.chip.hidden, true);
+  });
+});
 
 describe("the panel", () => {
   test("renders page 1 first: the loop rows with the user's keys, the title and the intro", () => {
