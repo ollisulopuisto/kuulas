@@ -5415,6 +5415,46 @@ legend.form-heading {
   background: var(--surface-raised);
   box-shadow: var(--shadow-raised);
 }
+/* The chip a hidden card shrinks into, and grows back out of: same bottom-centre spot. */
+.cl-chip {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  z-index: 4;
+  border-radius: 999px;
+}
+.cl-chip[hidden] {
+  display: none;
+}
+.core-loop {
+  transform-origin: 50% 100%;
+}
+.core-loop.cl-leaving {
+  animation: cl-shrink 180ms ease-in forwards;
+  pointer-events: none;
+}
+.core-loop.cl-entering {
+  animation: cl-grow 180ms ease-out;
+}
+@keyframes cl-shrink {
+  to {
+    transform: translateX(-50%) scale(0.2, 0.08);
+    opacity: 0;
+  }
+}
+@keyframes cl-grow {
+  from {
+    transform: translateX(-50%) scale(0.2, 0.08);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .core-loop.cl-leaving,
+  .core-loop.cl-entering {
+    animation: none;
+  }
+}
 .cl-header {
   display: flex;
   justify-content: space-between;

@@ -11,6 +11,8 @@ import { keyName } from "./i18n.js";
 import { parseCombo } from "./keys.js";
 
 // Modifier names inside literal gesture chips get the platform's glyph like any combo.
+// Matches the .cl-leaving / .cl-entering animation length in style.css.
+const LEAVE_MS = 180;
 const MOD_CHIPS = new Set(["Mod", "Alt", "Shift", "Ctrl"]);
 
 /**
@@ -62,6 +64,52 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
     ]);
   let rendered = null;
   let lastState = null;
+
+  // The "Tips 2/5" chip (Linear's object permanence, owner 2026-12-02): hiding the card shrinks
+  // it into this chip in the card's own spot, and opening grows it back out of the chip. The
+  // chip holds the progress, so a dismissed card stays findable where it was. Reduced motion
+  // swaps the two without animation.
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "button primary small cl-chip";
+  chip.hidden = true;
+  chip.addEventListener("click", () => api.show({ animate: true }));
+  root.after?.(chip);
+  const motionOk = () =>
+    typeof globalThis.matchMedia === "function" &&
+    !globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let motionTimer = null;
+  function settle() {
+    clearTimeout(motionTimer);
+    root.classList.remove("cl-leaving", "cl-entering");
+  }
+  function chipText() {
+    chip.textContent = t("ui.coreloop.chip", {
+      tried: triedCount(lastState ?? { tried: [] }),
+      total: TOTAL,
+    });
+    chip.setAttribute("aria-label", t("ui.coreloop.chip.label"));
+  }
+  /** Card -> chip: the card shrinks toward the chip's spot, then the chip shows. */
+  function collapse() {
+    settle();
+    chipText();
+    if (root.hidden) {
+      chip.hidden = false;
+      return;
+    }
+    if (!motionOk()) {
+      root.hidden = true;
+      chip.hidden = false;
+      return;
+    }
+    root.classList.add("cl-leaving");
+    motionTimer = setTimeout(() => {
+      settle();
+      root.hidden = true;
+      chip.hidden = false;
+    }, LEAVE_MS);
+  }
 
   function kbdChip(label) {
     const chip = document.createElement("kbd");
@@ -173,7 +221,7 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
     const note = document.createElement("span");
     note.textContent = t("ui.coreloop.footer");
     const hide = smallButton("ui.coreloop.hide", () => {
-      root.hidden = true;
+      collapse();
       onHide?.();
     });
     const restart = smallButton("ui.coreloop.restart", () => onRestart?.());
@@ -194,7 +242,7 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
     const back = smallButton("ui.coreloop.back", () => goToPage(page - 1));
     back.disabled = page === 1;
     const next = smallButton(page === PAGE_COUNT ? "ui.coreloop.done" : "ui.coreloop.next", () => {
-      if (page === PAGE_COUNT) root.hidden = true;
+      if (page === PAGE_COUNT) collapse();
       else goToPage(page + 1);
     });
     pager.append(pageLabel, dots, back, next);
@@ -206,6 +254,7 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
   function apply(state) {
     for (const entry of CORE_LOOP)
       rows.get(entry.id)?.classList.toggle("done", state.tried.includes(entry.id));
+    chipText();
     if (progress)
       progress.textContent = t("ui.coreloop.progress", {
         tried: triedCount(state),
@@ -216,16 +265,29 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
   render();
   rendered = signature();
 
-  return {
+  const api = {
     element: root,
-    show() {
+    /** Opens the card. `animate`: grow it out of the chip (the chip's click), motion allowing. */
+    show({ animate = false } = {}) {
+      settle();
       render();
       rendered = signature();
       root.hidden = false;
+      chip.hidden = true;
       if (lastState) apply(lastState);
+      if (animate && motionOk()) {
+        root.classList.add("cl-entering");
+        motionTimer = setTimeout(settle, LEAVE_MS);
+      }
     },
     hide() {
+      settle();
       root.hidden = true;
+      chip.hidden = true;
+    },
+    /** The card is dismissed already (a hidden launch): only the chip shows. */
+    showChip() {
+      collapse();
     },
     /** Reflects the remembered state: done rows ticked, the counter current. */
     update(state) {
@@ -256,4 +318,5 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
       setTimeout(() => row.classList.remove("flash"), 400);
     },
   };
+  return api;
 }

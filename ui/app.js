@@ -5108,6 +5108,8 @@ function noteCoreLoop(id) {
 keyboard.registry.onRun(noteCoreLoop);
 // show() rebuilds the rows (remaps, the language), so the state goes back on after it.
 if (showsOnLaunch(coreLoop)) openCoreLoop();
+// A dismissed card leaves its chip, so it stays findable where it was.
+else coreLoopPanel.showChip();
 
 // Help > A few keys for editing…: the card again, even after it was hidden or finished.
 function openCoreLoop() {
