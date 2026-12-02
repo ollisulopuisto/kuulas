@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.12.2.2] - 2026-12-02
+
+- **The lane name becomes the open card's header band at every lane height** (#363).
+
 ## [v26.12.2.1] - 2026-12-02
 
 - **Ruler corner press moves the playhead to 0:00.** A press left of 0:00 at ruler height jumps the playhead to the start (#346, #361).
