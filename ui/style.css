@@ -6788,80 +6788,9 @@ legend.form-heading {
   > .track-name {
   order: -1;
 }
-/* Name-top lanes keep the name pill in place when the card opens (owner,
-   2026-11-30, #331): the pill stays the card's first row with its resting
-   chrome and the strip + controls drop below it. Without this the open card's
-   header band pulls the name right of the strip - the jump he saw. */
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    "name name"
-    "strip row2"
-    "strip controls";
-  gap: 6px 8px;
-}
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-main {
-  display: contents;
-}
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-strip {
-  grid-area: strip;
-}
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-main
-  > .track-name {
-  grid-area: name;
-  justify-self: start;
-  align-self: start;
-  position: static;
-  max-width: 240px;
-  padding: 2px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
-  box-shadow: var(--shadow-raised);
-  font-size: inherit;
-  line-height: inherit;
-}
-.track-header.name-top[data-track].current:not(.bus-header):is(
-    .hover-open,
-    :focus-within,
-    .controls-open
-  )
-  .th-main
-  > .track-name {
-  background: color-mix(in srgb, var(--panel-bg) 80%, var(--track-colour));
-}
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-main
-  > .track-name::before {
-  content: none;
-}
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-main
-  > .th-row2 {
-  grid-area: row2;
-  position: relative;
-}
-/* The notch hangs off row 2 here: .th-main is display:contents in this layout,
-   so it cannot carry the ::before the other lanes get. */
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-main
-  > .th-row2::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 50%;
-  translate: 0 -50%;
-  border: 7px solid transparent;
-  border-right-color: var(--track-colour);
-  border-left: 0;
-  pointer-events: none;
-}
-.track-header.name-top:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-main
-  > .th-controls {
-  grid-area: controls;
-}
+/* On every lane height the name becomes the open card's header band (owner, 2026-12-02,
+   supersedes #331): a name-top lane only differs at rest, where the name sits above the
+   control pill; open, it falls through to the general open-card layout below. */
 /* A track card (design C, owner 2026-11-19): the persistent strip at the left,
    the right column stacking name / ".." + summary / level + pan. */
 .track-header:not(.bus-header) .th-card {
@@ -7061,6 +6990,11 @@ legend.form-heading {
    outline and a header band in the track colour, a soft dialog shadow, a
    pointer notch aimed at the tab, labelled TASO/PANO sections and 48 px
    buttons. Actions unchanged; the strip keeps its collapsed size. */
+/* An open card paints over the lanes below it: headers are positioned siblings, so without
+   this the next lane's name pill showed through the open card. */
+.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) {
+  z-index: 4;
+}
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-card {
   background: var(--panel-bg);
   border-color: var(--track-colour);
