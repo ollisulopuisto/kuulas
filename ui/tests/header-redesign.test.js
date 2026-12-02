@@ -24,37 +24,10 @@ test("the headers overlay the lanes: a strip and a name pill, expanding on hover
   assert.match(source, /setRecording\(active\)/);
 });
 
-test("name-top lanes keep the name pill in place when the card opens (#331)", () => {
-  // The resting pill sits above the strip on a lane of 130 px or more; the
-  // open card must not pull it into the header band (owner, 2026-11-30).
-  const sel = String.raw`\.track-header\.name-top:not\(\.bus-header\):is\([\s\S]*?\.controls-open\s*\)`;
-  assert.match(
-    css,
-    new RegExp(sel + String.raw`[\s\n]*\.th-card\s*\{[^}]*display:\s*grid`, "s"),
-    "the open name-top card is not a grid",
-  );
-  assert.match(
-    css,
-    new RegExp(sel + String.raw`[\s\n]*\.th-main\s*\{[^}]*display:\s*contents`, "s"),
-    ".th-main is not display:contents in the open name-top card",
-  );
-  assert.match(
-    css,
-    new RegExp(
-      sel + String.raw`[\s\n]*\.th-main[\s\n]*>[\s\n]*\.track-name\s*\{[^}]*border-radius:\s*999px`,
-      "s",
-    ),
-    "the open name-top name does not keep its pill chrome",
-  );
-  assert.match(
-    css,
-    new RegExp(
-      sel +
-        String.raw`[\s\n]*\.th-main[\s\n]*>[\s\n]*\.th-row2::before\s*\{[^}]*border-right-color:\s*var\(--track-colour\)`,
-      "s",
-    ),
-    "the pointer notch does not hang off row 2",
-  );
+test("name-top lanes no longer keep a separate open layout: the name becomes the band", () => {
+  // Owner, 2026-12-02: on hover the name is the open card's header band at every lane
+  // height. The #331 override that kept the pill on top is gone.
+  assert.doesNotMatch(css, /\.track-header\.name-top:not\(\.bus-header\):is\(/);
 });
 
 test("the recording dot syncs with the header update, not on every render", () => {
