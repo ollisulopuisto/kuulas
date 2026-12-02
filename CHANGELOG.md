@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.12.2.1] - 2026-12-02
+
+- **Ruler corner press moves the playhead to 0:00.** A press left of 0:00 at ruler height jumps the playhead to the start (#346, #361).
+
 ## [v26.12.1.1] - 2026-12-01
 
 - **Lane words no longer highlight the word under the playhead.** The moving current-word highlight is gone; the click selection highlight stays (#343, #359).
