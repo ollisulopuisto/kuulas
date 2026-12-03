@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.12.3.1] - 2026-12-03
+
+- **Hiding the onboarding card leaves a "Tips" chip in its place; clicking the chip grows the card back** (#365).
+
 ## [v26.12.2.2] - 2026-12-02
 
 - **The lane name becomes the open card's header band at every lane height** (#363).
