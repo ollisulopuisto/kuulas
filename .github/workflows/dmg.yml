@@ -30,8 +30,21 @@ permissions:
   contents: write   # the release step needs it; nothing else is written
 
 jobs:
+  # The whole macOS test suite, against the podcast revision that gets packaged, must pass
+  # before either build path starts (a draft release writes nothing to Actions storage, so
+  # no report artifact). The pinned podcast revision below appears three times; a guard
+  # test (scripts/tests/test_draft_release_workflow.py) checks that they agree.
+  mac-tests:
+    name: macOS tests before the build
+    uses: ./.github/workflows/mac-tests.yml
+    with:
+      shards: "[1, 2]"
+      podcast_ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
+      upload_reports: false
+
   dmg:
     name: build the .dmg (macOS, Apple silicon)
+    needs: mac-tests
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.draft_release) }}
     runs-on: macos-15
     timeout-minutes: 60
@@ -162,6 +175,7 @@ jobs:
 
   draft-release:
     name: build direct draft .dmg (macOS, Apple silicon)
+    needs: mac-tests
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release }}
     runs-on: macos-15
     timeout-minutes: 60

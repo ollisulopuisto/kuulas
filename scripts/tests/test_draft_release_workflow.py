@@ -74,8 +74,12 @@ class DraftReleaseTests(unittest.TestCase):
         require('--target "$BUILD_SHA"' in runs)
         require("Current version has no changelog heading" in runs)
 
+    def build_jobs(self):
+        """The jobs that build a dmg (they have steps); the test job only calls one."""
+        return [job for job in self.jobs.values() if "steps" in job]
+
     def test_both_routes_keep_secrets_out_of_argv_and_checksums_portable(self):
-        for job in self.jobs.values():
+        for job in self.build_jobs():
             runs = "\n".join(s.get("run", "") for s in job["steps"])
             require('--password "$APPLE_APP_PASSWORD"' not in runs)
             require('-p "$KEYCHAIN_PASSWORD"' not in runs)
@@ -85,7 +89,7 @@ class DraftReleaseTests(unittest.TestCase):
             require("shasum -a 256 -c SHA256.txt" in runs)
 
     def test_checksum_filename_matches_sanitized_release_asset(self):
-        for job in self.jobs.values():
+        for job in self.build_jobs():
             step = next(s for s in job["steps"] if s.get("name") == "What was built")
             with tempfile.TemporaryDirectory() as directory:
                 dist = pathlib.Path(directory) / "dist"
@@ -147,6 +151,35 @@ class MacTestsWorkflowTests(unittest.TestCase):
         job = self.load("ci.yml")["jobs"]["python-tests-mac"]
         require("|| ''" in job["with"]["subset"])
         require("|| '[1, 2]'" in job["with"]["shards"])
+
+
+class DmgNeedsTheMacTestsTests(unittest.TestCase):
+    """A dmg is only built once the whole macOS suite passed on the packaged podcast."""
+
+    def setUp(self):
+        self.text = (ROOT / ".github/workflows/dmg.yml").read_text()
+        self.jobs = yaml.safe_load(self.text)["jobs"]
+
+    def test_both_build_paths_wait_for_the_tests(self):
+        for job_id in ("dmg", "draft-release"):
+            with self.subTest(job=job_id):
+                needs = self.jobs[job_id].get("needs", [])
+                needs = [needs] if isinstance(needs, str) else needs
+                require("mac-tests" in needs)
+
+    def test_the_tests_run_everything_without_writing_actions_storage(self):
+        job = self.jobs["mac-tests"]
+        require(job["uses"] == "./.github/workflows/mac-tests.yml")
+        require(job["with"].get("subset", "") == "")
+        require(job["with"]["shards"] == "[1, 2]")
+        # The direct draft release writes nothing to Actions storage: no report artifact.
+        require(job["with"]["upload_reports"] is False)
+
+    def test_the_tests_use_the_podcast_revision_that_gets_packaged(self):
+        pinned = set(re.findall(r"ref: ([0-9a-f]{40})\n\s+path: podcast", self.text))
+        require(len(pinned) == 1)
+        tested = self.jobs["mac-tests"]["with"]["podcast_ref"]
+        require({tested} == pinned)
 
 
 class CiShardTests(unittest.TestCase):
