@@ -1,7 +1,13 @@
 // The transcript dock's "Transcription missing" list: one row per untranscribed recording.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { colabAuthState, engineOptions, offerRows, runRows } from "../transcript-offer.js";
+import {
+  colabAuthState,
+  engineOptions,
+  finishedJobs,
+  offerRows,
+  runRows,
+} from "../transcript-offer.js";
 
 const media = [
   { id: "a", name: "Anna.wav" },
@@ -200,5 +206,41 @@ describe("engineOptions", () => {
     assert.deepEqual(engineOptions("whisper"), { localEngine: "whisper" });
     assert.deepEqual(engineOptions("orukeet"), { localEngine: "orukeet" });
     assert.deepEqual(engineOptions("colab"), { backend: "colab" });
+  });
+});
+
+describe("finishedJobs", () => {
+  const job = (id, state, extra = {}) => ({
+    id,
+    kind: "transcribe",
+    state,
+    foreign: false,
+    ...extra,
+  });
+  const known = new Map([
+    ["a", "running"],
+    ["b", "queued"],
+    ["c", "completed"],
+    ["d", "running"],
+  ]);
+
+  test("a job that was running and is completed or failed now is announced", () => {
+    const done = finishedJobs(known, [job("a", "completed"), job("b", "failed")]);
+    assert.deepEqual(
+      done.map((item) => item.id),
+      ["a", "b"],
+    );
+  });
+
+  test("a job that was already finished, new, cancelled or still running is not", () => {
+    assert.deepEqual(finishedJobs(known, [job("c", "completed")]), []);
+    assert.deepEqual(finishedJobs(known, [job("z", "completed")]), []);
+    assert.deepEqual(finishedJobs(known, [job("d", "cancelled")]), []);
+    assert.deepEqual(finishedJobs(known, [job("a", "running")]), []);
+  });
+
+  test("an export or another computer's job is not a transcription to announce", () => {
+    assert.deepEqual(finishedJobs(known, [job("a", "completed", { kind: "export" })]), []);
+    assert.deepEqual(finishedJobs(known, [job("a", "completed", { foreign: true })]), []);
   });
 });

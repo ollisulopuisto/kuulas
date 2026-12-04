@@ -43,6 +43,21 @@ export function engineOptions(engine) {
 }
 
 /**
+ * The transcription jobs that ended since `known` ({ id: state } of the poll before): they were
+ * queued or running and are now completed or failed. A cancel is the user's own act and says
+ * nothing, and another computer's job is not this window's to announce.
+ */
+export function finishedJobs(known, jobs) {
+  return jobs.filter(
+    (job) =>
+      job.kind === "transcribe" &&
+      !job.foreign &&
+      (job.state === "completed" || job.state === "failed") &&
+      ["queued", "running"].includes(known.get(job.id)),
+  );
+}
+
+/**
  * `media`: [{ id, name }] the recordings in use; `transcribed`: the ids that have words;
  * `jobs`: /api/jobs; `transcriptInfo`: { id: { engine } } of the existing transcripts.
  * -> { rows: [{ id, name, status: "transcribed"|"none"|"queued"|"running"|"failed", engine,
