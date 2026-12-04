@@ -39,6 +39,15 @@ export function forwardFromFrame(project, frame, tracks = null) {
   return found;
 }
 
+/** Every clip whose start is before `frame`: the one holding it and all earlier ones. */
+export function untilFrame(project, frame, tracks = null) {
+  const found = new Set();
+  for (const track of tracksIn(project, tracks)) {
+    for (const clip of track.clips ?? []) if (clip.start < frame) found.add(clip.id);
+  }
+  return found;
+}
+
 /**
  * Per track holding a selected clip: its earliest selected clip and every clip after it.
  * With `allTracks`: the selected clips and every clip on every track that starts at or after the
@@ -76,6 +85,41 @@ export function forwardFromClip(project, clipId) {
     (track.clips ?? []).some((clip) => clip.id === clipId),
   );
   return known ? forwardFromClips(project, new Set([clipId]), { allTracks: true }) : new Set();
+}
+
+/**
+ * Cmd+Alt+click inside an Auto-Silence portion (owner, 2026-11-29: "if the cursor is inside an
+ * auto-silenced clip, use the nearest auto-silence borders"): the border of the portion
+ * `range` ([start, end) frames) nearest to `frame`; a tie takes the start.
+ */
+export function nearestBorder(range, frame) {
+  const [a, b] = range;
+  return Math.abs(frame - a) <= Math.abs(b - frame) ? a : b;
+}
+
+/**
+ * The clips with the frame strictly inside them: what splitting there cuts. Only speech tracks:
+ * Auto-Silence measures nothing else (analysis.py), so a music bed or narration track has no
+ * borders and a long clip over the border is left whole (owner, 2026-11-29).
+ */
+export function clipsCrossing(project, frame) {
+  const found = [];
+  for (const track of project?.tracks ?? []) {
+    if ((track.kind ?? "speech") !== "speech") continue;
+    for (const clip of track.clips ?? []) {
+      if (clip.start < frame && frame < end(clip)) found.push(clip.id);
+    }
+  }
+  return found;
+}
+
+/** Every clip on every track that starts at or after `frame` (after the split, the right pieces). */
+export function startingFrom(project, frame) {
+  const found = new Set();
+  for (const track of project?.tracks ?? []) {
+    for (const clip of track.clips ?? []) if (clip.start >= frame) found.add(clip.id);
+  }
+  return found;
 }
 
 /** The clips on the given tracks that are not selected. */

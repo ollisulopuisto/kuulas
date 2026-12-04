@@ -24,7 +24,20 @@ test("the headers overlay the lanes: a strip and a name pill, expanding on hover
   assert.match(source, /setRecording\(active\)/);
 });
 
+test("name-top lanes no longer keep a separate open layout: the name becomes the band", () => {
+  // Owner, 2026-12-02: on hover the name is the open card's header band at every lane
+  // height. The #331 override that kept the pill on top is gone.
+  assert.doesNotMatch(css, /\.track-header\.name-top:not\(\.bus-header\):is\(/);
+});
+
 test("the recording dot syncs with the header update, not on every render", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /\)\s*\{\s*trackHeaders\.update\(state\);\s*trackHeaders\.setRecording\(/);
+});
+
+test("an open header card paints over the lanes below it", () => {
+  assert.match(
+    css,
+    /\.track-header:not\(\.bus-header\):is\(\.hover-open, :focus-within, \.controls-open\)\s*\{\s*z-index:\s*\d+/,
+  );
 });

@@ -19,7 +19,7 @@
 // selection or in-out; no view command lives on a modified Z (Cmd+Z and Cmd+Shift+Z are undo and redo).
 // Mod+1 to Mod+6 show the side-panel tabs in their row order (owner, 2026-10-23; the tab
 // convention, it was Alt+1..5). Mod+1/Mod+2 no longer also set the marks: I and O do that.
-// Owner decisions (18.10.2026) kept here: Backspace is Delete (soft cut, gap kept),
+// Owner decisions (18.10.2026) kept here: Backspace is a real delete (gap kept; Shift+Backspace mutes in the transcript only),
 // X is Cut (ripple, to the clipboard), Mod+C copies; Spot is Mod+J, find is Mod+F,
 // fade is G, import is Mod+I (Mod+T in the desktop wrapper), K keeps a candidate (in the Candidates tab),
 // No default is on [ or ] (owner, 2026-10-19: they need AltGr/Option+8/9 on a Finnish keyboard):
@@ -373,6 +373,20 @@ export const DEFAULT_KEYMAP = [
     keys: { mac: "Tab", other: "Tab" },
     context: "transcript",
     labelKey: "cmd.transcript.next_stop",
+  },
+  // Ctrl+Tab (Mac only: elsewhere Ctrl is Mod and browsers keep Ctrl+Tab): the same stops
+  // and also the borders of silent stretches (Auto-Silence gate edges, muted clips).
+  {
+    id: "nav.prev_stop_silence",
+    keys: { mac: "Ctrl+Shift+Tab", other: null },
+    context: "global",
+    labelKey: "cmd.nav.prev_stop_silence",
+  },
+  {
+    id: "nav.next_stop_silence",
+    keys: { mac: "Ctrl+Tab", other: null },
+    context: "global",
+    labelKey: "cmd.nav.next_stop_silence",
   },
   {
     id: "nav.tab_target_cycle",
@@ -1359,6 +1373,12 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.transcript.delete_words",
   },
   {
+    id: "transcript.mute_words",
+    keys: { mac: "Shift+Backspace", other: "Shift+Backspace" },
+    context: "transcript",
+    labelKey: "cmd.transcript.mute_words",
+  },
+  {
     id: "transcript.remove_words",
     keys: { mac: "X", other: "X" },
     context: "transcript",
@@ -1927,6 +1947,13 @@ export const DEFAULT_KEYMAP = [
     keys: { mac: null, other: null },
     context: "global",
     labelKey: "cmd.help.core_loop",
+  },
+  {
+    // Start over: clears the card's ticks and shows it from page 1 (Help menu, palette).
+    id: "help.core_loop_restart",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.help.core_loop_restart",
   },
   {
     id: "help.whats_new",

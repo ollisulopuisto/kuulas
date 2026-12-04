@@ -14,7 +14,9 @@ export const DEFAULT_TEMPLATES = {
   s: "{person}",
   m: "{person} {take}",
   l: "{person} {take} · {in}–{out}",
-  xl: "{person} {take} · {in}–{out} · “{words}”",
+  // No transcript words in the header (owner, 2026-11-30, #351): the person, the take and the
+  // source range are enough; {words} stays available for a user template.
+  xl: "{person} {take} · {in}–{out}",
 };
 /** Minimum widths of the tiers; below `s` only the file mark is drawn. */
 export const TIERS = [

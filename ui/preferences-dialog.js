@@ -70,6 +70,13 @@ export function createPreferencesDialog({ t, read, setters, run, canRun }) {
         for (const option of field.options) {
           control.append(new Option(t(option.labelKey, option.params), option.value));
         }
+      } else if (field.kind === "stops") {
+        // One slider with a stop per option, an icon above each stop and its name below.
+        control = make("input");
+        control.type = "range";
+        control.min = "0";
+        control.max = String(field.options.length - 1);
+        control.step = "1";
       } else if (field.kind === "switch") {
         control = make("input");
         control.type = "checkbox";
@@ -83,7 +90,12 @@ export function createPreferencesDialog({ t, read, setters, run, canRun }) {
       control.name = field.id;
       const readout = field.kind === "range" ? make("output", "form-readout") : null;
       control.addEventListener("change", () => {
-        const value = field.kind === "switch" ? control.checked : control.value;
+        const value =
+          field.kind === "switch"
+            ? control.checked
+            : field.kind === "stops"
+              ? field.options[Number(control.value)].value
+              : control.value;
         const { state, record } = read();
         applyField(field.id, value, currentValues(state, record), setters);
         refresh();
@@ -98,6 +110,18 @@ export function createPreferencesDialog({ t, read, setters, run, canRun }) {
         const line = make("span", "form-inline");
         line.append(control, readout);
         cell.append(line);
+      } else if (field.kind === "stops") {
+        const stops = make("span", "form-stops");
+        const icons = make("span", "form-stop-row");
+        const names = make("span", "form-stop-row");
+        for (const option of field.options) {
+          const icon = make("span", "form-stop-icon tab-icon");
+          icon.dataset.icon = option.icon;
+          icons.append(icon);
+          names.append(make("span", "form-stop-name", t(option.labelKey)));
+        }
+        stops.append(icons, control, names);
+        cell.append(stops);
       } else cell.append(control);
       row.append(cell);
       grid.append(row);
@@ -123,7 +147,14 @@ export function createPreferencesDialog({ t, read, setters, run, canRun }) {
     for (const { field, control, readout } of controls.values()) {
       const value = values[field.id];
       if (field.kind === "switch") control.checked = Boolean(value);
-      else control.value = String(value);
+      else if (field.kind === "stops") {
+        control.value = String(
+          Math.max(
+            0,
+            field.options.findIndex((o) => o.value === value),
+          ),
+        );
+      } else control.value = String(value);
       if (readout) readout.textContent = readoutText(field, control.value);
     }
     for (const { button, command } of linkButtons) button.disabled = !canRun(command);

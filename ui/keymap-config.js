@@ -194,3 +194,23 @@ export function formatCombo(text, platform = "other") {
   return [...names, keyName(p.key, platform)].join("+");
 }
 const capitalise = (word) => word[0].toUpperCase() + word.slice(1);
+
+/**
+ * The same combo as plain data for the native macOS menu (#330): AppKit draws the key
+ * aligned with the submenu arrows when the item gets a real key equivalent. Shift folds
+ * into the character for symbol keys, as in canonicalCombo. null when the text is not a
+ * combo; such an item keeps its text hint.
+ */
+export function comboForNative(text, platform = "other") {
+  const p = parseCombo(text);
+  if (!p) return null;
+  const mac = platform === "mac";
+  return {
+    mod: p.mod || (!mac && p.ctrl),
+    ctrl: mac && p.ctrl,
+    alt: p.alt,
+    shift: p.kind === "char" ? false : p.shift,
+    key: p.key,
+    kind: p.kind,
+  };
+}

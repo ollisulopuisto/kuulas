@@ -108,7 +108,7 @@ function span(state) {
 
 const secondsOf = (state, frames) => frames / rateOf(state);
 
-/** Backspace deletes selected clips; an in-out range is soft-muted so its gap can be restored. */
+/** Backspace deletes selected clips; an in-out range is deleted and its gap stays (Undo restores it). */
 export function deletePlan(state) {
   if (!state?.project) return null;
   const range = editRange(state);
@@ -116,7 +116,7 @@ export function deletePlan(state) {
     const scope = resolveScope(state);
     if (scope.none) return scopeRefusal();
     return plan(
-      "mute_range",
+      "clear_range",
       { ...range, track_ids: scope.tracks },
       "delete_range",
       { seconds: secondsOf(state, range.end - range.start) },

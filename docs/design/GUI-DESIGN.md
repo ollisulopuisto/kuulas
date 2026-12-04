@@ -488,7 +488,7 @@ the body, the closed-gate veil equal to the lane colour. Dark is unchanged.
 | `--signal-added` | `#167a40` | `#6fd39a` |  |
 | `--signal-drift` | `#b82c1a` | `#ff776b` | solid badge with the offset |
 | `--signal-drift-text` | `#ffffff` | `#1a0c0b` |  |
-| `--signal-clipping` | `#b82c1a` | `#ff776b` | the cap on a clipped column |
+| `--signal-clipping` | `#b82c1a` | `#ff776b` | the dot on a clip's top border where columns clip |
 | `--signal-file-mark` | `#e9ecee` | `#0f1214` | file mark chip background |
 | `--signal-file-mark-text` | `#0e1316` | `#e7ecee` |  |
 | `--signal-free` | `#263036` | `#aab4b9` |  |
@@ -657,7 +657,7 @@ each in its own channel, so they never fight.
 | pattern | absent or may be absent | hatch or stripes |
 | strip | role (speech, mix, music) | 2 px top strip with a dash pattern |
 | badge | facts attached to the clip | small chips after the name |
-| cap | level | 3 px block on a clipped column |
+| dot | level | ringed dot on the clip's top border, one per cluster of clipped columns |
 | seam | joins | hairline or notch where clips meet |
 | bar | change since a checkpoint | 3 px side bars |
 | spine, band | grouping (bus) | header spine; tinted band behind the group |
@@ -693,7 +693,7 @@ WP / planned.
 | 18 | **added** | bar · change | 1 (always) | only in the changes view (WP31) | `#1e8a4c` | `#6fd39a` | a 3 px bar on the clip's left and right edges and a '+' glyph | changes view (WP31): audio in B that was not in A | Alt+Mod+D, ] [ | planned |
 | 19 | **provisional** | dash · reality | 2 (always) | only after 150 ms without the engine's confirmation | `#5c6870` | `#8f9aa0` | short dashes (2 on, 2 off) on the outline | an edit is shown but the engine has not confirmed it after 150 ms | — | prototype |
 | 20 | **partner** | scope · edit scope | 2 (always) | only while a clip is selected | `#263036` | `#aab4b9` | dashed 1 px outline inset 2 px, neutral | a clip is selected: its sync partners that a move takes along (WP19a) | E toggles group editing | prototype |
-| 21 | **clipping** | cap · level | 2 | shown | `#b82c1a` | `#ff776b` | a 3 px block on top of the clipped column (shape) and a line in the inspector | a peak at or above −0.1 dBFS | — | built |
+| 21 | **clipping** | dot · level | 2 | shown | `#b82c1a` | `#ff776b` | one dot with a ring on the clip's top border per cluster of clipped columns (shape) and a line in the inspector | a peak at or above −0.1 dBFS | — | built |
 | 22 | **file-mark** | badge · facts | 3 | shown | `#e9ecee` `#0e1316` | `#0f1214` `#e7ecee` | two characters from the content hash; the same on every track | a track holds clips from more than one file | — | built |
 | 23 | **sibling** | bracket · relation | 3 (always) | while a clip is selected, or hovered with Alt held | `#0a7a6b` | `#3dc9b3` | corner brackets on every other clip of the same recording, a tick in the overview, and 'part 2 of 5' in the inspector | the selected clip's recording has other clips in the edit (any track) | Alt+hover | built |
 | 24 | **free** | badge · facts | 4 | shown | `#263036` | `#aab4b9` | outlined badge with an unlinked-chain glyph and '+300 ms · free' | a clip freed from its sync group on purpose (U) | U | prototype |
@@ -860,8 +860,9 @@ them. At 1440 × 900 all six tracks fit in comfortable.
   +12 … −30 dB scale; envelope points as 3 px dots joined by lines.
 - Track automation (ducking): a 1.5 px `--automation-line` in the lower third,
   with its value on a lane-coloured backing ("ducking −12 dB").
-- Clipping: a 3 px `--signal-clipping` block on top of each column whose peak
-  is ≥ −0.1 dBFS.
+- Clipping: one `--signal-clipping` dot with a ring in the clip's fill colour on the
+  clip's top border per cluster of columns whose peak is ≥ −0.1 dBFS (clusters closer
+  than 24 px merge). The columns keep the wave colour.
 
 ### 7.2 Zoom levels: what is drawn
 
@@ -871,7 +872,7 @@ them. At 1440 × 900 all six tracks fit in comfortable.
 | 100 ms – 2 s | 5 – 96 | bars from the 256-frame tiles, one per column; seams and notches exact; fade curves smooth |
 | 5 s – 1 min | 240 – 2 880 | bars; envelope points; candidate flags labelled |
 | 2 – 10 min | 5 760 – 28 800 | bars; labels only on clips ≥ 30 px; badges collapse to the most important one |
-| 30 min – whole edit | ≥ 86 400 | bars from the coarsest tiles; clip names only where they fit; candidates as flags without text; clipping caps merged per column |
+| 30 min – whole edit | ≥ 86 400 | bars from the coarsest tiles; clip names only where they fit; candidates as flags without text; clipping dots merged per cluster |
 
 Waveforms come from peak tiles in a worker (`waveform.worker.js`); the overlay
 (names, lines, selection, playhead) is redrawn on its own each frame.
@@ -1395,13 +1396,14 @@ draws it today):
 | 48 – 99 px | `{person}` | Olli |
 | 100 – 169 px | `{person} {take}` | Olli 3 |
 | 170 – 399 px | `{person} {take} · {in}–{out}` | Olli 3 · 1:20–3:20 |
-| ≥ 400 px | `… · “{words}”` | Olli 3 · 1:20–3:20 · “Mitä ajattelit” |
+| ≥ 400 px | same as 170–399 (no transcript words, #351) | Olli 3 · 1:20–3:20 |
 
 - `{person}`: the media's person (WP41), else the interview title, else the
   file name; `{take}`: the last number in the file name; `{in}`/`{out}`: the
   source range on the **recording's own clock**, so two clips cut from one file
-  read as consecutive (1:20–3:20, 3:20–4:10) or gapped; `{words}`: the first five
-  transcript words under the clip; `{file}`, `{interview}`, `{part}` available.
+  read as consecutive (1:20–3:20, 3:20–4:10) or gapped; `{words}` (the first five
+  transcript words under the clip) is no longer in the default templates (#351)
+  but stays available; `{file}`, `{interview}`, `{part}` available.
 - A label that does not fit steps down a tier; it never overflows. Long file
   names are cut **in the middle, keeping the trailing number whole**
   ("haast…lle_12").

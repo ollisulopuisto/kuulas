@@ -267,7 +267,8 @@ button.chip {
   /* The header column's width: the transcript text starts where the timeline does, so the dock
      measures from here. Follows the grid-template-columns below. */
   --heads-col: var(--heads-w);
-  --tx-speaker-w: 120px; /* the speaker name and time, left of the text */
+  /* the speaker name and time, left of the text; follows the track gutter */
+  --tx-speaker-w: calc(var(--track-gutter-w) + 36px);
 }
 .editor > * {
   min-width: 0;
@@ -452,6 +453,21 @@ button.chip {
   text-overflow: ellipsis;
   max-width: 100%;
   font-size: var(--text-xs);
+}
+/* Busy (owner, 2026-11-30, Auto-Silence option A): the icon is an open ring that turns; under
+   reduced motion it stands still. */
+@keyframes rail-busy-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rail-btn[data-busy]::before {
+  animation: rail-busy-turn 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-btn[data-busy]::before {
+    animation: none;
+  }
 }
 .rail-btn[aria-disabled="true"] {
   color: var(--text-disabled);
@@ -2850,12 +2866,9 @@ input[type="text"] {
   display: grid;
   /* The text's left edge is the timeline's (heads column + the 1 px grid gap); the speaker
      column sits in the free space left of it, under the track headers. */
-  margin-left: calc(
-    var(--heads-col) +
-    1px -
-    var(--pad-panel) -
-    var(--tx-speaker-w) -
-    var(--space-7)
+  margin-left: max(
+    0px,
+    calc(var(--heads-col) + 1px - var(--pad-panel) - var(--tx-speaker-w) - var(--space-7))
   );
   grid-template-columns: var(--tx-speaker-w) minmax(0, var(--reading-max));
   gap: var(--space-7);
@@ -3004,12 +3017,6 @@ input[type="text"] {
 .tx-empty strong {
   color: var(--text);
 }
-.tx-missing-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-3) var(--space-5);
-}
 .tx-colab-auth {
   font-size: var(--text-sm);
 }
@@ -3020,41 +3027,157 @@ input[type="text"] {
 .tx-colab-auth[data-state="unavailable"] {
   color: var(--warning-text, var(--text-secondary));
 }
-.tx-missing {
+/* The transcribe view (the owner's C2, 2026-11-30): the recordings on the left, one engine
+   card on the right. */
+.tx-run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+  gap: var(--space-5) var(--space-7);
+  width: 100%;
+  align-items: start;
+}
+.tx-run-list {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.tx-run-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  font-size: var(--text-sm);
+}
+.tx-run-progress progress,
+.tx-run-state progress {
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  height: 4px;
+  background: var(--border-subtle);
+  accent-color: var(--accent);
+}
+.tx-run-progress progress::-webkit-progress-bar,
+.tx-run-state progress::-webkit-progress-bar {
+  background: var(--border-subtle);
+}
+.tx-run-progress progress::-webkit-progress-value,
+.tx-run-state progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 2px;
+}
+.tx-run-progress progress {
+  flex: 1;
+  max-width: 16rem;
+}
+.tx-run-files {
   list-style: none;
   margin: 0;
   padding: 0;
+  width: 100%;
   display: grid;
-  gap: var(--space-3);
-  max-width: 100%;
+  gap: var(--space-2);
 }
-.tx-miss-row {
-  display: flex;
-  flex-wrap: wrap;
+.tx-run-file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
 }
-.tx-miss-name {
+.tx-run-name {
   color: var(--text);
-  min-width: 12ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tx-run-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tx-run-state .dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+.tx-run-state.done .dot {
+  background: var(--accent);
+}
+.tx-run-state progress {
+  width: 8rem;
+  flex: none;
+}
+.tx-run-message {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-.tx-miss-status {
-  min-width: 10ch;
-}
-.tx-miss-buttons {
-  display: flex;
-  flex-wrap: wrap;
+.tx-run-card {
+  display: grid;
   gap: var(--space-3);
+  justify-items: stretch;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.tx-run-card > strong {
+  color: var(--text);
+}
+.tx-engine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.tx-engine:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+.tx-engine input {
+  margin-top: var(--space-1);
+  accent-color: var(--accent);
+}
+.tx-engine-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.tx-engine-text b {
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+.tx-engine-sub {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.tx-run-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+.tx-run-actions .button {
+  justify-content: center;
 }
 .tx-music-note {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-5);
-}
-.tx-miss-row progress {
-  width: 160px;
 }
 .tx-error {
   color: var(--danger-text, var(--text));
@@ -5292,6 +5415,46 @@ legend.form-heading {
   background: var(--surface-raised);
   box-shadow: var(--shadow-raised);
 }
+/* The chip a hidden card shrinks into, and grows back out of: same bottom-centre spot. */
+.cl-chip {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  z-index: 4;
+  border-radius: 999px;
+}
+.cl-chip[hidden] {
+  display: none;
+}
+.core-loop {
+  transform-origin: 50% 100%;
+}
+.core-loop.cl-leaving {
+  animation: cl-shrink 180ms ease-in forwards;
+  pointer-events: none;
+}
+.core-loop.cl-entering {
+  animation: cl-grow 180ms ease-out;
+}
+@keyframes cl-shrink {
+  to {
+    transform: translateX(-50%) scale(0.2, 0.08);
+    opacity: 0;
+  }
+}
+@keyframes cl-grow {
+  from {
+    transform: translateX(-50%) scale(0.2, 0.08);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .core-loop.cl-leaving,
+  .core-loop.cl-entering {
+    animation: none;
+  }
+}
 .cl-header {
   display: flex;
   justify-content: space-between;
@@ -5389,6 +5552,36 @@ legend.form-heading {
   border-top: 1px solid var(--border-subtle);
   font-size: var(--text-xs);
   color: var(--text-secondary);
+}
+.cl-footer span {
+  flex: 1;
+}
+.cl-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.cl-pager-label {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+}
+.cl-pager-dots {
+  display: flex;
+  gap: var(--space-2);
+  margin-right: auto;
+}
+.cl-pager-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  opacity: 0.4;
+}
+.cl-pager-dot.on {
+  background: var(--accent);
+  opacity: 1;
 }
 
 /* The Material tab (material-panel.js): filters, a search field and one row per recording with
@@ -5562,35 +5755,6 @@ legend.form-heading {
   border-bottom: 1px solid var(--border);
 }
 
-.tx-provenance {
-  display: grid;
-  gap: 4px;
-  padding: 0 12px 8px;
-}
-
-.tx-provenance[hidden] {
-  display: none;
-}
-
-.tx-provenance-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.tx-provenance-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tx-rerun {
-  flex: 0 0 auto;
-}
 #panel-transcript .tx-heading h2 {
   flex: none;
   padding-left: 0;
@@ -5628,42 +5792,9 @@ legend.form-heading {
   justify-items: stretch;
   container-type: inline-size;
 }
-.tx-missing {
-  width: 100%;
-}
-.tx-miss-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
-}
-.tx-miss-name,
-.tx-miss-status {
-  min-width: 0;
-}
-.tx-miss-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tx-miss-status {
-  overflow-wrap: anywhere;
-}
-.tx-miss-buttons {
-  flex-wrap: nowrap;
-}
-.tx-transcribe-button {
-  min-width: 76px;
-  min-height: 76px;
-  white-space: nowrap;
-}
-.tx-miss-row progress {
-  width: 100%;
-}
-@container (max-width: 540px) {
-  .tx-miss-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .tx-miss-name {
-    grid-column: 1 / -1;
+@container (max-width: 700px) {
+  .tx-run {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .corner .t-row:not(.render-ab) {
@@ -6318,17 +6449,6 @@ legend.form-heading {
   height: 22px;
 }
 
-/* Waiting/running details use the normal status column; long engine messages wrap below. */
-.tx-miss-message {
-  grid-column: 1 / -1;
-  overflow-wrap: anywhere;
-  color: var(--text-secondary);
-}
-.tx-miss-status progress {
-  display: block;
-  margin-top: var(--space-2);
-}
-
 /* Independent post-mix RMS levels. dBFS average, not calibrated VU or LUFS. */
 .lm-rms {
   width: 100px;
@@ -6634,7 +6754,7 @@ legend.form-heading {
   gap: 4px;
 }
 .track-header.bus-header:hover .th-controls,
-.track-header.bus-header:focus-within .th-controls {
+.track-header.bus-header:has(:focus-visible) .th-controls {
   visibility: visible;
 }
 .bus-compact-summary {
@@ -6649,10 +6769,6 @@ legend.form-heading {
 .bus-header .th-controls {
   grid-row: 2;
   grid-column: 1;
-}
-.bus-header:hover .bus-compact-summary,
-.bus-header:focus-within .bus-compact-summary {
-  visibility: hidden;
 }
 
 /* Numbered point markers: badge beside both name and time, never on ruler flags. */
@@ -6697,6 +6813,24 @@ legend.form-heading {
      what the pointer rests on (owner, 2026-11-19). */
   padding: 4px 9px;
 }
+/* Adaptive name pill (owner, 2026-11-29): on a lane of 130 px or more (name 22 + gap 6 +
+   control pill 100) the collapsed name sits on top of the control pill, otherwise right of it. */
+.track-header.name-top:not(.bus-header):not(.hover-open, :focus-within, .controls-open) .th-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.track-header.name-top:not(.bus-header):not(.hover-open, :focus-within, .controls-open) .th-main {
+  display: contents;
+}
+.track-header.name-top:not(.bus-header):not(.hover-open, :focus-within, .controls-open)
+  .th-main
+  > .track-name {
+  order: -1;
+}
+/* On every lane height the name becomes the open card's header band (owner, 2026-12-02,
+   supersedes #331): a name-top lane only differs at rest, where the name sits above the
+   control pill; open, it falls through to the general open-card layout below. */
 /* A track card (design C, owner 2026-11-19): the persistent strip at the left,
    the right column stacking name / ".." + summary / level + pan. */
 .track-header:not(.bus-header) .th-card {
@@ -6844,62 +6978,34 @@ legend.form-heading {
 .track-header:not(.bus-header, .compact):is(.hover-open, :focus-within, .controls-open) .th-strip {
   align-self: stretch;
 }
-/* The expanded bus card keeps the one-row layout: the strip dissolves into it. */
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-row1 {
-  align-items: center;
-  gap: 6px 8px;
+/* The bus card (owner, 2026-11-30): the row stays as it rests; the level and pan controls drop
+   in a card below it, opened from the strip like a track card, never by the whole row. */
+.track-header.bus-header .th-card > .th-controls {
+  display: none;
 }
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-strip {
-  display: contents;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open)
-  :is(.track-handle, .bus-chevron, .bus-badge, .th-rec-dot) {
-  order: 1;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-row1 > .bus-name {
-  order: 2;
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  border-radius: 0;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-strip .ms {
-  order: 3;
-  flex-direction: row;
-  gap: 4px;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .ms .ms-button {
-  width: 24px;
-  height: 20px;
-  font-size: 11px;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-row1 > .th-disclosure {
-  display: inline-flex;
-  order: 4;
-  width: 22px;
-  height: 20px;
-  padding: 0;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open)
-  .th-row1
-  > :is(.bus-role:not([hidden]), .bus-reapply:not([hidden])) {
-  display: inline-flex;
-  order: 4;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open)
-  .th-row1
-  > :is(.track-compact-summary, .bus-compact-summary) {
-  display: block;
-  order: 5;
-  font-size: 11px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-.bus-header:is(.hover-open, :focus-within, .controls-open) .th-card > .th-controls {
+.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible))
+  .th-card
+  > .th-controls {
   display: flex;
-  gap: 8px;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 6;
+  width: 260px;
+  gap: 10px;
   align-items: center;
+  padding: 8px 10px;
+  visibility: visible;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-dialog);
+}
+.track-header.bus-header:is(.hover-open, .controls-open, :has(:focus-visible))
+  .th-card
+  > .th-controls
+  .fader-label {
+  display: none;
 }
 /* In the card the pan is a dial and its value is the summary's job. */
 .th-card .slider-control.pan {
@@ -6924,6 +7030,11 @@ legend.form-heading {
    outline and a header band in the track colour, a soft dialog shadow, a
    pointer notch aimed at the tab, labelled TASO/PANO sections and 48 px
    buttons. Actions unchanged; the strip keeps its collapsed size. */
+/* An open card paints over the lanes below it: headers are positioned siblings, so without
+   this the next lane's name pill showed through the open card. */
+.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) {
+  z-index: 4;
+}
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-card {
   background: var(--panel-bg);
   border-color: var(--track-colour);
@@ -6985,7 +7096,7 @@ legend.form-heading {
   grid-template-columns: minmax(0, auto) auto;
   grid-template-areas:
     "big dial"
-    "gain dial";
+    "gain gain";
   gap: 10px 14px;
   align-items: center;
 }
@@ -7021,7 +7132,7 @@ legend.form-heading {
   grid-template-rows: auto;
   gap: 0 10px;
   align-items: center;
-  width: min(320px, 100%);
+  width: 100%;
 }
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
   .th-controls
@@ -7055,8 +7166,9 @@ legend.form-heading {
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-controls
   .slider-control.pan {
   grid-area: dial;
-  width: 56px;
-  grid-template-rows: auto 56px;
+  width: var(--pan-dial, 60px);
+  grid-template-rows: var(--pan-dial, 60px) auto;
+  justify-self: end;
 }
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
   .th-controls
@@ -7072,9 +7184,9 @@ legend.form-heading {
   .th-controls
   .slider-control.pan
   input[type="range"] {
-  grid-area: 2 / 1;
-  width: 56px;
-  height: 56px;
+  grid-area: 1 / 1;
+  width: var(--pan-dial, 60px);
+  height: var(--pan-dial, 60px);
 }
 
 /* Level blocks overview: gain proposals around a shared zero, not a quality score
@@ -7523,9 +7635,33 @@ legend.form-heading {
 .track-header.bus-header .th-card > .th-controls {
   display: none;
 }
-.track-header.bus-header:is(.hover-open, .controls-open, :focus-within) .th-card > .th-controls {
-  display: flex;
-}
 .track-header.bus-header .th-row1 > .bus-compact-summary {
-  display: none;
+  display: block;
+}
+
+/* Preferences > Audio buffer: one slider, three stops, an icon above each stop and its name below
+   (owner pick B, 2026-11-29). */
+.form-stops {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.form-stop-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+.form-stop-row > * {
+  justify-self: center;
+}
+.form-stop-row > :first-child {
+  justify-self: start;
+}
+.form-stop-row > :last-child {
+  justify-self: end;
+}
+.form-stop-icon.tab-icon {
+  width: 16px;
+  height: 16px;
 }

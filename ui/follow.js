@@ -1,6 +1,8 @@
 // Following the playhead while playing: page or continuous. `paused` is "Follow is off"
 // (follow-model.js owns when it changes); it never clears here, not even when the playhead is
 // back in view by the user's own scrolling.
+import { clampScroll } from "./view.js";
+
 const PAGE_MARGIN = 0.1;
 
 /** The scroll that shows `playhead` with the page margin before it. */
@@ -10,18 +12,16 @@ export function scrollFor(playhead, zoom, width) {
 
 /**
  * Returns { scroll, paused }. `paused` is passed through unchanged.
- * `moved`: the playhead changed in this update (a jump).
+ * `moved`: the playhead changed in this update (a jump). `totalFrames` (optional): the view's
+ * end; the scroll then stays inside what every other scroll setter allows (view.clampScroll).
  */
-export function followScroll({
-  mode,
-  paused,
-  playing,
-  playhead,
-  scroll,
-  zoom,
-  width,
-  moved = false,
-}) {
+export function followScroll({ totalFrames = null, ...input }) {
+  const next = followRaw(input);
+  if (totalFrames === null) return next;
+  return { ...next, scroll: clampScroll(next.scroll, input.zoom, input.width, totalFrames) };
+}
+
+function followRaw({ mode, paused, playing, playhead, scroll, zoom, width, moved = false }) {
   const visible = width * zoom;
   const inView = playhead >= scroll && playhead < scroll + visible;
   if (!playing) {

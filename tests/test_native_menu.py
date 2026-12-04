@@ -29,6 +29,7 @@ class FakeItem:
         self.enabled = True
         self.state = 0
         self.tag_value = 0
+        self.key_mask = None
 
     @classmethod
     def alloc(cls):
@@ -87,6 +88,9 @@ class FakeItem:
     def tag(self):
         return self.tag_value
 
+    def setKeyEquivalentModifierMask_(self, mask):  # noqa: N802
+        self.key_mask = mask
+
 
 class FakeMenu:
     def __init__(self, title=""):
@@ -136,14 +140,26 @@ class FakeMenu:
 class FakeApp:
     def __init__(self, main):
         self.main = main
+        self.event = None
 
     def mainMenu(self):  # noqa: N802
         return self.main
+
+    def currentEvent(self):  # noqa: N802
+        return self.event
 
 
 class FakeAppKit:
     NSMenu = FakeMenu
     NSMenuItem = FakeItem
+
+    class NSObject:
+        @classmethod
+        def alloc(cls):
+            return cls()
+
+        def init(self):
+            return self
 
     def __init__(self, main):
         self._app = FakeApp(main)
@@ -293,7 +309,7 @@ def test_the_menus_follow_the_app_menu_and_replace_pywebviews_edit_and_view():
     main = pywebview_menu()
     ok, _target, _runs = run_install(main)
     assert ok is True
-    assert titles(main) == ["kuulas", "Tiedosto", "Muokkaa", "Näytä"]
+    assert titles(main) == ["Kuulas", "Tiedosto", "Muokkaa", "Näytä"]
 
 
 def test_the_native_clipboard_items_stay_pywebviews_and_ours_for_them_are_dropped():
@@ -357,7 +373,7 @@ def test_a_second_install_replaces_the_first_and_keeps_the_native_items():
     main = pywebview_menu()
     run_install(main)
     run_install(main, spec=[SPEC[1]])
-    assert titles(main) == ["kuulas", "Muokkaa"]
+    assert titles(main) == ["Kuulas", "Muokkaa"]
     edit = main.items[1].submenu()
     assert [
         i.title()
@@ -513,3 +529,130 @@ def test_the_bridge_reports_the_draw_outcome_to_the_page(tmp_path, monkeypatch):
     while len(calls) < 2 and time.monotonic() < deadline:
         time.sleep(0.01)
     assert "__kuulasNativeMenuResult(true)" in calls[-1]
+
+
+def test_the_key_column_grows_with_the_longest_title_of_a_menu():
+    # a short menu keeps the minimum; a long title pushes every key out
+    assert native_menu.hint_tab([(120.0, 30.0)]) == native_menu._HINT_TAB
+    assert native_menu.hint_tab([]) == native_menu._HINT_TAB
+    wide = native_menu.hint_tab([(120.0, 30.0), (360.0, 12.0)])
+    assert wide >= 360.0 + 12.0 + native_menu._HINT_GAP
+    # an item without keys does not widen the column
+    assert native_menu.hint_tab([(900.0, 0.0), (120.0, 30.0)]) == native_menu._HINT_TAB
+
+
+def test_a_menu_without_appkit_font_measures_by_character_count():
+    assert native_menu._width(object(), "abcd") == 4 * native_menu._CHAR_PT
+
+
+def test_the_app_menu_starts_with_about_kuulas_opening_the_standard_panel():
+    main = pywebview_menu()
+    run_install(main)
+    about = main.items[0].submenu().items[0]
+    assert about.title() == "About Kuulas"
+    assert about.action() == "orderFrontStandardAboutPanel:"
+
+
+def combo(key, **flags):
+    return {
+        "mod": False,
+        "ctrl": False,
+        "alt": False,
+        "shift": False,
+        "kind": "code",
+        **flags,
+        "key": key,
+    }
+
+
+def test_normalize_spec_keeps_a_clean_combo_and_drops_a_broken_one():
+    spec = native_menu.normalize_spec(
+        [
+            {
+                "id": "a",
+                "label": "A",
+                "items": [
+                    item("x", "X", combo=combo("Z", mod=True, shift=True)),
+                    item("y", "Y", combo={"mod": "yes", "key": ""}),
+                    item("z", "Z", combo="mod+z"),
+                ],
+            }
+        ]
+    )
+    items = spec[0]["items"]
+    assert items[0]["combo"] == combo("Z", mod=True, shift=True)
+    assert "combo" not in items[1]
+    assert "combo" not in items[2]
+
+
+def test_a_combo_becomes_a_real_key_equivalent_and_leaves_the_title_alone():
+    appkit = FakeAppKit(pywebview_menu())
+    target = object()
+    node = native_menu._leaf(
+        appkit,
+        item("app.save", "Tallenna", keys="⇧⌘S", combo=combo("S", mod=True, shift=True)),
+        target,
+    )
+    assert node.title() == "Tallenna"  # no text hint: AppKit draws the key (#330)
+    assert node._key == "s"
+    assert node.key_mask == (1 << 20) | (1 << 17)
+
+
+@pytest.mark.parametrize(
+    ("given", "expected"),
+    [
+        (combo("Z", mod=True), ("z", 1 << 20)),
+        (combo("Z", mod=True, shift=True), ("z", (1 << 20) | (1 << 17))),
+        (combo("1", mod=True), ("1", 1 << 20)),
+        # shift is in the character, not the mask
+        (combo("?", mod=True, shift=True, kind="char"), ("?", 1 << 20)),
+        (combo("Enter", mod=True), ("\r", 1 << 20)),
+        (combo("Space", mod=True), (" ", 1 << 20)),
+        (combo("ArrowLeft", alt=True), ("\uf702", 1 << 19)),
+        (combo("Backspace", mod=True), ("\x08", 1 << 20)),
+        (combo("Delete"), ("\x7f", 0)),
+        (combo("F5", mod=True), (chr(0xF708), 1 << 20)),
+        (combo("Comma", mod=True), (",", 1 << 20)),
+    ],
+)
+def test_key_equivalents_map_letters_digits_symbols_and_named_keys(given, expected):
+    assert native_menu._key_equivalent(FakeAppKit(pywebview_menu()), given) == expected
+
+
+@pytest.mark.parametrize(
+    "given",
+    [
+        combo("[", kind="physical"),  # position-matched: no character to bind
+        combo("Bogus", mod=True),  # not a key the page can name
+        combo("=", mod=True),  # kind "code" but not a letter or digit
+    ],
+)
+def test_a_combo_without_a_native_form_keeps_the_text_hint(given):
+    appkit = FakeAppKit(pywebview_menu())
+    assert native_menu._key_equivalent(appkit, given) is None
+    node = native_menu._leaf(
+        appkit, item("app.split", "Jaa", keys="B", combo=given), object()
+    )
+    assert node.title().endswith(native_menu.hint_suffix("B"))
+    assert node._key == ""
+
+
+def test_a_key_press_activation_is_swallowed_a_click_runs():
+    main = pywebview_menu()
+    appkit = FakeAppKit(main)
+    runs = []
+    target = native_menu._make_target(appkit, runs.append)
+    node = native_menu._leaf(
+        appkit,
+        item("app.save", "Tallenna", keys="⌘S", combo=combo("S", mod=True)),
+        target,
+    )
+    appkit._app.event = SimpleNamespace(type=lambda: 10)  # NSEventTypeKeyDown
+    target.invoke_(node)
+    assert runs == []  # the page's keymap owns keys; the menu only drew the shortcut
+    appkit._app.event = SimpleNamespace(type=lambda: 1)  # NSEventTypeLeftMouseDown
+    target.invoke_(node)
+    assert runs == [{"id": "app.save"}]
+    appkit._app.event = None  # no current event: a programmatic choose runs too
+    target.invoke_(node)
+    assert runs == [{"id": "app.save"}, {"id": "app.save"}]

@@ -380,22 +380,26 @@ export function deleteSpan(words, indices, track) {
 }
 
 /**
- * The edit for Backspace: one `mute_range` per speaker (their own track only, the sync
- * group left alone), or null when there is nothing to delete.
+ * The edit for Backspace (owner, 2026-11-30: Backspace is a real delete, the gap stays): one
+ * `clear_range` per speaker (their own track only, the sync group left alone), or null when
+ * there is nothing to delete. `op` is "mute_range" for Shift+Backspace, which silences in place.
  */
-export function deleteWordsPlan(words, indices) {
+export function deleteWordsPlan(words, indices, op = "clear_range") {
   const edits = [];
   for (const track of ownerTracks(words, indices)) {
     const span = deleteSpan(words, indices, track);
     if (span) {
       edits.push({
-        op: "mute_range",
+        op,
         args: { ...span, track_ids: [track] },
       });
     }
   }
   return edits.length === 0 ? null : edits;
 }
+
+/** Shift+Backspace: the same stretch, muted in place on the speaker's own track. */
+export const muteWordsPlan = (words, indices) => deleteWordsPlan(words, indices, "mute_range");
 
 /**
  * The stretch X removes for these words, in frames: the same range the server's

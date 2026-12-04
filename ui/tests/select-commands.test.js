@@ -116,4 +116,46 @@ describe("the Select commands", () => {
     assert.equal(registry.can("select.none", base({ selection: new Set(["a1"]) })), true);
     assert.equal(registry.can("select.none", base({ rangeTracks: new Set(["A"]) })), true);
   });
+
+  test("Shift+End / Shift+Home select from the playhead to the end / start on the current track", () => {
+    const state = base({ playhead: 150 });
+    assert.deepEqual(ids(run("select.to_end", state)[0].selection), ["a2"]);
+    assert.deepEqual(ids(run("select.to_start", state)[0].selection), ["a1"]);
+  });
+
+  test("they follow the selected tracks, and the _all pair takes every track", () => {
+    const state = base({ playhead: 150, focusTrack: null, rangeTracks: new Set(["A", "B"]) });
+    assert.deepEqual(ids(run("select.to_end", state)[0].selection), ["a2", "b2"]);
+    assert.deepEqual(ids(run("select.to_start", state)[0].selection), ["a1", "b1"]);
+    const headers = base({ playhead: 150, rangeMode: "selected", trackSelection: new Set(["B"]) });
+    assert.deepEqual(ids(run("select.to_end", headers)[0].selection), ["b2"]);
+    const one = base({ playhead: 150 });
+    assert.deepEqual(ids(run("select.to_end_all", one)[0].selection), ["a2", "b2"]);
+    assert.deepEqual(ids(run("select.to_start_all", one)[0].selection), ["a1", "b1"]);
+  });
+
+  test("a clip under the playhead is in both directions; past the last clip to_end is off", () => {
+    const state = base({ playhead: 60 });
+    assert.deepEqual(ids(run("select.to_end", state)[0].selection), ["a1", "a2"]);
+    assert.deepEqual(ids(run("select.to_start", state)[0].selection), ["a1"]);
+    const { registry } = setup(base({ playhead: 900 }));
+    assert.equal(registry.can("select.to_end", base({ playhead: 900 })), false);
+    assert.equal(registry.can("select.to_start", base({ playhead: 900 })), true);
+  });
+});
+
+describe("the painted time area (#352)", () => {
+  test("clips in range selects from the area when no marks are set", () => {
+    const state = base({
+      focusTrack: null,
+      timeArea: { start: 40, end: 260, tracks: new Set(["A", "B"]) },
+    });
+    assert.equal(setup(state).registry.can("select.clips_in_range", state), true);
+    const patches = run("select.clips_in_range", state);
+    assert.deepEqual(ids(patches[0].selection), ["a1", "a2", "b1"]);
+  });
+  test("range on all tracks is available with only an area", () => {
+    const state = base({ timeArea: { start: 40, end: 260, tracks: new Set(["A"]) } });
+    assert.equal(setup(state).registry.can("select.range_all_tracks", state), true);
+  });
 });

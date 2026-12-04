@@ -347,7 +347,7 @@ def two_speakers() -> tuple[Project, dict]:
     return project(("a", "ma"), ("b", "mb")), {"ma": EN, "mb": FI}
 
 
-def test_a_soft_cut_mutes_the_speakers_own_track_and_moves_nothing():
+def test_a_soft_cut_deletes_on_the_speakers_own_track_and_keeps_the_gap():
     p, tr = two_speakers()
     um = next(c for c in cm.detect(p, tr) if c.text == "um,")
     plan = cm.apply_plan(p, um)
@@ -355,8 +355,8 @@ def test_a_soft_cut_mutes_the_speakers_own_track_and_moves_nothing():
     assert plan.tracks == ("a",)
     assert plan.spans == ((fr(1.4), fr(1.7)),)
     a = plan.project.track("a")
-    muted = [(c.start, c.end) for c in a.clips if c.muted]
-    assert muted == [(fr(1.4), fr(1.7))]
+    assert not any(c.start < fr(1.7) and c.end > fr(1.4) for c in a.clips)
+    assert not any(c.muted for c in a.clips)
     assert plan.project.track("b") == p.track("b")
     assert plan.project.length == p.length
     assert plan.preview["skip"] == [[fr(1.4), fr(1.7)]]
@@ -372,7 +372,8 @@ def test_a_group_silence_soft_cuts_every_track_of_the_group():
     plan = cm.apply_plan(p, pause)
     assert set(plan.tracks) == {"a", "b"}
     for tid in ("a", "b"):
-        assert any(c.muted for c in plan.project.track(tid).clips)
+        track = plan.project.track(tid)
+        assert not any(c.muted for c in track.clips)
 
 
 def test_explicit_tracks_override_the_default():

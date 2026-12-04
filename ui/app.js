@@ -37,6 +37,7 @@ import { openContextMenu } from "./context-menu.js";
 import { contextMenuItems } from "./context-menu-model.js";
 import {
   noteRun as coreLoopNoteRun,
+  emptyCoreLoop,
   readCoreLoop,
   showsOnLaunch,
   writeCoreLoop,
@@ -164,7 +165,7 @@ import { createPreferencesDialog } from "./preferences-dialog.js";
 import { loadPrefs } from "./prefs.js";
 import { nextPreroll, prerollLabel } from "./preroll.js";
 import { createProjectDialog } from "./project-dialog.js";
-import { patchClip } from "./provisional.js";
+import { patchClip, splitClipsProvisional } from "./provisional.js";
 import { normaliseQuickMute, QUICK_MUTE_KEY } from "./quick-mute.js";
 import { pasteRangeNotice, rangeLine } from "./range-info.js";
 import { rememberRange, stepRangeMemory } from "./range-memory.js";
@@ -182,7 +183,13 @@ import { createRecordView } from "./record-view.js";
 import { createRelinkConfirm, relinkPlan } from "./relink-media.js";
 import { renderWhen, selectionChoice } from "./render-listen-model.js";
 import { createRenderListenView } from "./render-listen-view.js";
-import { forwardFromClip } from "./selection-ops.js";
+import {
+  clipsCrossing,
+  forwardFromClip,
+  forwardFromClips,
+  nearestBorder,
+  startingFrom,
+} from "./selection-ops.js";
 import { createSendCopyDialog } from "./send-copy-dialog.js";
 import { arrivedValues, windowChoice } from "./send-window-model.js";
 import { createSeriesDialog } from "./series-dialog.js";
@@ -210,6 +217,7 @@ import {
   nextStop,
   prevStopOrStart,
   SCOPE_MODE,
+  SILENCE_MODE,
   scopeChoice,
   scopeIndicatorKey,
   stopsForScope,
@@ -961,6 +969,18 @@ function setMusicUnder(db) {
   prefs.set(MUSIC_UNDER_KEY, value);
 }
 
+// Preferences > Audio buffer: the choice is remembered here and told to the engine at start.
+const BUFFER_KEY = "bufferMode";
+const normaliseBuffer = (value) => (["low", "auto", "safe"].includes(value) ? value : "auto");
+setState({ bufferMode: normaliseBuffer(prefs.get(BUFFER_KEY)) });
+if (getState().bufferMode !== "auto") api.putBuffer(getState().bufferMode).catch(() => {});
+function setBufferMode(mode) {
+  const value = normaliseBuffer(mode);
+  setState({ bufferMode: value });
+  prefs.set(BUFFER_KEY, value);
+  api.putBuffer(value).catch((error) => showNotice(error.message));
+}
+
 const FAST_KEY = "fast";
 setState({ fast: fromStored(prefs.getJson(FAST_KEY, null)) });
 function changeFast(change) {
@@ -1092,6 +1112,7 @@ const actions = {
         rangeTracks: state.rangeTracks,
         inPoint: state.inPoint,
         outPoint: state.outPoint,
+        timeArea: state.timeArea,
         trackSelection: state.trackSelection,
         rangeMode: state.rangeMode,
         focusMode: state.focusMode,
@@ -1104,7 +1125,13 @@ const actions = {
         clearTracks: () => setState(clearTrackSelection()),
         // Clear the clip selection, the range and the in and out marks (owner, 2026-10-18).
         clearMarks: () =>
-          setState({ selection: new Set(), rangeTracks: new Set(), inPoint: null, outPoint: null }),
+          setState({
+            selection: new Set(),
+            rangeTracks: new Set(),
+            inPoint: null,
+            outPoint: null,
+            timeArea: null,
+          }),
         leaveFocus: () => leaveFocus(),
         focusTimeline: () => focusPanel("timeline"),
       },
@@ -1184,7 +1211,7 @@ const actions = {
     prefs.set(PAUSE_BREAK_KEY, id);
     setState({ pauseBreak: id });
   },
-  tabStop: (direction) => void tabStop(direction),
+  tabStop: (direction, options) => void tabStop(direction, options),
   /** Alt+Tab (Shift+T): word, edge or sound scope, remembered per user, named in a notice. */
   cycleTabScope() {
     const scope = cycleScope(tabScope());
@@ -1357,6 +1384,8 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
   const patch = {
     panel: "timeline",
     rangeTracks: new Set(),
+    // A click on a lane or clip ends the painted time area (#352); Shift/Cmd picks keep it.
+    ...(additive ? {} : { timeArea: null }),
     implicitRangeTarget: hit.gate?.implicit
       ? {
           trackId: hit.gate.trackId,
@@ -1376,9 +1405,37 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
   // A narration placeholder is picked like a clip (WP43): one at a time, never with a clip.
   if (!additive)
     patch.placeholderSelected = hit.placeholder && !hit.clip ? hit.placeholder.id : null;
-  if (mod && event.altKey && hit.clip && hit.row?.kind === "track") {
+  if (mod && event.altKey && hit.clip && hit.row?.kind === "track" && hit.gate?.range) {
+    // Cmd+Alt+click inside an Auto-Silence portion: its nearest border counts as a clip border.
+    // Every clip crossing it is split there (one undo step), then everything from there on is
+    // selected, on all tracks (owner, 2026-11-29).
+    const at = nearestBorder(hit.gate.range, hit.frame);
+    const crossing = clipsCrossing(state.project, at);
+    const pick = () => expandGroups(getState().project, startingFrom(getState().project, at));
+    if (crossing.length === 0) patch.selection = pick();
+    else {
+      editor.change({
+        op: "split_clips",
+        args: { at, clip_ids: crossing },
+        label: t("ui.edit.label.split"),
+        provisional: (project) => splitClipsProvisional(project, at, crossing),
+        // The server's answer carries its own ids: pick again from the project it sent.
+        done: () => setState({ selection: pick() }),
+      });
+      // The split shows at once (provisional): select from the screen's project now.
+      patch.selection = pick();
+    }
+    noteCoreLoop("select.forward_all_tracks_from_clips");
+  } else if (mod && event.altKey && hit.clip && hit.row?.kind === "track") {
     // Cmd+Alt+click (Hindenburg): this clip and every clip after it, on all tracks.
     patch.selection = expandGroups(state.project, forwardFromClip(state.project, hit.clip.id));
+    noteCoreLoop("select.forward_all_tracks_from_clips");
+  } else if (mod && event.shiftKey && !event.altKey && hit.clip && hit.row?.kind === "track") {
+    // Shift+Cmd+click (owner, 2026-11-30): this clip and every clip after it on its own track.
+    patch.selection = expandGroups(
+      state.project,
+      forwardFromClips(state.project, new Set([hit.clip.id])),
+    );
   } else if (event.shiftKey && hit.row?.kind === "bus" && hit.row.collapsed) {
     // Shift+click on a folded bus: add the member clips under the pointer to the selection.
     const selection = new Set(state.selection);
@@ -1389,6 +1446,8 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
   else if (intent.selection === "clear") patch.selection = new Set();
   else if (intent.selection === "toggle")
     patch.selection = toggleGroupSelection(state.project, state.selection, intent.clip.id);
+  // A click that picked clips ticks the onboarding card's click-select row.
+  if (patch.selection?.size) noteCoreLoop("timeline.click_select");
   setState(patch);
   // A click on the playhead handle or line puts Follow back on; it is in view, so the view
   // does not move. A click merely near its time does not (follow-model.js).
@@ -1406,10 +1465,15 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
 // `rangeTracks` for when they take a set. Released with Alt held it is the clips the drag
 // touched (`selection`), the marks at their span and their tracks.
 function onRangeDragged({ start, end, tracks, trackId, selection }) {
+  // Released with Alt held the drag was a marquee: the onboarding card's marquee row ticks.
+  // Otherwise it painted the range (empty-space or Shift drag): the page-1 range row ticks.
+  if (selection) noteCoreLoop("timeline.marquee_select");
+  else noteCoreLoop("timeline.range_paint");
+  // A drag never sets In/Out (#352): the marquee selects clips, anything else paints a time area.
   setState({
-    ...(selection ? { selection } : {}),
-    inPoint: start,
-    outPoint: end,
+    ...(selection
+      ? { selection, timeArea: null }
+      : { timeArea: { start, end, tracks: new Set(tracks) } }),
     rangeTracks: new Set(tracks),
     focusTrack: trackId,
     focusBus: null,
@@ -1559,6 +1623,7 @@ const keyboard = setupKeyboard({
     openHelp: () => void help.open(),
     openWhatsNew: (after) => openWhatsNew(after),
     openCoreLoop: () => openCoreLoop(),
+    restartCoreLoop: () => restartCoreLoop(),
     revealSidebar: () => setSidebar(true),
     undo: () => undo(),
     redo: () => redo(),
@@ -1731,6 +1796,7 @@ const keyboard = setupKeyboard({
     seriesMusicClipboard: () => void seriesMusicClipboard(),
     openRecord: () => void recordView.open(),
     recordingFrame: () => recordView.liveFrame(),
+    playheadFrame: () => playheadNow(),
     // TEMPORARY (marker timing debug): what each source says at this moment.
     markerDiag: () => ({
       state: getState().playhead,
@@ -1986,19 +2052,22 @@ async function ensureWords() {
   }
 }
 
-async function tabStop(direction) {
+async function tabStop(direction, { silence = false } = {}) {
   const state = getState();
   if (!state.project) return;
   const scope = tabScope();
   const track = state.focusTrack ?? null;
   try {
     let stops;
+    // Ctrl+Tab: the silent stretches' borders too, on every track.
+    const silent = silence ? await serverStops(SILENCE_MODE, null) : [];
     if (scope === "word") {
       await ensureWords();
       stops = stopsForScope(scope, {
         words: getState().words,
         track,
         markers: state.project.markers,
+        silence: silent,
       });
     } else {
       // Seams are on any track; sounds follow the focused track.
@@ -2006,6 +2075,7 @@ async function tabStop(direction) {
       stops = stopsForScope(scope, {
         server: await serverStops(SCOPE_MODE[scope], serverTrack),
         markers: state.project.markers,
+        silence: silent,
       });
     }
     const from = getState().playhead ?? 0;
@@ -2692,11 +2762,16 @@ const silenceOptions = () => normaliseSilence(getState().autoSilence);
  * dialog's choice.
  */
 async function autoSilence(options = silenceOptions()) {
+  // One run at a time: the button shows a ring and ignores clicks, and so do the key and menu.
+  if (getState().autoSilenceBusy) return;
+  setState({ autoSilenceBusy: true });
   try {
     apply(await api.command("auto_silence", options));
     showNotice(t("ui.auto_silence.done"), "ok", { undo: true });
   } catch (error) {
     showError(error);
+  } finally {
+    setState({ autoSilenceBusy: false });
   }
 }
 
@@ -3665,6 +3740,7 @@ function openPreferences() {
       playBefore: (seconds) => setPlayBeforeLength(seconds),
       quickMute: (seconds) => setQuickMuteLength(seconds),
       musicUnder: (db) => setMusicUnder(db),
+      bufferMode: (mode) => setBufferMode(mode),
     },
     run: (command) => keyboard.registry.run(command, null, getState()),
     canRun: (command) => keyboard.registry.can(command, getState()),
@@ -4382,6 +4458,7 @@ const timeline = createTimeline({
       // Nothing but an explicit group moves along with it (WP83).
       const change = clipDragChange(ids, move);
       if (!change) return;
+      noteCoreLoop("timeline.clip_move");
       setState({ selection: new Set(ids) }); // the press selected one clip; a move keeps all
       editor.change({
         op: change.op,
@@ -4686,6 +4763,7 @@ function render(state, patch, previous = null) {
       "silencePreview",
       "inPoint",
       "outPoint",
+      "timeArea",
     )
   ) {
     overview.redraw();
@@ -4717,7 +4795,7 @@ function render(state, patch, previous = null) {
     $("play-icon").textContent = sounding ? "■" : "▶";
     $("play-label").textContent = t(sounding ? "ui.transport.stop" : "ui.transport.play");
   }
-  if (touched("loop", "project", "inPoint", "outPoint", "selection")) {
+  if (touched("loop", "project", "inPoint", "outPoint", "timeArea", "selection")) {
     const button = $("loop");
     button.setAttribute("aria-pressed", String(state.loop));
     button.disabled = !keyboard.registry.can("transport.loop", state);
@@ -4793,6 +4871,7 @@ function render(state, patch, previous = null) {
       "project",
       "inPoint",
       "outPoint",
+      "timeArea",
       "rangeMode",
       "trackSelection",
       "rangeTracks",
@@ -4931,14 +5010,19 @@ function render(state, patch, previous = null) {
     }
   }
   // Starting or stopping playback puts Follow back on (follow-model.js).
-  if (previous && previous.playing !== state.playing && state.followPaused)
-    followEvent({ type: state.playing ? "play-start" : "play-stop" });
-  if (touched("playhead", "playing", "zoom", "scroll", "followMode", "followPaused"))
-    follow(state, touched("playhead"));
+  let current = state;
+  if (previous && previous.playing !== current.playing && current.followPaused) {
+    followEvent({ type: current.playing ? "play-start" : "play-stop" });
+    current = getState();
+  }
+  if (touched("playhead", "playing", "zoom", "scroll", "followMode", "followPaused")) {
+    follow(current, touched("playhead"));
+    current = getState();
+  }
   if (touched("playhead", "playing", "zoom", "scroll", "followPaused", "project"))
-    updateFollowChip(state);
+    updateFollowChip(current);
   toolbarRail?.update();
-  transcript.update(state, patch);
+  transcript.update(current, patch);
 }
 
 // The Follow chip in the timeline corner (on = accent, off = dim) and, with Follow off and the
@@ -5017,21 +5101,37 @@ coreLoopPanel = createCoreLoopPanel({
     coreLoop = { ...coreLoop, hidden: true };
     writeCoreLoop(prefs, coreLoop);
   },
+  onRestart: () => restartCoreLoop(),
 });
 coreLoopPanel.update(coreLoop);
-keyboard.registry.onRun((id) => {
+// One noting path for command runs and for the marquee gesture (fed from onRangeDragged,
+// where the pointer work really happened - not on a bare Alt+press).
+function noteCoreLoop(id) {
   const step = coreLoopNoteRun(coreLoop, id);
   if (step.state === coreLoop) return;
   coreLoop = step.state;
   writeCoreLoop(prefs, coreLoop);
   coreLoopPanel.update(coreLoop);
   if (step.ticked) coreLoopPanel.flash(step.ticked);
-});
+}
+keyboard.registry.onRun(noteCoreLoop);
 // show() rebuilds the rows (remaps, the language), so the state goes back on after it.
 if (showsOnLaunch(coreLoop)) openCoreLoop();
+// A dismissed card leaves its chip, so it stays findable where it was.
+else coreLoopPanel.showChip();
 
 // Help > A few keys for editing…: the card again, even after it was hidden or finished.
 function openCoreLoop() {
+  coreLoopPanel.show();
+  coreLoopPanel.update(coreLoop);
+}
+
+// Start over (the card's button, or Help > Start the tour over): the progress is cleared,
+// the card comes back on page 1, and it keeps showing on launch again.
+function restartCoreLoop() {
+  coreLoop = { ...emptyCoreLoop(), hidden: false };
+  writeCoreLoop(prefs, coreLoop);
+  coreLoopPanel.firstPage();
   coreLoopPanel.show();
   coreLoopPanel.update(coreLoop);
 }
@@ -5118,6 +5218,7 @@ function follow(state, moved = false) {
     scroll: state.scroll,
     zoom: state.zoom,
     width: width(),
+    totalFrames: viewEnd(),
   });
   if (next.scroll !== state.scroll || next.paused !== state.followPaused) {
     setState({ scroll: next.scroll, followPaused: next.paused });

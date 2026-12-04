@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  comboForNative,
   findCollisions,
   loadOverrides,
   parseOverrideText,
@@ -186,5 +187,34 @@ describe("storage and files", () => {
     assert.deepEqual(JSON.parse(text), { a: "Q", b: null });
     assert.deepEqual(parseOverrideText(text), { ok: true, value: { a: "Q", b: null } });
     assert.equal(parseOverrideText("{oops").ok, false);
+  });
+});
+
+describe("comboForNative (#330)", () => {
+  test("a combo becomes plain data with Shift folded into symbol characters", () => {
+    assert.deepEqual(comboForNative("Mod+Shift+Z", "mac"), {
+      mod: true,
+      ctrl: false,
+      alt: false,
+      shift: true,
+      key: "Z",
+      kind: "code",
+    });
+    const symbol = comboForNative("Shift+Mod+?", "mac");
+    assert.equal(symbol.key, "?");
+    assert.equal(symbol.kind, "char");
+    assert.equal(symbol.shift, false); // the character carries it
+    assert.equal(symbol.mod, true);
+  });
+
+  test("Ctrl is its own modifier on a Mac and Mod elsewhere", () => {
+    assert.equal(comboForNative("Ctrl+Z", "mac").ctrl, true);
+    assert.equal(comboForNative("Ctrl+Z", "mac").mod, false);
+    assert.equal(comboForNative("Ctrl+Z", "other").mod, true);
+    assert.equal(comboForNative("Ctrl+Z", "other").ctrl, false);
+  });
+
+  test("malformed text has no combo", () => {
+    assert.equal(comboForNative("nonsense words", "mac"), null);
   });
 });

@@ -6,7 +6,7 @@
 import { busOfFocus } from "./bus-collapse.js";
 import { trackRoleChoice } from "./bus-role.js";
 import { EXPORT_FORMAT_IDS } from "./export-commands.js";
-import { formatCombo } from "./keymap-config.js";
+import { comboForNative, formatCombo } from "./keymap-config.js";
 import { modifierLayers, pickLayer } from "./modifiers.js";
 
 const item = (id) => ({ kind: "item", id });
@@ -102,6 +102,8 @@ const GO = submenu("menu.go", [
   SEP,
   item("nav.prev_stop"),
   item("nav.next_stop"),
+  item("nav.prev_stop_silence"),
+  item("nav.next_stop_silence"),
   item("nav.tab_target_cycle"),
   SEP,
   item("track.prev"),
@@ -439,6 +441,7 @@ export const MENU = [
       TRANSCRIBE_LOCAL,
       TRANSCRIBE_COLAB,
       item("transcript.delete_words"),
+      item("transcript.mute_words"),
       item("transcript.remove_words"),
       item("transcript.cut_words"),
       item("transcript.correct"),
@@ -602,6 +605,7 @@ export const MENU = [
       item("help.open"),
       item("help.keys"),
       item("help.core_loop"),
+      item("help.core_loop_restart"),
       item("help.whats_new"),
       {
         kind: "submenu",
@@ -637,6 +641,14 @@ export function menuTargets(menu) {
  *    alternate, hint, tooltip } | { kind: "separator" } | { kind: "submenu", label, items }] }]
  * `keys` is the first key of the command ("" when it has none), `held` the modifiers down.
  */
+// Commands a pointer gesture also fires: the menu shows the gesture next to the key (or
+// alone when the command has no key) so it can be discovered (owner, 2026-11-30, #353).
+const CLICK_GESTURES = {
+  "clip.mute": { mac: "⌥-click", other: "Alt-click" },
+  "select.forward_from_clips": { mac: "⇧⌘-click", other: "Ctrl+Shift-click" },
+  "select.forward_all_tracks_from_clips": { mac: "⌥⌘-click", other: "Ctrl+Alt-click" },
+};
+
 export function resolveMenu({ menu, entries, registry, state, label, platform, held }) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   const layers = modifierLayers(entries, platform);
@@ -649,10 +661,10 @@ export function resolveMenu({ menu, entries, registry, state, label, platform, h
     const name = entry ? label(entry.labelKey) : baseId;
     const planned = registry.status(id) !== "ready";
     let keys = entry?.raw.length ? formatCombo(entry.raw[0], platform) : "";
-    if (baseId === "clip.mute") {
-      const clickGesture = platform === "mac" ? "⌥-click" : "Alt-click";
-      keys = keys ? `${keys}, ${clickGesture}` : clickGesture;
-    }
+    const gesture = CLICK_GESTURES[baseId]?.[platform === "mac" ? "mac" : "other"];
+    if (gesture) keys = keys ? `${keys}, ${gesture}` : gesture;
+    // The native macOS menu draws the key itself when it gets a real equivalent (#330).
+    const combo = entry?.raw.length ? comboForNative(entry.raw[0], platform) : null;
     const hintKey = registry.hintKey(id);
     const hint = hintKey ? label(hintKey) : name;
     return {
@@ -661,6 +673,7 @@ export function resolveMenu({ menu, entries, registry, state, label, platform, h
       baseId,
       label: name,
       keys,
+      ...(combo ? { combo } : {}),
       enabled: !planned && registry.can(id, state),
       checked: CHECKED[baseId] ? CHECKED[baseId](state) : undefined,
       planned,

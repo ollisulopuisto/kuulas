@@ -1274,7 +1274,9 @@ def test_hung_engine_times_out_and_hands_off_what_exists(session, recorder,
     """Owner, 2026-11-01: a hung recognizer cannot wedge the take or the handoff."""
     monkeypatch.setattr(RecordSession, "LIVE_FLUSH_TIMEOUT_S", 0.5)
     gate = threading.Event()  # never set: the engine call never returns
+    entered = threading.Event()  # set once the runner is inside the engine call
     def hung_engine(audio, rate):
+        entered.set()
         gate.wait()
         return []
     published = Published()
@@ -1286,7 +1288,7 @@ def test_hung_engine_times_out_and_hands_off_what_exists(session, recorder,
     try:
         rs.start(device={"index": 0, "name": "Fake Mic"}, channel=1,
                  track_id=None, name="Olli", at=0, live_transcription=True)
-        time.sleep(2.0)  # the runner is stuck inside the first engine call
+        wait_until(entered.is_set, timeout=10)  # the runner is inside the engine call
         rs.stop("two_step")  # returns: the take finalizes despite the hang
         wait_until(lambda: not rs.status()["recording"], timeout=20)
         media = session.state.media[0]  # imported while the engine still hangs

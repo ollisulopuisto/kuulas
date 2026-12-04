@@ -149,6 +149,7 @@ export function registerEditCommands(registry, { app, t, formatSeconds }) {
           app.patch({
             inPoint: null,
             outPoint: null,
+            timeArea: null,
             rangeTracks: new Set(),
             selection: new Set(),
           });

@@ -176,6 +176,10 @@ def request_language(header: str | None, default: str) -> str:
 # -- bodies --------------------------------------------------------------------
 
 
+class BufferBody(BaseModel):
+    mode: str
+
+
 class LanguageBody(BaseModel):
     setting: str
 
@@ -873,6 +877,23 @@ def create_app(session, engine, *, language: str | None = None,
         messages.set_language(request_language(None, default_language))
         return JSONResponse({"setting": messages.language_setting(),
                              "language": messages.language()})
+
+    @app.get("/api/engine/buffer")
+    def get_buffer():
+        """Preferences > Audio buffer: the choice (low, auto, safe), the size in use."""
+        status = engine.status()
+        return JSONResponse({"mode": status.get("buffer_mode", "auto"),
+                             "blocksize": status.get("blocksize")})
+
+    @app.put("/api/engine/buffer")
+    def put_buffer(body: BufferBody):
+        try:
+            engine.set_buffer_mode(body.mode)
+        except ValueError:
+            raise BadRequestError("error.server.bad_request", detail=body.mode) from None
+        status = engine.status()
+        return JSONResponse({"mode": status.get("buffer_mode", "auto"),
+                             "blocksize": status.get("blocksize")})
 
     @app.get("/api/view-memory")
     def get_view_memory():

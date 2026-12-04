@@ -361,6 +361,7 @@ export const SYNONYMS = {
   // -- finding, marking ------------------------------------------------------------------------
   "transcript.find": ["search", "find text", "hae", "etsi", "haku", "sanahaku"],
   "transcript.correct": ["fix words", "edit text", "typo", "spelling", "korjaa", "muokkaa tekstiä"],
+  "transcript.mute_words": ["silence words", "mute words", "mykistä sanat"],
   "transcript.delete_words": ["remove words", "erase words", "cut words", "poista sanat"],
   "transcript.remove_words": ["remove words", "erase words", "ripple", "poista sanat"],
   "transcript.cut_words": ["cut words", "leikkaa sanat"],

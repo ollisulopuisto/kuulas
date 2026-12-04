@@ -1,5 +1,5 @@
-// The transcript dock's "Transcription missing" list (pure): one row per recording of the
-// project that has no transcript, with what the background jobs (WP79) are doing with it.
+// The transcript dock's transcribe view (pure): every recording of the project once, with what
+// the background jobs (WP79) are doing with it and which engine made the existing transcript.
 
 const ACTIVE = new Set(["queued", "running"]);
 const FAILED = new Set(["failed", "cancelled", "interrupted"]);
@@ -13,13 +13,8 @@ export function colabAuthState(status) {
   return status.signed_in ? "signed_in" : "sign_in";
 }
 
-/**
- * `media`: [{ id, name }] the recordings in use; `transcribed`: the ids that have words;
- * `jobs`: /api/jobs. -> { rows: [{ id, name, status: "none"|"queued"|"running"|"failed",
- * progress, backend, error }], all: ids with no job to start together (null below two) }.
- */
-export function offerRows({ media, transcribed, jobs }) {
-  const done = new Set(transcribed);
+/** Recording id -> { status, job } for the job that matters most right now. */
+function jobsByMedia(jobs) {
   const byMedia = new Map();
   for (const job of jobs) {
     if (job.kind !== "transcribe" || !Array.isArray(job.media)) continue;
@@ -30,24 +25,101 @@ export function offerRows({ media, transcribed, jobs }) {
       if (!known || RANK[status] >= RANK[known.status]) byMedia.set(id, { status, job });
     }
   }
-  const rows = media
-    .filter((item) => !done.has(item.id))
-    .map((item) => {
-      const found = byMedia.get(item.id);
+  return byMedia;
+}
+
+/** The short engine name of an existing transcript: "whisper" | "orukeet" | "colab". */
+export function engineOf(engine = {}) {
+  if (engine.backend === "colab") return "colab";
+  if (engine.tool === "orukeet") return "orukeet";
+  return "whisper";
+}
+
+/** The transcribe() options behind one engine choice ("whisper" | "orukeet" | "colab"). */
+export function engineOptions(engine) {
+  if (engine === "colab") return { backend: "colab" };
+  if (engine === "orukeet") return { localEngine: "orukeet" };
+  return {};
+}
+
+/**
+ * `media`: [{ id, name }] the recordings in use; `transcribed`: the ids that have words;
+ * `jobs`: /api/jobs; `transcriptInfo`: { id: { engine } } of the existing transcripts.
+ * -> { rows: [{ id, name, status: "transcribed"|"none"|"queued"|"running"|"failed", engine,
+ *      progress, jobId, message, error, cancelled }] in project order,
+ *     done: how many have a transcript,
+ *     startable: ids the missing-run covers (none or failed),
+ *     rerunnable: ids an everything-run covers (nothing in flight) }.
+ */
+export function runRows({ media, transcribed, jobs, transcriptInfo = {} }) {
+  const done = new Set(transcribed);
+  const byMedia = jobsByMedia(jobs);
+  const rows = media.map((item) => {
+    const found = byMedia.get(item.id);
+    if (found?.status === "queued" || found?.status === "running") {
       return {
         id: item.id,
         name: item.name,
-        status: found?.status ?? "none",
-        progress: found?.job.progress ?? 0,
-        backend: found?.job.backend ?? null,
-        jobId: found?.job.id ?? null,
-        message: found?.job.message ?? "",
-        error: found?.status === "failed" ? (found.job.error?.text ?? "") : "",
-        cancelled: found?.job.state === "cancelled",
+        status: found.status,
+        engine: done.has(item.id) ? engineOf(transcriptInfo[item.id]?.engine) : null,
+        progress: found.job.progress ?? 0,
+        backend: found.job.backend ?? null,
+        jobId: found.job.id ?? null,
+        message: found.job.message ?? "",
+        error: "",
+        cancelled: false,
       };
-    });
-  const startable = rows.filter((row) => row.status === "none" || row.status === "failed");
-  return { rows, all: startable.length >= 2 ? startable.map((row) => row.id) : null };
+    }
+    if (done.has(item.id)) {
+      return {
+        id: item.id,
+        name: item.name,
+        status: "transcribed",
+        engine: engineOf(transcriptInfo[item.id]?.engine),
+        progress: 0,
+        backend: null,
+        jobId: null,
+        message: "",
+        error: "",
+        cancelled: false,
+      };
+    }
+    return {
+      id: item.id,
+      name: item.name,
+      status: found?.status ?? "none",
+      engine: null,
+      progress: found?.job.progress ?? 0,
+      backend: found?.job.backend ?? null,
+      jobId: found?.job.id ?? null,
+      message: found?.job.message ?? "",
+      error: found?.status === "failed" ? (found.job.error?.text ?? "") : "",
+      cancelled: found?.job.state === "cancelled",
+    };
+  });
+  const startable = rows
+    .filter((row) => row.status === "none" || row.status === "failed")
+    .map((row) => row.id);
+  const rerunnable = rows
+    .filter((row) => row.status !== "queued" && row.status !== "running")
+    .map((row) => row.id);
+  return {
+    rows,
+    done: rows.filter((row) => row.status === "transcribed" || row.engine != null).length,
+    startable,
+    rerunnable,
+  };
+}
+
+/** The recordings that still have no transcript: the old offer shape, from runRows. */
+export function offerRows({ media, transcribed, jobs }) {
+  const done = new Set(transcribed);
+  const { rows } = runRows({ media, transcribed, jobs });
+  const missing = rows.filter((row) => !done.has(row.id));
+  const startable = missing
+    .filter((row) => row.status === "none" || row.status === "failed")
+    .map((row) => row.id);
+  return { rows: missing, all: startable.length >= 2 ? startable : null };
 }
 
 /** Is any row waiting on a job (the dock then keeps asking /api/jobs)? */

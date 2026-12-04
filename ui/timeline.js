@@ -24,7 +24,7 @@ import {
 } from "./clip-drag.js";
 import { overLabel } from "./clip-overs.js";
 import { implicitPortions, implicitSilenceRanges } from "./clip-silence.js";
-import { averageWordFrames, layoutClipWords, wordsWideEnough } from "./clip-words.js";
+import { averageWordFrames, layoutClipWords, wordStride } from "./clip-words.js";
 import { dropTarget as clipboardDropTarget, dropOutlines } from "./clipboard-drag.js";
 import {
   gripPill,
@@ -63,6 +63,7 @@ import {
 } from "./ghost-wave.js";
 import { busHues, fileMark, needsFileMark, ribbonLayout, seamKind } from "./grammar.js";
 import { groupOutlines } from "./group-outline.js";
+import { gutterRulerSeek } from "./gutter-ruler.js";
 import { drawHistoryPreview, historyPreviewBoxes } from "./history-preview.js";
 import { detectPlatform, formatNumber, t } from "./i18n.js";
 import { ICONS } from "./icons.js";
@@ -129,7 +130,7 @@ import {
 import { readTheme } from "./theme.js";
 import { createTileStore } from "./tiles.js";
 import { createRestDelay } from "./tooltip.js";
-import { selectionBounds, wordAtTime } from "./transcript-model.js";
+import { selectionBounds } from "./transcript-model.js";
 import { pickLevel, waveformColumns } from "./waveform.js";
 import { createWaveformLayer } from "./waveform-layer.js";
 import { wheelIntent } from "./wheel.js";
@@ -145,6 +146,7 @@ const WORDS_FONT_PX = 10;
 const WORDS_ROW_H = 12;
 const WORDS_MIN_LANE = 52;
 const WORDS_PLAIN_ALPHA = 0.7;
+const WORDS_MARKER_ALPHA = 0.55;
 const WORDS_BACKING_ALPHA = 0.55;
 const WORDS_SELECTED_ALPHA = 0.5;
 /** The longest word that can start before the view and still reach into it (seconds). */
@@ -343,6 +345,7 @@ export function createTimeline({
     overlay.save();
     if (marksVeiled) overlay.globalAlpha = MARKS_VEILED_ALPHA;
     drawRange(state, height, spans);
+    drawTimeArea(state, layout);
     overlay.restore();
     const dimmed = inactiveTracks(state);
     const look = inactiveLook(state.inactiveStyle);
@@ -725,8 +728,24 @@ export function createTimeline({
   // The band in the ruler too (drawn after the ruler, under the flags), and the length as a
   // small accent-outlined pill centred on it; it hides the time labels under it, as the other
   // ruler flags do. No pill when the band is too narrow (marks.js lengthPill); no dashes.
+  function drawTimeArea(state, layout) {
+    const area = state.timeArea;
+    if (!area || !(area.end > area.start)) return;
+    const x1 = frameToX(area.start, state.scroll, state.zoom);
+    const x2 = frameToX(area.end, state.scroll, state.zoom);
+    overlay.fillStyle = theme.range;
+    for (const row of layout.rows) {
+      if (area.tracks && area.tracks.size > 0 && !area.tracks.has(row.id)) continue;
+      if (row.kind !== "track") continue;
+      const top = RULER_HEIGHT + row.top - state.scrollY;
+      overlay.fillRect(x1, top, x2 - x1, row.height);
+    }
+  }
+
   function drawRangeInRuler(state, rate) {
-    const { range } = markDrawing(state);
+    const area = state.timeArea;
+    const areaRange = area && area.end > area.start ? { start: area.start, end: area.end } : null;
+    const range = areaRange ?? markDrawing(state).range;
     if (range === null) return;
     const x1 = frameToX(range.start, state.scroll, state.zoom);
     const x2 = frameToX(range.end, state.scroll, state.zoom);
@@ -1548,8 +1567,9 @@ export function createTimeline({
   }
 
   // Words in the clips (WP69, clip-words.js). Nothing is looked up when the option is off, there
-  // are no words, or the zoom is too wide for the average word to be readable; the average is
-  // measured once per words list.
+  // are no words, or the zoom is past the thinning ladder's last rung; the average is measured
+  // once per words list. The ladder (wordStride) thins the words instead of truncating them:
+  // every 2nd, then every 3rd word drawn whole, the skipped ones marked with an ellipsis.
   let averageFrom = null;
   let averageFrames = 0;
   function clipWordsView(state) {
@@ -1559,12 +1579,13 @@ export function createTimeline({
       averageFrom = words;
       averageFrames = averageWordFrames(words);
     }
-    if (!wordsWideEnough(averageFrames, state.zoom)) return null;
+    const stride = wordStride(averageFrames, state.zoom);
+    if (stride === 0) return null;
     return {
       words,
-      current: wordAtTime(words, state.playhead ?? 0),
       selected: selectionBounds(state.transcriptSelection),
       lookback: WORDS_LOOKBACK_S * (state.project?.rate ?? 48000),
+      stride,
     };
   }
 
@@ -1580,8 +1601,8 @@ export function createTimeline({
       viewWidth: size.width,
       lookback: view.lookback,
       measure: (text) => overlay.measureText(text).width,
-      current: view.current,
       selected: view.selected,
+      stride: view.stride,
     });
     if (items.length === 0) return;
     const rowY = y + LABEL_H + 4;
@@ -1602,7 +1623,8 @@ export function createTimeline({
     for (const item of items) {
       const bright = item.mark !== "plain";
       overlay.fillStyle = bright ? theme.ink : colours.label;
-      overlay.globalAlpha = base * (bright ? 1 : WORDS_PLAIN_ALPHA);
+      const faint = item.marker ? WORDS_MARKER_ALPHA : WORDS_PLAIN_ALPHA;
+      overlay.globalAlpha = base * (bright ? 1 : faint);
       overlay.fillText(item.text, item.x, rowY + 1);
     }
     overlay.restore();
@@ -2989,6 +3011,24 @@ export function createTimeline({
     },
     { passive: false },
   );
+
+  // The empty corner left of 0:00 at ruler height (the gutter's top, no canvas there): a press
+  // puts the play cursor at 0:00 (#346). Only a press on the stack itself counts: headers and
+  // controls in the gutter keep their own clicks.
+  stack.addEventListener("pointerdown", (event) => {
+    if (event.target !== stack || event.button !== 0 || !getState().project) return;
+    const box = stack.getBoundingClientRect();
+    const gutter = parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue("--track-gutter-w"),
+    );
+    const frame = gutterRulerSeek({
+      x: event.clientX - box.left,
+      y: event.clientY - box.top,
+      gutter,
+      ruler: RULER_HEIGHT,
+    });
+    if (frame !== null) actions.seek(frame);
+  });
 
   measure();
   return {

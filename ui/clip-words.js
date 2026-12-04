@@ -30,6 +30,24 @@ export function wordsWideEnough(avgFrames, zoom, minPx = WORD_MIN_AVG_PX) {
   return avgFrames > 0 && zoom > 0 && avgFrames / zoom >= minPx;
 }
 
+/** The sparsest thinning of the zoom ladder: every word, every 2nd, every 3rd, then hidden. */
+export const WORD_STRIDE_MAX = 3;
+
+/**
+ * The word stride for the zoom (the D2 ladder): 1 = every word (the average word is at
+ * least WORD_MIN_AVG_PX wide), 2 or 3 = every 2nd/3rd word drawn full length with a marker
+ * at each skipped word, 0 = too far out to show anything. Thinning by N gives each drawn
+ * word N times the room, so the words stay whole instead of truncating.
+ */
+export function wordStride(avgFrames, zoom, minPx = WORD_MIN_AVG_PX, maxStride = WORD_STRIDE_MAX) {
+  if (!(avgFrames > 0) || !(zoom > 0)) return 0;
+  const avgPx = avgFrames / zoom;
+  for (let stride = 1; stride <= maxStride; stride++) {
+    if (avgPx * stride >= minPx) return stride;
+  }
+  return 0;
+}
+
 /**
  * `text` shortened to fit `widthPx` using `measure(text) -> px`: whole when it fits, else the
  * longest start plus an ellipsis, else "" (not even an ellipsis fits: the word is skipped).
@@ -84,9 +102,16 @@ export function clipWordIndices(words, { trackId, clip, from, to, lookback = 0 }
 
 /**
  * The words to draw in one clip: [{ index, text, x, w, mark }] with x and w in px, `text`
- * already fitted, `mark` "plain", "current" (the word under the play cursor, index
- * `current`) or "selected" (inside `selected` = [first, last] word index, or null).
+ * already fitted, `mark` "plain" or "selected" (inside `selected` = [first, last] word index, or null).
+ * The lane is static: the word under the play cursor is not marked.
  * A word is drawn from its own start to its own end, so two never overlap.
+ *
+ * `stride` (from wordStride) thins the words when the zoom is tight: every `stride`-th word
+ * of the clip is drawn whole, reaching into the skipped words' room up to the next drawn
+ * word, and each skipped word leaves an ellipsis marker ({ marker: true }) in its own slot
+ * so the position information survives. The marker slides right of whatever came before but
+ * never into the next drawn word; it is dropped only when its slot has no room left (long
+ * words eat the skipped slots). A skipped selected word marks its marker instead.
  */
 export function layoutClipWords({
   words,
@@ -97,8 +122,8 @@ export function layoutClipWords({
   viewWidth,
   lookback,
   measure,
-  current = -1,
   selected = null,
+  stride = 1,
 }) {
   const indices = clipWordIndices(words, {
     trackId,
@@ -108,17 +133,69 @@ export function layoutClipWords({
     lookback,
   });
   const clipEnd = clip.start + clip.length;
+  const markOf = (index) => {
+    if (selected && index >= selected[0] && index <= selected[1]) return "selected";
+    return "plain";
+  };
+  if (stride <= 1) {
+    const items = [];
+    for (const index of indices) {
+      const word = words[index];
+      const x = frameToX(Math.max(word.s, clip.start), scroll, zoom);
+      const w = frameToX(Math.min(word.e, clipEnd), scroll, zoom) - x;
+      const text = fitWord(word.w, w - WORD_GAP_PX, measure);
+      if (!text) continue;
+      items.push({ index, text, x, w: w - WORD_GAP_PX, mark: markOf(index) });
+    }
+    return items;
+  }
+  // The ordinal counts the clip's own words from the clip start, so the thinning pattern
+  // holds still while the view scrolls. The scan from the clip start counts the words the
+  // visible-stretch filter skipped (words that end at the view edge, or another track's).
+  let ordinal = 0;
+  if (indices.length > 0) {
+    const own = (word) => word.track === trackId && word.clip === clip.id;
+    for (let i = firstStartingAt(words, Math.max(clip.start - lookback, 0)); i < indices[0]; i++)
+      if (own(words[i]) && words[i].s < clipEnd && words[i].e > clip.start) ordinal++;
+  }
+  const entries = indices.map((index, i) => ({ index, ordinal: ordinal + i, word: words[index] }));
+  const shown = entries.filter((entry) => entry.ordinal % stride === 0);
+  const xOf = (word) => frameToX(Math.max(word.s, clip.start), scroll, zoom);
+  const rightOf = (i) => {
+    const next = shown[i + 1];
+    return next ? xOf(next.word) : frameToX(clipEnd, scroll, zoom);
+  };
   const items = [];
-  for (const index of indices) {
-    const word = words[index];
-    const x = frameToX(Math.max(word.s, clip.start), scroll, zoom);
-    const w = frameToX(Math.min(word.e, clipEnd), scroll, zoom) - x;
-    const text = fitWord(word.w, w - WORD_GAP_PX, measure);
-    if (!text) continue;
-    let mark = "plain";
-    if (index === current) mark = "current";
-    else if (selected && index >= selected[0] && index <= selected[1]) mark = "selected";
-    items.push({ index, text, x, w: w - WORD_GAP_PX, mark });
+  let contentRight = Number.NEGATIVE_INFINITY;
+  let nextShown = 0;
+  for (const entry of entries) {
+    const x = xOf(entry.word);
+    if (entry.ordinal % stride === 0) {
+      const room = rightOf(nextShown) - x - WORD_GAP_PX;
+      nextShown++;
+      const text = fitWord(entry.word.w, room, measure);
+      if (!text) continue;
+      const w = measure(text);
+      items.push({ index: entry.index, text, x, w, mark: markOf(entry.index) });
+      contentRight = x + w;
+    } else {
+      const nextX =
+        nextShown < shown.length ? xOf(shown[nextShown].word) : Number.POSITIVE_INFINITY;
+      const w = measure(ELLIPSIS);
+      // The marker keeps the skipped word's slot: it slides right of whatever came before
+      // but never into the next drawn word, and is dropped only when no room is left.
+      const mx = Math.max(x, contentRight + WORD_GAP_PX);
+      if (mx + w + WORD_GAP_PX > nextX) continue;
+      items.push({
+        index: entry.index,
+        text: ELLIPSIS,
+        x: mx,
+        w,
+        mark: markOf(entry.index),
+        marker: true,
+      });
+      contentRight = mx + w;
+    }
   }
   return items;
 }

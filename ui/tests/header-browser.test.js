@@ -199,6 +199,29 @@ test("the card's pan dial never reveals the stray fixed readout (Devin, #233)", 
   assert.equal(result.panOutputDisplay, "none", "the pan readout shows in the card");
 });
 
+test("the card's pan dial is 60 px, beside the buttons; the level rail has its own row", async () => {
+  const { pan } = await measure(`density=comfortable&pan=Bob`);
+  assert.equal(pan.dialW, 60);
+  assert.equal(pan.dialH, 60);
+  assert.equal(pan.buttonH, 48, "the buttons keep their size");
+  assert.ok(pan.dialClearOfButtons, "the dial does not overlap the buttons");
+  assert.ok(pan.gainBelowButtons, "the level sits under the buttons row");
+  assert.ok(pan.gainFullWidth, "the level rail spans the card");
+});
+
+for (const [lane, above] of [
+  [80, false],
+  [129, false],
+  [130, true],
+  [240, true],
+]) {
+  test(`${lane}px lane: the name pill is ${above ? "above" : "right of"} the control pill`, async () => {
+    const { namePos } = await measure(`density=comfortable&lane=${lane}&namepos=Alice`);
+    assert.equal(namePos.above, above, JSON.stringify(namePos));
+    assert.equal(namePos.right, !above, JSON.stringify(namePos));
+  });
+}
+
 for (const lane of [80, 140, 240]) {
   test(`${lane}px lane: the pinned popover leaves the resize grip alone`, async () => {
     const result = await measure(`density=comfortable&lane=${lane}&open=Bob`);
@@ -207,6 +230,33 @@ for (const lane of [80, 140, 240]) {
     assert.equal(result.gripHit, true, "the grip is what a pointer hits at its centre");
     assert.equal(overlap(result.flyout, result.grip), false);
     assert.deepEqual(result.calls, [["setLaneHeight", "t2", null]], "double-click resets the lane");
+  });
+}
+
+// The name becomes the open card's header band on every lane height (owner, 2026-12-02): it
+// stretches across the card and sits at the card's top, whether it rested beside the control
+// pill (80 px) or above it (name-top lanes, 130 px and up).
+for (const [lane, nameTop] of [
+  [80, false],
+  [140, true],
+  [240, true],
+]) {
+  test(`${lane}px lane: the name becomes the card's header band on open`, async () => {
+    const { nameStay } = await measure(`density=comfortable&lane=${lane}&namestay=Alice`);
+    assert.equal(nameStay.nameTop, nameTop, `expected nameTop=${nameTop}`);
+    assert.ok(
+      nameStay.openName.width > nameStay.collapsedName.width + 20,
+      `the band did not stretch on open: ${JSON.stringify(nameStay)}`,
+    );
+    // The band heads the card's right column: level with the strip's top, right of the strip.
+    assert.ok(
+      Math.abs(nameStay.openName.top - nameStay.openStrip.top) < 1,
+      `the band is not level with the strip's top: ${JSON.stringify(nameStay)}`,
+    );
+    assert.ok(
+      nameStay.openName.left >= nameStay.openStrip.left + nameStay.openStrip.width - 0.5,
+      `the band is not right of the strip: ${JSON.stringify(nameStay)}`,
+    );
   });
 }
 

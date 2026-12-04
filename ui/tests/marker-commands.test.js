@@ -5,7 +5,12 @@ import { deleteTarget, newMarkerId, registerMarkerCommands } from "../marker-com
 
 const m = (id, start, extra = {}) => ({ id, name: id, start, kind: "marker", ...extra });
 
-function setup(initial, recordingFrame = () => null, markerDiag = undefined) {
+function setup(
+  initial,
+  recordingFrame = () => null,
+  playheadFrame = undefined,
+  markerDiag = undefined,
+) {
   let state = { playhead: 0, inPoint: null, outPoint: null, ...initial };
   const registry = createRegistry();
   const calls = { edits: [], toasts: [], seeks: [], patches: [] };
@@ -24,6 +29,7 @@ function setup(initial, recordingFrame = () => null, markerDiag = undefined) {
       },
       toast: (text, options) => calls.toasts.push([text, options]),
       recordingFrame,
+      playheadFrame,
       markerDiag,
       seek: (frame) => calls.seeks.push(frame),
       jump: (frame) => calls.seeks.push(frame),
@@ -32,11 +38,35 @@ function setup(initial, recordingFrame = () => null, markerDiag = undefined) {
   return { registry, calls, get: () => state };
 }
 
+describe("marker.add while playing", () => {
+  test("lands on the drawn cursor, not the state's trailing copy (also at 2x)", () => {
+    // The state's playhead trails the cursor; at 2x the gap is twice as long in programme frames.
+    const { registry, calls, get } = setup(
+      { project: { markers: [] }, playhead: 960_000, playing: true, speed: 2 },
+      () => null,
+      () => 962_400,
+    );
+    assert.equal(registry.run("marker.add", null, get()), true);
+    assert.equal(calls.edits[0].args.start, 962_400);
+  });
+
+  test("a take still wins over the cursor", () => {
+    const { registry, calls, get } = setup(
+      { project: { markers: [] }, playhead: 0 },
+      () => 777,
+      () => 5,
+    );
+    registry.run("marker.add", null, get());
+    assert.equal(calls.edits[0].args.start, 777);
+  });
+});
+
 describe("marker.add temporary timing debug", () => {
   test("the toast carries the three sources; nothing extra without the hook", () => {
     const { registry, calls, get } = setup(
       { project: { rate: 48000, markers: [] }, playhead: 48000 },
       () => null,
+      undefined,
       () => ({ state: 48000, drawn: 81600, ageMs: 120, playing: true, speed: 1 }),
     );
     registry.run("marker.add", null, get());

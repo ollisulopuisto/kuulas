@@ -132,10 +132,10 @@ const GUARDED = {
   "inspector.js": [224],
   "markers-panel.js": [42],
   "marks-corner.js": [160],
-  "timeline.js": [2009],
-  "tracks.js": [123, 164, 1089],
+  "timeline.js": [2031],
+  "tracks.js": [128, 169, 1130],
 
-  "transcript.js": [1142, 1407],
+  "transcript.js": [1198, 1463],
 };
 
 describe("every flagged Enter handler guards IME composition", () => {
@@ -160,8 +160,8 @@ const CONTAINED = {
   "history-panel.js": [316],
   "markers-panel.js": [42],
   "marks-corner.js": [160],
-  "timeline.js": [2009],
-  "tracks.js": [164],
+  "timeline.js": [2031],
+  "tracks.js": [169],
 };
 
 describe("contained handlers keep stopPropagation ahead of the guard", () => {

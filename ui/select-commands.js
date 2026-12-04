@@ -5,13 +5,14 @@
 // tracks; with none of those, every track.
 import { expandGroups } from "./clip-groups.js";
 import { resolveScope } from "./range-scope.js";
-import { currentTrack, markedRange, selectedClips } from "./selection.js";
+import { currentTrack, rangeOrArea, selectedClips } from "./selection.js";
 import {
   clipsInRange,
   forwardFromClips,
   forwardFromFrame,
   invert,
   rangeFromClips,
+  untilFrame,
 } from "./selection-ops.js";
 
 export const SELECT_COMMANDS = [
@@ -19,6 +20,10 @@ export const SELECT_COMMANDS = [
   "select.clips_in_range",
   "select.range_from_clips",
   "select.forward",
+  "select.to_end",
+  "select.to_start",
+  "select.to_end_all",
+  "select.to_start_all",
   "select.forward_from_clips",
   "select.forward_all_tracks_from_clips",
   "select.invert",
@@ -40,17 +45,29 @@ export function registerSelectCommands(registry, { app }) {
   const hasProject = (state) => Boolean(state?.project);
   const selection = (state) => state?.selection ?? new Set();
 
+  const atPlayhead = (state, pick, tracks) =>
+    hasProject(state) && Number.isFinite(state.playhead)
+      ? pick(state.project, state.playhead, tracks)
+      : null;
+
   // What each command would select, or null when it does not apply: the command runs
   // it and `can()` asks it, so the two cannot disagree.
   const chooser = {
     "select.clips_in_range": (state) => {
-      const range = markedRange(state);
+      const range = rangeOrArea(state);
       return range ? clipsInRange(state.project, range, scope(state)) : null;
     },
     "select.forward": (state) =>
       hasProject(state) && Number.isFinite(state.playhead)
         ? forwardFromFrame(state.project, state.playhead, scope(state))
         : null,
+    // Shift+End / Shift+Home (Hindenburg): from the playhead to the end / the beginning, on the
+    // selected tracks (the current track, else the clips' tracks, else all); the _all pair on every
+    // track. A key that did nothing used to beep, so each says so in `can()` only when it has clips.
+    "select.to_end": (state) => atPlayhead(state, forwardFromFrame, scope(state)),
+    "select.to_start": (state) => atPlayhead(state, untilFrame, scope(state)),
+    "select.to_end_all": (state) => atPlayhead(state, forwardFromFrame, null),
+    "select.to_start_all": (state) => atPlayhead(state, untilFrame, null),
     "select.forward_from_clips": (state) => forwardFromClips(state?.project, selection(state)),
     "select.forward_all_tracks_from_clips": (state) =>
       forwardFromClips(state?.project, selection(state), { allTracks: true }),
@@ -72,7 +89,7 @@ export function registerSelectCommands(registry, { app }) {
     "select.range_all_tracks",
     () =>
       app.patch({ rangeTracks: new Set(app.getState().project.tracks.map((track) => track.id)) }),
-    (state) => hasProject(state) && state.project.tracks.length > 0 && markedRange(state) !== null,
+    (state) => hasProject(state) && state.project.tracks.length > 0 && rangeOrArea(state) !== null,
   );
   def(
     "select.range_from_clips",

@@ -208,7 +208,10 @@ export function selectionSpan(project, selection) {
 }
 
 /** What Shift+Z fits:the selection, else in to out, else the whole edit. */
-export function fitTarget({ project, selection, inPoint, outPoint }) {
+export function fitTarget({ project, selection, inPoint, outPoint, timeArea = null }) {
+  if (timeArea && timeArea.end > timeArea.start) {
+    return { start: timeArea.start, end: timeArea.end };
+  }
   const span = selectionSpan(project, selection);
   if (span) return span;
   if (inPoint !== null && outPoint !== null && outPoint > inPoint) {

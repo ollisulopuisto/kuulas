@@ -162,9 +162,12 @@ if (query.get("busescape")) {
   finish();
 } else if (query.get("bushover")) {
   const card = bus.querySelector(".th-card");
+  const strip = bus.querySelector(".th-strip");
   const visible = () => getComputedStyle(bus.querySelector(".th-controls")).display !== "none";
   out.busResting = visible();
+  // The card itself no longer opens on hover: only the strip does.
   card.dispatchEvent(new PointerEvent("pointerenter"));
+  strip.dispatchEvent(new PointerEvent("pointerenter"));
   setTimeout(() => {
     out.busEarly = visible();
   }, 60);
@@ -237,6 +240,50 @@ if (query.get("busescape")) {
     out.intentAfter = getComputedStyle(node.querySelector(".th-controls")).display;
     finish();
   }, 200);
+} else if (query.get("namepos")) {
+  // Adaptive name pill (owner, 2026-11-29): above the control pill on a lane of 130 px or
+  // more, right of it below that.
+  const node = [...root.querySelectorAll(".track-header[data-track]")].find(
+    (header) => header.querySelector(".track-name").textContent === query.get("namepos"),
+  );
+  const nameBox = node.querySelector(".track-name").getBoundingClientRect();
+  const stripBox = node.querySelector(".th-strip").getBoundingClientRect();
+  out.namePos = {
+    above: nameBox.bottom <= stripBox.top + 0.5,
+    right: nameBox.left >= stripBox.right - 0.5,
+    nameBottom: Math.round(nameBox.bottom),
+    stripTop: Math.round(stripBox.top),
+  };
+  finish();
+} else if (query.get("namestay")) {
+  // Name-top fix (#331): on a lane of 130 px or more the resting name pill
+  // sits above the strip; opening the card must leave it (and the strip)
+  // exactly where they are.
+  const node = [...root.querySelectorAll(".track-header[data-track]")].find(
+    (header) => header.querySelector(".track-name").textContent === query.get("namestay"),
+  );
+  const name = node.querySelector(".track-name");
+  const strip = node.querySelector(".th-strip");
+  const collapsedName = rect(name);
+  const collapsedStrip = rect(strip);
+  const metrics = () => {
+    const style = getComputedStyle(name);
+    return `${style.fontSize} lh:${style.lineHeight} pad:${style.padding} bw:${style.borderTopWidth} box:${style.boxSizing}`;
+  };
+  const collapsedMetrics = metrics();
+  node.classList.add("hover-open");
+  out.nameStay = {
+    nameTop: node.classList.contains("name-top"),
+    collapsedName,
+    collapsedStrip,
+    collapsedMetrics,
+    openMetrics: metrics(),
+    openName: rect(name),
+    openStrip: rect(strip),
+    notchColour: getComputedStyle(node.querySelector(".th-row2"), "::before").borderRightColor,
+    nameBg: getComputedStyle(name).backgroundColor,
+  };
+  finish();
 } else if (query.get("pan")) {
   // Devin (#233): in the expanded card the pan dial's hover/focus readout must
   // stay hidden - shown, its stale fixed positioning lands at the viewport top.
@@ -247,6 +294,25 @@ if (query.get("busescape")) {
   const panWrap = node.querySelector(".th-controls .slider-control.pan");
   panWrap.querySelector("input").focus();
   out.panOutputDisplay = getComputedStyle(panWrap.querySelector("output")).display;
+  // Pan sketch, option 2 with the big knob (owner, 2026-11-29): the dial is 60 px, the
+  // level rail has its own full-width row below the buttons.
+  const rect = (el) => el.getBoundingClientRect();
+  const dial = rect(panWrap.querySelector("input"));
+  const gainWrap = node.querySelector(".th-controls .slider-control.control-gain");
+  const gainBox = rect(gainWrap);
+  const big = rect(node.querySelector(".th-ms-big"));
+  const controls = rect(node.querySelector(".th-controls"));
+  const card = rect(node.querySelector(".th-card"));
+  out.pan = {
+    dialW: Math.round(dial.width),
+    dialH: Math.round(dial.height),
+    gainBelowButtons: gainBox.top >= big.bottom - 0.5,
+    gainFullWidth: Math.abs(gainBox.width - controls.width) < 1.5,
+    dialClearOfButtons: dial.left >= big.right - 0.5,
+    cardW: Math.round(card.width),
+    cardH: Math.round(card.height),
+    buttonH: Math.round(big.height),
+  };
   finish();
 } else if (query.get("treatment")) {
   // Approved flyout treatment (owner, 2026-11-20, sketch 2): the expanded

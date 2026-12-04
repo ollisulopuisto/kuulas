@@ -3,8 +3,9 @@
 The page sends its resolved menu (``ui/native-menu.js``); this module draws it as native
 menus after pywebview's app menu. A native item does nothing itself: choosing it hands
 ``{"id", "arg"?}`` to ``run``, which sends it back to the page to run the same command as
-the in-window item. Keys are shown in the title, never bound, so the keymap stays the one
-owner of keys.
+the in-window item. Keys travel as combos and are bound as real key equivalents, so AppKit
+draws them aligned with the submenu arrows (#330). A key activation is swallowed
+(``_key_triggered``): the keymap stays the one owner of keys and nothing fires twice.
 
 pywebview's own Edit and View menus are taken apart: their Cut, Copy, Paste and Select All
 (the responder-chain items a text field needs) take the place of ours, and Enter
@@ -36,12 +37,83 @@ MENU_TAG = 0x4B4D
 NATIVE_EDIT_IDS = frozenset({"edit.cut", "edit.copy", "edit.paste", "edit.select_all"})
 _NATIVE_EDIT_ACTIONS = ("cut:", "copy:", "paste:", "selectAll:")
 
-#: Right edge of the key hint inside a menu, in points.
+#: Narrowest right edge of the key hint inside a menu, in points. A menu with longer
+#: titles pushes it out (``hint_tab``), so a long title never wraps its key.
 _HINT_TAB = 300.0
+#: Space between the widest title and the widest key hint of one menu, in points.
+_HINT_GAP = 28.0
+#: Room AppKit keeps at the right of an item for a submenu arrow, in points.
+_ARROW = 18.0
+#: Fallback width of one character when AppKit cannot measure, in points.
+_CHAR_PT = 7.5
 
 #: What pywebview's menus held, kept across installs (an install moves them).
 _kept: dict[str, list[Any]] = {"edit": [], "view": []}
 _target: Any = None
+
+#: The keyEquivalent character for each named key a combo can carry (see ui/keys.js).
+_NAMED_KEYS = {
+    "Space": " ",
+    "Enter": "\r",
+    "Escape": "\x1b",
+    "Backspace": "\x08",
+    "Delete": "\x7f",
+    "Tab": "\t",
+    "Comma": ",",
+    "Home": "\uf729",
+    "End": "\uf72b",
+    "PageUp": "\uf72c",
+    "PageDown": "\uf72d",
+    "ArrowUp": "\uf700",
+    "ArrowDown": "\uf701",
+    "ArrowLeft": "\uf702",
+    "ArrowRight": "\uf703",
+}
+_NAMED_KEYS.update({f"F{n}": chr(0xF703 + n) for n in range(1, 13)})
+
+#: (combo flag, modern AppKit name, classic name, value) for each modifier.
+_MOD_FLAGS = (
+    ("mod", "NSEventModifierFlagCommand", "NSCommandKeyMask", 1 << 20),
+    ("ctrl", "NSEventModifierFlagControl", "NSControlKeyMask", 1 << 18),
+    ("alt", "NSEventModifierFlagOption", "NSAlternateKeyMask", 1 << 19),
+    ("shift", "NSEventModifierFlagShift", "NSShiftKeyMask", 1 << 17),
+)
+
+
+def _mod_mask(appkit: Any, combo: dict) -> int:
+    """The NSEventModifierFlags for a spec combo."""
+    mask = 0
+    for flag, modern, classic, fallback in _MOD_FLAGS:
+        if combo.get(flag):
+            mask |= int(getattr(appkit, modern, getattr(appkit, classic, fallback)))
+    return mask
+
+
+def _key_equivalent(appkit: Any, combo: dict) -> tuple[str, int] | None:
+    """(character, modifier mask) for a spec combo, or None when AppKit cannot draw it.
+
+    Position-matched keys (the ``[ ] ` \\`` group, matched by key code so a Finnish board
+    types them from elsewhere) keep the text hint: a character binding would point at a
+    key the user does not have. Symbol keys (kind ``char``) already carry their Shift in
+    the character, so the mask must not repeat it.
+    """
+    if combo.get("kind") == "physical":
+        return None
+    key = combo.get("key", "")
+    if len(key) == 1:
+        if key.isalpha():
+            char = key.lower()
+        elif key.isdigit() or combo.get("kind") == "char":
+            char = key
+        else:
+            return None
+    else:
+        char = _NAMED_KEYS.get(key)
+        if char is None:
+            return None
+    if combo.get("kind") == "char":
+        combo = {**combo, "shift": False}  # the character already carries its Shift
+    return char, _mod_mask(appkit, combo)
 
 
 def _text(value: Any) -> str:
@@ -87,6 +159,22 @@ def normalize_spec(raw: Any) -> list[dict]:
                     "keys": _text(entry.get("keys")),
                     "enabled": bool(entry.get("enabled")),
                 }
+                combo = entry.get("combo")
+                if isinstance(combo, dict):
+                    key = combo.get("key")
+                    if isinstance(key, str) and 0 < len(key) <= 24:
+                        clean["combo"] = {
+                            "mod": bool(combo.get("mod")),
+                            "ctrl": bool(combo.get("ctrl")),
+                            "alt": bool(combo.get("alt")),
+                            "shift": bool(combo.get("shift")),
+                            "key": key,
+                            "kind": (
+                                combo.get("kind")
+                                if combo.get("kind") in ("code", "char", "physical")
+                                else "code"
+                            ),
+                        }
                 if isinstance(entry.get("arg"), str):
                     clean["arg"] = entry["arg"]
                 if isinstance(entry.get("checked"), bool):
@@ -115,6 +203,26 @@ def hint_suffix(keys: str) -> str:
     return f"  {keys}" if keys else ""
 
 
+def _key_triggered(appkit: Any) -> bool:
+    """True when the item was activated by its key equivalent, not by the mouse.
+
+    The keymap in the page owns keys: it sees the key first (the window gets a key
+    equivalent before the main menu does), so a menu item's key equivalent exists only
+    to draw the shortcut aligned with the submenu arrows (#330). When the activation
+    arrives with a key event as the current event, the press is the keymap's business
+    and the menu activation is swallowed; a mouse click (or anything it cannot tell)
+    runs the command.
+    """
+    try:
+        event = appkit.NSApplication.sharedApplication().currentEvent()
+        if event is None:
+            return False
+        key_down = int(getattr(appkit, "NSEventTypeKeyDown", 10))  # NSKeyDown
+        return int(event.type()) == key_down
+    except Exception:  # noqa: BLE001 - cannot tell: let the click through
+        return False
+
+
 def dispatch(target: Any, sender: Any) -> None:
     """A native item was chosen: hand its command to the runner."""
     try:
@@ -132,6 +240,9 @@ def _make_target(appkit: Any, run: Callable[[dict], None]) -> Any:
 
         class KuulasMenuTarget(appkit.NSObject):
             def invoke_(self, sender):
+                if _key_triggered(appkit):
+                    # a key press: the page's keymap owns it, the menu only drew it
+                    return
                 dispatch(self, sender)
 
         _target = KuulasMenuTarget.alloc().init()
@@ -139,14 +250,50 @@ def _make_target(appkit: Any, run: Callable[[dict], None]) -> Any:
     return _target
 
 
-def _titled(appkit: Any, title: str, keys: str) -> tuple[str, Any]:
+def hint_tab(titles_and_keys: list[tuple[float, float]]) -> float:
+    """Right edge of the key column for one menu, from each item's (title, keys) width.
+
+    The widest title, a gap and the widest key hint, never less than ``_HINT_TAB``, plus
+    the arrow room: every key ends at the same x and no title is longer than the tab.
+    """
+    wide = max((t + _HINT_GAP + k for t, k in titles_and_keys if k > 0), default=0.0)
+    return max(_HINT_TAB, wide + _ARROW)
+
+
+def _width(appkit: Any, text: str) -> float:
+    """Width of ``text`` in the menu font, or an estimate when AppKit cannot say."""
+    try:
+        font = appkit.NSFont.menuFontOfSize_(0)
+        size = appkit.NSAttributedString.alloc().initWithString_attributes_(
+            text, {appkit.NSFontAttributeName: font}
+        ).size()
+        width = float(size.width)
+    except Exception:  # noqa: BLE001 - a missing class or a mock: estimate
+        width = 0.0
+    return width if width > 0 else len(text) * _CHAR_PT
+
+
+def _menu_tab(appkit: Any, entries: list[dict]) -> float:
+    """The key column's right edge for the leaf items of one menu."""
+    return hint_tab(
+        [
+            (_width(appkit, e["label"]), _width(appkit, e["keys"]) if e["keys"] else 0.0)
+            for e in entries
+            if e.get("kind") == "item"
+        ]
+    )
+
+
+def _titled(
+    appkit: Any, title: str, keys: str, tab: float = _HINT_TAB
+) -> tuple[str, Any]:
     """(plain title, attributed title or None): key right-aligned if AppKit can."""
     if not keys:
         return title, None
     try:
         style = appkit.NSMutableParagraphStyle.alloc().init()
         stop = appkit.NSTextTab.alloc().initWithTextAlignment_location_options_(
-            appkit.NSTextAlignmentRight, _HINT_TAB, {}
+            appkit.NSTextAlignmentRight, tab, {}
         )
         style.setTabStops_([stop])
         text = appkit.NSMutableAttributedString.alloc().initWithString_(
@@ -160,13 +307,22 @@ def _titled(appkit: Any, title: str, keys: str) -> tuple[str, Any]:
         return title + hint_suffix(keys), None
 
 
-def _leaf(appkit: Any, entry: dict, target: Any) -> Any:
-    plain, attributed = _titled(appkit, entry["label"], entry["keys"])
-    node = appkit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-        plain, "invoke:", ""
-    )
-    if attributed is not None:
-        node.setAttributedTitle_(attributed)
+def _leaf(appkit: Any, entry: dict, target: Any, tab: float = _HINT_TAB) -> Any:
+    equivalent = _key_equivalent(appkit, entry["combo"]) if entry.get("combo") else None
+    if equivalent is not None:
+        # A real key equivalent: AppKit draws the key in its own column, aligned with
+        # the submenu arrows (#330). Key activations are swallowed in the target.
+        node = appkit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            entry["label"], "invoke:", equivalent[0]
+        )
+        node.setKeyEquivalentModifierMask_(equivalent[1])
+    else:
+        plain, attributed = _titled(appkit, entry["label"], entry["keys"], tab)
+        node = appkit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            plain, "invoke:", ""
+        )
+        if attributed is not None:
+            node.setAttributedTitle_(attributed)
     node.setTarget_(target)
     payload = {"id": entry["id"]}
     if "arg" in entry:
@@ -188,6 +344,7 @@ def _fill(
     swap: bool = False,
 ) -> None:
     """``swap``: pywebview's clipboard items stand in for ours (if it had any)."""
+    tab = _menu_tab(appkit, entries)
     for entry in entries:
         kind = entry["kind"]
         if kind == "separator":
@@ -207,7 +364,7 @@ def _fill(
                     menu.addItem_(kept)
                 native.clear()
         else:
-            menu.addItem_(_leaf(appkit, entry, target))
+            menu.addItem_(_leaf(appkit, entry, target, tab))
 
 
 def _detach(node: Any) -> None:
@@ -237,6 +394,24 @@ def _take_pywebview_menus(main: Any, taken: list | None = None) -> None:
             main.removeItem_(item)
 
 
+#: pywebview names the app menu after the process ("kuulas"); the bundle's name is this.
+_APP_NAME = "Kuulas"
+
+
+def _name_app_menu(main: Any) -> None:
+    """Spell the app menu and its items "Kuulas": "About kuulas" becomes "About Kuulas".
+    The About item keeps pywebview's standard-panel action, which shows the bundle's
+    name, icon and version."""
+    items = main.itemArray()
+    if not items:
+        return
+    app_item = items[0]
+    sub = app_item.submenu()
+    for node in [app_item, sub, *(sub.itemArray() if sub is not None else [])]:
+        if node is not None and "kuulas" in str(node.title()):
+            node.setTitle_(str(node.title()).replace("kuulas", _APP_NAME))
+
+
 def _build(
     spec: list[dict],
     run: Callable[[dict], None],
@@ -256,6 +431,8 @@ def _build(
     except Exception:
         _restore(main, taken)
         raise
+    # Only once the draw held: a failed install leaves the app menu as pywebview made it.
+    _name_app_menu(main)
     return True
 
 

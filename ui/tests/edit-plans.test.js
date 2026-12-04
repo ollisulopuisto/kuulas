@@ -83,10 +83,10 @@ describe("split", () => {
   });
 });
 
-describe("delete (soft cut, gap kept)", () => {
-  test("the range from the keyboard is muted in place on all tracks", () => {
+describe("delete (the range is deleted, gap kept)", () => {
+  test("the range from the keyboard is deleted on all tracks, the gap stays (not muted)", () => {
     const plan = deletePlan(state(range));
-    assert.equal(plan.op, "mute_range");
+    assert.equal(plan.op, "clear_range");
     assert.deepEqual(plan.args, { start: 2 * S, end: 6 * S, track_ids: ["A", "V", "M"] });
     assert.equal(plan.toast.values.seconds, 4);
   });
@@ -118,7 +118,7 @@ describe("delete (soft cut, gap kept)", () => {
     assert.deepEqual(plan.args, { clip_ids: ["a1"] });
   });
   test("a range wins over a selection", () => {
-    assert.equal(deletePlan(state({ ...range, selection: new Set(["a1"]) })).op, "mute_range");
+    assert.equal(deletePlan(state({ ...range, selection: new Set(["a1"]) })).op, "clear_range");
   });
   test("nothing selected and no range: nothing to do", () => {
     assert.equal(deletePlan(state()), null);

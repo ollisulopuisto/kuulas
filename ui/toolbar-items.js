@@ -50,6 +50,9 @@ function silenceBadge(state) {
   return count > BADGE_MAX ? `${BADGE_MAX}+` : String(count);
 }
 
+/** A command that is running: its button shows a turning ring and ignores clicks. */
+const BUSY = Object.freeze({ "app.auto_silence": (state) => state?.autoSilenceBusy === true });
+
 const BADGES = Object.freeze({ "app.auto_silence": silenceBadge });
 
 /** `layout`: command ids; `registry`: { has, can }; `t`: translate; `keyOf(id)`: the key text or "". */
@@ -57,12 +60,14 @@ export function toolbarItems({ layout, registry, state, t, keyOf }) {
   return layout.map((id) => {
     const full = t(`cmd.${id}`);
     const key = keyOf(id);
+    const busy = BUSY[id]?.(state) === true;
     return {
       id,
       label: id in SHORT_LABELS ? t(SHORT_LABELS[id]) : full,
       tip: key ? `${full} (${key})` : full,
-      enabled: registry.has(id) && registry.can(id, state),
-      icon: TOOLBAR_ICONS[id] ?? null,
+      enabled: !busy && registry.has(id) && registry.can(id, state),
+      busy,
+      icon: busy ? "ring" : (TOOLBAR_ICONS[id] ?? null),
       badge: BADGES[id]?.(state) ?? null,
     };
   });

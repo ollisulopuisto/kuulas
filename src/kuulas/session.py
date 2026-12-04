@@ -3717,7 +3717,7 @@ class Session(SyncSession):
         the same head asked twice costs nothing. Onset detection reads media
         (cached per file by content), so it runs on a snapshot with the lock
         released; edit points of an old head are never served for a new one."""
-        if mode not in edit_points.MODES:
+        if mode not in (*edit_points.MODES, edit_points.SILENCE_MODE):
             raise edit_points.EditPointsError("error.edit_points.unknown_mode", mode=mode)
         with self.lock:
             state = self.history.state

@@ -1,5 +1,70 @@
 ## [Unreleased]
 
+## [v26.12.3.1] - 2026-12-03
+
+- **Hiding the onboarding card leaves a "Tips" chip in its place; clicking the chip grows the card back** (#365).
+
+## [v26.12.2.2] - 2026-12-02
+
+- **The lane name becomes the open card's header band at every lane height** (#363).
+
+## [v26.12.2.1] - 2026-12-02
+
+- **Ruler corner press moves the playhead to 0:00.** A press left of 0:00 at ruler height jumps the playhead to the start (#346, #361).
+
+## [v26.12.1.1] - 2026-12-01
+
+- **Lane words no longer highlight the word under the playhead.** The moving current-word highlight is gone; the click selection highlight stays (#343, #359).
+
+## [v26.11.30.5] - 2026-11-30
+
+- **First run shows a paged onboarding card.** It walks through the loop, clips, panels and the clipboard (#354).
+- **Menus show the click gestures for the forward-select commands.** The gesture is listed next to the command (#355).
+- **Native menus carry real key equivalents, aligned with the submenu arrows.** The shortcut column and the arrows line up (#333).
+- **Area selection drags paint a time area, never In/Out points.** Dragging on the timeline selects a range instead of moving the in-out marks (#356).
+- **Clip headers no longer show transcript words in the label.** The label is the clip name only (#357).
+
+## [v26.11.30.4] - 2026-11-30
+
+- **Clip words thin out instead of vanishing when you zoom out.** Every 2nd, then every 3rd word stays whole; a skipped word leaves an ellipsis marker at its own spot, so the position information survives (#342).
+
+## [v26.11.30.3] - 2026-11-30
+
+- **The Mac app menu says "About Kuulas".** It was spelled "kuulas" after the process name. About still opens the standard macOS panel with the name, icon and version.
+- **The clip words stay put again.** Each clip shows its own words at their own spots along the clip; the playhead-following caption band is gone (#341, shipped in this version, entry added retroactively).
+
+## [v26.11.30.2] - 2026-11-30
+
+- **The lane name pill stays in place when the controls card opens.** On name-top lanes the pill no longer jumps when the card drops in below the row (#332).
+
+## [v26.11.30.1] - 2026-11-30
+
+- **Backspace with an in-out range deletes the range and keeps the gap.** Previously it only muted the range; now the audio goes and the silence stays (#320).
+- **Ctrl+Tab and Ctrl+Shift+Tab jump between edit stops, silence borders included (Mac).** The stop list now also counts the borders of silent portions (#321).
+- **Bus controls open from the strip into a card below the row.** Only the left strip opens the card on hover, the resting row keeps M/S and shows gain and pan as text (#322).
+- **Auto-Silence shows a turning ring while it runs.** The button ignores clicks until the run finishes, so a second press no longer starts a second run; the ring is static under reduced motion (#325).
+- **Shift+Cmd+click selects a clip and the rest of its track.** From that clip to the end of the track (#326).
+- **The transcript caption band shows one fixed line per audible lane.** The current word is highlighted; the line does not wrap (#327).
+
+## [v26.11.29.4] - 2026-11-29
+
+- **Clipping shows as one dot on the clip border.** The timeline is calmer when zoomed out, with fewer dashed edges (#295).
+- **Cmd+Alt+click inside an Auto-Silence portion selects from its nearest border.** It splits at that border on speech tracks only, then selects from there. Music and narration tracks are never split (#298).
+- **Follow mode keeps the view on the playhead.** Following no longer reads a stale view state or scrolls past the end of the project (#299).
+- **The Colab transcription toast says how fresh it is.** It shows the stage and file the Colab tool is in, "last update N min ago", and after 10 quiet minutes a hint to check Colab. Raw library warning lines stay in the log, not the toast (#301).
+- **The small audio buffer comes back.** After the buffer was raised to 2048 frames because playback struggled, two minutes of playing with no late block give it back at the next stop. If it struggles again within a minute of playing, it stays at 2048 for the session (#302).
+- **Shift+End and Shift+Home select to the end or the start.** From the playhead on the selected tracks; the "all tracks" pair covers every track (#303).
+- **Long menu titles no longer wrap their shortcut.** The key column in the native menus moves out to fit the longest title (#305).
+- **Reveal in the transcript lands on the right paragraph.** The paragraph offset and the sticky header threshold were wrong when placeholders were present (#312).
+- **The track card's pan dial is bigger.** 60 px beside the buttons, with the level on its own full-width row (#313).
+- **Colab shows a sign of life during long steps.** The remote tool sends a heartbeat every 30 s, so a slow alignment is not mistaken for a stuck run; Kuulas uses the new colab-transcribe (#304).
+- **Track names sit above the control pill on tall lanes.** The track gutter is 60 px instead of 80, and the transcript speaker column follows it (#315).
+- **Audio buffer setting in Preferences.** A slider with three stops: Low delay, Auto, Safe (#316).
+
+## [v26.11.29.3] - 2026-11-29
+
+- **Option+digit picks a command palette row.** In the Mod+K palette, Option+2 to Option+9 run rows 2 to 9 (row 1 stays Enter), and each of those rows shows its key as a small pill. Option+digit no longer types symbols such as @ in the palette search (#293).
+
 ## [v26.11.29.2] - 2026-11-29
 
 - **Startup no longer fails with "The string did not match the expected pattern".** The clipboard panel's drag handle set an attribute name that browsers reject as a dataset key, so drawing a clipboard row threw, and Kuulas reported it at startup as "clipboard-shared" (#291).

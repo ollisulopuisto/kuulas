@@ -73,7 +73,15 @@ export function createToolbarRail({
     const items = toolbarItems({ layout: current.layout, registry, state: getState(), t, keyOf });
     const signature = JSON.stringify([
       current.mode,
-      items.map((item) => [item.id, item.label, item.tip, item.enabled, item.icon, item.badge]),
+      items.map((item) => [
+        item.id,
+        item.label,
+        item.tip,
+        item.enabled,
+        item.icon,
+        item.badge,
+        item.busy,
+      ]),
     ]);
     if (signature === drawn) return;
     {
@@ -104,6 +112,8 @@ export function createToolbarRail({
       badge.hidden = item.badge === null;
       button.setAttribute("aria-label", item.badge ? `${item.label} (${item.badge})` : item.label);
       button.setAttribute("aria-disabled", String(!item.enabled));
+      button.toggleAttribute("data-busy", item.busy === true);
+      button.setAttribute("aria-busy", String(item.busy === true));
       if (item.icon) setIcon(button, item.icon);
       else delete button.dataset.icon;
       // A button without an icon always shows its text, so it is never empty.

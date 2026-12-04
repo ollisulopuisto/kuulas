@@ -219,3 +219,20 @@ def test_invalid_mode_raises():
     with pytest.raises(EditPointsError) as exc_info:
         edit_points(p, {}, {}, mode="nonexistent")
     assert exc_info.value.key == "error.edit_points.unknown_mode"
+
+
+def test_silence_mode_adds_gate_edges_and_muted_clip_borders():
+    t1 = Track(id="t1", name="Track 1", gate=((1200, 1500), (1800, 2200)), clips=(
+        Clip(id="c1", media="m1", start=1000, offset=0, length=1500, muted=False),
+        Clip(id="c2", media="m1", start=3000, offset=0, length=500, muted=True),
+    ))
+    t2 = Track(id="t2", name="Track 2", mute=True, gate=((5000, 5100),), clips=(
+        Clip(id="c3", media="m2", start=4000, offset=0, length=2000, muted=True),
+    ))
+    p = Project(rate=48000, tracks=(t1, t2))
+    # Gate edges 1800 and 2200 lie in c1 (1000-2500); muted clip c2 gives 3000, 3500.
+    assert edit_points(p, {}, {}, mode="silence") == [1200, 1500, 1800, 2200, 3000, 3500]
+    # A muted track adds nothing; one track can be asked for alone.
+    assert edit_points(p, {}, {}, mode="silence", track_id="t2") == []
+    # The plain edge mode still ignores the muted clip.
+    assert 3000 not in edit_points(p, {}, {}, mode="edges")

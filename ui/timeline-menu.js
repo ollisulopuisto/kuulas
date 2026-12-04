@@ -93,13 +93,7 @@ const SECTIONS = {
   ],
 };
 
-/** The in/out range as { start, end }, or null (a lone mark is no range). */
-function markedRange(state) {
-  const { inPoint, outPoint } = state;
-  return typeof inPoint === "number" && typeof outPoint === "number" && outPoint > inPoint
-    ? { start: inPoint, end: outPoint }
-    : null;
-}
+import { rangeOrArea } from "./selection.js";
 
 /**
  * What a pointer hit (from lanes.js hitTest) is, for the menu: { kind, frame, trackId }.
@@ -111,7 +105,7 @@ export function timelineTarget(hit, state) {
   if (hit.area === "ruler" && hit.marker) return { kind: "marker", frame, trackId: null };
   if (hit.area === "ruler") return { kind: "ruler", frame, trackId: null };
   const trackId = hit.row?.kind === "track" ? hit.row.id : null;
-  const range = markedRange(state);
+  const range = rangeOrArea(state);
   const gate = Boolean(hit.gate); // the pointer is on a closed (Auto-Silence) stretch
   if (range && frame >= range.start && frame < range.end)
     return { kind: "range", frame, trackId, gate };

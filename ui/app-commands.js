@@ -13,6 +13,7 @@ import { focusTrack } from "./range-scope.js";
 import { playSelectionRequest, rehearseRequest } from "./rehearse.js";
 import { opensSidebar } from "./sidebar-model.js";
 import { PAUSE_CHOICES } from "./transcript-model.js";
+import { selectionSpan } from "./view.js";
 
 /** Mod+1 to Mod+6: command id -> side-panel tab, in the tab row's order. */
 export const SIDE_TAB_COMMANDS = {
@@ -387,6 +388,9 @@ export function registerAppCommands(registry, { actions, app }) {
     def(`${prefix}.next_stop`, () => actions.tabStop(1), hasProject);
     def(`${prefix}.prev_stop`, () => actions.tabStop(-1), hasProject);
   }
+  // Ctrl+Tab / Ctrl+Shift+Tab: the same, and also at the borders of silent stretches.
+  def("nav.next_stop_silence", () => actions.tabStop(1, { silence: true }), hasProject);
+  def("nav.prev_stop_silence", () => actions.tabStop(-1, { silence: true }), hasProject);
   def("nav.tab_target_cycle", () => actions.cycleTabScope(), hasProject);
   const stepFocus = (direction) => () => {
     const state = app.getState();
@@ -414,12 +418,23 @@ export function registerAppCommands(registry, { actions, app }) {
   // While a take records, "now" is where the take is on the timeline (app.recordingFrame,
   // from the record view; null when nothing records), not the parked playhead. The same
   // rule as marker.add (marker-commands.js), so I and O work during a take.
-  const nowFrame = (state) => app.recordingFrame?.() ?? state.playhead;
+  const nowFrame = (state) => app.recordingFrame?.() ?? app.playheadFrame?.() ?? state.playhead;
+  // I and O read the selection first (#352): the painted area's start/end, else the selected
+  // clips' earliest start / latest end, else the playhead (or the take being recorded).
+  const markFrame = (state, kind) => {
+    if (app.recordingFrame?.() == null) {
+      const a = state.timeArea;
+      if (a && a.end > a.start) return kind === "in" ? a.start : a.end;
+      const span = selectionSpan(state.project, state.selection);
+      if (span) return kind === "in" ? span.start : span.end;
+    }
+    return nowFrame(state);
+  };
   def(
     "mark.in",
     () => {
       const state = app.getState();
-      app.patch({ ...placeMark(state, "in", nowFrame(state)), rangeTracks: new Set() });
+      app.patch({ ...placeMark(state, "in", markFrame(state, "in")), rangeTracks: new Set() });
     },
     hasProject,
   );
@@ -427,7 +442,7 @@ export function registerAppCommands(registry, { actions, app }) {
     "mark.out",
     () => {
       const state = app.getState();
-      app.patch({ ...placeMark(state, "out", nowFrame(state)), rangeTracks: new Set() });
+      app.patch({ ...placeMark(state, "out", markFrame(state, "out")), rangeTracks: new Set() });
     },
     hasProject,
   );
@@ -440,6 +455,7 @@ export function registerAppCommands(registry, { actions, app }) {
       app.patch({
         inPoint: null,
         outPoint: null,
+        timeArea: null,
         ghost: clearGhost(),
         guessedMarks: { in: null, out: null },
         rangeTracks: new Set(),
@@ -452,6 +468,7 @@ export function registerAppCommands(registry, { actions, app }) {
   def("help.whats_new", () => app.openWhatsNew(null));
   // The core-loop onboarding card: opens even while hidden or finished (core-loop-panel.js).
   def("help.core_loop", () => app.openCoreLoop());
+  def("help.core_loop_restart", () => app.restartCoreLoop());
   def("help.search", () => app.openSearch());
   // Help > Record a performance report… and Help > Log level (no project needed: they are
   // about the app, and a slow app is exactly when someone needs them).

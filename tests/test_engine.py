@@ -697,8 +697,9 @@ def test_a_failing_block_plays_silence_is_counted_and_reported(rig, clock, monke
     assert rig.stream.pump().any()  # the stream kept running
 
 
+@pytest.mark.usefixtures("instant_callbacks")
 def test_underflows_raise_the_buffer_then_report_struggling(rig, clock):
-    engine, _, _ = make(rig, clock)
+    engine, _, _ = _long_engine(rig, clock)
     engine.play(0)
     first = rig.stream
     first.pump(underflow=True)
@@ -724,6 +725,112 @@ def test_underflows_raise_the_buffer_then_report_struggling(rig, clock):
     again = [n for n in engine.status()["notices"]
              if n["key"] == "notice.engine.struggling"]
     assert again[-1]["id"] > struggling[-1]["id"]  # shown again, never silent
+
+
+def _raise_buffer(engine, rig):
+    rig.stream.pump(underflow=True)
+    rig.stream.pump(underflow=True)
+    engine._tick()
+    assert rig.stream.blocksize == 2048
+
+
+@pytest.fixture
+def instant_callbacks(monkeypatch):
+    """The audio callback calls a block late when it really took longer than its period.
+    A slow CI runner must not decide these tests, so the engine's stopwatch reads zero."""
+    shim = SimpleNamespace(perf_counter=lambda: 0.0, thread_time=time.thread_time,
+                           monotonic=time.monotonic, time=time.time, sleep=time.sleep)
+    monkeypatch.setattr(engine_module, "time", shim)
+
+
+def _long_engine(rig, clock):
+    """Audio that outlasts the longest quiet stretch, so playback never ends by itself
+    (on a slow runner the end of a short file stopped the clean-play count)."""
+    return make(rig, clock, {"m": np.zeros((1, 250 * RATE), dtype=np.float32)})
+
+
+def _play_quietly(engine, rig, clock, seconds):
+    for _ in range(int(seconds / 0.25)):
+        clock.now += 0.25
+        rig.stream.pump()
+        engine._tick()
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_the_small_buffer_comes_back_after_quiet_playing_and_a_stop(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    assert rig.stream.blocksize == 2048, "never changed while playing"
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+    assert engine.status()["blocksize"] == 1024
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_a_short_quiet_stretch_keeps_the_safe_buffer(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 60)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_a_late_block_restarts_the_quiet_count(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 100)
+    rig.stream.pump(underflow=True)
+    _play_quietly(engine, rig, clock, 100)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_struggling_soon_after_the_give_back_keeps_the_safe_buffer(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+    _play_quietly(engine, rig, clock, 20)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 200)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048, "kept for the session"
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_struggling_long_after_the_give_back_may_give_back_again(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.play(0)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    _play_quietly(engine, rig, clock, 90)
+    _raise_buffer(engine, rig)
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
 
 
 def test_a_single_underflow_is_counted_but_changes_nothing(rig, clock):
@@ -936,3 +1043,54 @@ def test_hardware_tests_run_only_when_asked_for():
     assert "test_play.py" not in collect("-p", "no:cacheprovider")
     assert "test_play.py" in collect("tests/hardware/test_play.py",
                                      "-p", "no:cacheprovider")
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_low_delay_never_raises_the_buffer(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.set_buffer_mode("low")
+    engine.play(0)
+    rig.stream.pump(underflow=True)
+    rig.stream.pump(underflow=True)
+    engine._tick()
+    assert rig.stream.blocksize == 1024
+    assert len(rig.streams) == 1
+    assert engine.status()["buffer_mode"] == "low"
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_safe_opens_the_big_buffer_and_keeps_it(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.set_buffer_mode("safe")
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+    _play_quietly(engine, rig, clock, 130)
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048, "safe never gives the buffer back"
+
+
+@pytest.mark.usefixtures("instant_callbacks")
+def test_a_new_choice_reaches_the_stream_at_the_next_play(rig, clock):
+    engine, _, _ = _long_engine(rig, clock)
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+    engine.set_buffer_mode("safe")
+    assert rig.stream.blocksize == 1024, "the playing stream is left alone"
+    engine.stop()
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 2048
+    engine.stop()
+    engine.set_buffer_mode("low")
+    engine._tick()
+    engine.play(0)
+    assert rig.stream.blocksize == 1024
+
+
+def test_an_unknown_buffer_choice_is_refused(rig, clock):
+    engine, _, _ = make(rig, clock)
+    with pytest.raises(ValueError, match="fast"):
+        engine.set_buffer_mode("fast")
+    assert engine.status()["buffer_mode"] == "auto"

@@ -23,6 +23,14 @@ export function markedRange(state) {
   return { start: Math.min(inPoint, outPoint), end: Math.max(inPoint, outPoint) };
 }
 
+/** The painted time area first, else the marked In/Out range (#352). */
+export function rangeOrArea(state) {
+  const a = state?.timeArea;
+  if (a && Number.isFinite(a.start) && Number.isFinite(a.end) && a.end > a.start)
+    return { start: a.start, end: a.end };
+  return markedRange(state);
+}
+
 /**
  * The track a command acts on when it acts on "this track": the focused one, else
  * the one track all selected clips sit on. A focused bus row has no current track.
