@@ -2275,6 +2275,8 @@
   "cmd.view.toolbar_reset.hint": "Puts the toolbar's buttons back to the default ones, in the default order.",
   "menu.toolbar": "Toolbar",
   "ui.toolbar.reset_title": "Reset the toolbar?",
+  "notify.transcribe_done": "Transcription finished",
+  "notify.transcribe_failed": "Transcription failed",
   "ui.quit.title": "The transcription is still running",
   "ui.quit.body": "Transcribing: {names}. It runs in the background, so it can go on after Kuulas is closed (the Mac stays awake until it is done), or you can cancel it now.",
   "ui.quit.stay": "Keep working",

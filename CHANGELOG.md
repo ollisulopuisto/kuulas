@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- **A transcription that ends in the background tells you.** When a transcription finishes or fails (not when you cancel it), a macOS notification names the recordings, even if Kuulas is closed.
 - **Closing Kuulas while a transcription runs asks what to do with it.** The window stays open and asks: continue in the background and close, cancel the transcription and close, or go back. Cancelling stops the job's worker, which also stops a Colab session. Without a running transcription the window closes as before.
 
 - **The Mac app is built with the library versions the tests ran on.** The build used to ask PyPI for the newest version of every library, so a FastAPI release that did not fit its OpenTelemetry made the packaged app answer every request with an error, and no test had seen that combination. The build now pins the app to `uv.lock`.
