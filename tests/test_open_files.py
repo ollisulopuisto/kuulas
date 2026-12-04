@@ -70,7 +70,7 @@ class FakeWindow:
         self.urls: list[str] = []
         self.shown = 0
         self.events = type("E", (), {})()
-        for name in ("loaded", "closed"):
+        for name in ("loaded", "closing", "closed"):
             setattr(self.events, name, _Event())
         self.dom = type("D", (), {"document": type("Doc", (), {
             "events": type("Ev", (), {"drop": _Event()})()})()})()
