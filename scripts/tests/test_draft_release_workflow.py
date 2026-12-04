@@ -135,6 +135,15 @@ class MacTestsWorkflowTests(unittest.TestCase):
         require("--kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }}" in runs)
         require("--kuulas-subset=" in runs)
 
+    def test_the_podcast_drift_tests_are_left_out_when_a_revision_is_pinned(self):
+        # tests/test_colab_protocol.py compares kuulas with the podcast repository's
+        # main branch (it reads origin/main there). Against a pinned older revision it
+        # fails for no reason that concerns the build: a pinning caller must not run it.
+        job = self.load("mac-tests.yml")["jobs"]["tests"]
+        runs = " ".join(step.get("run", "") for step in job["steps"])
+        require("inputs.podcast_ref != ''" in runs)
+        require("--ignore=tests/test_colab_protocol.py" in runs)
+
     def test_reports_are_uploaded_only_when_the_caller_allows_it(self):
         job = self.load("mac-tests.yml")["jobs"]["tests"]
         upload = [s for s in job["steps"] if "upload-artifact" in s.get("uses", "")]
