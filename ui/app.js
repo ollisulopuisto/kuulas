@@ -1797,14 +1797,6 @@ const keyboard = setupKeyboard({
     openRecord: () => void recordView.open(),
     recordingFrame: () => recordView.liveFrame(),
     playheadFrame: () => playheadNow(),
-    // TEMPORARY (marker timing debug): what each source says at this moment.
-    markerDiag: () => ({
-      state: getState().playhead,
-      drawn: playheadNow(),
-      ageMs: playheadClock.anchorAgeMs(performance.now()),
-      playing: getState().playing,
-      speed: getState().speed ?? 1,
-    }),
     cycleStopMode: () => cycleStopMode(),
     cyclePreroll: () => cyclePreroll(),
     toggleLiveTranscript: () => toggleLiveTranscript(),
