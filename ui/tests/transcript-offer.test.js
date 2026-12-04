@@ -197,7 +197,7 @@ describe("runRows", () => {
 
 describe("engineOptions", () => {
   test("maps the card's choice to transcribe() options", () => {
-    assert.deepEqual(engineOptions("whisper"), {});
+    assert.deepEqual(engineOptions("whisper"), { localEngine: "whisper" });
     assert.deepEqual(engineOptions("orukeet"), { localEngine: "orukeet" });
     assert.deepEqual(engineOptions("colab"), { backend: "colab" });
   });

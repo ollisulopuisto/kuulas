@@ -2964,7 +2964,7 @@ async function duckMicrophones() {
  * Text > Transcribe > On this computer / On Colab: the focused track's recordings, else every
  * speech track's. Low-memory local requests route to Colab, which asks before uploading.
  */
-async function transcribeTrack(backend = "local", localEngine = "whisper") {
+async function transcribeTrack(backend = "local", localEngine = "orukeet") {
   const state = getState();
   const track = state.project?.tracks.find((item) => item.id === state.focusTrack);
   const asked = track ? [...new Set(track.clips.map((clip) => clip.media))] : undefined;
@@ -2980,7 +2980,7 @@ async function transcribeTrack(backend = "local", localEngine = "whisper") {
 /** Send local-engine requests to Colab when this Mac cannot safely run them. */
 async function transcribeLocalOrColab(
   ids,
-  { backend = "local", force = false, localEngine = "whisper", model, language } = {},
+  { backend = "local", force = false, localEngine = "orukeet", model, language } = {},
 ) {
   await dispatchTranscription({
     ids,
@@ -3002,7 +3002,7 @@ async function transcribeLocalOrColab(
 
 /** Text > Transcribe > All on this computer: every recording used on any track, except
  * recordings whose only clips are on music tracks (they are not transcribed). */
-async function transcribeAll(backend = "local", localEngine = "whisper") {
+async function transcribeAll(backend = "local", localEngine = "orukeet") {
   const state = getState();
   const project = state.project;
   if (!project) return;

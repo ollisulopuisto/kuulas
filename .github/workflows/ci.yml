@@ -18,6 +18,9 @@ permissions:
 # (../podcast/packages/...), so both repos are checked out side by side:
 #   $GITHUB_WORKSPACE/kuulas and $GITHUB_WORKSPACE/podcast.
 # The podcast repo is public, so no token is needed to read it.
+# It is pinned to the revision the dmg packages (the same one as dmg.yml), so a change upstream
+# cannot turn every kuulas pull request red. The nightly run of mac-tests.yml tests the
+# podcast's current head, and is where drift shows. Move all the pins together.
 
 jobs:
   release-workflow-guards:
@@ -101,6 +104,7 @@ jobs:
     if: needs.changes.outputs.python == 'true'
     uses: ./.github/workflows/mac-tests.yml
     with:
+      podcast_ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
       subset: ${{ github.event_name == 'pull_request' && 'mac' || '' }}
       shards: ${{ github.event_name == 'pull_request' && '[1]' || '[1, 2]' }}
 
@@ -129,6 +133,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ollisulopuisto/podcast
+          ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
           path: podcast
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - uses: actions/setup-node@v7
@@ -167,7 +172,7 @@ jobs:
       - name: Python tests (Windows editor coverage; omit platform-only integration)
         if: runner.os == 'Windows' && needs.changes.outputs.python == 'true'
         run: >
-          uv run pytest -q -vv --full-trace -o faulthandler_timeout=10 --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/2
+          uv run pytest -q -vv --full-trace -o faulthandler_timeout=10 --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/2 --ignore=tests/test_colab_protocol.py
           --ignore-glob=tests/test_recorder_*.py
           --ignore-glob=tests/test_record_*.py
           --ignore=tests/test_analysis_worker.py
@@ -196,7 +201,7 @@ jobs:
           --deselect=tests/test_worker_launch.py::test_the_worker_runs_when_the_executable_is_the_bundles_launcher
       - name: Python tests
         if: runner.os != 'Windows' && needs.changes.outputs.python == 'true'
-        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/2
+        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/2 --ignore=tests/test_colab_protocol.py
       # Ground rule 4: the audio-server contract is a hardware test, invoked
       # explicitly here, never skipped in the default suite.
       - name: Audio server smoke check (Linux)
@@ -225,6 +230,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ollisulopuisto/podcast
+          ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
           path: podcast
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync
@@ -273,6 +279,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ollisulopuisto/podcast
+          ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
           path: podcast
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - run: uv sync

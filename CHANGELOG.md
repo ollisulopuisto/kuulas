@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- **Local transcription defaults to Orukeet.** A request that names no engine (and the engine picker in the transcript card) now uses Orukeet; Whisper stays one click away.
 - **Two new plug-in messages are translated.** The audio library gained a message for a plug-in that crashes while loading ("The plug-in crashed while loading ... It was loaded in a separate process, so the app is fine.") and one for an instrument plug-in used as an effect ("... is an instrument (a synth), not an effect, so it cannot process audio."). Kuulas had no texts for them, which made the message test fail on every pull request; the English and Finnish texts are added.
 
 ## [v26.12.3.1] - 2026-12-03

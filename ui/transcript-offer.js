@@ -39,7 +39,7 @@ export function engineOf(engine = {}) {
 export function engineOptions(engine) {
   if (engine === "colab") return { backend: "colab" };
   if (engine === "orukeet") return { localEngine: "orukeet" };
-  return {};
+  return { localEngine: "whisper" };
 }
 
 /**

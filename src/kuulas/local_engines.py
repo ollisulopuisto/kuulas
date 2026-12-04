@@ -12,7 +12,7 @@ Two questions, two answers (both are names of the engines the UI offers):
 from __future__ import annotations
 
 ENGINES = ("whisper", "orukeet")
-DEFAULT = "whisper"
+DEFAULT = "orukeet"
 LEGACY = "orukeet"
 
 
