@@ -59,6 +59,6 @@ Known flaky tests (timing-dependent; fail under load, pass alone):
 - The Colab cancel tests `test_colab_session.py::test_cancel_stops_the_tool_and_stores_nothing` and `test_colab_transcribe.py::test_cancel_stops_the_process_and_removes_the_folder`, and the `test_engine_stretch` block-cost test (recorded in ROADMAP.md).
 - If one of these fails on an unrelated diff, confirm main passes it and say so in the PR instead of "fixing" it.
 
-Merge gate: a PR merges only when Devin review shows no open findings on the current head and the required CI checks are green (owner's standing rule). If Devin has not reviewed the current head, wait for it instead of merging on CI alone.
+Merge gate: a PR merges only when the required CI checks are green on the current head and the owner has said so for that PR (owner's standing rule). Devin review is no longer part of the gate: the owner has no access to it, so do not wait for it or cite it.
 
 Loop guard: if the same check fails twice with the same error, stop. Report the command, the error and what you tried instead of retrying a third time or patching blind.

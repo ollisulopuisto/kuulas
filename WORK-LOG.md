@@ -139,3 +139,6 @@ test_keys_doc_is_up_to_date and test_every_doc_key_is_in_keymap. Regenerated
 from canonical DEFAULT_KEYMAP (two changed cells, no handwritten workaround).
 All three key-doc regression functions pass locally using stdlib harness;
 no pytest/full-Python claim. Fresh CI on corrected head required.
+
+## 2026-12-04 Devin review removed from the merge gate (AGENTS.md)
+The owner no longer has access to Devin and asked for the gate to go in every repository. `AGENTS.md` now says a PR merges when the required CI checks are green on the current head and the owner has said so for that PR. Older mentions of Devin rounds in this log are history and stay. Docs only; no code or workflow touched.
