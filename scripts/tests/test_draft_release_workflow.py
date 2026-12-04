@@ -109,16 +109,52 @@ class DraftReleaseTests(unittest.TestCase):
                 )
 
 
+class MacTestsWorkflowTests(unittest.TestCase):
+    """The macOS Python tests live in one reusable workflow with several callers."""
+
+    def load(self, name):
+        text = (ROOT / ".github/workflows" / name).read_text()
+        workflow = yaml.safe_load(text)
+        # PyYAML's YAML 1.1 loader treats the GitHub Actions key `on` as True.
+        workflow["triggers"] = workflow.get("on", workflow.get(True))
+        return workflow
+
+    def test_it_runs_nightly_by_hand_and_when_called(self):
+        triggers = self.load("mac-tests.yml")["triggers"]
+        require("workflow_call" in triggers)
+        require("workflow_dispatch" in triggers)
+        require(triggers["schedule"][0]["cron"].split()[2:] == ["*", "*", "*"])
+
+    def test_the_shard_total_comes_from_the_matrix_not_a_second_number(self):
+        job = self.load("mac-tests.yml")["jobs"]["tests"]
+        runs = " ".join(step.get("run", "") for step in job["steps"])
+        require("--kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }}" in runs)
+        require("--kuulas-subset=" in runs)
+
+    def test_reports_are_uploaded_only_when_the_caller_allows_it(self):
+        job = self.load("mac-tests.yml")["jobs"]["tests"]
+        upload = [s for s in job["steps"] if "upload-artifact" in s.get("uses", "")]
+        require(len(upload) == 1)
+        require("inputs.upload_reports" in upload[0]["if"])
+
+    def test_pull_requests_run_the_os_dependent_subset_on_one_runner(self):
+        job = self.load("ci.yml")["jobs"]["python-tests-mac"]
+        require(job["uses"] == "./.github/workflows/mac-tests.yml")
+        require("github.event_name == 'pull_request' && 'mac'" in job["with"]["subset"])
+        require("&& '[1]'" in job["with"]["shards"])
+
+    def test_the_other_events_run_everything_on_two_shards(self):
+        job = self.load("ci.yml")["jobs"]["python-tests-mac"]
+        require("|| ''" in job["with"]["subset"])
+        require("|| '[1, 2]'" in job["with"]["shards"])
+
+
 class CiShardTests(unittest.TestCase):
-    """The Python test shards must cover the whole suite and stay consistent."""
+    """The Linux Python test shards must cover the whole suite and stay consistent."""
 
-    def setUp(self):
+    def test_the_ubuntu_shards_run_all_of_their_shards_and_none_twice(self):
         text = (ROOT / ".github/workflows/ci.yml").read_text()
-        self.jobs = yaml.safe_load(text)["jobs"]
-        self.text = text
-
-    def shard_counts(self, job_id):
-        job = self.jobs[job_id]
+        job = yaml.safe_load(text)["jobs"]["python-tests"]
         matrix = job["strategy"]["matrix"]["shard"]
         in_name = re.search(r"shard \$\{\{ matrix\.shard \}\}/(\d+)", job["name"])
         in_runs = {
@@ -128,22 +164,9 @@ class CiShardTests(unittest.TestCase):
                 r"--kuulas-shard=\$\{\{ matrix\.shard \}\}/(\d+)", step.get("run", "")
             )
         }
-        return matrix, int(in_name.group(1)), in_runs
-
-    def test_every_shard_job_runs_all_of_its_shards_and_none_twice(self):
-        for job_id in ("python-tests-mac", "python-tests"):
-            with self.subTest(job=job_id):
-                matrix, in_name, in_runs = self.shard_counts(job_id)
-                # One missing or extra shard silently drops or repeats part of the suite.
-                require(matrix == list(range(1, len(matrix) + 1)))
-                require(in_name == len(matrix))
-                require(in_runs == {len(matrix)})
-
-    def test_the_macos_gate_runs_three_shards(self):
-        # macOS is the merge gate and the slow leg (about 7 minutes in two shards);
-        # standard runners are free in this public repository.
-        matrix, _, _ = self.shard_counts("python-tests-mac")
-        require(matrix == [1, 2, 3])
+        require(matrix == list(range(1, len(matrix) + 1)))
+        require(int(in_name.group(1)) == len(matrix))
+        require(in_runs == {len(matrix)})
 
 
 if __name__ == "__main__":

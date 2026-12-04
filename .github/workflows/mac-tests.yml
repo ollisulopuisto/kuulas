@@ -1,0 +1,76 @@
+name: mac tests
+
+# The macOS Python tests, defined once. Callers choose how much to run:
+#   - ci.yml, pull requests: only the test files that touch the operating system
+#     (--kuulas-subset=mac, scripts/run_changed_pytests.py), on one runner. The whole suite
+#     runs on Linux for every pull request, so macOS adds what only macOS can reveal.
+#   - nightly, by hand, and ci.yml's weekly run: the whole suite on two shards.
+#   - dmg.yml: the whole suite on two shards before a dmg is built; the build `needs:` it.
+# macOS runners are a scarce, shared resource (jobs can queue for a long time), so a
+# pull request uses one macOS job, not two or three.
+
+on:
+  workflow_call:
+    inputs:
+      subset:
+        description: "'mac' = only the OS-dependent test files; empty = every test"
+        type: string
+        default: ""
+      shards:
+        description: "The shard numbers as JSON, e.g. [1, 2]; the shard total is their count"
+        type: string
+        default: "[1, 2]"
+      podcast_ref:
+        description: "The podcast revision to test against; empty = its default branch"
+        type: string
+        default: ""
+      upload_reports:
+        description: "Upload the pytest reports as an artifact (the draft release writes no Actions storage)"
+        type: boolean
+        default: true
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Python tests (macos-latest${{ inputs.subset && format(', {0} subset', inputs.subset) || '' }}, shard ${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards || '[1, 2]') }}
+    defaults:
+      run:
+        working-directory: kuulas
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: kuulas
+      - uses: actions/checkout@v7
+        with:
+          repository: ollisulopuisto/podcast
+          ref: ${{ inputs.podcast_ref }}
+          path: podcast
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      # Audio decoding and the export tests need ffmpeg and libsndfile/PortAudio.
+      - name: ffmpeg and audio libraries (macOS)
+        run: brew install ffmpeg
+      - run: uv sync
+      - name: Prepare pytest report directory
+        run: uv run python -c "from pathlib import Path; Path('test-results').mkdir(exist_ok=True)"
+      - name: Python tests
+        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }} --kuulas-subset=${{ inputs.subset }}
+      - uses: actions/upload-artifact@v7
+        if: always() && inputs.upload_reports != false
+        with:
+          name: pytest-report-macos-latest-${{ inputs.subset || 'full' }}-${{ matrix.shard }}
+          path: kuulas/test-results/pytest.xml
+          if-no-files-found: warn
