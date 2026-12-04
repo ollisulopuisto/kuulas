@@ -50,7 +50,7 @@ Checks (mirroring `.github/workflows/ci.yml`):
 CI quirks:
 
 - CI is change-scoped (dorny/paths-filter in `.github/workflows/ci.yml`); documentation-only PRs skip the Python/UI suites. Full suites run on workflow_dispatch and the weekly schedule.
-- The two macOS pytest shards are the merge gate and start immediately; the Ubuntu shards run staggered behind them, so the Mac result lands first. Windows is off: it is red on main and was disabled by the owner on 2026-10-26 (comment in ci.yml).
+- macOS is the merge gate and starts immediately. On a pull request it runs one shard with only the test files that touch the operating system (`--kuulas-subset=mac`, rule in `scripts/run_changed_pytests.py`); the whole suite runs on Linux, in shards staggered behind the Mac result. The whole suite also runs on macOS (two shards, `.github/workflows/mac-tests.yml`) nightly, by hand, in the weekly run and before every dmg build (`dmg.yml`: the build jobs `needs: mac-tests`). macOS runners are scarce and shared across the account, so do not add macOS jobs or shards to the pull request path: measure the queue first. Windows is off: it is red on main and was disabled by the owner on 2026-10-26 (comment in ci.yml).
 
 Known flaky tests (timing-dependent; fail under load, pass alone):
 
