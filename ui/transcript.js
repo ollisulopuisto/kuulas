@@ -349,7 +349,6 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     card.setAttribute("role", "group");
     card.setAttribute("aria-label", t("ui.transcript.run_title"));
     card.append(el("strong", "", t("ui.transcript.run_title")));
-    for (const engine of ["whisper", "orukeet", "colab"]) card.append(engineRadio(engine));
     const runButtons = el("div", "tx-run-actions");
     if (startable.length > 0) {
       const go = setIcon(
@@ -366,7 +365,11 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       again.dataset.act = "transcribe-all";
       runButtons.append(again);
     }
-    card.append(runButtons, el("span", "tx-hint", t("ui.transcript.background")));
+    // The start button comes first: the panel is short, and the button must be in view
+    // without scrolling past the engine choices.
+    card.append(runButtons);
+    for (const engine of ["whisper", "orukeet", "colab"]) card.append(engineRadio(engine));
+    card.append(el("span", "tx-hint", t("ui.transcript.background")));
     block.append(left, card);
     return block;
   }

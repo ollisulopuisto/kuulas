@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- **The Clipboard tab and the transcribe card take less room.** The level trim, its explanation and "Clear old entries" are folded under a "Settings" line, so the entries start near the top. A clipboard entry's buttons are small icon squares in one row (the name is the tooltip) and its two meta lines are one. In the transcribe card the start button is above the engine choices, so it is in view without scrolling.
 - **Local transcription defaults to Orukeet.** A request that names no engine (and the engine picker in the transcript card) now uses Orukeet; Whisper stays one click away.
 - **Two new plug-in messages are translated.** The audio library gained a message for a plug-in that crashes while loading ("The plug-in crashed while loading ... It was loaded in a separate process, so the app is fine.") and one for an instrument plug-in used as an effect ("... is an instrument (a synth), not an effect, so it cannot process audio."). Kuulas had no texts for them, which made the message test fail on every pull request; the English and Finnish texts are added.
 
