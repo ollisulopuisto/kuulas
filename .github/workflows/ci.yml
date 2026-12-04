@@ -92,103 +92,17 @@ jobs:
           echo 'ui=true' >> "$GITHUB_OUTPUT"
           echo 'lint=true' >> "$GITHUB_OUTPUT"
 
-  # The macOS shards are the merge gate: they start immediately and the
-  # Linux shards wait for them, so the Mac result lands first and the Linux
-  # shards may report after a merge. A failed macOS shard does not hide the
-  # Linux result. Manual and weekly runs keep both platforms.
+  # macOS is the merge gate. On a pull request it runs only the test files that touch the
+  # operating system, on one runner (the whole suite runs on Linux below); manual and weekly
+  # runs and every dmg build run the whole suite on two macOS shards. macOS runners are
+  # scarce and shared, so the pull request path uses as few macOS jobs as it can.
   python-tests-mac:
     needs: changes
     if: needs.changes.outputs.python == 'true'
-    name: Python tests (macos-latest, shard ${{ matrix.shard }}/2)
-    runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-    defaults:
-      run:
-        working-directory: kuulas
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          path: kuulas
-      - uses: actions/checkout@v7
-        with:
-          repository: ollisulopuisto/podcast
-          path: podcast
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-      # Audio decoding and the export tests need ffmpeg and libsndfile/PortAudio.
-      - name: ffmpeg and audio libraries (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ffmpeg
-      - name: ffmpeg and audio libraries (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg libportaudio2 libsndfile1 pulseaudio
-      # PortAudio needs a PulseAudio server; the ubuntu-latest image no longer
-      # runs one, so every Python run since 2026-11-19 failed at collection
-      # with "PulseAudio_Initialize: Can't connect to server".
-      # A null sink and source give PortAudio a real default device: the image
-      # has no audio hardware, so detection alone finds nothing to open.
-      - name: Start PulseAudio (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          pulseaudio --start --exit-idle-time=-1
-          # Distinct names: a null sink also creates a monitor source, and the
-          # server dedupes device names across sinks and sources, so a source
-          # asked to share the sink's name registers as <name>.2 and
-          # set-default-source then fails "No such entity" (CI run 44532709272).
-          pactl load-module module-null-sink sink_name=ci_null_sink
-          pactl load-module module-null-source source_name=ci_null_source
-          pactl set-default-sink ci_null_sink
-          pactl set-default-source ci_null_source
-      - name: ffmpeg and tzdata (Windows)
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
-      - run: uv sync
-      - name: Prepare pytest report directory
-        run: uv run python -c "from pathlib import Path; Path('test-results').mkdir(exist_ok=True)"
-      - name: Python tests (Windows editor coverage; omit platform-only integration)
-        if: runner.os == 'Windows' && needs.changes.outputs.python == 'true'
-        run: >
-          uv run pytest -q -vv --full-trace -o faulthandler_timeout=10 --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/2
-          --ignore-glob=tests/test_recorder_*.py
-          --ignore-glob=tests/test_record_*.py
-          --ignore=tests/test_analysis_worker.py
-          --ignore=tests/test_background_transcribe.py
-          --ignore=tests/test_build_script.py
-          --ignore-glob=tests/test_automix*.py
-          --ignore=tests/test_fetch_ffmpeg.py
-          --ignore=tests/test_keys_doc.py
-          --ignore=tests/test_memory_ceiling.py
-          --ignore=tests/test_stage_bundle.py
-          --ignore=tests/test_toolpath.py
-          --ignore=tests/test_transcribe_worker.py
-          --ignore=tests/test_worker_manager.py
-          --deselect=tests/test_colab_session.py::test_cancel_stops_the_tool_and_stores_nothing
-          --deselect=tests/test_colab_transcribe.py::test_cancel_stops_the_process_and_removes_the_folder
-          --deselect=tests/test_colab_transcribe.py::test_cancel_asks_the_tool_to_stop_its_colab_session_with_sigint_first
-          --deselect=tests/test_cut_preview.py::test_session_cut_preview_lock_duration_measurement
-          --deselect=tests/test_export_all_tracks.py::test_bridge_reveals_only_the_last_automixer_log
-          --deselect=tests/test_fuzz_hardening.py::test_desktop_bridge_hardening
-          --deselect=tests/test_import_hardening.py::test_a_hung_ffprobe_is_killed_and_reported
-          --deselect=tests/test_import_hardening.py::test_a_hung_ffmpeg_is_killed_and_reported
-          --deselect=tests/test_import_hardening.py::test_a_decoder_that_loses_its_source_reports_the_drive
-          --deselect=tests/test_media.py::test_a_linked_file_that_vanishes_after_open_plays_silence_after_a_check
-          --deselect=tests/test_offload_no_inline.py::test_a_signal_death_names_the_signal
-          --deselect=tests/test_source_map_api.py::test_session_source_map_lock_duration_measurement
-          --deselect=tests/test_worker_launch.py::test_the_worker_runs_when_the_executable_is_the_bundles_launcher
-      - name: Python tests
-        if: runner.os != 'Windows' && needs.changes.outputs.python == 'true'
-        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/2
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: pytest-report-macos-latest-${{ matrix.shard }}
-          path: kuulas/test-results/pytest.xml
-          if-no-files-found: warn
+    uses: ./.github/workflows/mac-tests.yml
+    with:
+      subset: ${{ github.event_name == 'pull_request' && 'mac' || '' }}
+      shards: ${{ github.event_name == 'pull_request' && '[1]' || '[1, 2]' }}
 
   python-tests:
     needs: [changes, python-tests-mac]

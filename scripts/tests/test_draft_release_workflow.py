@@ -2,6 +2,7 @@
 
 import fnmatch
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -73,8 +74,12 @@ class DraftReleaseTests(unittest.TestCase):
         require('--target "$BUILD_SHA"' in runs)
         require("Current version has no changelog heading" in runs)
 
+    def build_jobs(self):
+        """The jobs that build a dmg (they have steps); the test job only calls one."""
+        return [job for job in self.jobs.values() if "steps" in job]
+
     def test_both_routes_keep_secrets_out_of_argv_and_checksums_portable(self):
-        for job in self.jobs.values():
+        for job in self.build_jobs():
             runs = "\n".join(s.get("run", "") for s in job["steps"])
             require('--password "$APPLE_APP_PASSWORD"' not in runs)
             require('-p "$KEYCHAIN_PASSWORD"' not in runs)
@@ -84,7 +89,7 @@ class DraftReleaseTests(unittest.TestCase):
             require("shasum -a 256 -c SHA256.txt" in runs)
 
     def test_checksum_filename_matches_sanitized_release_asset(self):
-        for job in self.jobs.values():
+        for job in self.build_jobs():
             step = next(s for s in job["steps"] if s.get("name") == "What was built")
             with tempfile.TemporaryDirectory() as directory:
                 dist = pathlib.Path(directory) / "dist"
@@ -106,6 +111,95 @@ class DraftReleaseTests(unittest.TestCase):
                 subprocess.run(
                     ["/bin/bash", "-n"], input=step["run"], text=True, check=True
                 )
+
+
+class MacTestsWorkflowTests(unittest.TestCase):
+    """The macOS Python tests live in one reusable workflow with several callers."""
+
+    def load(self, name):
+        text = (ROOT / ".github/workflows" / name).read_text()
+        workflow = yaml.safe_load(text)
+        # PyYAML's YAML 1.1 loader treats the GitHub Actions key `on` as True.
+        workflow["triggers"] = workflow.get("on", workflow.get(True))
+        return workflow
+
+    def test_it_runs_nightly_by_hand_and_when_called(self):
+        triggers = self.load("mac-tests.yml")["triggers"]
+        require("workflow_call" in triggers)
+        require("workflow_dispatch" in triggers)
+        require(triggers["schedule"][0]["cron"].split()[2:] == ["*", "*", "*"])
+
+    def test_the_shard_total_comes_from_the_matrix_not_a_second_number(self):
+        job = self.load("mac-tests.yml")["jobs"]["tests"]
+        runs = " ".join(step.get("run", "") for step in job["steps"])
+        require("--kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }}" in runs)
+        require("--kuulas-subset=" in runs)
+
+    def test_reports_are_uploaded_only_when_the_caller_allows_it(self):
+        job = self.load("mac-tests.yml")["jobs"]["tests"]
+        upload = [s for s in job["steps"] if "upload-artifact" in s.get("uses", "")]
+        require(len(upload) == 1)
+        require("inputs.upload_reports" in upload[0]["if"])
+
+    def test_pull_requests_run_the_os_dependent_subset_on_one_runner(self):
+        job = self.load("ci.yml")["jobs"]["python-tests-mac"]
+        require(job["uses"] == "./.github/workflows/mac-tests.yml")
+        require("github.event_name == 'pull_request' && 'mac'" in job["with"]["subset"])
+        require("&& '[1]'" in job["with"]["shards"])
+
+    def test_the_other_events_run_everything_on_two_shards(self):
+        job = self.load("ci.yml")["jobs"]["python-tests-mac"]
+        require("|| ''" in job["with"]["subset"])
+        require("|| '[1, 2]'" in job["with"]["shards"])
+
+
+class DmgNeedsTheMacTestsTests(unittest.TestCase):
+    """A dmg is only built once the whole macOS suite passed on the packaged podcast."""
+
+    def setUp(self):
+        self.text = (ROOT / ".github/workflows/dmg.yml").read_text()
+        self.jobs = yaml.safe_load(self.text)["jobs"]
+
+    def test_both_build_paths_wait_for_the_tests(self):
+        for job_id in ("dmg", "draft-release"):
+            with self.subTest(job=job_id):
+                needs = self.jobs[job_id].get("needs", [])
+                needs = [needs] if isinstance(needs, str) else needs
+                require("mac-tests" in needs)
+
+    def test_the_tests_run_everything_without_writing_actions_storage(self):
+        job = self.jobs["mac-tests"]
+        require(job["uses"] == "./.github/workflows/mac-tests.yml")
+        require(job["with"].get("subset", "") == "")
+        require(job["with"]["shards"] == "[1, 2]")
+        # The direct draft release writes nothing to Actions storage: no report artifact.
+        require(job["with"]["upload_reports"] is False)
+
+    def test_the_tests_use_the_podcast_revision_that_gets_packaged(self):
+        pinned = set(re.findall(r"ref: ([0-9a-f]{40})\n\s+path: podcast", self.text))
+        require(len(pinned) == 1)
+        tested = self.jobs["mac-tests"]["with"]["podcast_ref"]
+        require({tested} == pinned)
+
+
+class CiShardTests(unittest.TestCase):
+    """The Linux Python test shards must cover the whole suite and stay consistent."""
+
+    def test_the_ubuntu_shards_run_all_of_their_shards_and_none_twice(self):
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        job = yaml.safe_load(text)["jobs"]["python-tests"]
+        matrix = job["strategy"]["matrix"]["shard"]
+        in_name = re.search(r"shard \$\{\{ matrix\.shard \}\}/(\d+)", job["name"])
+        in_runs = {
+            int(total)
+            for step in job["steps"]
+            for total in re.findall(
+                r"--kuulas-shard=\$\{\{ matrix\.shard \}\}/(\d+)", step.get("run", "")
+            )
+        }
+        require(matrix == list(range(1, len(matrix) + 1)))
+        require(int(in_name.group(1)) == len(matrix))
+        require(in_runs == {len(matrix)})
 
 
 if __name__ == "__main__":
