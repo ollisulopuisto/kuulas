@@ -182,7 +182,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   let lastStartable = [];
   let lastRerunnable = [];
   // The engine the card's radios picked; survives the job-poll re-renders.
-  let engineChoice = "whisper";
+  let engineChoice = "orukeet";
   let colabAuthStatus = null;
   let colabAuthRequest = null;
 
@@ -510,7 +510,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     onlyIds,
     {
       force = false,
-      localEngine = "whisper",
+      localEngine = "orukeet",
       backend = "local",
       model,
       language,

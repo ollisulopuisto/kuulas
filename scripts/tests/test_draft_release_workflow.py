@@ -191,6 +191,22 @@ class DmgNeedsTheMacTestsTests(unittest.TestCase):
         require({tested} == pinned)
 
 
+class CiPinsThePodcastTests(unittest.TestCase):
+    """Pull request CI tests the packaged podcast revision, not its moving head."""
+
+    def test_every_podcast_checkout_and_the_mac_tests_use_the_dmg_pin(self):
+        dmg = (ROOT / ".github/workflows/dmg.yml").read_text()
+        pin = re.findall(r"ref: ([0-9a-f]{40})\n\s+path: podcast", dmg)[0]
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        checkouts = re.findall(
+            r"repository: ollisulopuisto/podcast\n\s+(ref: [^\n]+\n\s+)?path: podcast", ci
+        )
+        require(len(checkouts) == 3)
+        require(all(c.strip() == f"ref: {pin}" for c in checkouts))
+        job = yaml.safe_load(ci)["jobs"]["python-tests-mac"]
+        require(job["with"]["podcast_ref"] == pin)
+
+
 class CiShardTests(unittest.TestCase):
     """The Linux Python test shards must cover the whole suite and stay consistent."""
 

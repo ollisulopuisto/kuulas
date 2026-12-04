@@ -31,7 +31,7 @@ def wait_job(client, job_id):
     raise AssertionError("transcription job did not finish")
 
 
-def test_local_transcription_defaults_to_whisper_and_commits_words_once(
+def test_whisper_transcription_commits_words_once(
     tmp_path, monkeypatch
 ):
     session = Session(tmp_path / "Speech.kuulas")
@@ -49,7 +49,10 @@ def test_local_transcription_defaults_to_whisper_and_commits_words_once(
     try:
         app = create_app(session, Engine(), language="en", ui_dir=tmp_path)
         with TestClient(app) as client:
-            response = client.post("/api/transcribe", json={"media_ids": [media_id]})
+            response = client.post(
+                "/api/transcribe",
+                json={"media_ids": [media_id], "local_engine": "whisper"},
+            )
             assert response.status_code == 202, response.text
             job = wait_job(client, response.json()["jobs"][0])
             assert job["state"] == "completed"
@@ -126,7 +129,10 @@ def test_transcription_does_not_replace_words_added_while_job_runs(tmp_path, mon
     try:
         app = create_app(session, Engine(), language="en", ui_dir=tmp_path)
         with TestClient(app) as client:
-            response = client.post("/api/transcribe", json={"media_ids": [media_id]})
+            response = client.post(
+                "/api/transcribe",
+                json={"media_ids": [media_id], "local_engine": "whisper"},
+            )
             assert response.status_code == 202
             assert started.wait(1)
             session.set_transcript(media_id,
