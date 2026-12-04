@@ -296,6 +296,7 @@
   "envelope.source_missing": "File not found: {path}",
   "envelope.decode_failed": "Decoding the audio failed: {name}\n{error}",
   "audio.plugin_missing": "Plug-in not found: {path}",
+  "audio.plugin_crashed": "The plug-in crashed while loading: {name} ({how}). It was loaded in a separate process, so the app is fine.",
   "audio.plugin_failed": "Could not load the plug-in: {name} — {error}",
   "audio.plugin_length": "The plug-in changed the length ({before} → {after}).",
   "audio.chain_length": "Processing changed the length ({before} → {after}).",

@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A crashed plug-in is reported in Finnish too.** The audio library now has a message for a plug-in that crashes while loading ("The plug-in crashed while loading ... It was loaded in a separate process, so the app is fine."). Kuulas had no translation for it, which made the message test fail on every pull request; the English and Finnish texts are added.
+
 ## [v26.12.3.1] - 2026-12-03
 
 - **Hiding the onboarding card leaves a "Tips" chip in its place; clicking the chip grows the card back** (#365).

@@ -292,6 +292,7 @@
   "envelope.source_missing": "Tiedostoa ei löydy: {path}",
   "envelope.decode_failed": "Äänen purku epäonnistui: {name}\n{error}",
   "audio.plugin_missing": "Liitännäistä ei löydy: {path}",
+  "audio.plugin_crashed": "Liitännäinen kaatui latauksessa: {name} ({how}). Se ladattiin erillisessä prosessissa, joten sovellus on kunnossa.",
   "audio.plugin_failed": "Liitännäisen lataus epäonnistui: {name} — {error}",
   "audio.plugin_length": "Liitännäinen muutti pituutta ({before} → {after}).",
   "audio.chain_length": "Käsittely muutti pituutta ({before} → {after}).",
