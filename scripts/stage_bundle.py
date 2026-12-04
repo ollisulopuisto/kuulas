@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -95,9 +96,46 @@ def bundle_requires(project_deps: list[str], wheels: list[Path]) -> list[str]:
     return out
 
 
-def render_config(version: str, requires: list[str], wheels_dir: Path) -> str:
+def constraints_from_export(text: str) -> str:
+    """The versions ``uv export`` lists, as a pip constraints file.
+
+    Only ``name==version ; marker`` lines stay. The comments, the ``via`` notes, the
+    editable paths of the podcast packages (their wheels are named by path in the
+    requirements) and anything else that is not a pinned version go."""
+    keep = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith(("#", "-", ".", "/")) or " @ " in line:
+            continue
+        if "==" in line.split(";")[0]:
+            keep.append(line)
+    return "\n".join(keep) + "\n"
+
+
+def write_constraints(src: Path, target: Path) -> Path | None:
+    """Pin the bundle to the versions of ``uv.lock``, the ones the tests ran on.
+
+    Without it Briefcase asks PyPI for the newest of everything, so a release made
+    after the last green build (a FastAPI that no longer fits the OpenTelemetry it
+    pulls in, 2026-12-04) ships an app that no test ever saw. None when there is no
+    lock."""
+    if not (src / "uv.lock").is_file():
+        return None
+    command = ["uv", "export", "--frozen", "--no-hashes", "--no-emit-project",
+               "--extra", "desktop"]
+    exported = subprocess.run(  # noqa: S603 - fixed argv; uv is on PATH (build_dmg.sh)
+        command, cwd=src, check=True, capture_output=True, text=True).stdout
+    target.write_text(constraints_from_export(exported), encoding="utf-8")
+    return target.resolve()
+
+
+def render_config(version: str, requires: list[str], wheels_dir: Path,
+                  constraints: Path | None = None) -> str:
     """The Briefcase ``pyproject.toml`` of the stage folder."""
     conforms = toml_list(list(UTI_CONFORMS_TO))
+    installer_args = [f"--find-links={wheels_dir}"]
+    if constraints is not None:
+        installer_args.append(f"--constraint={constraints}")
     return f'''\
 [build-system]
 requires = ["briefcase"]
@@ -120,7 +158,7 @@ sources = ["src/kuulas", "src/kuulas_recorder", "src/ui"]
 requires = {toml_list(requires)}
 test_requires = []
 # Briefcase installs wheels only; proxy_tools (a pywebview dependency) publishes none.
-requirement_installer_args = ["--find-links={wheels_dir}"]
+requirement_installer_args = {toml_list(installer_args)}
 
 [tool.briefcase.app.{APP_NAME}.macOS]
 universal_build = false
@@ -201,8 +239,10 @@ def stage(src: Path, out: Path, wheels: Path, label: str) -> Path:
     # Briefcase reads LICENSE as metadata and copies it nowhere; this copy is the notice
     # (GPL parts, where their sources are) inside the app: Resources/app/kuulas.
     (package / "LICENSE.txt").write_text(LICENSE_TEXT, encoding="utf-8")
+    constraints = write_constraints(src, out / "constraints.txt")
     (out / "pyproject.toml").write_text(
-        render_config(version, bundle_requires(deps, wheel_files), wheels.resolve()),
+        render_config(version, bundle_requires(deps, wheel_files), wheels.resolve(),
+                      constraints),
         encoding="utf-8")
     return out
 
