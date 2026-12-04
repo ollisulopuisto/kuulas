@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- **Closing Kuulas while a transcription runs asks what to do with it.** The window stays open and asks: continue in the background and close, cancel the transcription and close, or go back. Cancelling stops the job's worker, which also stops a Colab session. Without a running transcription the window closes as before.
 - **Reset toolbar is in the toolbar's right-click menu, and asks first.** Right-click a toolbar button (or the empty part of the rail) and pick "Reset toolbar"; a dialog confirms before your own arrangement is replaced by the default one. The command in the palette and the View menu asks the same.
 - **The Clipboard tab and the transcribe card take less room.** The level trim, its explanation and "Clear old entries" are folded under a "Settings" line, so the entries start near the top. A clipboard entry's buttons are small icon squares in one row (the name is the tooltip) and its two meta lines are one. In the transcribe card the start button is above the engine choices, so it is in view without scrolling.
 - **Local transcription defaults to Orukeet.** A request that names no engine (and the engine picker in the transcript card) now uses Orukeet; Whisper stays one click away.
