@@ -45,6 +45,10 @@ describe("the commands", () => {
         "ui.rail.menu.remove",
         "ui.toolbar.added",
         "ui.toolbar.removed",
+        "ui.toolbar.reset_title",
+        "ui.toolbar.reset_body",
+        "ui.toolbar.reset_confirm",
+        "ui.toolbar.reset_cancel",
       ])
         assert.ok(messages[key], `${lang} ${key}`);
     }

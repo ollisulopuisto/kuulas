@@ -86,16 +86,18 @@ export function normalizeLayout(stored, known) {
  * toolbar when it is not there, Remove when it is. Shaped for context-menu.js.
  */
 export function toolbarMenuItems(id, layout) {
+  const reset = { id: "reset", labelKey: "cmd.view.toolbar_reset", enabled: true };
+  if (id === null) return [reset]; // the empty part of the rail: only the reset
   return layout.includes(id)
-    ? [{ id: "unpin", labelKey: "ui.rail.menu.remove", enabled: true }]
-    : [{ id: "pin", labelKey: "ui.rail.menu.add", enabled: true }];
+    ? [{ id: "unpin", labelKey: "ui.rail.menu.remove", enabled: true }, reset]
+    : [{ id: "pin", labelKey: "ui.rail.menu.add", enabled: true }, reset];
 }
 
 /** What picking `pick` from that menu does to `layout`: a pin goes to the end, a remove leaves the order. */
 export function applyToolbarMenu(layout, id, pick) {
   if (pick === "pin") return pinButton(layout, id);
   if (pick === "unpin") return unpinButton(layout, id);
-  return layout;
+  return layout; // "reset" is confirmed and done by the app (resetToolbar)
 }
 
 /** A deliberate drag-away needs 40 px beyond the rail; nearby drops remain reorders. */

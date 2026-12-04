@@ -106,13 +106,22 @@ describe("the right-click menu (WP86: pin from any menu row, remove from the rai
   test("a command that is not on the toolbar offers Add to toolbar", () => {
     assert.deepEqual(toolbarMenuItems("c", layout), [
       { id: "pin", labelKey: "ui.rail.menu.add", enabled: true },
+      { id: "reset", labelKey: "cmd.view.toolbar_reset", enabled: true },
     ]);
   });
 
   test("a command that is on the toolbar offers Remove from toolbar", () => {
     assert.deepEqual(toolbarMenuItems("a", layout), [
       { id: "unpin", labelKey: "ui.rail.menu.remove", enabled: true },
+      { id: "reset", labelKey: "cmd.view.toolbar_reset", enabled: true },
     ]);
+  });
+
+  test("the empty part of the rail offers only the reset, and the reset changes nothing here", () => {
+    assert.deepEqual(toolbarMenuItems(null, layout), [
+      { id: "reset", labelKey: "cmd.view.toolbar_reset", enabled: true },
+    ]);
+    assert.equal(applyToolbarMenu(layout, "a", "reset"), layout);
   });
 
   test("picking Add puts the command at the end, as the user's own act", () => {
