@@ -117,7 +117,7 @@ def test_the_window_is_started_without_a_custom_menu(tmp_path, monkeypatch):
     class Webview:
         def create_window(self, *a, **k):
             seen["window"] = k
-            events = SimpleNamespace(loaded=_Hook(), closed=_Hook())
+            events = SimpleNamespace(loaded=_Hook(), closing=_Hook(), closed=_Hook())
             return SimpleNamespace(events=events, minimize=lambda: None)
 
         def start(self, func=None, **k):

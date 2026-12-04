@@ -26,7 +26,7 @@ from typing import Any
 
 import uvicorn
 
-from . import ctl_discovery, live_engine, memory, native_menu, offload
+from . import bgjobs, ctl_discovery, live_engine, memory, native_menu, offload
 from .bgjobs import jobs_dir
 from .cli import HOST, bind_local, uvicorn_config
 from .messages import KuulasError, t
@@ -415,6 +415,8 @@ class Bridge:
         #: The ``WindowApp`` this window belongs to (the other windows are reached through
         #: it); None when the bridge stands alone.
         self._app = None
+        #: Set once the user answered the quit question: the window then closes for real.
+        self._quit_answered = False
 
     @property
     def project_folder(self) -> str | None:
@@ -795,6 +797,56 @@ class Bridge:
             log.debug("tell the other window: %s", e)
         return {"ok": True, "name": Path(target.project_folder).stem}
 
+    def running_transcriptions(self) -> list[dict]:
+        """The transcription jobs of this window's project that still run. They run in
+        a process of their own (WP79), so closing the window would leave them going.
+        Never raises: a project that cannot be asked has none to report."""
+        folder = self.project_folder
+        if folder is None:
+            return []
+        found = []
+        try:
+            for job_id in bgjobs.job_ids(folder):
+                info = bgjobs.describe(folder, job_id)
+                running = info and info["state"] in {"queued", "running"}
+                if running and not info["foreign"]:
+                    found.append(info)
+        except Exception as e:  # noqa: BLE001 - closing must never fail on a job file
+            log.debug("running transcriptions: %s", e)
+            return []
+        return found
+
+    def closing(self) -> bool:
+        """The window's ``closing`` hook: False vetoes the close. While a transcription
+        runs the page is asked what to do with it (``window.kuulasQuitAsk``), and its
+        answer comes back through :meth:`quit_window`. A page that cannot be asked
+        closes as before."""
+        if self._quit_answered or self._window is None:
+            return True
+        jobs = self.running_transcriptions()
+        if not jobs:
+            return True
+        info = {"count": len(jobs), "titles": [str(j["title"]) for j in jobs]}
+        try:
+            self._window.evaluate_js(
+                f"window.kuulasQuitAsk&&window.kuulasQuitAsk({json.dumps(info)})")
+        except Exception as e:  # noqa: BLE001 - no page to ask: close as before
+            log.debug("ask about the transcription: %s", e)
+            return True
+        return False
+
+    def quit_window(self, cancel: bool) -> None:
+        """The answer to the quit question: ``cancel`` asks the running jobs to stop
+        (their worker polls for it and stops its engine, a Colab session included);
+        otherwise they go on in the background. Then the window closes."""
+        folder = self.project_folder
+        if cancel and folder is not None:
+            for job in self.running_transcriptions():
+                bgjobs.request_cancel(folder, job["id"])
+        self._quit_answered = True
+        if self._window is not None:
+            self._window.destroy()
+
     def minimise(self) -> None:
         """View > Minimise (Cmd+M): the window goes to the Dock."""
         if self._window is not None:
@@ -941,6 +993,7 @@ class WindowApp:
                     self._bridges.remove(bridge)
 
         window.events.loaded += drop_handlers
+        window.events.closing += bridge.closing
         window.events.closed += closed
         with self._lock:
             self._bridges.append(bridge)

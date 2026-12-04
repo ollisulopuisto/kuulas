@@ -4039,6 +4039,22 @@ function pickWindow(items) {
   });
 }
 
+// Closing the window while a transcription runs (desktop.py Bridge.closing): the window stays open
+// and asks. The jobs run in a process of their own, so "keep going" is a real answer.
+globalThis.kuulasQuitAsk = async ({ count = 1, titles = [] } = {}) => {
+  const answer = await confirmDialog.choose({
+    title: t("ui.quit.title"),
+    body: t("ui.quit.body", { count, names: titles.join(", ") }),
+    buttons: [
+      { label: t("ui.quit.stay"), value: "stay", icon: "undo", cancel: true },
+      { label: t("ui.quit.cancel_jobs"), value: "cancel", icon: "close" },
+      { label: t("ui.quit.background"), value: "background", icon: "check", primary: true },
+    ],
+  });
+  if (answer === "stay") return;
+  await globalThis.pywebview?.api?.quit_window(answer === "cancel");
+};
+
 // Called by the desktop bridge (Bridge.send_to_window) in the window that received an entry.
 globalThis.kuulasClipboardArrived = (note) => {
   void refreshClipboard();
