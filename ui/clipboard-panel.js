@@ -729,7 +729,11 @@ export function createClipboardPanel({ root, actions }) {
           trimInput,
         ),
       ),
-      el("p", { id: "cart-trim-help", class: "hint", textContent: t("ui.clipboard.cart_trim_help") }),
+      el("p", {
+        id: "cart-trim-help",
+        class: "hint",
+        textContent: t("ui.clipboard.cart_trim_help"),
+      }),
       ...bar,
     );
     settings.addEventListener("toggle", () => {
