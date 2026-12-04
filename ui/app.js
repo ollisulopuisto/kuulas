@@ -33,6 +33,7 @@ import {
   resumableJob,
 } from "./colab-model.js";
 import { applyCommandShortcuts } from "./command-shortcuts.js";
+import { createConfirmDialog } from "./confirm-dialog.js";
 import { openContextMenu } from "./context-menu.js";
 import { contextMenuItems } from "./context-menu-model.js";
 import {
@@ -1090,7 +1091,15 @@ const actions = {
   addToolbarButton() {
     toolbarPicker.open();
   },
-  resetToolbar() {
+  async resetToolbar() {
+    // The buttons are the user's own arrangement: ask before putting the default ones back.
+    const sure = await confirmDialog.ask({
+      title: t("ui.toolbar.reset_title"),
+      body: t("ui.toolbar.reset_body"),
+      confirm: t("ui.toolbar.reset_confirm"),
+      cancel: t("ui.toolbar.reset_cancel"),
+    });
+    if (!sure) return;
     writeLayout(prefs, resetLayout());
     toolbarRail.setLayout(resetLayout());
     showNotice(t("ui.toolbar.reset_done"), "ok");
@@ -1545,6 +1554,7 @@ async function downloadFile(path, fallback) {
 
 // The transcript dock (WP7): paragraphs per speaker turn, following the playback.
 const transcriptRerunConfirm = createTranscriptRerunConfirm({ t });
+const confirmDialog = createConfirmDialog({ t });
 const transcript = createTranscript({
   root: $("panel-transcript"),
   getState,
@@ -1797,14 +1807,6 @@ const keyboard = setupKeyboard({
     openRecord: () => void recordView.open(),
     recordingFrame: () => recordView.liveFrame(),
     playheadFrame: () => playheadNow(),
-    // TEMPORARY (marker timing debug): what each source says at this moment.
-    markerDiag: () => ({
-      state: getState().playhead,
-      drawn: playheadNow(),
-      ageMs: playheadClock.anchorAgeMs(performance.now()),
-      playing: getState().playing,
-      speed: getState().speed ?? 1,
-    }),
     cycleStopMode: () => cycleStopMode(),
     cyclePreroll: () => cyclePreroll(),
     toggleLiveTranscript: () => toggleLiveTranscript(),
@@ -5061,6 +5063,10 @@ function openToolbarMenu(id, event) {
     y: keyboardOpened ? box.top + 12 : event.clientY,
     items: toolbarMenuItems(id, toolbarRail.layout()),
     onPick: (pick) => {
+      if (pick === "reset") {
+        void actions.resetToolbar();
+        return;
+      }
       if (pick === "unpin") {
         removeToolbarButton(id);
         return;

@@ -5,12 +5,7 @@ import { deleteTarget, newMarkerId, registerMarkerCommands } from "../marker-com
 
 const m = (id, start, extra = {}) => ({ id, name: id, start, kind: "marker", ...extra });
 
-function setup(
-  initial,
-  recordingFrame = () => null,
-  playheadFrame = undefined,
-  markerDiag = undefined,
-) {
+function setup(initial, recordingFrame = () => null, playheadFrame = undefined) {
   let state = { playhead: 0, inPoint: null, outPoint: null, ...initial };
   const registry = createRegistry();
   const calls = { edits: [], toasts: [], seeks: [], patches: [] };
@@ -30,7 +25,6 @@ function setup(
       toast: (text, options) => calls.toasts.push([text, options]),
       recordingFrame,
       playheadFrame,
-      markerDiag,
       seek: (frame) => calls.seeks.push(frame),
       jump: (frame) => calls.seeks.push(frame),
     },
@@ -58,25 +52,6 @@ describe("marker.add while playing", () => {
     );
     registry.run("marker.add", null, get());
     assert.equal(calls.edits[0].args.start, 777);
-  });
-});
-
-describe("marker.add temporary timing debug", () => {
-  test("the toast carries the three sources; nothing extra without the hook", () => {
-    const { registry, calls, get } = setup(
-      { project: { rate: 48000, markers: [] }, playhead: 48000 },
-      () => null,
-      undefined,
-      () => ({ state: 48000, drawn: 81600, ageMs: 120, playing: true, speed: 1 }),
-    );
-    registry.run("marker.add", null, get());
-    assert.match(
-      calls.toasts[0][0],
-      /marker 1\.000 s, state 1\.000 s, cursor 1\.700 s, anchor age 120 ms, playing x1/,
-    );
-    const plain = setup({ project: { markers: [] }, playhead: 10 });
-    plain.registry.run("marker.add", null, plain.get());
-    assert.ok(!plain.calls.toasts[0][0].includes("temp debug"));
   });
 });
 

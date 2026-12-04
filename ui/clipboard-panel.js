@@ -54,6 +54,7 @@ export function createClipboardPanel({ root, actions }) {
   let meter = null; // the playing chip's progress meter (filled every frame by progress())
   let editing = null; // the id being renamed
   let pathDraft = ""; // the typed path of a project (a browser has no folder picker)
+  let settingsOpen = false; // the folded "Settings" section (paste level, clear old entries)
 
   const select = (name, values, current, onChange) => {
     const node = el("select", { class: "button", id: `clip-${name}`, dataset: { choice: name } });
@@ -78,8 +79,12 @@ export function createClipboardPanel({ root, actions }) {
   };
 
   /** A chip's action: a square block button, the icon over the label (the app's block style). */
-  const block = (id, action, label, icon, onClick, extra = {}) =>
-    button(id, action, label, onClick, { class: "button block", "data-icon": icon, ...extra });
+  const block = (id, action, label, icon, onClick, extra = {}) => {
+    const attrs = { class: "button block", "data-icon": icon };
+    // The label is the tooltip and the accessible name: the chip shows only the icon.
+    const names = { title: label, "aria-label": label };
+    return button(id, action, label, onClick, { ...attrs, ...names, ...extra });
+  };
 
   /** The name and the metadata lines, shared by every kind of row. */
   const labels = (entry, rate) => {
@@ -91,9 +96,8 @@ export function createClipboardPanel({ root, actions }) {
       el("span", { class: "clip-name", textContent: entryTitle(entry, rate, t) }),
       el("span", {
         class: "clip-meta",
-        textContent: entryMeta(entry, rate, actions.now(), t),
+        textContent: [entryMeta(entry, rate, actions.now(), t), ...counts].join(" · "),
       }),
-      el("span", { class: "clip-meta", textContent: counts.join(" · ") }),
     ];
   };
 
@@ -709,8 +713,12 @@ export function createClipboardPanel({ root, actions }) {
       "aria-describedby": "cart-trim-help",
     });
     trimInput.addEventListener("change", () => actions.cartTrim(trimInput.value));
-    root.replaceChildren(
-      el("h2", { textContent: t("ui.clipboard.title") }),
+    // The level trim and "clear old entries" are set once and rarely: folded away, so the
+    // entries get the room.
+    const settings = el(
+      "details",
+      { class: "clip-settings", open: settingsOpen },
+      el("summary", { textContent: t("ui.clipboard.settings") }),
       el(
         "div",
         { class: "clip-choice form-grid" },
@@ -721,8 +729,18 @@ export function createClipboardPanel({ root, actions }) {
           trimInput,
         ),
       ),
-      el("p", { id: "cart-trim-help", textContent: t("ui.clipboard.cart_trim_help") }),
+      el("p", {
+        id: "cart-trim-help",
+        class: "hint",
+        textContent: t("ui.clipboard.cart_trim_help"),
+      }),
       ...bar,
+    );
+    settings.addEventListener("toggle", () => {
+      settingsOpen = settings.open;
+    });
+    root.replaceChildren(
+      el("h2", { textContent: t("ui.clipboard.title") }),
       viewSwitch(view),
       // The two paste choices: form rows on the panel's label column (FORMS.md).
       el(
@@ -743,6 +761,7 @@ export function createClipboardPanel({ root, actions }) {
           ),
         ),
       ),
+      settings,
     );
     const views = {
       series: () => seriesView(state, rate, query),

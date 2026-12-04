@@ -66,10 +66,10 @@ test("every panel action is a block button", () => {
   assert.doesNotMatch(panels.clipboard, /button\((entry\.)?id, "(preview|paste|delete|rename)"/);
 });
 
-test("the clipboard chips' blocks stay square, 56 px, in a wrapping row", () => {
+test("the clipboard chips' blocks are compact squares, 32 px, in a wrapping row", () => {
   const chip = rule(".clip-actions .button.block");
-  assert.match(chip, /width:\s*56px/);
-  assert.match(chip, /height:\s*56px/);
+  assert.match(chip, /width:\s*32px/);
+  assert.match(chip, /height:\s*32px/);
   assert.match(rule(".clip-actions"), /flex-wrap:\s*wrap/);
 });
 

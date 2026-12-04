@@ -259,10 +259,10 @@ export function createToolbarRail({
 
   // Right-click on a button: the owner of the menu (Remove from toolbar) is app.js.
   root.addEventListener("contextmenu", (event) => {
+    if (!onContext) return;
     const button = event.target.closest?.(".rail-btn");
-    if (!button || !onContext) return;
     event.preventDefault();
-    onContext(button.dataset.id, event);
+    onContext(button?.dataset.id ?? null, event); // null: the empty part of the rail
   });
 
   return {

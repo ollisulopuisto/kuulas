@@ -2231,12 +2231,25 @@ input[type="text"] {
   gap: var(--space-1);
   padding: 0 var(--space-2) var(--space-2);
 }
-/* The chip's actions are the app's block buttons, a compact wrapping row of 56 px squares
-   (a narrow chip does not fit 76 px ones; owner, 2026-10-20). */
+/* The chip's actions are the app's block buttons, small icon squares in one wrapping row (the
+   name is the tooltip and the accessible name; owner, 2026-12-04: the 56 px ones took too much
+   room). The cart and star keep their glyph text. */
 .clip-actions .button.block {
-  width: 56px;
-  height: 56px;
+  width: 32px;
+  height: 32px;
   padding: var(--space-1);
+}
+.clip-actions .button.block[data-icon] {
+  font-size: 0;
+  gap: 0;
+}
+.clip-settings {
+  margin: var(--row-gap) 0;
+}
+.clip-settings > summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }
 /* While its preview plays, the chip's bottom edge is a thin meter filled left to right. It is
    set every animation frame from the preview's anchors (no transition), so it follows the
@@ -3126,7 +3139,7 @@ input[type="text"] {
 }
 .tx-run-card {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   justify-items: stretch;
   padding: var(--space-4);
   border: 1px solid var(--border-subtle);
@@ -3140,7 +3153,7 @@ input[type="text"] {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   cursor: pointer;
