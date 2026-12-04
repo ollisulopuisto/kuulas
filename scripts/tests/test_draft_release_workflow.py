@@ -2,6 +2,7 @@
 
 import fnmatch
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -106,6 +107,43 @@ class DraftReleaseTests(unittest.TestCase):
                 subprocess.run(
                     ["/bin/bash", "-n"], input=step["run"], text=True, check=True
                 )
+
+
+class CiShardTests(unittest.TestCase):
+    """The Python test shards must cover the whole suite and stay consistent."""
+
+    def setUp(self):
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.jobs = yaml.safe_load(text)["jobs"]
+        self.text = text
+
+    def shard_counts(self, job_id):
+        job = self.jobs[job_id]
+        matrix = job["strategy"]["matrix"]["shard"]
+        in_name = re.search(r"shard \$\{\{ matrix\.shard \}\}/(\d+)", job["name"])
+        in_runs = {
+            int(total)
+            for step in job["steps"]
+            for total in re.findall(
+                r"--kuulas-shard=\$\{\{ matrix\.shard \}\}/(\d+)", step.get("run", "")
+            )
+        }
+        return matrix, int(in_name.group(1)), in_runs
+
+    def test_every_shard_job_runs_all_of_its_shards_and_none_twice(self):
+        for job_id in ("python-tests-mac", "python-tests"):
+            with self.subTest(job=job_id):
+                matrix, in_name, in_runs = self.shard_counts(job_id)
+                # One missing or extra shard silently drops or repeats part of the suite.
+                self.assertEqual(matrix, list(range(1, len(matrix) + 1)))
+                self.assertEqual(in_name, len(matrix))
+                self.assertEqual(in_runs, {len(matrix)})
+
+    def test_the_macos_gate_runs_three_shards(self):
+        # macOS is the merge gate and the slow leg (about 7 minutes in two shards);
+        # standard runners are free in this public repository.
+        matrix, _, _ = self.shard_counts("python-tests-mac")
+        self.assertEqual(matrix, [1, 2, 3])
 
 
 if __name__ == "__main__":
