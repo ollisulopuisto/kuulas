@@ -66,8 +66,11 @@ jobs:
       - run: uv sync
       - name: Prepare pytest report directory
         run: uv run python -c "from pathlib import Path; Path('test-results').mkdir(exist_ok=True)"
+      # tests/test_colab_protocol.py compares kuulas with the podcast repository's main branch,
+      # so it is left out when the caller pins an older podcast revision (the dmg build): it
+      # would fail for a reason that has nothing to do with what gets packaged.
       - name: Python tests
-        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }} --kuulas-subset=${{ inputs.subset }}
+        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }} --kuulas-subset=${{ inputs.subset }} ${{ inputs.podcast_ref != '' && '--ignore=tests/test_colab_protocol.py' || '' }}
       - uses: actions/upload-artifact@v7
         if: always() && inputs.upload_reports != false
         with:
