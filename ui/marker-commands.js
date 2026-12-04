@@ -41,8 +41,19 @@ export function registerMarkerCommands(registry, { app, t, makeId = newMarkerId 
   const nowFrame = (state) => app.recordingFrame?.() ?? app.playheadFrame?.() ?? state.playhead;
   const def = (id, run, can) => registry.register(id, run, { can, hintKey: `cmd.${id}.hint` });
 
+  // TEMPORARY (marker timing debug, owner 2026-11-29: markers land ~0.7 s early): the toast of a
+  // new marker also says what the state, the drawn cursor and the anchor clock said at the key.
+  function diagText(start) {
+    const d = app.markerDiag?.();
+    if (!d) return "";
+    const rate = app.getState().project?.rate ?? 48000;
+    const sec = (frame) => (frame / rate).toFixed(3);
+    return ` [temp debug: marker ${sec(start)} s, state ${sec(d.state)} s, cursor ${sec(d.drawn)} s, anchor age ${d.ageMs} ms, ${d.playing ? "playing" : "stopped"} x${d.speed}]`;
+  }
+
   function add(kind, start, end, label) {
     const state = app.getState();
+    const debug = kind === "marker" ? diagText(start) : "";
     const name = nextMarkerName(markersOf(state), t(`ui.markers.default.${kind}`));
     const markerId = makeId();
     const args = { marker_id: markerId, name, start, kind };
@@ -53,7 +64,7 @@ export function registerMarkerCommands(registry, { app, t, makeId = newMarkerId 
       label: t(label),
       done: () => {
         app.patch({ markerSelected: markerId });
-        app.toast(t("ui.markers.added", { name }), { undo: true });
+        app.toast(t("ui.markers.added", { name }) + debug, { undo: true });
       },
     });
   }
