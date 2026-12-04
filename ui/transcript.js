@@ -60,7 +60,13 @@ import {
   wordBefore,
   wordRefs,
 } from "./transcript-model.js";
-import { anyActive, colabAuthState, engineOptions, runRows } from "./transcript-offer.js";
+import {
+  anyActive,
+  colabAuthState,
+  engineOptions,
+  finishedJobs,
+  runRows,
+} from "./transcript-offer.js";
 import { provenanceLabel, rerunOptions } from "./transcript-provenance.js";
 
 const MARGIN_PX = 600;
@@ -573,8 +579,14 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   async function refreshJobs() {
     clearTimeout(jobTimer);
     const before = anyActive(lastRows);
+    const known = new Map(allJobs.map((job) => [job.id, job.state]));
     try {
       allJobs = (await api.getJobs()).jobs;
+      for (const job of finishedJobs(known, allJobs)) {
+        const key =
+          job.state === "completed" ? "ui.transcript.job_done" : "ui.transcript.job_failed";
+        actions.notice?.(t(key, { title: job.title }), job.state === "completed" ? "ok" : "warn");
+      }
     } catch {
       // A poll that fails is tried again; the live channel reports the real outcome.
     }

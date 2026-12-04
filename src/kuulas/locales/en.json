@@ -1683,6 +1683,8 @@
   "ui.transcript.language_unknown": "language unknown",
   "ui.transcript.time_unknown": "time unknown",
   "ui.transcript.rerun": "Rerun transcript",
+  "ui.transcript.job_done": "Transcription finished: {title}",
+  "ui.transcript.job_failed": "Transcription failed: {title}",
   "ui.transcript.rerun_confirm_title": "Replace these transcripts?",
   "ui.transcript.rerun_confirm_body": "Kuulas will create a new transcript for each selected recording: {name}. The current transcripts stay in history and can be restored with Undo.",
   "ui.transcript.rerun_cancel": "Keep current transcript",

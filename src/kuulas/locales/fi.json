@@ -1679,6 +1679,8 @@
   "ui.transcript.language_unknown": "kieli tuntematon",
   "ui.transcript.time_unknown": "ajankohta tuntematon",
   "ui.transcript.rerun": "Litteroi uudelleen",
+  "ui.transcript.job_done": "Litterointi valmis: {title}",
+  "ui.transcript.job_failed": "Litterointi epäonnistui: {title}",
   "ui.transcript.rerun_confirm_title": "Korvataanko nämä litteraatit?",
   "ui.transcript.rerun_confirm_body": "Kuulas luo uuden litteraatin jokaiselle valitulle äänitteelle: {name}. Nykyiset litteraatit säilyvät historiassa, ja ne voi palauttaa Kumoa-toiminnolla.",
   "ui.transcript.rerun_cancel": "Säilytä nykyinen litteraatti",

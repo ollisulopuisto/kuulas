@@ -1564,6 +1564,7 @@ const transcript = createTranscript({
     seek: (frame) => void transport.seek(frame),
     jump: jumpTo,
     showError,
+    notice: (text, kind) => showNotice(text, kind),
     applyResponse: apply,
     run: (id) => keyboard.registry.run(id, null, getState()),
     contextMenu: (event) => showPanelMenu("transcript", event),
