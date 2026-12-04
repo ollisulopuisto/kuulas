@@ -418,7 +418,7 @@ export function registerAppCommands(registry, { actions, app }) {
   // While a take records, "now" is where the take is on the timeline (app.recordingFrame,
   // from the record view; null when nothing records), not the parked playhead. The same
   // rule as marker.add (marker-commands.js), so I and O work during a take.
-  const nowFrame = (state) => app.recordingFrame?.() ?? state.playhead;
+  const nowFrame = (state) => app.recordingFrame?.() ?? app.playheadFrame?.() ?? state.playhead;
   // I and O read the selection first (#352): the painted area's start/end, else the selected
   // clips' earliest start / latest end, else the playhead (or the take being recorded).
   const markFrame = (state, kind) => {
