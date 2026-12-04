@@ -2271,8 +2271,6 @@
   "cmd.view.toolbar_reset.hint": "Palauttaa työkalupalkin painikkeet oletuspainikkeisiin ja oletusjärjestykseen.",
   "menu.toolbar": "Työkalupalkki",
   "ui.toolbar.reset_title": "Palautetaanko työkalupalkki?",
-  "notify.transcribe_done": "Litterointi valmis",
-  "notify.transcribe_failed": "Litterointi epäonnistui",
   "ui.quit.title": "Litterointi on vielä kesken",
   "ui.quit.body": "Litteroinnissa: {names}. Se pyörii taustalla, joten se voi jatkua Kuulaan sulkemisen jälkeen (Mac pysyy hereillä, kunnes työ on valmis), tai voit peruuttaa sen nyt.",
   "ui.quit.stay": "Takaisin Kuulakseen",

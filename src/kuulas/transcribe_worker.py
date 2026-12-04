@@ -290,28 +290,6 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
     return final
 
 
-def notify_finished(job: dict, state: str, *, run=subprocess.run) -> bool:
-    """A macOS notification when a job ends, so a transcription left running in the
-    background tells the user it is done even when Kuulas is closed (the worker
-    outlives the app). Only for ``completed`` and ``failed``: a cancel was the user's
-    own act. The text goes in as arguments, never into the script. Returns whether a
-    notification was asked for; never raises."""
-    if sys.platform != "darwin" or state not in {"completed", "failed"}:
-        return False
-    key = "notify.transcribe_done" if state == "completed" else "notify.transcribe_failed"
-    title = t(key)
-    body = ", ".join(str(n) for n in job.get("names") or [])
-    script = ["-e", "on run argv", "-e", "display notification (item 1 of argv) "
-              "with title (item 2 of argv)", "-e", "end run"]
-    try:
-        run(["/usr/bin/osascript", *script, body, str(title)],
-            check=False, timeout=10, stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError) as e:
-        log.debug("notification: %s", e)
-    return True
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kuulas-worker")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -324,7 +302,6 @@ def main(argv: list[str] | None = None) -> int:
     with contextlib.suppress(AttributeError):
         signal.signal(signal.SIGHUP, signal.SIG_IGN)  # closing a terminal is not cancel
     state = run_job(args.job_file, cancel=cancel, keep_awake=_KeepAwake())
-    notify_finished(bgjobs.read_json(Path(args.job_file)) or {}, state)
     return 1 if state == "failed" else 0
 
 
