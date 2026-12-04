@@ -135,15 +135,15 @@ class CiShardTests(unittest.TestCase):
             with self.subTest(job=job_id):
                 matrix, in_name, in_runs = self.shard_counts(job_id)
                 # One missing or extra shard silently drops or repeats part of the suite.
-                self.assertEqual(matrix, list(range(1, len(matrix) + 1)))
-                self.assertEqual(in_name, len(matrix))
-                self.assertEqual(in_runs, {len(matrix)})
+                require(matrix == list(range(1, len(matrix) + 1)))
+                require(in_name == len(matrix))
+                require(in_runs == {len(matrix)})
 
     def test_the_macos_gate_runs_three_shards(self):
         # macOS is the merge gate and the slow leg (about 7 minutes in two shards);
         # standard runners are free in this public repository.
         matrix, _, _ = self.shard_counts("python-tests-mac")
-        self.assertEqual(matrix, [1, 2, 3])
+        require(matrix == [1, 2, 3])
 
 
 if __name__ == "__main__":
