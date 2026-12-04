@@ -13,7 +13,7 @@ from kuulas import messages
 _SCRIPTS_DIR = str(Path(__file__).resolve().parents[1] / "scripts")
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
-from run_changed_pytests import shard_items  # noqa: E402
+from run_changed_pytests import shard_items, subset_items  # noqa: E402
 
 
 def pytest_addoption(parser):
@@ -22,9 +22,20 @@ def pytest_addoption(parser):
         default=None,
         help="Run one deterministic shard of the collected test suite (N/M)",
     )
+    parser.addoption(
+        "--kuulas-subset",
+        default="",
+        help="Run only a subset of the test files: 'mac' = those that touch the "
+        "operating system (scripts/run_changed_pytests.py); empty = all",
+    )
 
 
 def pytest_collection_modifyitems(config, items):
+    # The subset first, then the shard: the shards split the subset, not the whole suite.
+    selected, deselected = subset_items(list(items), config.getoption("--kuulas-subset"))
+    if deselected:
+        items[:] = selected
+        config.hook.pytest_deselected(items=deselected)
     shard = config.getoption("--kuulas-shard")
     if shard is None:
         return

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
+import tokenize
 from pathlib import Path
 
 import pytest
@@ -28,6 +30,71 @@ def shard_items[Item](items: list[Item], spec: str) -> tuple[list[Item], list[It
     for index, item in enumerate(items):
         (selected if index % total == number - 1 else deselected).append(item)
     return selected, deselected
+
+
+# -- The macOS subset -------------------------------------------------------------------
+# A test file belongs to the macOS subset when its result can depend on the operating
+# system: it starts processes, opens sockets, handles signals, takes file locks, uses
+# an audio device, branches on the platform, or checks the app bundle. Everything else
+# is pure logic that the Linux run (every pull request) checks just as well. The rule
+# reads the source, so a new test that touches the operating system joins the subset
+# without a list to keep up.
+_MAC_SUBSET_PATTERNS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        # processes
+        r"subprocess\.(run|Popen|check_output|check_call)|\bPopen\(",
+        r"os\.(fork|kill|killpg|setsid|waitpid)\b|multiprocessing\.|ProcessPoolExecutor",
+        # sockets and signals
+        r"socket\.socket\(|AF_UNIX|UnixTransport",
+        r"signal\.(signal|SIG)|SIGTERM|SIGKILL|SIGINT",
+        # file locks and terminals
+        r"fcntl\.|flock\(|\bpty\.|forkpty",
+        # audio devices
+        r"import sounddevice|sounddevice\.|PortAudio|FakeDevice\(",
+        # the platform
+        r"sys\.platform|platform\.(system|machine)|skipif\([^)]*(darwin|win32|linux)",
+        # the app bundle
+        r"selftest|bundle_dir|resources_dir|_in_bundle|Contents/|build_dmg|codesign|notar",
+    )
+)
+
+
+def _without_comments(source: str) -> str:
+    """The source with its comments blanked out: a word in a comment selects nothing."""
+    lines = source.splitlines(keepends=True)
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(source).readline):
+            if token.type == tokenize.COMMENT:
+                row, column = token.start
+                ending = "\n" if lines[row - 1].endswith("\n") else ""
+                lines[row - 1] = lines[row - 1][:column] + ending
+    except (tokenize.TokenError, IndentationError):
+        return source
+    return "".join(lines)
+
+
+def is_mac_subset_source(source: str) -> bool:
+    """Does this test file's source touch the operating system?"""
+    code = _without_comments(source)
+    return any(pattern.search(code) for pattern in _MAC_SUBSET_PATTERNS)
+
+
+def subset_items[Item](items: list[Item], name: str) -> tuple[list[Item], list[Item]]:
+    """Split a collection by file: ``"mac"`` keeps the operating-system dependent files,
+    ``""`` keeps everything. Each item needs a ``path`` (pytest items have one)."""
+    if name == "":
+        return list(items), []
+    if name != "mac":
+        raise ValueError(f"Unknown subset {name!r}; expected 'mac' or an empty value")
+    verdicts: dict[Path, bool] = {}
+    selected, skipped = [], []
+    for item in items:
+        path = Path(item.path)
+        if path not in verdicts:
+            verdicts[path] = is_mac_subset_source(path.read_text(errors="ignore"))
+        (selected if verdicts[path] else skipped).append(item)
+    return selected, skipped
 
 
 def changed_test_modules(paths: list[str], repo_root: Path) -> list[str]:
