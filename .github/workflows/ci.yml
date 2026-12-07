@@ -31,7 +31,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
       - run: uv run --no-project --with pyyaml python -m unittest discover -s scripts/tests -p test_draft_release_workflow.py -v
@@ -135,7 +135,7 @@ jobs:
           repository: ollisulopuisto/podcast
           ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
           path: podcast
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -232,7 +232,7 @@ jobs:
           repository: ollisulopuisto/podcast
           ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
           path: podcast
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync
       # Audio decoding tests need ffmpeg and libsndfile/PortAudio, as in the full suites.
       - name: ffmpeg and audio libraries (Linux)
@@ -281,7 +281,7 @@ jobs:
           repository: ollisulopuisto/podcast
           ref: 45c5c2b927a2f4fb8c3c40108f7379bf185c0bab
           path: podcast
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync
       - run: uv run ruff check .
 
