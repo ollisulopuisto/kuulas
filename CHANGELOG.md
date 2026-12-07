@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A test keeps emoji and marketing words out of the UI texts.** Prompted by a review of the interface against a list of typical generic-UI habits: Kuulas has none of them today (the uppercase labels are group headings and the level/pan captions, the one pulsing ring is the "show me" highlight, which respects reduced motion), and the test makes sure it stays that way.
+
 ## [v26.12.5.1] - 2026-12-05
 
 - **Kuulas tells you when a background transcription ends.** When a transcription (a Colab one too) finishes or fails while Kuulas is open, a notice names it; cancelling says nothing. There is no system notification: the message is in Kuulas only.
