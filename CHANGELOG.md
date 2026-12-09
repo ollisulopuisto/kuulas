@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- **Restarting a transcription can no longer be spoiled by the background check.** Restart (after "changed meanwhile", a failure or an interruption) deletes and rewrites the job's files. Kuulas checks for finished jobs every 50 ms; a check that landed in the middle saw the old result with no marker, recorded the old conflict again, and the new result was then skipped for good. The restart now waits for a check that is running, and the check for the restart.
 - **A test keeps emoji and marketing words out of the UI texts.** Prompted by a review of the interface against a list of typical generic-UI habits: Kuulas has none of them today (the uppercase labels are group headings and the level/pan captions, the one pulsing ring is the "show me" highlight, which respects reduced motion), and the test makes sure it stays that way.
 
 ## [v26.12.5.1] - 2026-12-05

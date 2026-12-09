@@ -3558,15 +3558,20 @@ class Session(SyncSession):
                         "error.edit.no_media", media_id=item["id"]) from None
                 previous[item["id"]] = self.history.material["transcripts"].get(
                     item["id"])
-        for path in bgjobs.jobs_dir(folder).glob(f"{job_id}.*"):
-            if path != bgjobs.job_file(folder, job_id):
-                path.unlink(missing_ok=True)
-        package.write_json_atomic(bgjobs.job_file(folder, job_id),
-                                  {**job, "previous": previous,
-                                   "allow_low_memory": False})
-        package.write_json_atomic(bgjobs.status_file(folder, job_id), {
-            "state": "queued", "progress": 0.0, "message": "", "indeterminate": True,
-            "log": [], "pid": None, "host": job.get("host"), "finished": None})
+        # No poll may see the job half done: it would read the old result without its
+        # marker, record the old conflict again, and skip the new result for good. So
+        # the files are replaced under the lock the poll holds (not while launching).
+        with self._ingest_lock:
+            for path in bgjobs.jobs_dir(folder).glob(f"{job_id}.*"):
+                if path != bgjobs.job_file(folder, job_id):
+                    path.unlink(missing_ok=True)
+            package.write_json_atomic(bgjobs.job_file(folder, job_id),
+                                      {**job, "previous": previous,
+                                       "allow_low_memory": False})
+            package.write_json_atomic(bgjobs.status_file(folder, job_id), {
+                "state": "queued", "progress": 0.0, "message": "",
+                "indeterminate": True, "log": [], "pid": None,
+                "host": job.get("host"), "finished": None})
         self._launch_background(job_id)
 
     def restart_interrupted(self) -> list[str]:
