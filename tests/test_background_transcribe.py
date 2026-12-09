@@ -207,6 +207,32 @@ def test_restart_after_a_conflict_replaces_the_newer_transcript(session, monkeyp
     wait(lambda: session.transcripts()[first][0]["w"] == "Olli")
 
 
+def test_a_restart_waits_for_a_poll_that_is_running(session, monkeypatch):
+    # A restart deletes the job's marker, status and result and writes them again.
+    # The 50 ms watcher that polled in the middle saw the old result with no marker,
+    # recorded the old conflict again, and the new result was then skipped for good
+    # ("condition not reached" in CI, 2026-12-09). So the restart takes the ingest lock:
+    # while a poll holds it, the restart waits.
+    hold_worker(monkeypatch)
+    first = ids(session)[0]
+    (job_id,) = session.transcribe([first], local_engine="orukeet")
+    session.set_transcript(first, [{"w": "mine", "s": 0, "e": 5, "spk": ""}], "manual")
+    run_job(bgjobs.job_file(session.package.path, job_id), local=fake_local)
+    session.poll_background()  # the result conflicts with the newer transcript
+    restarted = threading.Event()
+
+    def restart():
+        session.restart_background(job_id)
+        restarted.set()
+
+    with session._ingest_lock:
+        thread = threading.Thread(target=restart, daemon=True)
+        thread.start()
+        assert not restarted.wait(0.5)
+    assert restarted.wait(5)
+    thread.join(5)
+
+
 def test_a_read_only_project_does_not_ingest(session, monkeypatch):
     # This test owns the poll. Otherwise the 50 ms watcher may ingest a ready
     # result before we switch to read-only, which is valid but breaks this test.
