@@ -342,7 +342,7 @@ def test_stored_command_drops_the_retired_overrides_file(tmp_path):
         "/Applications/Kuulas.app/Contents/Resources/app/kuulas/"
         "transcription-overrides.txt",
         "--from",
-        "git+https://github.com/ollisulopuisto/podcast@45c5c2b927a2f4fb8c3c40108f7379bf185c0bab#subdirectory=colab-transcribe",
+        "git+https://github.com/ollisulopuisto/podcast@511456f0a346204f5d79b6091067a3c01e02305f#subdirectory=colab-transcribe",
         "colab-transcribe",
     ]
 
@@ -357,7 +357,7 @@ def test_stored_command_keeps_a_custom_overrides_file(tmp_path):
         "uvx", "--python", "3.13",
         "--overrides", "/home/alex/colab-constraints.txt",
         "--from",
-        "git+https://github.com/ollisulopuisto/podcast@45c5c2b927a2f4fb8c3c40108f7379bf185c0bab#subdirectory=colab-transcribe",
+        "git+https://github.com/ollisulopuisto/podcast@511456f0a346204f5d79b6091067a3c01e02305f#subdirectory=colab-transcribe",
         "colab-transcribe",
     ]
 
@@ -375,7 +375,7 @@ def test_stored_command_strips_only_the_retired_override(tmp_path):
         "--overrides", "/app/kuulas/transcription-overrides.txt",
         "--overrides", "/home/alex/colab-constraints.txt",
         "--from",
-        "git+https://github.com/ollisulopuisto/podcast@45c5c2b927a2f4fb8c3c40108f7379bf185c0bab#subdirectory=colab-transcribe",
+        "git+https://github.com/ollisulopuisto/podcast@511456f0a346204f5d79b6091067a3c01e02305f#subdirectory=colab-transcribe",
         "colab-transcribe",
     ]
 
