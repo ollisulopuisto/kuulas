@@ -339,8 +339,9 @@ def check_stems(folder: Path) -> None:
         if name in names:
             fail(f"duplicate track name {name!r}")
         names.add(name)
-        if track.get("kind") == "music" and track.get("channels") != 2:
-            fail(f"track {name!r}: music must be stereo")
+        kind = track.get("kind")
+        if kind in ("music", "mastered") and track.get("channels") != 2:
+            fail(f"track {name!r}: {kind} must be stereo")
         try:
             info = sf.info(folder / track["file"])
         except (OSError, KeyError, RuntimeError) as e:

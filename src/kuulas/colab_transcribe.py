@@ -69,7 +69,7 @@ _STALE_REMOTE_SOURCES = (
     "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@a919af385f6c7af12d8bd67cf9330ec06d07493f"
     "#subdirectory=colab-transcribe",
-    "git+https://github.com/ollisulopuisto/podcast@45c5c2b927a2f4fb8c3c40108f7379bf185c0bab"
+    "git+https://github.com/ollisulopuisto/podcast@511456f0a346204f5d79b6091067a3c01e02305f"
     "#subdirectory=colab-transcribe",
 )
 _REMOTE_COMMAND = [

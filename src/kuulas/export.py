@@ -1073,8 +1073,8 @@ def _tracks(job: _Job, target: Path, n: int, workers: int,
     tracks = _exported(p, s)
     for i, track in enumerate(tracks):
         channels = _track_channels(p, track)
-        if s.get("for_automixer") and track.kind == "music":
-            channels = 2  # the automixer refuses mono music
+        if s.get("for_automixer") and track.kind in ("music", "mastered"):
+            channels = 2  # the automixer refuses mono music and mastered clips
         stem = _safe(track.name)
         if track.kind == "music" and not any(w in stem.upper() for w in MUSIC_WORDS):
             stem += " MUSIC"  # the automixer reads the role from the file name

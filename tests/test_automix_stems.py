@@ -121,6 +121,23 @@ def test_check_stems_refuses_mono_music(session, tmp_path):
         automix.check_stems(folder)
 
 
+def test_a_mono_mastered_file_is_exported_as_stereo(session, tmp_path):
+    tracks = session.state.tracks
+    session.edit("set_track", {"track_id": tracks[0].id, "kind": "mastered"})
+    _folder, listing = stems(session, tmp_path)
+    mastered = next(t for t in listing["tracks"] if t["kind"] == "mastered")
+    assert mastered["channels"] == 2
+
+
+def test_check_stems_refuses_mono_mastered(session, tmp_path):
+    folder, listing = stems(session, tmp_path)
+    listing["tracks"][0]["kind"] = "mastered"  # a mono file claimed to be mastered
+    (folder / "tracks.json").write_text(json.dumps(listing), encoding="utf-8")
+    with pytest.raises(automix.AutomixError) as e:
+        automix.check_stems(folder)
+    assert "mastered must be stereo" in e.value.params["detail"]
+
+
 def test_a_project_not_at_48k_is_refused_before_anything_runs(tmp_path):
     s = build(tmp_path, rate=44100)
     ran = []
