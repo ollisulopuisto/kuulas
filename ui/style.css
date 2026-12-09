@@ -1005,6 +1005,10 @@ button.chip {
 .tag.kind-music {
   --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 12V3.5l7-1.5V10'/%3E%3Ccircle cx='4.3' cy='12' r='1.8'/%3E%3Ccircle cx='11.3' cy='10.3' r='1.8'/%3E%3C/svg%3E");
 }
+.tag.kind-mastered {
+  /* A ring with a tick: finished audio, left as it is. */
+  --role-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M5.2 8.2l2 2 3.6-4'/%3E%3C/svg%3E");
+}
 .ms {
   display: inline-flex;
   flex: none;

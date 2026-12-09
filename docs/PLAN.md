@@ -1754,6 +1754,19 @@ the link and leaves the clip in place; undo restores everything.
 Tests: stems sum to the mix (within float error) when no master gain is
 set; match_loudness brings three clips at -30/-20/-12 LUFS to -20 ± 0.3.
 
+**As built, the `mastered` role (owner, 2026-12-09).** `ops.TRACK_KINDS` has a third kind,
+`mastered`, for finished audio (a clip show's clips). It is not a branch of the speech or music
+code: everything that works on `kind == "speech"` or `"music"` skips it by construction. The
+one tool that looks at it is Match loudness: target = the speech default (`loudness.ROLE_TARGETS`),
+and `loudness.is_balanced` leaves a clip alone whose heard level (own + gain) is within
+`BALANCED_WITHIN_LU` (1 LU) of it; the report gets `balanced`. The UI's Match loudness still
+sends its explicit -16, which wins over the role default, so from the UI mastered clips meet the
+other matched clips at that level. The music report does not include the role. Stems are named
+`<name> MASTERED`. Open: the automixer (podcast repo) must learn that word (ROADMAP, open
+questions). Tests: `test_match_loudness.py` (raise, lower, balanced, hand gain, speech
+unchanged), `test_export_all_tracks.py`, `test_music_report.py`, `test_series_settings.py`,
+`test_ducking.py` (kind validation), `ui/tests/track-kind.test.js`, `loudness-commands.test.js`.
+
 #### 19d — Actions, remappable keys, macros (Reaper)
 
 - Every command in `ui/commands.js` has a stable id (`"edit.split"`,

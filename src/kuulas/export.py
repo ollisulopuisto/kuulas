@@ -1078,6 +1078,9 @@ def _tracks(job: _Job, target: Path, n: int, workers: int,
         stem = _safe(track.name)
         if track.kind == "music" and not any(w in stem.upper() for w in MUSIC_WORDS):
             stem += " MUSIC"  # the automixer reads the role from the file name
+        if track.kind == "mastered" and "MASTERED" not in stem.upper():
+            stem += " MASTERED"  # finished audio: a file-name word, like MUSIC, so the
+            # automixer (``podcast/apps/automixer``) can leave it alone; see ROADMAP
         base = _safe(f"{_title(job)} \N{EN DASH} {stem}")
         while base in used:
             base += " (2)"

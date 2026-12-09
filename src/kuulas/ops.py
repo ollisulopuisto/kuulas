@@ -89,7 +89,10 @@ def add_media(p: Project, media: Media) -> Project:
     return replace(p, media=(*p.media, media))
 
 
-TRACK_KINDS = {"speech", "music"}
+#: ``mastered`` (2026-12-09): finished audio, e.g. a clip show's clips. Nothing in the
+#: speech or music handling touches it; the only level work is Match loudness, and that
+#: leaves a clip alone that is already close to the show's level (``loudness``).
+TRACK_KINDS = {"speech", "music", "mastered"}
 
 
 def add_track(p: Project, track_id: str | None = None, name: str = "Track",

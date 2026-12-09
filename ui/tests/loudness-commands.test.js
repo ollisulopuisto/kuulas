@@ -39,6 +39,16 @@ describe("the toast text", () => {
     assert.match(text, /"count":2/);
     assert.match(text, /"skipped":1/);
   });
+  test("clips left alone because they were balanced are counted in their own sentence", () => {
+    const text = reportToast({ matched: [{}], skipped: [], balanced: ["a", "b"] }, t);
+    assert.match(text, /^ui\.loudness\.done_balanced/);
+    assert.match(text, /"count":1/);
+    assert.match(text, /"balanced":2/);
+  });
+  test("with nothing balanced the message is the old one", () => {
+    const text = reportToast({ matched: [{}], skipped: [], balanced: [] }, t);
+    assert.match(text, /^ui\.loudness\.done\{/);
+  });
 });
 
 function setup(current, report = { matched: [{}], skipped: [] }) {

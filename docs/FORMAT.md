@@ -532,7 +532,7 @@ than this one editing a project that has markers, and the cost is a wrong
 position, not lost data, so refusing to open (as a gate does, where the cost
 is audible) is not worth it.
 
-**As built (bus roles).** A bus gains an optional `kind` (`"speech"` | `"music"`;
+**As built (bus roles).** A bus gains an optional `kind` (`"speech"` | `"music"` | `"mastered"`;
 absent or null: no role) and a track an optional `follow_bus_role` (bool; absent:
 false). Stored data stays consistent, there is no live resolver: setting a bus
 role (`set_bus`) writes the role to the bus and, in the same edit, `kind` and
@@ -544,6 +544,15 @@ clearing the bus role leaves the tracks' kinds and ends following. While
 `Track.kind` (export, automixer, loudness) are unchanged. `version` and
 `min_reader` do not change: an older reader keeps both keys as unknown fields
 and an older build that edits the bus roles itself does not keep them in step.
+
+**As built (the `mastered` kind, 2026-12-09).** A track's `kind` (and a bus's) may also be
+`"mastered"`: finished audio, such as the clips of a clip show. No setting is added; an older
+reader that does not know the word treats the track like speech (everything that is not
+`"music"` is), so it may gate or clean it. In Kuulas nothing in the speech or music handling
+touches such a track (Auto-Silence, block levelling, the cut list, ducking, the music report).
+The one level tool is Match loudness: its default target is the speech one (-19 LUFS) and a clip
+whose level as heard, its own plus its gain, is within 1 LU of the target is left alone, the
+gain set by hand included. A stem export names the file `... MASTERED`.
 
 **As built (WP43 narration placeholders).** The edit state gains an optional
 `Project.placeholders`: a list of `{"id", "track", "start", "length", "text",

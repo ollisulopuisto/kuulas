@@ -161,8 +161,16 @@ def test_a_newer_request_kills_the_running_one(gate, manager, marker):
 
 def test_the_queue_has_a_cap(gate, manager, marker):
     manager.max_queued = 2
-    threads, _results = in_threads(3, lambda _i: manager.run(sleeper(marker, 10.0)))
-    assert wait_for(lambda: len(manager._waiting) == 2)
+    # One request at a time, each seen in its place before the next starts. A request
+    # counts in the queue from joining it until it takes the slot, so three started at
+    # once could fill the cap before the first one ran: the third was then refused and
+    # only one was left waiting (seen on a loaded macOS runner, twice), not two.
+    threads = []
+    for waiting in (0, 1, 2):
+        threads += in_threads(1, lambda _i: manager.run(sleeper(marker, 10.0)))[0]
+        if waiting == 0:
+            assert wait_for(lambda: manager._running is not None)
+        assert wait_for(lambda n=waiting: len(manager._waiting) == n)
     with pytest.raises(KuulasError) as err:
         manager.run(sleeper(marker))
     assert err.value.key == "error.offload.busy"

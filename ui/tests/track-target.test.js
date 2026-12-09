@@ -102,7 +102,7 @@ describe("bus options and members", () => {
 
 describe("role choices", () => {
   test("the select offers exactly the kinds set_track accepts", () => {
-    assert.deepEqual(TRACK_KINDS, ["speech", "music"]);
+    assert.deepEqual(TRACK_KINDS, ["speech", "music", "mastered"]);
     for (const kind of TRACK_KINDS) assert.equal(roleKey(kind), `ui.track.kind.${kind}`);
   });
 

@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A test that failed now and then on the Mac runners is steady.** "The queue has a cap" started three requests at once; if the first had not yet taken its place when the third arrived, the third was refused and the test waited ten seconds for a second waiter that never came. It now starts them one at a time. The queue itself was right.
+- **A new track role, "mastered", for a clip show made of finished audio.** Set it in the track's Role choice in the inspector (or cycle with Alt+Cmd+K: speech, music, mastered). Kuulas then leaves the track alone: no Auto-Silence, no block levelling, no ducking, and the clips are left out of the music report. The one thing it does is Match loudness: a clip that is quieter or louder than the show is raised or lowered to the speech level, but a clip already within 1 LU of it is not touched at all (a gain you set by hand counts), and the message says how many were left as they are. The stem file of such a track is named "... MASTERED". Not done yet: the automixer in the podcast repo does not know the role, so do not send a mastered track through it; mix the clip show with the ordinary export.
 - **A test keeps emoji and marketing words out of the UI texts.** Prompted by a review of the interface against a list of typical generic-UI habits: Kuulas has none of them today (the uppercase labels are group headings and the level/pan captions, the one pulsing ring is the "show me" highlight, which respects reduced motion), and the test makes sure it stays that way.
 
 ## [v26.12.5.1] - 2026-12-05

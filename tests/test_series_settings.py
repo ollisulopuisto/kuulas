@@ -137,3 +137,11 @@ def test_link_record_round_trips_through_the_project():
     assert again.series == p.series
     assert "series" not in Project().to_dict()  # an old project keeps its bytes
     assert series_settings.unlink(p).series == {}
+
+
+def test_a_mastered_track_keeps_its_kind_in_the_series_layout():
+    p = ops.add_track(Project(), "t1", "Clips", kind="mastered")
+    layout = series_settings.layout_of(p)
+    assert layout["tracks"][0]["kind"] == "mastered"
+    fresh = series_settings.apply_layout(Project(), layout)
+    assert fresh.tracks[0].kind == "mastered"

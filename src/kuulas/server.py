@@ -768,7 +768,8 @@ def create_app(session, engine, *, language: str | None = None,
             return state_response({"match_report": {
                 "matched": [{"clip_id": c, "measured": m, "gain_db": g}
                             for c, m, g in report.matched],
-                "skipped": list(report.skipped)}})
+                "skipped": list(report.skipped),
+                "balanced": list(report.balanced)}})
         # What the UI's notice needs beside the state, by command.
         extra = {"set_music_level": lambda: {"music_level": session.last_music_level},
                  "level_blocks": lambda: {"block_level": session.last_block_level},

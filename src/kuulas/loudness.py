@@ -22,7 +22,24 @@ CHUNK_SEC = 60
 
 #: Where a track of each role should sit, LUFS (WP49): speech and narration
 #: at -19, music at -23 so that it stays under the speech.
-ROLE_TARGETS = {"speech": -19.0, "narration": -19.0, "music": -23.0}
+#: A mastered clip is finished audio among the speech, so it aims at the speech level.
+ROLE_TARGETS = {"speech": -19.0, "narration": -19.0, "music": -23.0, "mastered": -19.0}
+
+#: How far from its target a clip of the role may sit and still be left alone, LU
+#: (owner, 2026-12-09: finished audio is left alone when balanced). One LU is
+#: about the smallest level step a listener hears between two parts of a show; the other
+#: roles have no tolerance, they are matched exactly as before.
+BALANCED_WITHIN_LU = {"mastered": 1.0}
+
+
+def is_balanced(role: str, measured_lufs: float, gain_db: float,
+                target_lufs: float) -> bool:
+    """True when a clip of this role, as heard (its own level plus its gain), is close
+    enough to the target that Match loudness leaves it and its hand-set gain alone."""
+    tolerance = BALANCED_WITHIN_LU.get(role)
+    if tolerance is None:
+        return False
+    return abs(measured_lufs + gain_db - target_lufs) <= tolerance
 
 
 def default_target_lufs(role: str) -> float | None:

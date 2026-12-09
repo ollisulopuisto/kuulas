@@ -8,7 +8,7 @@ export const busMembers = (project, busId) =>
   project.tracks.filter((track) => track.bus === busId).length;
 
 /** The kinds ops.TRACK_KINDS accepts, in the order the role select lists them. */
-export const TRACK_KINDS = ["speech", "music"];
+export const TRACK_KINDS = ["speech", "music", "mastered"];
 
 /** The locale key naming a track's role (speech, music). */
 export const roleKey = (kind) => `ui.track.kind.${kind}`;
