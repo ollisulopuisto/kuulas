@@ -155,7 +155,7 @@ sizes: `docs/PLAN.md`, section "Triage".
 | R63 | A second edit in the same project called "Selects" that shares the recordings: mark bits while listening, order them, pull them into the story (owner, 2026-10-18; last on the feature list) | requested, last: WP58 (needs WP21, WP17, WP42) |
 ## Open questions and known limits
 
-- **Mastered role (owner request 2026-12-09, done).** Kuulas leaves a `mastered` track alone except Match loudness (a clip within 1 LU is not touched); the stem is named `<name> MASTERED` and always stereo; the automixer (podcast pin updated) passes it through unprocessed. Open: the automixer's final loudness step applies one shared gain to the whole mix (default -16 LUFS), so clips keep their relation to each other but not their exact level; a mastered-only mix with that step off would need a separate change.
+- **Mastered role (owner request 2026-12-09, done).** Kuulas leaves a `mastered` track alone except Match loudness (a clip within 1 LU is not touched); the stem is named `<name> MASTERED` and always stereo; the automixer (podcast pin updated) passes it through unprocessed. The automixer's final loudness step applies one shared gain to the whole mix (default -16 LUFS); the owner confirmed that is right, because clips only need to sit at the speech level.
 
 
 - **Built, not yet seen by the owner (v26.10.19.24):** pre-roll (WP12c; real microphone untried), detached transcription (WP79; real Colab and the bundled worker untried), Locate media and Send a copy (dialogs unseen), sync confirmation dialog, top bar and transcript layout, Record button. Owner hardware test so far: unplug and replug of a USB microphone and Force Quit both left the recording intact (2026-10-19).
