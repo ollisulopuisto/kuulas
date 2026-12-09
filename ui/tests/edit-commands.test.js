@@ -173,7 +173,7 @@ describe("the editing commands", () => {
     const keys = DEFAULT_KEYMAP.find((e) => e.id === "track.cycle_kind").keys;
     assert.deepEqual(keys, { mac: "Alt+Mod+K", other: "Alt+Mod+K" });
     const state = base({
-      project: { ...project, tracks: [{ id: "A", name: "Anna", kind: "music", clips: [] }] },
+      project: { ...project, tracks: [{ id: "A", name: "Anna", kind: "mastered", clips: [] }] },
     });
     const h = setup(state);
     assert.equal(h.registry.run("track.cycle_kind", null, state), true);

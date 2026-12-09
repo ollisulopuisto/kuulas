@@ -191,3 +191,67 @@ def test_command_response_carries_the_match_report(tmp_path: Path):
     assert [m["clip_id"] for m in body["match_report"]["matched"]] == [ids[0]]
     assert body["match_report"]["skipped"] == [ids[1]]
     s.close()
+
+
+def _mastered_clip(session: Session, wav: Path, gain_db: float = 0.0) -> str:
+    """Import one file, make its track ``mastered`` and give its clip a gain."""
+    session.import_media([str(wav)])
+    track = session.state.tracks[-1]
+    session.edit("set_track", {"track_id": track.id, "kind": "mastered"})
+    clip_id = session.state.tracks[-1].clips[0].id
+    if gain_db:
+        session.edit("set_clip", {"clip_id": clip_id, "gain_db": gain_db})
+    return clip_id
+
+
+def _effective(session: Session, clip_id: str) -> float:
+    clip = session.state.clip(clip_id)
+    return measure_clip(session.store, clip, RATE) + clip.gain_db
+
+
+def test_a_mastered_clip_that_is_too_quiet_is_raised_to_the_show_level(
+        session: Session, tmp_path: Path):
+    clip_id = _mastered_clip(session, make_tone_wav(tmp_path / "quiet.wav", -26.0))
+
+    session.command("match_loudness", {"clip_ids": [clip_id]})
+
+    assert abs(_effective(session, clip_id) - (-19.0)) <= 0.3
+    assert session.last_match_report["balanced"] == []
+
+
+def test_a_mastered_clip_that_is_too_loud_is_lowered(session: Session, tmp_path: Path):
+    clip_id = _mastered_clip(session, make_tone_wav(tmp_path / "loud.wav", -12.0))
+
+    session.command("match_loudness", {"clip_ids": [clip_id]})
+
+    assert abs(_effective(session, clip_id) - (-19.0)) <= 0.3
+
+
+def test_a_balanced_mastered_clip_is_not_touched(session: Session, tmp_path: Path):
+    clip_id = _mastered_clip(session, make_tone_wav(tmp_path / "near.wav", -19.6))
+    session.command("match_loudness", {"clip_ids": [clip_id]})
+
+    assert session.state.clip(clip_id).gain_db == 0.0
+    assert session.last_match_report["balanced"] == [clip_id]
+    assert session.last_match_report["matched"] == []
+
+
+def test_balanced_counts_the_gain_the_user_already_set(session: Session, tmp_path: Path):
+    # Raw -26 LUFS with a hand-set +7 dB sits at -19: balanced, so the +7 stays.
+    clip_id = _mastered_clip(session, make_tone_wav(tmp_path / "hand.wav", -26.0), 7.0)
+
+    session.command("match_loudness", {"clip_ids": [clip_id]})
+
+    assert session.state.clip(clip_id).gain_db == 7.0
+    assert session.last_match_report["balanced"] == [clip_id]
+
+
+def test_a_speech_clip_just_off_target_is_still_matched(session: Session, tmp_path: Path):
+    # The tolerance is the mastered role's: speech is matched to the target exactly.
+    session.import_media([str(make_tone_wav(tmp_path / "speech.wav", -19.6))])
+    clip_id = session.state.tracks[0].clips[0].id
+
+    session.command("match_loudness", {"clip_ids": [clip_id]})
+
+    assert abs(session.state.clip(clip_id).gain_db - 0.6) <= 0.1
+    assert session.last_match_report["balanced"] == []

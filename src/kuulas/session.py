@@ -114,7 +114,7 @@ from .clock import FLICKS, frames_to_flicks
 from .excerpt_plan import excerpt_ranges
 from .history import History, UndoInfo
 from .jobs import JobCancelledError, Jobs
-from .loudness import gain_to_target, measure_clip, track_target_lufs
+from .loudness import gain_to_target, is_balanced, measure_clip, track_target_lufs
 from .media import ImportResult, MediaError, MediaStore, file_sha256
 from .messages import KuulasError, t
 from .model import Project, SyncGroup
@@ -163,7 +163,9 @@ class TranscriptTextError(ops.EditError):
 
 
 class MatchReport(dict):
-    """Report from match_loudness: matched (clip_id, measured, new_gain) and skipped."""
+    """Report from match_loudness: matched (clip_id, measured, new_gain), skipped, and
+    ``balanced``: clips left alone because they already sat close enough to the target
+    (the mastered role, ``loudness.BALANCED_WITHIN_LU``)."""
 
     @property
     def matched(self) -> list[tuple[str, float, float]]:
@@ -172,6 +174,10 @@ class MatchReport(dict):
     @property
     def skipped(self) -> list[str]:
         return self["skipped"]
+
+    @property
+    def balanced(self) -> list[str]:
+        return self.get("balanced", [])
 
     def __iter__(self):
         return iter((self["matched"], self["skipped"]))
@@ -452,7 +458,8 @@ class Session(SyncSession):
         #: What the latest save_checkpoint did, for the UI's toast: {node, name, created,
         #: result: made | already | renamed}.
         self.last_saved: dict | None = None
-        self.last_match_report: MatchReport = MatchReport({"matched": [], "skipped": []})
+        self.last_match_report: MatchReport = MatchReport(
+            {"matched": [], "skipped": [], "balanced": []})
         #: resume.json in the project folder (not project state; docs/FORMAT.md).
         self.resume = ResumeWriter(self.package.path, enabled=not self.read_only)
         if not is_new and not self.read_only:
@@ -850,11 +857,13 @@ class Session(SyncSession):
             clips_to_measure = []
             targets: dict[str, float | None] = {}
             mono: dict[str, bool] = {}
+            roles: dict[str, tuple[str, float]] = {}  # (role, gain now), for "balanced"
             for cid in clip_ids:
                 try:
                     clip, track = state.clip_and_track(cid)
                     clips_to_measure.append(clip)
                     mono[cid] = track.mono  # a mono track is measured as heard
+                    roles[cid] = (track.kind, clip.gain_db)
                     # An explicit target wins; else the track's own, else its role's.
                     targets[cid] = (target_lufs if target_lufs is not None
                                     else track_target_lufs(track))
@@ -871,6 +880,7 @@ class Session(SyncSession):
 
         matched: list[tuple[str, float, float]] = []
         skipped: list[str] = []
+        balanced: list[str] = []
         new_gains: dict[str, float] = {}
 
         for cid, measured in measured_results:
@@ -880,6 +890,10 @@ class Session(SyncSession):
             new_gain = gain_to_target(measured, targets[cid])
             if new_gain is None:
                 skipped.append(cid)
+                continue
+            role, gain_now = roles[cid]
+            if is_balanced(role, measured, gain_now, targets[cid]):
+                balanced.append(cid)  # finished audio at the right level: left as it is
                 continue
             matched.append((cid, measured, new_gain))
             new_gains[cid] = new_gain
@@ -895,6 +909,7 @@ class Session(SyncSession):
             self.last_match_report = MatchReport({
                 "matched": matched,
                 "skipped": skipped,
+                "balanced": balanced,
             })
             args = {"clip_ids": list(clip_ids), "target_lufs": target_lufs}
             return self._commit(

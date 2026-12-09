@@ -600,3 +600,13 @@ def test_csv_warning_preserves_header_and_rectangular_records():
     assert len(records[1]) == len(records[0])
     assert records[1][-1] == notice
     assert not any(records[1][:-1])
+
+
+def test_a_mastered_clip_is_not_in_the_music_report():
+    # A clip show takes finished (mastered) audio, which may hold songs; the owner
+    # decided (2026-12-09) that the music report is for the music role only.
+    m = media("m", "a" * 64, music_info={"title": "Song", "artist": "A"})
+    s = state(media_items=[m],
+              tracks=[track("t1", "mastered", [clip("c1", 0, 0, RATE)])])
+
+    assert len(make_report(s)) == 0

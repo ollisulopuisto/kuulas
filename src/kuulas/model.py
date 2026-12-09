@@ -202,7 +202,7 @@ class Track:
 
     id: str
     name: str
-    kind: str = "speech"  # "speech" | "music"
+    kind: str = "speech"  # "speech" | "music" | "mastered"
     speaker: str = ""
     bus: str | None = None
     gain_db: float = 0.0

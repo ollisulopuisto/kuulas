@@ -101,7 +101,7 @@
   "error.edit.media_exists": "Media {media_id} is already in the project.",
   "error.edit.track_exists": "Track {track_id} already exists.",
   "error.edit.track_no_fields": "The track has no such fields: {fields}.",
-  "error.edit.bad_track_kind": "Unknown track kind: {kind}. Expected speech or music.",
+  "error.edit.bad_track_kind": "Unknown track kind: {kind}. Expected speech, music or mastered.",
   "error.edit.bad_music_key": "Unknown music tag: {key}. Expected title, artist, composer, publisher, or isrc.",
   "error.edit.no_bus": "There is no bus {bus_id}.",
   "error.edit.bus_exists": "Bus {bus_id} already exists.",
@@ -630,6 +630,7 @@
   "ui.pan.right": "R {value}",
   "ui.track.kind.speech": "speech",
   "ui.track.kind.music": "music",
+  "ui.track.kind.mastered": "mastered",
   "ui.bus.mute": "Mute bus",
   "ui.bus.gain": "Bus gain",
   "ui.bus.pan": "Bus pan",
@@ -1118,6 +1119,7 @@
   "ui.track.duck.hint": "Music ducks under speech by default; turn this off for effects or other music that should stay level.",
   "ui.track.role.option.speech": "Speech",
   "ui.track.role.option.music": "Music",
+  "ui.track.role.option.mastered": "Mastered (finished audio, left alone)",
   "ui.track.voice": "Voice preset",
   "ui.track.voice.none": "None yet",
   "ui.bus.name_field": "Bus name",
@@ -1279,6 +1281,10 @@
   "ui.loudness.done": {
     "one": "Matched {count} clip · {skipped} skipped (silent)",
     "other": "Matched {count} clips · {skipped} skipped (silent)"
+  },
+  "ui.loudness.done_balanced": {
+    "one": "Matched {count} clip · {balanced} already at the level, left as it is · {skipped} skipped (silent)",
+    "other": "Matched {count} clips · {balanced} already at the level, left as it is · {skipped} skipped (silent)"
   },
   "ui.loudness.readout": "{value} / {target} LUFS",
   "ui.loudness.readout_no_target": "{value} LUFS",
@@ -2146,6 +2152,7 @@
   "ui.edit.label.track_kind": "Track kind",
   "ui.edit.toast.track_kind.speech": "{name}: speech",
   "ui.edit.toast.track_kind.music": "{name}: music",
+  "ui.edit.toast.track_kind.mastered": "{name}: mastered",
   "ui.track.kind.cycle": "{kind} (click to change)",
   "ui.track.speaker": "Speaker",
   "ui.track.speaker.hint": "Tracks with the same speaker count as one microphone in the analysis. Blank: the track name.",
@@ -3324,6 +3331,7 @@
   "ui.prefs.music_under_speech": "Music relative to speech (dB)",
   "ui.role.speech": "Speech",
   "ui.role.music": "Music",
+  "ui.role.mastered": "Mastered",
   "cmd.bus.role_speech": "Role: Speech (bus)",
   "cmd.bus.role_speech.hint": "Sets the bus's role to speech and gives every track on it that role, in one undo step.",
   "cmd.bus.role_music": "Role: Music (bus)",

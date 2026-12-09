@@ -130,6 +130,15 @@ def test_a_music_track_is_named_so_the_automixer_finds_it_as_music(session):
     assert f"Episode {DASH} Intro MUSIC.wav" in {Path(p).name for p in result["paths"]}
 
 
+def test_a_mastered_track_is_named_so_the_automixer_can_tell_it_is_finished(session):
+    track = session.state.tracks[2]
+    session.edit("set_track", {"track_id": track.id, "kind": "mastered", "name": "Clip"})
+    result = wait(session, session.export_tracks()[0])["result"]
+    assert f"Episode {DASH} Clip MASTERED.wav" in {Path(p).name for p in result["paths"]}
+    listing = json.loads((Path(result["path"]) / "tracks.json").read_text("utf-8"))
+    assert listing["tracks"][2]["kind"] == "mastered"
+
+
 def test_sidechain_automation_is_applied_to_music_stems_for_automixer(session):
     music = session.state.tracks[2]
     session.edit("set_track", {"track_id": music.id, "kind": "music", "name": "Intro",

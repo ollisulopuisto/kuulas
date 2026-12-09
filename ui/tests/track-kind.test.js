@@ -12,9 +12,10 @@ const project = {
 const state = (extra = {}) => ({ project, focusTrack: "A", focusBus: null, ...extra });
 
 describe("kind cycle", () => {
-  test("speech -> music -> speech", () => {
+  test("speech -> music -> mastered -> speech", () => {
     assert.equal(nextKind("speech"), "music");
-    assert.equal(nextKind("music"), "speech");
+    assert.equal(nextKind("music"), "mastered");
+    assert.equal(nextKind("mastered"), "speech");
   });
   test("a leftover speech-mix restarts at speech", () => {
     assert.equal(nextKind("speech-mix"), "speech");
@@ -33,9 +34,17 @@ describe("cycleKindPlan", () => {
     assert.equal(plan.toast.key, "ui.edit.toast.track_kind.music");
     assert.deepEqual(plan.toast.values, { name: "Anna" });
   });
-  test("music wraps to speech", () => {
+  test("music goes on to mastered, which wraps to speech", () => {
     const plan = cycleKindPlan(state({ focusTrack: "M" }));
-    assert.deepEqual(plan.args, { track_id: "M", kind: "speech" });
+    assert.deepEqual(plan.args, { track_id: "M", kind: "mastered" });
+    const mastered = {
+      ...project,
+      tracks: [{ id: "F", name: "Clips", kind: "mastered", speaker: "", clips: [] }],
+    };
+    assert.deepEqual(cycleKindPlan(state({ project: mastered, focusTrack: "F" })).args, {
+      track_id: "F",
+      kind: "speech",
+    });
   });
   test("no focused track, nothing to do", () => {
     assert.equal(cycleKindPlan(state({ focusTrack: null })), null);

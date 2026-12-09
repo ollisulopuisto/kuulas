@@ -37,7 +37,7 @@ from .silence_options import parse as parse_silence
 AUTOMIX_KEYS = ("speech_debleed", "speech_rider", "block_level", "speech_mic_duck",
                 "mic_duck_db", "bed_under_speech_db", "keep_music_level")
 SECTIONS = ("layout", "auto_silence", "automix")
-_KINDS = ("speech", "music")
+_KINDS = ("speech", "music", "mastered")
 
 
 def _name_key(name: str) -> str:
