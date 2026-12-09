@@ -101,7 +101,7 @@
   "error.edit.media_exists": "Media {media_id} on jo projektissa.",
   "error.edit.track_exists": "Raita {track_id} on jo olemassa.",
   "error.edit.track_no_fields": "Raidalla ei ole tällaisia kenttiä: {fields}.",
-  "error.edit.bad_track_kind": "Tuntematon raitatyyppi: {kind}. Sallitut ovat speech ja music.",
+  "error.edit.bad_track_kind": "Tuntematon raitatyyppi: {kind}. Sallitut ovat speech, music ja mastered.",
   "error.edit.bad_music_key": "Tuntematon musiikkitunniste: {key}. Sallitut ovat title, artist, composer, publisher ja isrc.",
   "error.edit.no_bus": "Väylää {bus_id} ei ole.",
   "error.edit.bus_exists": "Väylä {bus_id} on jo olemassa.",
@@ -626,6 +626,7 @@
   "ui.pan.right": "O {value}",
   "ui.track.kind.speech": "puhe",
   "ui.track.kind.music": "musiikki",
+  "ui.track.kind.mastered": "masteroitu",
   "ui.bus.mute": "Mykistä väylä",
   "ui.bus.gain": "Väylän taso",
   "ui.bus.pan": "Väylän panorointi",
@@ -1114,6 +1115,7 @@
   "ui.track.duck.hint": "Musiikki vaimenee oletuksena puheen ajaksi. Poista valinta tehosteilta ja muulta musiikilta, jonka taso ei saa muuttua.",
   "ui.track.role.option.speech": "Puhe",
   "ui.track.role.option.music": "Musiikki",
+  "ui.track.role.option.mastered": "Masteroitu (valmis ääni, jätetään rauhaan)",
   "ui.track.voice": "Äänen esiasetus",
   "ui.track.voice.none": "Ei vielä",
   "ui.bus.name_field": "Väylän nimi",
@@ -1275,6 +1277,10 @@
   "ui.loudness.done": {
     "one": "Sovitettu {count} leike · {skipped} ohitettu (hiljainen)",
     "other": "Sovitettu {count} leikettä · {skipped} ohitettu (hiljaisia)"
+  },
+  "ui.loudness.done_balanced": {
+    "one": "Sovitettu {count} leike · {balanced} jo tasolla, jätetty ennalleen · {skipped} ohitettu (hiljainen)",
+    "other": "Sovitettu {count} leikettä · {balanced} jo tasolla, jätetty ennalleen · {skipped} ohitettu (hiljaisia)"
   },
   "ui.loudness.readout": "{value} / {target} LUFS",
   "ui.loudness.readout_no_target": "{value} LUFS",
@@ -2142,6 +2148,7 @@
   "ui.edit.label.track_kind": "Raidan tyyppi",
   "ui.edit.toast.track_kind.speech": "{name}: puhe",
   "ui.edit.toast.track_kind.music": "{name}: musiikki",
+  "ui.edit.toast.track_kind.mastered": "{name}: masteroitu",
   "ui.track.kind.cycle": "{kind} (vaihda napsauttamalla)",
   "ui.track.speaker": "Puhuja",
   "ui.track.speaker.hint": "Saman puhujan raidat lasketaan analyysissa yhdeksi mikrofoniksi. Tyhjä: raidan nimi.",
@@ -3324,6 +3331,7 @@
   "ui.prefs.music_under_speech": "Musiikin taso suhteessa puheeseen (dB)",
   "ui.role.speech": "Puhe",
   "ui.role.music": "Musiikki",
+  "ui.role.mastered": "Masteroitu",
   "cmd.bus.role_speech": "Rooli: Puhe (väylä)",
   "cmd.bus.role_speech.hint": "Asettaa väylän rooliksi puheen ja antaa sen kaikille raidoille saman roolin yhdellä kumoamisaskeleella.",
   "cmd.bus.role_music": "Rooli: Musiikki (väylä)",

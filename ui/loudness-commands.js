@@ -1,6 +1,7 @@
 // Match loudness (a Clip-menu / palette command, no default key): sets each clip's gain
 // so its measured loudness lands on the target. Measuring takes seconds, so a toast says so
-// first; the server answers with a report (matched, skipped as silent) and one undo step.
+// first; the server answers with a report (matched, skipped as silent, and balanced: finished
+// clips already at the level, which are not touched) and one undo step.
 import { selectedClips } from "./selection.js";
 
 /** No project setting for a loudness target exists yet, so spoken-word podcasts' -16 LUFS. */
@@ -17,7 +18,12 @@ export function matchTargets(state) {
 }
 
 export function reportToast(report, t) {
-  return t("ui.loudness.done", { count: report.matched.length, skipped: report.skipped.length });
+  const balanced = report.balanced?.length ?? 0;
+  const values = { count: report.matched.length, skipped: report.skipped.length };
+  // Finished (mastered) clips that already sit at the level are left alone: say so.
+  return balanced > 0
+    ? t("ui.loudness.done_balanced", { ...values, balanced })
+    : t("ui.loudness.done", values);
 }
 
 /** `app`: getState, toast(text, { undo }), matchLoudness(clipIds, target) -> report | null. */

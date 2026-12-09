@@ -63,6 +63,11 @@ def test_track_kind_validation_and_speaker_field():
     p = ops.set_track(p, "t1", kind="music")
     assert p.track("t1").kind == "music"
 
+    # Finished audio for a clip show: left alone by the post pipeline (2026-12-09).
+    p = ops.set_track(p, "t1", kind="mastered")
+    assert p.track("t1").kind == "mastered"
+    assert ops.add_track(p, track_id="t3", kind="mastered").track("t3").kind == "mastered"
+
     p = ops.set_track(p, "t1", speaker="Host")
     assert p.track("t1").speaker == "Host"
 
