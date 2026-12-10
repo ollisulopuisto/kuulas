@@ -127,6 +127,15 @@ describe("the owner's decisions", () => {
     assert.deepEqual(keysOf("rename"), ["F2"]);
   });
 
+  test("I and O set and clear the marks from every panel, not only the timeline", () => {
+    const contextOf = (id) => DEFAULT_KEYMAP.find((entry) => entry.id === id).context;
+    for (const id of ["mark.in", "mark.out", "mark.clear_in", "mark.clear_out"]) {
+      assert.equal(contextOf(id), "global", id);
+    }
+    assert.deepEqual(keysOf("mark.in"), ["I"]);
+    assert.deepEqual(keysOf("mark.out"), ["O"]);
+  });
+
   test("the candidate keys: stepping and marking everywhere, deciding in the tab only", () => {
     const contextOf = (id) => DEFAULT_KEYMAP.find((entry) => entry.id === id).context;
     for (const id of ["candidate.mark", "candidate.filter"]) {
