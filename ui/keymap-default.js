@@ -29,6 +29,9 @@
 // clipboard). Parked and so not bound: Clean up cuts, Compare. The clipboard (WP46): X cuts to it,
 // Mod+C copies only, Backspace never touches it; Mod+V pastes (insert), Alt+Mod+V
 // overwrites, Shift+Mod+V inserts on the current track.
+// I and O (and Shift+I/O) set and clear the marks from every panel, not only the timeline
+// (owner 2026-12-10: "I and O work only intermittently" - they did nothing while the
+// transcript or a side panel had the focus). No panel gives I or O a meaning of its own.
 // J/K/L (WP26): J, K and L are the shuttle keys in every panel. In the Candidates tab Enter
 // keeps the candidate and Backspace/Delete deletes it (owner, 2026-10-18).
 
@@ -504,13 +507,13 @@ export const DEFAULT_KEYMAP = [
   {
     id: "mark.in",
     keys: { mac: "I", other: "I" },
-    context: "timeline",
+    context: "global",
     labelKey: "cmd.mark.in",
   },
   {
     id: "mark.out",
     keys: { mac: "O", other: "O" },
-    context: "timeline",
+    context: "global",
     labelKey: "cmd.mark.out",
   },
   {
@@ -528,13 +531,13 @@ export const DEFAULT_KEYMAP = [
   {
     id: "mark.clear_in",
     keys: { mac: "Shift+I", other: "Shift+I" },
-    context: "timeline",
+    context: "global",
     labelKey: "cmd.mark.clear_in",
   },
   {
     id: "mark.clear_out",
     keys: { mac: "Shift+O", other: "Shift+O" },
-    context: "timeline",
+    context: "global",
     labelKey: "cmd.mark.clear_out",
   },
   {
