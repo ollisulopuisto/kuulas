@@ -49,7 +49,8 @@ scripts/build_release_dmg.sh --ref v26.10.30.2 --out ~/Desktop/kuulas-dmg
 ```
 
 The wrapper builds the exact Kuulas tag and the Podcast commit pinned by the DMG
-workflow (`5a179e6f16024a0e1aa6fa9d01a0edcb09cdf2fc`). It fetches `origin/main`
+workflow of that same ref (read from its `.github/workflows/dmg.yml`, so it never goes
+stale). It fetches `origin/main`
 if that Podcast commit is missing from the local object database, then creates
 temporary detached worktrees and removes them when the build finishes. The
 source checkouts are left untouched. Use `--podcast-repo PATH` if the sibling
