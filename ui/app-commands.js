@@ -13,7 +13,6 @@ import { focusTrack } from "./range-scope.js";
 import { playSelectionRequest, rehearseRequest } from "./rehearse.js";
 import { opensSidebar } from "./sidebar-model.js";
 import { PAUSE_CHOICES } from "./transcript-model.js";
-import { selectionSpan } from "./view.js";
 
 /** Mod+1 to Mod+6: command id -> side-panel tab, in the tab row's order. */
 export const SIDE_TAB_COMMANDS = {
@@ -419,14 +418,17 @@ export function registerAppCommands(registry, { actions, app }) {
   // from the record view; null when nothing records), not the parked playhead. The same
   // rule as marker.add (marker-commands.js), so I and O work during a take.
   const nowFrame = (state) => app.recordingFrame?.() ?? app.playheadFrame?.() ?? state.playhead;
-  // I and O read the selection first (#352): the painted area's start/end, else the selected
-  // clips' earliest start / latest end, else the playhead (or the take being recorded).
+  // I and O mark the playhead (or the take being recorded). The one exception (owner
+  // 2026-12-10, narrowing #352): a time area dragged across every track, while stopped,
+  // gives its start to I and its end to O. A clip selection, which every click on a clip
+  // makes, never moves the marks: since #352 it did, so I and O seemed not to work.
+  // While playing the playhead always wins: you mark what you hear.
   const markFrame = (state, kind) => {
-    if (app.recordingFrame?.() == null) {
+    if (app.recordingFrame?.() == null && !state.playing) {
       const a = state.timeArea;
-      if (a && a.end > a.start) return kind === "in" ? a.start : a.end;
-      const span = selectionSpan(state.project, state.selection);
-      if (span) return kind === "in" ? span.start : span.end;
+      const tracks = state.project?.tracks ?? [];
+      const everyTrack = tracks.length > 0 && tracks.every((track) => a?.tracks?.has(track.id));
+      if (a && a.end > a.start && everyTrack) return kind === "in" ? a.start : a.end;
     }
     return nowFrame(state);
   };

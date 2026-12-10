@@ -121,10 +121,11 @@ describe("a finished cut remembers its splice as the ghost", () => {
   });
 });
 
-describe("mark.in and mark.out read the selection first (#352)", () => {
+describe("mark.in and mark.out: the playhead, or an area across every track (#352, #384)", () => {
   const base = { project, inPoint: null, outPoint: null, guessedMarks: none, playhead: 7 * S };
-  test("a painted area gives its start to I and its end to O", () => {
-    const state = { ...base, timeArea: { start: 2 * S, end: 4 * S, tracks: new Set() } };
+  const everyTrack = { start: 2 * S, end: 4 * S, tracks: new Set(["A"]) };
+  test("an area dragged across every track gives its start to I and its end to O", () => {
+    const state = { ...base, timeArea: everyTrack };
     const a = marksHarness(state);
     a.registry.run("mark.in");
     assert.equal(a.patches[0].inPoint, 2 * S);
@@ -133,14 +134,28 @@ describe("mark.in and mark.out read the selection first (#352)", () => {
     b.registry.run("mark.out");
     assert.equal(b.patches[0].outPoint, 4 * S);
   });
-  test("selected clips give their earliest start and latest end", () => {
+  test("an area on only some tracks: the playhead", () => {
+    const two = {
+      ...project,
+      tracks: [...project.tracks, { id: "B", mute: false, clips: [] }],
+    };
+    const a = marksHarness({ ...base, project: two, timeArea: everyTrack });
+    a.registry.run("mark.in");
+    assert.equal(a.patches[0].inPoint, 7 * S);
+  });
+  test("a clip selection never moves the marks: every click on a clip selects it", () => {
     const state = { ...base, selection: new Set(["a1"]) };
     const a = marksHarness(state);
     a.registry.run("mark.in");
-    assert.equal(a.patches[0].inPoint, 0);
+    assert.equal(a.patches[0].inPoint, 7 * S);
     const b = marksHarness(state);
     b.registry.run("mark.out");
-    assert.equal(b.patches[0].outPoint, 10 * S);
+    assert.equal(b.patches[0].outPoint, 7 * S);
+  });
+  test("while playing the playhead wins even over an area across every track", () => {
+    const a = marksHarness({ ...base, playing: true, timeArea: everyTrack });
+    a.registry.run("mark.in");
+    assert.equal(a.patches[0].inPoint, 7 * S);
   });
   test("nothing selected: the playhead", () => {
     const a = marksHarness({ ...base, selection: new Set() });
