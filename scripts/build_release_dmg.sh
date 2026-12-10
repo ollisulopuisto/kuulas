@@ -3,7 +3,6 @@
 # This wrapper keeps the two clean build worktrees separate from the user's checkouts.
 set -Eeuo pipefail
 
-readonly DEFAULT_PODCAST_COMMIT="5a179e6f16024a0e1aa6fa9d01a0edcb09cdf2fc"
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 readonly script_dir
 repo="$(cd -- "$script_dir/.." && pwd -P)"
@@ -11,7 +10,7 @@ readonly repo
 
 ref="HEAD"
 podcast_repo="$repo/../podcast"
-podcast_commit="$DEFAULT_PODCAST_COMMIT"
+podcast_commit=""
 out="$PWD/dist"
 
 usage() {
@@ -23,7 +22,7 @@ Usage: scripts/build_release_dmg.sh [options]
 Options:
   --ref REF                 Kuulas tag, branch, or commit (default: HEAD)
   --podcast-repo PATH       Podcast checkout (default: ../podcast)
-  --podcast-commit SHA      Podcast commit (default: release workflow pin)
+  --podcast-commit SHA      Podcast commit (default: the pin in the ref's dmg.yml)
   --out PATH                DMG output directory (default: ./dist)
   -h, --help                Show this help
 
@@ -76,6 +75,17 @@ fi
 [[ -d "$podcast_repo/.git" || -f "$podcast_repo/.git" ]] || fail "Podcast checkout not found: $podcast_repo (use --podcast-repo PATH)."
 kuulas_sha="$(git -C "$repo" rev-parse --verify "$ref^{commit}" 2>/dev/null)" || \
   fail "Kuulas ref is not available locally: $ref. Fetch it, then retry."
+
+if [[ -z "$podcast_commit" ]]; then
+  # The pin lives in the built ref's own dmg workflow, so it is never a stale copy:
+  # podcast_ref (newer workflows) or the ref of the podcast checkout (older ones).
+  podcast_commit="$(git -C "$repo" show "$kuulas_sha:.github/workflows/dmg.yml" 2>/dev/null | awk '
+    /podcast_ref:/ { print $2; exit }
+    /repository: ollisulopuisto\/podcast/ { want = 1; next }
+    want && /ref:/ { print $2; exit }')" || true
+  [[ "$podcast_commit" =~ ^[0-9a-f]{40}$ ]] || \
+    fail "No Podcast pin found in $ref:.github/workflows/dmg.yml; pass --podcast-commit SHA."
+fi
 
 if ! git -C "$podcast_repo" cat-file -e "$podcast_commit^{commit}" 2>/dev/null; then
   printf 'Podcast commit %s is missing locally; fetching origin/main...\n' "$podcast_commit"

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import tomllib
@@ -130,8 +131,13 @@ def write_constraints(src: Path, target: Path) -> Path | None:
 
 
 def render_config(version: str, requires: list[str], wheels_dir: Path,
-                  constraints: Path | None = None) -> str:
-    """The Briefcase ``pyproject.toml`` of the stage folder."""
+                  constraints: Path | None = None, build: str = "1") -> str:
+    """The Briefcase ``pyproject.toml`` of the stage folder.
+
+    ``build`` becomes CFBundleVersion, the number in brackets in Finder's and the
+    About window's "Version 26.12.5.1 (...)". The version moves only in a release
+    commit, so two different builds can share it; the build number tells them apart
+    (build_dmg.sh passes the commit's UTC time, see ``build_number``)."""
     conforms = toml_list(list(UTI_CONFORMS_TO))
     installer_args = [f"--find-links={wheels_dir}"]
     if constraints is not None:
@@ -144,6 +150,7 @@ requires = ["briefcase"]
 project_name = "{FORMAL_NAME}"
 bundle = "{BUNDLE}"
 version = "{version}"
+build = "{build}"
 license = "GPL-3.0+"
 license-files = ["LICENSE"]
 author = "Olli Sulopuisto"
@@ -212,7 +219,16 @@ def missing_wheels(wheel_files: list[Path]) -> list[str]:
     return [name for name in (*LOCAL, *APPS) if name not in have]
 
 
-def stage(src: Path, out: Path, wheels: Path, label: str) -> Path:
+def build_number(commit_time_utc: str) -> str:
+    """CFBundleVersion from a commit's UTC time ``YYYYMMDDHHMM``: one integer, as
+    Briefcase's ``build`` wants, readable as a date, and it grows with every commit on
+    main, so a newer build never shows the same "(...)" as an older one."""
+    if not re.fullmatch(r"20\d{10}", commit_time_utc):
+        raise SystemExit(f"bad build number {commit_time_utc!r} (want YYYYMMDDHHMM)")
+    return commit_time_utc
+
+
+def stage(src: Path, out: Path, wheels: Path, label: str, build: str = "1") -> Path:
     version, deps = project_version(src)
     wheel_files = sorted(wheels.resolve().glob("*.whl"))
     missing = missing_wheels(wheel_files)
@@ -242,7 +258,7 @@ def stage(src: Path, out: Path, wheels: Path, label: str) -> Path:
     constraints = write_constraints(src, out / "constraints.txt")
     (out / "pyproject.toml").write_text(
         render_config(version, bundle_requires(deps, wheel_files), wheels.resolve(),
-                      constraints),
+                      constraints, build),
         encoding="utf-8")
     return out
 
@@ -253,8 +269,11 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--wheels", type=Path, required=True)
     parser.add_argument("--label", required=True)
+    parser.add_argument("--build-time", required=True,
+                        help="the commit's UTC time, YYYYMMDDHHMM")
     args = parser.parse_args()
-    print(stage(args.src, args.out, args.wheels, args.label))
+    print(stage(args.src, args.out, args.wheels, args.label,
+                build_number(args.build_time)))
 
 
 if __name__ == "__main__":

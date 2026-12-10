@@ -50,6 +50,16 @@ def test_requirement_names():
     assert stage_bundle.requirement_name("nhsx") == "nhsx"
 
 
+def test_the_build_number_is_the_commit_time_and_reaches_cfbundleversion(tmp_path):
+    assert stage_bundle.build_number("202612092050") == "202612092050"
+    for bad in ("1", "20261209.2050", "2026120920501"):
+        with pytest.raises(SystemExit):
+            stage_bundle.build_number(bad)
+    text = stage_bundle.render_config("26.12.5.1", ["numpy"], tmp_path,
+                                      build="202612092050")
+    assert tomllib.loads(text)["tool"]["briefcase"]["build"] == "202612092050"
+
+
 def config(tmp_path):
     text = stage_bundle.render_config("26.10.19.6", ["numpy"], tmp_path)
     return tomllib.loads(text)["tool"]["briefcase"]

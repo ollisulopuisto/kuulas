@@ -15,7 +15,7 @@
 #      as the editor starts it, which must run a no-op job to "completed", and the bundled
 #      automixer answering `--help`) and stops if
 #      it fails,
-#   5. unless --app-only was given, packages "Kuulas <version>.dmg" (Developer ID signed
+#   5. unless --app-only was given, packages "Kuulas <version>-<commit>.dmg" (Developer ID signed
 #      when APPLE_SIGNING_IDENTITY is set, otherwise ad-hoc signed), mounts it and runs
 #      --selftest again on the app inside, and prints the file, its size and its checksum.
 #
@@ -57,8 +57,13 @@ if [ -n "$(git -C "$here" status --porcelain)" ]; then
 fi
 git -C "$here" archive HEAD | tar -x -C "$work/src"
 version="$(python3 -c 'import sys,tomllib;print(tomllib.load(open(sys.argv[1],"rb"))["project"]["version"])' "$work/src/pyproject.toml")"
-label="v$version+$(git -C "$here" rev-parse --short HEAD)"
-echo "== building Kuulas $label"
+commit="$(git -C "$here" rev-parse --short HEAD)"
+label="v$version+$commit"
+# The version moves only in a release commit, so builds between releases share it.
+# The commit's UTC time is the build number (CFBundleVersion, "Version x (build)" in
+# Finder and About) and the commit is in the .dmg name: no two builds look alike.
+build_time="$(TZ=UTC git -C "$here" log -1 --format=%cd --date=format-local:%Y%m%d%H%M HEAD)"
+echo "== building Kuulas $label (build $build_time)"
 
 echo "== wheels"
 "$here/scripts/build_wheels.sh" "$work/wheels"
@@ -67,7 +72,7 @@ echo "== ffmpeg"
 
 echo "== stage"
 python3 "$here/scripts/stage_bundle.py" --src "$work/src" --out "$work/stage" \
-  --wheels "$work/wheels" --label "$label"
+  --wheels "$work/wheels" --label "$label" --build-time "$build_time"
 
 # Briefcase fetches its template and the Python support package from GitHub; a local
 # HTTP proxy in the environment may refuse that. It also keeps its cache under
@@ -127,7 +132,7 @@ else
   briefcase package macOS app --adhoc-sign -p dmg
 fi
 built="$(ls "$work"/stage/dist/*.dmg | head -1)"
-dmg="$out/Kuulas $version.dmg"
+dmg="$out/Kuulas $version-$commit.dmg"
 cp "$built" "$dmg"
 python3 "$here/packaging/dmg/restyle.py" "$dmg" Kuulas.app "$here/packaging/dmg/welcome-kuulas.png"
 
