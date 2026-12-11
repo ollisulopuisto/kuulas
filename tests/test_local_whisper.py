@@ -34,7 +34,7 @@ def test_whisper_uses_turbo_word_timestamps_and_refines_with_wordalign(
     monkeypatch.setattr(
         local_whisper,
         "_align_words",
-        lambda path, raw, progress: ([{"word": "hello", "start": 0.16,
+        lambda path, raw, progress, threads=None: ([{"word": "hello", "start": 0.16,
                                       "end": 0.5}], 0),
     )
     progress = []
