@@ -70,8 +70,8 @@ describe("following the playhead", () => {
   });
 });
 
-describe("following stays inside the view's end", () => {
-  test("continuous mode near the end of a 20 000-frame view does not scroll past it", () => {
+describe("following past the last clip (the timeline has no end, owner 2026-12-11)", () => {
+  test("continuous mode keeps the playhead centred past the end of a 20 000-frame view", () => {
     const out = followScroll({
       ...base,
       mode: "continuous",
@@ -79,7 +79,7 @@ describe("following stays inside the view's end", () => {
       playhead: 20_100,
       totalFrames: 20_000,
     });
-    assert.equal(out.scroll, 20_000 - (1000 * 10) / 2);
+    assert.equal(out.scroll, 20_100 - (1000 * 10) / 2);
   });
   test("without totalFrames nothing is clamped, as before", () => {
     const out = followScroll({ ...base, mode: "continuous", scroll: 9000, playhead: 19_990 });

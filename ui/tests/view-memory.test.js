@@ -94,15 +94,16 @@ describe("restoreFrom", () => {
     }
   });
 
-  test("clamps zoom and scroll to the project", () => {
-    const wide = restoreFrom({ zoom: 1e9, scroll: 1e12 }, context).patch;
+  test("clamps zoom to the project, scroll only to the start and a sane number", () => {
+    const wide = restoreFrom({ zoom: 1e9, scroll: 1e15 }, context).patch;
     assert.equal(wide.zoom, 480_000 / 1000); // never wider than the whole edit
-    assert.equal(wide.scroll, 0);
+    assert.equal(wide.scroll, 1e12);
     const close = restoreFrom({ zoom: 0, scroll: -50 }, context).patch;
     assert.equal(close.zoom, 1 / 8);
     assert.equal(close.scroll, 0);
-    const late = restoreFrom({ zoom: 10, scroll: 1e12 }, context).patch;
-    assert.ok(late.scroll <= 480_000);
+    // The timeline goes on past the last clip: a view left out in empty time comes back there.
+    const late = restoreFrom({ zoom: 10, scroll: 2_000_000 }, context).patch;
+    assert.equal(late.scroll, 2_000_000);
   });
 
   test("clamps the play cursor to audio, but preserves marks beyond missing audio", () => {
