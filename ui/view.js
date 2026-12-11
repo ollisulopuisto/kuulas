@@ -75,11 +75,19 @@ export function spanParts(seconds) {
 
 const round1 = (value) => Math.round(value * 10) / 10;
 
-/** Scroll limits: never before the start; half a screen of room after the end. */
-export function clampScroll(scroll, zoom, width, totalFrames) {
-  const visible = width * zoom;
-  const max = visible >= totalFrames ? 0 : totalFrames - visible / 2;
-  return Math.max(0, Math.min(scroll, max));
+/**
+ * The furthest scroll: the timeline is a canvas that goes on past the last clip (owner
+ * 2026-12-11), so this is only a guard against a runaway number, about 240 days at 48 kHz.
+ */
+export const MAX_SCROLL = 1e12;
+
+/**
+ * Scroll limits: never before the start, and after the end as far as you like. The project's
+ * end is no wall: scrolling right keeps going into empty time, where the playhead, marks and
+ * new clips can go. `zoom`, `width` and `totalFrames` stay in the signature for the callers.
+ */
+export function clampScroll(scroll, _zoom, _width, _totalFrames) {
+  return Math.max(0, Math.min(Number.isFinite(scroll) ? scroll : 0, MAX_SCROLL));
 }
 
 /** Zoom to `nextZoom` with the frame `anchorFrame` staying at the same x. */

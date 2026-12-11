@@ -20,8 +20,17 @@ import { overviewScroll, overviewSelectionRect, viewEnd } from "./view.js";
 const OVERVIEW_ALPHA = 0.6;
 const OVERVIEW_LABEL_PX = 10;
 
-/** One extent for the overview map and its pointer navigation. */
-export const overviewEnd = (state, liveEnd = 0) => viewEnd(state.project, liveEnd, state);
+/**
+ * One extent for the overview map and its pointer navigation. The timeline goes on past the
+ * last clip, so with `timelineWidth` the map also reaches the right edge of what is on screen:
+ * scrolled out into empty time, the visible-part box stays on the map.
+ */
+export function overviewEnd(state, liveEnd = 0, timelineWidth = 0) {
+  const end = viewEnd(state.project, liveEnd, state);
+  if (!(timelineWidth > 0) || !Number.isFinite(state.scroll) || !Number.isFinite(state.zoom))
+    return end;
+  return Math.max(end, state.scroll + timelineWidth * state.zoom);
+}
 
 export function createOverview({
   canvas,
@@ -34,6 +43,7 @@ export function createOverview({
   let queued = false;
   let theme = readTheme();
   let dragging = false;
+  let dragTotal = null;
 
   const observer = new ResizeObserver(() => {
     const rect = canvas.getBoundingClientRect();
@@ -63,7 +73,7 @@ export function createOverview({
     context.clearRect(0, 0, width, height);
     if (!state.project) return;
     const liveEnd = getLiveEnd();
-    const total = overviewEnd(state, liveEnd);
+    const total = overviewEnd(state, liveEnd, getTimelineWidth());
     if (total === 0) return;
     const tracks = state.project.tracks;
     const plotTop = OVERVIEW_LABEL_PX + 6;
@@ -139,9 +149,11 @@ export function createOverview({
     const state = getState();
     if (!state.project) return;
     const rect = canvas.getBoundingClientRect();
-    const liveEnd = getLiveEnd();
+    // Fixed for the whole drag: the map grows with the view, and a total that moved under the
+    // pointer would make the box run away from it.
+    dragTotal ??= overviewEnd(state, getLiveEnd(), getTimelineWidth());
     const scroll = overviewScroll({
-      total: overviewEnd(state, liveEnd),
+      total: dragTotal,
       zoom: state.zoom,
       width: getTimelineWidth(),
       strip: rect.width,
@@ -160,6 +172,7 @@ export function createOverview({
   });
   const release = () => {
     dragging = false;
+    dragTotal = null;
   };
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);

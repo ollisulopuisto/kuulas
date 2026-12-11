@@ -13,7 +13,8 @@ export function scrollFor(playhead, zoom, width) {
 /**
  * Returns { scroll, paused }. `paused` is passed through unchanged.
  * `moved`: the playhead changed in this update (a jump). `totalFrames` (optional): the view's
- * end; the scroll then stays inside what every other scroll setter allows (view.clampScroll).
+ * end; the scroll then stays inside what every other scroll setter allows (view.clampScroll),
+ * which is no wall after the end: the timeline goes on past the last clip.
  */
 export function followScroll({ totalFrames = null, ...input }) {
   const next = followRaw(input);
