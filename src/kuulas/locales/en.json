@@ -2291,6 +2291,8 @@
   "ui.toolbar.reset_done": "Toolbar reset to its default buttons",
   "ui.sidebar.on": "Side panel shown.",
   "ui.sidebar.off": "Side panel hidden. View > Show side panel brings it back.",
+  "ui.split.dock": "Drag to resize the transcript; double-click for the usual size",
+  "ui.split.side": "Drag to resize the side panel; double-click for the usual width",
   "ui.sidebar.close": "Hide side panel",
   "cmd.view.clipboard_limit": "Limit the clipboard preview to the project's level",
   "cmd.view.clipboard_limit.hint": "When on, playing a clipboard entry is turned down to about the loudness of this project's speech tracks, never turned up, and a limiter keeps peaks under -1 dBFS. Only the playing changes: the entry and the project's mix stay as they are. Switch off to hear the entry at its own level.",
