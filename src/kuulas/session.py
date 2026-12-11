@@ -913,7 +913,7 @@ class Session(SyncSession):
             })
             args = {"clip_ids": list(clip_ids), "target_lufs": target_lufs}
             return self._commit(
-                t("history.match_loudness"), new_state, "match_loudness", args
+                t("cmd.clip.match_loudness"), new_state, "match_loudness", args
             )
 
     def _check_not_recording(self, name: str = "") -> None:
@@ -1930,7 +1930,7 @@ class Session(SyncSession):
             new = analysis.apply_silence(state, ranges, track_ids)
             recorded = {**options.as_dict(),
                         **({"track_ids": list(track_ids)} if track_ids else {})}
-            return self._commit(t("history.auto_silence"), new, "auto_silence", recorded)
+            return self._commit(t("cmd.app.auto_silence"), new, "auto_silence", recorded)
 
     def music_level_measure(self, args: dict | None = None) -> list[str]:
         """Queue ONE job that measures what Set music level needs (the speech
@@ -3785,7 +3785,7 @@ def _auto_silence(s: Session, args: dict) -> Project:
     state = s.history.state
     ranges = offload.call("silence_ranges", state, s.store, options)
     new = analysis.apply_silence(state, ranges, args.get("track_ids"))
-    return s._commit(t("history.auto_silence"), new, "auto_silence", args)
+    return s._commit(t("cmd.app.auto_silence"), new, "auto_silence", args)
 
 
 def _open_gates(s: Session, args: dict) -> Project:
@@ -3799,7 +3799,7 @@ def _open_gates(s: Session, args: dict) -> Project:
     for track_id in ids:
         new = ops.set_gate(new, track_id, ())
         new = ops.set_track_auto_silence(new, track_id, ())
-    return s._commit(t("history.open_gates"), new, "open_gates", args)
+    return s._commit(t("cmd.gate.open_all"), new, "open_gates", args)
 
 
 def _automix(s: Session, args: dict) -> Project:
@@ -3807,7 +3807,7 @@ def _automix(s: Session, args: dict) -> Project:
     state = s.history.state
     lanes = offload.call("speech_lanes", state, s.store)
     new = analysis.automix(state, s.store, lanes=lanes, **kwargs)
-    return s._commit(t("history.automix"), new, "automix", args)
+    return s._commit(t("cmd.app.automix"), new, "automix", args)
 
 
 def _duck_music(s: Session, args: dict) -> Project:
@@ -3850,7 +3850,7 @@ def _duck_music(s: Session, args: dict) -> Project:
                                 detail="style")
         at = datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
         new = music_duck.with_record(new, at)
-        return s._commit(t("history.duck_music"), new, "duck_music", {})
+        return s._commit(t("cmd.app.duck_music"), new, "duck_music", {})
 
 
 def _cut_words(s: Session, args: dict) -> Project:
