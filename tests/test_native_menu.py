@@ -16,6 +16,7 @@ from kuulas import desktop, native_menu
 def _fresh_module_state():
     native_menu._kept.update({"edit": [], "view": []})
     native_menu._target = None
+    native_menu._installed.update(main=None, shape=None, leaves={})
 
 
 class FakeItem:
@@ -656,3 +657,51 @@ def test_a_key_press_activation_is_swallowed_a_click_runs():
     appkit._app.event = None  # no current event: a programmatic choose runs too
     target.invoke_(node)
     assert runs == [{"id": "app.save"}, {"id": "app.save"}]
+
+
+def _with(spec, path, **fields):
+    """A copy of ``spec`` with the item at ``path`` (menu, item[, sub item]) changed."""
+    copy = json.loads(json.dumps(spec))
+    node = copy[path[0]]
+    for index in path[1:]:
+        node = node["items"][index]
+    node.update(fields)
+    return copy
+
+
+def test_a_state_change_updates_the_items_in_place_without_a_redraw():
+    """The page sends a new spec when an item's state flips (the playhead crossing a
+    clip, a zoom step). A full redraw measures and rebuilds every item on the main
+    thread and stalled scrolling and pinching; same shape now only sets the states."""
+    main = pywebview_menu()
+    run_install(main)
+    tops = list(main.items)
+    save = main.items[1].submenu().items[0]
+    backup = main.items[1].submenu().items[2].submenu().items[0]
+    zoom = main.items[3].submenu().items[0]
+    changed = _with(_with(_with(SPEC, (0, 0), enabled=True), (2, 0), checked=False),
+                    (0, 2, 0), enabled=False)
+    ok, _target, _runs = run_install(main, spec=changed)
+    assert ok is True
+    assert list(main.items) == tops  # the same top items: nothing was rebuilt
+    assert main.items[1].submenu().items[0] is save
+    assert save.enabled is True
+    assert backup.enabled is False
+    assert zoom.state == 0
+
+
+def test_a_changed_label_or_item_still_redraws_the_bar():
+    main = pywebview_menu()
+    run_install(main)
+    save = main.items[1].submenu().items[0]
+    run_install(main, spec=_with(SPEC, (0, 0), label="Tallenna nyt"))
+    redrawn = main.items[1].submenu().items[0]
+    assert redrawn is not save
+    assert redrawn.title().startswith("Tallenna nyt")
+
+
+def test_a_new_main_menu_is_drawn_in_full_even_with_the_same_shape():
+    run_install(pywebview_menu())
+    other = pywebview_menu()
+    run_install(other)
+    assert titles(other) == ["Kuulas", "Tiedosto", "Muokkaa", "Näytä"]

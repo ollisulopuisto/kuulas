@@ -50,6 +50,13 @@ _CHAR_PT = 7.5
 #: What pywebview's menus held, kept across installs (an install moves them).
 _kept: dict[str, list[Any]] = {"edit": [], "view": []}
 _target: Any = None
+#: What the bar holds now: the main menu it was drawn into, the spec's shape (all but
+#: enabled and checked), and each of our leaf items by its path of indexes in the spec.
+#: A spec of the same shape only sets enabled/checked on these items. A full redraw
+#: measures every title and rebuilds hundreds of items on the main thread, and the page
+#: sends a new spec whenever an item's state flips (the playhead crossing a clip, a zoom
+#: step), which stalled scrolling and pinching in the window (owner 2026-12-11).
+_installed: dict[str, Any] = {"main": None, "shape": None, "leaves": {}}
 
 #: The keyEquivalent character for each named key a combo can carry (see ui/keys.js).
 _NAMED_KEYS = {
@@ -342,10 +349,13 @@ def _fill(
     native: list[Any],
     *,
     swap: bool = False,
+    leaves: dict | None = None,
+    path: tuple = (),
 ) -> None:
-    """``swap``: pywebview's clipboard items stand in for ours (if it had any)."""
+    """``swap``: pywebview's clipboard items stand in for ours (if it had any).
+    ``leaves`` collects our items by their path (``_installed``)."""
     tab = _menu_tab(appkit, entries)
-    for entry in entries:
+    for index, entry in enumerate(entries):
         kind = entry["kind"]
         if kind == "separator":
             menu.addItem_(appkit.NSMenuItem.separatorItem())
@@ -354,7 +364,8 @@ def _fill(
             node.setTitle_(entry["label"])
             sub = appkit.NSMenu.alloc().initWithTitle_(entry["label"])
             sub.setAutoenablesItems_(False)
-            _fill(appkit, sub, entry["items"], target, [])
+            _fill(appkit, sub, entry["items"], target, [], leaves=leaves,
+                  path=(*path, index))
             node.setSubmenu_(sub)
             menu.addItem_(node)
         elif swap and entry["id"] in NATIVE_EDIT_IDS:
@@ -364,7 +375,10 @@ def _fill(
                     menu.addItem_(kept)
                 native.clear()
         else:
-            menu.addItem_(_leaf(appkit, entry, target, tab))
+            node = _leaf(appkit, entry, target, tab)
+            if leaves is not None:
+                leaves[(*path, index)] = node
+            menu.addItem_(node)
 
 
 def _detach(node: Any) -> None:
@@ -426,14 +440,54 @@ def _build(
         main.removeItem_(old)
     taken: list = []
     _take_pywebview_menus(main, taken)
+    leaves: dict = {}
+    _installed.update(main=None, shape=None, leaves={})
     try:
-        _draw(spec, main, appkit, target)
+        _draw(spec, main, appkit, target, leaves)
     except Exception:
         _restore(main, taken)
         raise
     # Only once the draw held: a failed install leaves the app menu as pywebview made it.
     _name_app_menu(main)
+    _installed.update(main=main, shape=_shape(spec), leaves=leaves)
     return True
+
+
+def _shape(spec: list[dict]) -> str:
+    """The spec without the item states: equal shapes differ only in enabled/checked."""
+    def strip(entries: list[dict]) -> list[dict]:
+        out = []
+        for entry in entries:
+            clean = {k: v for k, v in entry.items() if k not in ("enabled", "checked")}
+            if "items" in clean:
+                clean["items"] = strip(clean["items"])
+            out.append(clean)
+        return out
+    return json.dumps(strip(spec), sort_keys=True)
+
+
+def _same_shape(spec: list[dict], appkit: Any) -> bool:
+    main = appkit.NSApplication.sharedApplication().mainMenu()
+    return (main is not None and main is _installed["main"]
+            and _installed["shape"] == _shape(spec))
+
+
+def _apply_states(spec: list[dict]) -> None:
+    """Set enabled/checked on the items already in the bar; nothing is rebuilt."""
+    leaves = _installed["leaves"]
+
+    def walk(entries: list[dict], path: tuple) -> None:
+        for index, entry in enumerate(entries):
+            here = (*path, index)
+            if entry["kind"] == "submenu":
+                walk(entry["items"], here)
+            elif entry["kind"] == "item" and here in leaves:
+                node = leaves[here]
+                node.setEnabled_(entry["enabled"])
+                node.setState_(1 if entry.get("checked") else 0)
+
+    for number, menu in enumerate(spec):
+        walk(menu["items"], (number,))
 
 
 def _restore(main: Any, taken: list) -> None:
@@ -448,16 +502,18 @@ def _restore(main: Any, taken: list) -> None:
         main.insertItem_atIndex_(top, min(position, len(main.itemArray())))
 
 
-def _draw(spec: list[dict], main: Any, appkit: Any, target: Any) -> None:
+def _draw(spec: list[dict], main: Any, appkit: Any, target: Any,
+          leaves: dict | None = None) -> None:
     position = 1  # after the app menu
-    for menu in spec:
+    for number, menu in enumerate(spec):
         top = appkit.NSMenuItem.alloc().init()
         top.setTitle_(menu["label"])
         top.setTag_(MENU_TAG)
         sub = appkit.NSMenu.alloc().initWithTitle_(menu["label"])
         sub.setAutoenablesItems_(False)
         native = list(_kept["edit"]) if menu["id"] == "edit" else []
-        _fill(appkit, sub, menu["items"], target, native, swap=bool(native))
+        _fill(appkit, sub, menu["items"], target, native, swap=bool(native),
+              leaves=leaves, path=(number,))
         if menu["id"] == "view" and _kept["view"]:
             sub.addItem_(appkit.NSMenuItem.separatorItem())
             for kept in _kept["view"]:
@@ -502,7 +558,11 @@ def install(
 
     def work() -> None:
         try:
-            result["ok"] = _build(menus, run, appkit, target_factory)
+            if _same_shape(menus, appkit):
+                _apply_states(menus)
+                result["ok"] = True
+            else:
+                result["ok"] = _build(menus, run, appkit, target_factory)
         except Exception as e:  # noqa: BLE001 - the default menus stay
             result["ok"] = False
             log.warning(t("log.desktop.native_menu_failed", error=str(e)))
