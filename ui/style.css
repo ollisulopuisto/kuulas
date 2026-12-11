@@ -397,6 +397,10 @@ button.chip {
   border-right: 1px solid var(--border-subtle);
   position: relative;
 }
+/* Scroll, never squeeze: a shrunk button lets its text run over the next one. */
+.tool-rail > * {
+  flex-shrink: 0;
+}
 .tool-rail .rail-btn.dragging {
   opacity: 0.5;
 }
