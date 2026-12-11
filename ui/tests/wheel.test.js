@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   classifyWheel,
+  createPinch,
   DEFAULT_WHEEL_MODE,
   gestureZoom,
   nextWheelMode,
@@ -228,5 +229,50 @@ describe("gestureZoom", () => {
     assert.equal(gestureZoom(1, Infinity), null);
     assert.equal(gestureZoom(NaN, 2), null);
     assert.equal(gestureZoom(1, null), null);
+  });
+});
+
+describe("createPinch: the Mac window's trackpad pinch (WebKit gesture events)", () => {
+  const ev = (type, scale) => {
+    const e = { type, scale, prevented: false };
+    e.preventDefault = () => {
+      e.prevented = true;
+    };
+    return e;
+  };
+  test("each change zooms by the step since the last one, around the gesture", () => {
+    const zooms = [];
+    const pinch = createPinch((intent) => zooms.push(intent.factor));
+    for (const [type, scale] of [
+      ["gesturestart", 1],
+      ["gesturechange", 1.25],
+      ["gesturechange", 1.5],
+      ["gestureend", 1.5],
+    ])
+      pinch.handle(ev(type, scale));
+    assert.equal(zooms.length, 2);
+    assert.ok(Math.abs(zooms[0] - 1 / 1.25) < 1e-9);
+    assert.ok(Math.abs(zooms[1] - 1.25 / 1.5) < 1e-9);
+    // In total exactly the gesture's own scale: no drift, no double step.
+    assert.ok(Math.abs(zooms[0] * zooms[1] - 1 / 1.5) < 1e-9);
+  });
+  test("it is active from start to end, and every event keeps the page from magnifying", () => {
+    const pinch = createPinch(() => {});
+    assert.equal(pinch.active(), false);
+    const start = ev("gesturestart", 1);
+    pinch.handle(start);
+    assert.equal(pinch.active(), true);
+    const end = ev("gestureend", 1);
+    pinch.handle(end);
+    assert.equal(pinch.active(), false);
+    assert.ok(start.prevented && end.prevented);
+  });
+  test("a bad scale is ignored and does not spoil the next step", () => {
+    const zooms = [];
+    const pinch = createPinch((intent) => zooms.push(intent.factor));
+    pinch.handle(ev("gesturestart", 1));
+    pinch.handle(ev("gesturechange", 0));
+    pinch.handle(ev("gesturechange", 2));
+    assert.deepEqual(zooms, [0.5]);
   });
 });
