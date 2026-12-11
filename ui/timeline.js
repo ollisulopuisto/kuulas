@@ -133,7 +133,7 @@ import { createRestDelay } from "./tooltip.js";
 import { selectionBounds } from "./transcript-model.js";
 import { pickLevel, waveformColumns } from "./waveform.js";
 import { createWaveformLayer } from "./waveform-layer.js";
-import { wheelIntent } from "./wheel.js";
+import { createPinch, wheelIntent } from "./wheel.js";
 
 // Drawing rules: docs/design/GUI-DESIGN.md, "Waveforms and the timeline"; the silent states
 // (outline = silent, padlocks, inactive lanes): docs/design/SILENCE-VISUALS.md.
@@ -2996,11 +2996,21 @@ export function createTimeline({
       // No capture (synthetic events): the drag still works while the pointer stays over the canvas.
     }
   }
+  // A trackpad pinch in the Mac window (WebKit) arrives as gesturestart/change/end with a
+  // running scale, not always as Ctrl+wheel as in Chrome, so pinch zoomed only now and then
+  // (owner 2026-12-11). The gesture zooms around the fingers; while one runs, a Ctrl+wheel
+  // WebKit may also send is dropped so a pinch never zooms twice. Bound on the stack, so a
+  // pinch over the follow chip or the onboarding card zooms too, never the whole page.
+  const pinch = createPinch((intent, event) => actions.wheel(intent, locate(event).x, event));
+  for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+    stack.addEventListener(type, pinch.handle, { passive: false });
+  }
   overlayCanvas.addEventListener(
     "wheel",
     (event) => {
       const state = getState();
       event.preventDefault();
+      if (pinch.active() && event.ctrlKey) return;
       const layout = layoutFor(state);
       const lanesFit = layout.height <= size.height - RULER_HEIGHT;
       actions.wheel(
