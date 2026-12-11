@@ -132,7 +132,7 @@ const GUARDED = {
   "inspector.js": [224],
   "markers-panel.js": [42],
   "marks-corner.js": [160],
-  "timeline.js": [2031],
+  "timeline.js": [2032],
   "tracks.js": [128, 169, 1130],
 
   "transcript.js": [1213, 1478],
@@ -160,7 +160,7 @@ const CONTAINED = {
   "history-panel.js": [316],
   "markers-panel.js": [42],
   "marks-corner.js": [160],
-  "timeline.js": [2031],
+  "timeline.js": [2032],
   "tracks.js": [169],
 };
 
