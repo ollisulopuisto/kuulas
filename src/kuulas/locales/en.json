@@ -3696,6 +3696,7 @@
   "ui.coreloop.page.4.intro": "Moving audio around and marking while listening.",
   "ui.coreloop.chip": "Tips {tried}/{total}",
   "ui.coreloop.chip.label": "Show the tips card",
+  "ui.coreloop.chip.close": "Hide the tips chip. Help > {command} brings it back.",
   "ui.coreloop.progress": "{tried} of {total} tried",
   "ui.coreloop.pager": "{page} of {pages}",
   "ui.coreloop.back": "Back",

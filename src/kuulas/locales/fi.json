@@ -3696,6 +3696,7 @@
   "ui.coreloop.page.4.intro": "Äänen siirtelyä ja merkitsemistä kuunnellessa.",
   "ui.coreloop.chip": "Vinkit {tried}/{total}",
   "ui.coreloop.chip.label": "Näytä vinkkikortti",
+  "ui.coreloop.chip.close": "Piilota vinkkipainike. Ohje > {command} tuo sen takaisin.",
   "ui.coreloop.progress": "{tried}/{total} kokeiltu",
   "ui.coreloop.pager": "{page}/{pages}",
   "ui.coreloop.back": "Takaisin",
