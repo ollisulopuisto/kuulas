@@ -7,7 +7,7 @@
 import { pruneLaneHeights } from "./lane-sizing.js";
 import { clampLaneHeight } from "./lanes.js";
 import { normaliseSilence } from "./silence-model.js";
-import { SAMPLE_ZOOM, viewEnd } from "./view.js";
+import { clampScroll, SAMPLE_ZOOM, viewEnd } from "./view.js";
 
 export const SIDEBAR_TABS = [
   "inspector",
@@ -84,10 +84,8 @@ export function restoreFrom(record, { project, width, totalFrames, audioFrames =
     patch.zoom = clamp(zoom, SAMPLE_ZOOM, widest);
     const scroll = num(record.scroll);
     if (scroll !== null) {
-      // Same limits as clampScroll: never before the start, half a screen of room after the end.
-      const visible = Math.max(1, width) * patch.zoom;
-      const max = visible >= extent ? 0 : extent - visible / 2;
-      patch.scroll = Math.round(clamp(scroll, 0, max));
+      // Same limits as clampScroll: never before the start, no wall after the end.
+      patch.scroll = Math.round(clampScroll(scroll));
     }
   }
   const lane = num(record.laneHeight);
