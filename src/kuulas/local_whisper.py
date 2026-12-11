@@ -7,6 +7,7 @@ child process so its PyTorch libraries cannot conflict with CTranslate2.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -33,8 +34,21 @@ def _model_factory():
     return WhisperModel
 
 
-def _align_words(path: Path, raw: dict, progress=None) -> tuple[list[dict], int]:
-    """Use Podcast's wordalign in an isolated process and return corrected words."""
+#: The thread-count variables of the math libraries under torch (OpenMP, MKL, Accelerate).
+THREAD_VARS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
+
+
+def _thread_env(threads: int | None) -> dict[str, str]:
+    return {name: str(max(1, int(threads))) for name in THREAD_VARS} if threads else {}
+
+
+def _align_words(path: Path, raw: dict, progress=None, *,
+                 threads: int | None = None) -> tuple[list[dict], int]:
+    """Use Podcast's wordalign in an isolated process and return corrected words.
+
+    ``threads``: the cores the transcription may use. The process is Kuulas's, so Kuulas
+    sets its budget, as for the recogniser; torch takes every core otherwise (owner,
+    2026-12-11: the alignment at 14 min of CPU while the computer stalled)."""
     try:
         import wordalign  # noqa: F401, PLC0415 - optional local dependency
     except ImportError as exc:
@@ -50,6 +64,7 @@ def _align_words(path: Path, raw: dict, progress=None) -> tuple[list[dict], int]
             capture_output=True,
             text=True,
             check=False,
+            env={**os.environ, **_thread_env(threads)},
         )
         if result.returncode:
             detail = (
@@ -122,7 +137,8 @@ def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
         raise WhisperError("error.transcribe.whisper_failed",
                            error="Whisper returned no word-timed speech.")
     try:
-        aligned, _rejected = _align_words(source, {"segments": raw_segments}, progress)
+        aligned, _rejected = _align_words(source, {"segments": raw_segments}, progress,
+                                         threads=cpu_threads)
     except WhisperError:
         raise
     except Exception as exc:
