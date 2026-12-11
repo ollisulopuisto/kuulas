@@ -43,7 +43,7 @@ describe("toolbarItems", () => {
       t,
       keyOf,
     });
-    assert.equal(undo.label, "<ui.rail.short.edit.undo>");
+    assert.equal(undo.label, "<cmd.edit.undo.short>");
     assert.equal(undo.tip, "<cmd.edit.undo> (Cmd+Z)");
     assert.equal(redo.tip, "<cmd.edit.redo>", "no key, no brackets");
   });

@@ -4505,7 +4505,7 @@ const timeline = createTimeline({
       editor.change({
         op: edit.op,
         args: edit.args,
-        label: t("history.auto_silence"),
+        label: t("cmd.app.auto_silence"),
         coalesce: edit.coalesce,
         done: (response) => {
           const id = openedRegionClip(
@@ -4567,7 +4567,7 @@ const timeline = createTimeline({
             edge,
             frame,
           },
-          label: t("history.auto_silence"),
+          label: t("cmd.app.auto_silence"),
           done: (response) => {
             const track = response.project?.tracks?.find((item) => item.id === trackId);
             const clip = track?.clips?.find(

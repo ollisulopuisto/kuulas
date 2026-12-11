@@ -21,12 +21,14 @@ export const TOOLBAR_ICONS = Object.freeze({
 });
 
 /**
- * The short label of each default button (message keys): the rail is narrow, and the full command
- * names ("Transcribe the track on this computer") do not fit it. The tip keeps the full name.
- * A command the user pins that is not listed shows its full name.
+ * The short label of each default button: the rail is narrow, and the full command names
+ * ("Transcribe the track on this computer") do not fit it. The short name lives with the command
+ * in the command db (`cmd.<id>.short`, beside `cmd.<id>` and `cmd.<id>.hint`), never in a table
+ * of its own. The tip keeps the full name. A command the user pins that is not listed shows its
+ * full name.
  */
 export const SHORT_LABELS = Object.freeze(
-  Object.fromEntries(Object.keys(TOOLBAR_ICONS).map((id) => [id, `ui.rail.short.${id}`])),
+  Object.fromEntries(Object.keys(TOOLBAR_ICONS).map((id) => [id, `cmd.${id}.short`])),
 );
 
 /**
