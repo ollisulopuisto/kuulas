@@ -49,7 +49,16 @@ export function comboParts(combo, platform = "other") {
  * `onHide()` persists the dismissal; `onRestart()` resets the progress.
  * The panel only hides itself.
  */
-export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHide, onRestart }) {
+export function createCoreLoopPanel({
+  root,
+  t,
+  platform,
+  keyOf,
+  undoCombo,
+  onHide,
+  onRestart,
+  onChipClose,
+}) {
   const rows = new Map();
   let progress = null;
   let page = 1;
@@ -69,12 +78,25 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
   // it into this chip in the card's own spot, and opening grows it back out of the chip. The
   // chip holds the progress, so a dismissed card stays findable where it was. Reduced motion
   // swaps the two without animation.
+  // The x beside it puts the chip away for good (owner 2026-12-11): Help > A few keys for
+  // editing brings the card, and with it the chip, back.
+  const chipBox = document.createElement("div");
+  chipBox.className = "cl-chip";
+  chipBox.hidden = true;
   const chip = document.createElement("button");
   chip.type = "button";
-  chip.className = "button primary small cl-chip";
-  chip.hidden = true;
+  chip.className = "button primary small cl-chip-open";
   chip.addEventListener("click", () => api.show({ animate: true }));
-  root.after?.(chip);
+  const chipClose = document.createElement("button");
+  chipClose.type = "button";
+  chipClose.className = "button small cl-chip-close";
+  chipClose.textContent = "×";
+  chipClose.addEventListener("click", () => {
+    chipBox.hidden = true;
+    onChipClose?.();
+  });
+  chipBox.append(chip, chipClose);
+  root.after?.(chipBox);
   const motionOk = () =>
     typeof globalThis.matchMedia === "function" &&
     !globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -89,25 +111,28 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
       total: TOTAL,
     });
     chip.setAttribute("aria-label", t("ui.coreloop.chip.label"));
+    const closeText = t("ui.coreloop.chip.close", { command: t("cmd.help.core_loop") });
+    chipClose.setAttribute("aria-label", closeText);
+    chipClose.title = closeText;
   }
   /** Card -> chip: the card shrinks toward the chip's spot, then the chip shows. */
   function collapse() {
     settle();
     chipText();
     if (root.hidden) {
-      chip.hidden = false;
+      chipBox.hidden = false;
       return;
     }
     if (!motionOk()) {
       root.hidden = true;
-      chip.hidden = false;
+      chipBox.hidden = false;
       return;
     }
     root.classList.add("cl-leaving");
     motionTimer = setTimeout(() => {
       settle();
       root.hidden = true;
-      chip.hidden = false;
+      chipBox.hidden = false;
     }, LEAVE_MS);
   }
 
@@ -273,7 +298,7 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
       render();
       rendered = signature();
       root.hidden = false;
-      chip.hidden = true;
+      chipBox.hidden = true;
       if (lastState) apply(lastState);
       if (animate && motionOk()) {
         root.classList.add("cl-entering");
@@ -283,7 +308,7 @@ export function createCoreLoopPanel({ root, t, platform, keyOf, undoCombo, onHid
     hide() {
       settle();
       root.hidden = true;
-      chip.hidden = true;
+      chipBox.hidden = true;
     },
     /** The card is dismissed already (a hidden launch): only the chip shows. */
     showChip() {
