@@ -173,3 +173,16 @@ def test_a_flagged_clip_stays_open_through_auto_silence_and_a_trim(session, tmp_
     session.command("auto_silence", {})  # re-run: replaces the gate, the flag still wins
     silence = session.state.track(a.id).clips[0].auto_silence
     assert not silence
+
+
+def test_auto_silence_never_touches_a_mastered_track(session, tmp_path):
+    """A mastered clip is finished audio: Auto-Silence measures and gates speech only
+    (owner 2026-12-11). The same quiet stretches on a speech track are closed."""
+    talkers(session, tmp_path)
+    mastered = session.state.tracks[1]
+    session.edit("set_track", {"track_id": mastered.id, "kind": "mastered"})
+    session.command("auto_silence", {})
+    speech, after = session.state.tracks
+    assert any(c.auto_silence for c in speech.clips)
+    assert after.kind == "mastered"
+    assert not any(c.auto_silence for c in after.clips)
