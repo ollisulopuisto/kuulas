@@ -274,6 +274,17 @@ def _error_of(error: object) -> dict | None:
     return {"key": error["key"], "params": params, "text": text}
 
 
+#: Cores a local transcription leaves for the editor, the playback and the rest of
+#: the computer (owner, 2026-12-11: with every core taken it was "practically stuck").
+SPARE_CORES = 2
+
+
+def transcription_threads(cores: int | None) -> int:
+    """The engine's CPU threads on a computer with ``cores`` cores: all but
+    ``SPARE_CORES``, never fewer than one."""
+    return max(1, (cores or 1) - SPARE_CORES)
+
+
 def describe(folder: Path | str, job_id: str) -> dict | None:
     """The job as ``/api/jobs`` lists it, or None when its job file is gone.
     ``state`` is the worker's, except that a ``queued``/``running`` job on this
@@ -315,6 +326,9 @@ def describe(folder: Path | str, job_id: str) -> dict | None:
             "media": [i["id"] for i in job.get("items", []) if "id" in i],
             "progress": float(progress) if isinstance(progress, int | float) else 0.0,
             "message": str(status.get("message") or ""),
+            # The recording the worker is on; the job's others wait or are done.
+            "current": status.get("current") if state in {"queued", "running"}
+            and isinstance(status.get("current"), str) else None,
             "indeterminate": bool(status.get("indeterminate")),
             # When the Colab tool last said anything (Colab jobs), for "last update".
             "updated": status.get("updated") if isinstance(status.get("updated"), str)

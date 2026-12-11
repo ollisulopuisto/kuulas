@@ -3382,7 +3382,7 @@ class Session(SyncSession):
             self.package.path, backend="colab" if colab else "local", items=items,
             previous=previous, names=names, model=model if colab else (model or (
                 "large-v3-turbo" if local_engine == "whisper" else "small")),
-            language=language, cpu_threads=max(1, os.cpu_count() or 1),
+            language=language, cpu_threads=bgjobs.transcription_threads(os.cpu_count()),
             settings=colab_module.resolve_settings(colab_module.load_settings())
             if colab else None, forced=force, allow_low_memory=allow_low_memory,
             local_engine=local_engine if not colab else None)

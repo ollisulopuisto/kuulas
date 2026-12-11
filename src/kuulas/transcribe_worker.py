@@ -38,6 +38,8 @@ from . import (
     local_engines,
     local_transcription_queue,
     local_whisper,
+    offload,
+    priority,
     transcribe,
 )
 from .clock import FLICKS
@@ -212,6 +214,8 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
               else (local or transcribe.local))
     model = job.get("model") or (local_whisper.DEFAULT_MODEL if use_whisper else "small")
     for index, item in enumerate(items):
+        status.update(force=True, current=item["id"])
+
         def share(fraction, index=index, name=item["name"]):
             status.update(progress=max(status.data["progress"], min(
                 1.0, (index + min(1.0, max(0.0, fraction))) / len(items))),
@@ -283,7 +287,7 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
         stop_watch.set()
         if keep_awake is not None:
             keep_awake.stop()
-    status.update(force=True, state=final, indeterminate=False,
+    status.update(force=True, state=final, indeterminate=False, current=None,
                   finished=bgjobs.now_iso(), **fields)
     # The job stopped (one way or another): take the stop request now.
     bgjobs.acknowledge_cancel(folder, job_id)
@@ -296,6 +300,10 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run", help="run one transcription job file")
     run.add_argument("job_file")
     args = parser.parse_args(argv)
+    # Background work, like the analysis worker: the editor, the playback and the rest of
+    # the computer come first (owner, 2026-12-11: "my computer is practically stuck").
+    # Its alignment subprocess inherits the level.
+    priority.lower_this_process(darwin_background=False, nice=offload.WORKER_NICE)
     cancel = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: cancel.set())

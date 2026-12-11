@@ -201,6 +201,55 @@ describe("runRows", () => {
   });
 });
 
+describe("one job, its recordings one at a time (owner 2026-12-11)", () => {
+  // The worker runs a job's recordings in turn; every row showed "Transcribing..." with the
+  // job's bar and its "[2/3] Ben.wav" line, so the recordings looked as if they ran at once.
+  const jobs = [
+    job({ id: "j", media: ["a", "b", "c"], current: "b", progress: 0.5, message: "[2/3] Ben.wav" }),
+  ];
+  const rows = runRows({ media, transcribed: [], jobs }).rows;
+
+  test("only the recording the worker is on is running, with the line and its own bar", () => {
+    assert.equal(rows[1].status, "running");
+    assert.equal(rows[1].message, "[2/3] Ben.wav");
+    assert.ok(Math.abs(rows[1].progress - 0.5) < 1e-9, "half of Ben, not half the job");
+  });
+
+  test("the ones after it wait, with no bar and no line", () => {
+    assert.equal(rows[2].status, "queued");
+    assert.equal(rows[2].progress, 0);
+    assert.equal(rows[2].message, "");
+  });
+
+  test("the ones before it are done in the job, a full bar until the job brings them in", () => {
+    assert.equal(rows[0].status, "running");
+    assert.equal(rows[0].progress, 1);
+    assert.equal(rows[0].message, "");
+  });
+
+  test("all three still carry the job, so cancelling any row cancels it", () => {
+    assert.deepEqual(
+      rows.map((row) => row.jobId),
+      ["j", "j", "j"],
+    );
+  });
+
+  test("a job that names no current recording is shown as before", () => {
+    const old = runRows({
+      media,
+      transcribed: [],
+      jobs: [job({ id: "k", media: ["a", "b"], message: "x" })],
+    }).rows;
+    assert.deepEqual(
+      old.slice(0, 2).map((row) => [row.status, row.progress, row.message]),
+      [
+        ["running", 0.4, "x"],
+        ["running", 0.4, "x"],
+      ],
+    );
+  });
+});
+
 describe("engineOptions", () => {
   test("maps the card's choice to transcribe() options", () => {
     assert.deepEqual(engineOptions("whisper"), { localEngine: "whisper" });
