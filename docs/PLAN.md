@@ -3107,7 +3107,34 @@ decided in the design pass.
 
 ### WP47 — Panel arrangement
 
-Status: open (owner, 2026-10-18: later). After the density work. Three slots (right
+Status: workspaces part 1 built 2026-12-11 (three workspaces with their own layouts, the top bar
+switch, Mod+7/8/9, View > Workspace, View > Show transcript, the dragged panel edges); per-workspace
+toolbars (part 2) open; dragging a panel tab into another slot open (owner, 2026-10-18: later).
+
+**Workspaces (owner, 2026-12-11).** The owner's work has three phases, and the layout presets are
+these, named by the owner: **Materiaalit** (record or import, place and sync clips, trim the
+starts and ends so every track has its pieces), **Editointi** (cut and mute inside the clips,
+reading the transcript) and **Äänet** (levels, automix, loudness, export). English: Material,
+Edit, Sound. Rules:
+
+- A workspace changes what is shown and how big, never what a key or a command does: every
+  command works in every workspace.
+- Each workspace remembers its own layout per user (`ui/workspace-model.js`, the
+  `workspaceLayouts` preference): the side panel shown or hidden, its tab and width, the
+  transcript shown or hidden and its height. Defaults: Materiaalit shows the Material tab and a
+  small transcript; Editointi the Inspector and a tall transcript; Äänet the Inspector and no
+  transcript. What was remembered before workspaces becomes Editointi's start.
+- The workspace a project was left in is part of its view memory (WP35, outside the project and
+  its history, so switching makes no undo step): the project opens there again. The owner first
+  said the project file may remember it; the view memory gives the same on one Mac without
+  changing the project's bytes. Carrying it to another Mac would need a project field outside the
+  history (not built).
+- Switched by hand only (the top bar switch, Mod+7 / Mod+8 / Mod+9, View > Workspace, the
+  palette), never automatically.
+- Part 2: each workspace has its own toolbar layout, chosen by the user (the owner, 2026-12-11:
+  "an essential part"). Buttons still never move unless the user moves them.
+
+The original WP47 text: After the density work. Three slots (right
 sidebar, bottom dock, optional left sidebar); drag a panel tab into another slot;
 layout presets (Editing, Transcript first, Mixing); remembered with the other
 settings (WP35). No floating windows in the browser; the desktop wrapper (WP15) may
