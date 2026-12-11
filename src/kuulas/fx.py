@@ -2,14 +2,12 @@
 
 A layer is a frozen record on a ``Track`` (``model.FxLayer``): kind, cutoff and
 bypass, saved with the project. ``FxState`` holds the running filter state per
-track and per layer for live playback. NOT real-time ready: callback timing is
-unprofiled. Filters are built off the callback by ``FxState.prepare`` (called
-from ``Engine.set_project``), and the per-block loop uses plain Python floats,
-not per-sample NumPy arrays, but it is NOT allocation-free (each block builds Python
-lists via .tolist() and a result list per channel) and it is still a Python loop over
-every sample
-and every layer, and an unprepared track falls back to building its filter on
-the first block. Acceptance needs a native callback timing profile.
+track and per layer for live playback. Filters are built off the callback by
+``FxState.prepare`` (called from ``Engine.set_project``); an unprepared track
+falls back to building its filter on the first block. The filter runs in C
+(``scipy.signal.lfilter``), about 0.02 ms per track and block, measured headless
+2026-12-11 (docs/PLAYBACK-PRIORITY.md); it still allocates its output per block,
+and a timing profile on the owner's Mac and output device is still to be done.
 
 Configuration: ``ops.set_track(fx=[...])`` is the only route today. There is no
 UI to add or edit a layer, so this is not a user-ready interactive effect.
@@ -32,6 +30,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy.signal import lfilter as _lfilter
 
 HIGHPASS = "highpass"
 KINDS = (HIGHPASS,)
@@ -50,37 +49,34 @@ def highpass_coefficients(hz: float, rate: int) -> tuple[float, ...]:
 
 
 class _Biquad:
-    """Transposed direct form II, float64, one state pair per channel."""
+    """Transposed direct form II, float64, one state pair per channel.
 
-    __slots__ = ("coef", "z1", "z2")
+    ``scipy.signal.lfilter`` runs the recurrence in C. Until 2026-12-11 it was a
+    per-sample Python loop on the audio thread: ~0.2 ms per track and block, all of it
+    holding the GIL, so another busy Python thread made blocks late (measured: 16
+    tracks with the layer, 34 of 1500 blocks late; with ``lfilter`` 0.02 ms). The
+    result equals the loop's within 1e-13 (``tests/test_fx.py``). scipy is already in
+    the editor process (speechmix), so this adds no dependency and no import time."""
+
+    __slots__ = ("a", "b", "z")
 
     def __init__(self, coef, channels: int = 2):
-        self.coef = coef
-        self.z1 = np.zeros(channels)
-        self.z2 = np.zeros(channels)
+        b0, b1, b2, a1, a2 = coef
+        self.b = np.array([b0, b1, b2])
+        self.a = np.array([1.0, a1, a2])
+        self.z = np.zeros((channels, 2))
+
+    @property
+    def coef(self) -> tuple[float, ...]:
+        return (*self.b.tolist(), *self.a[1:].tolist())
 
     def reset(self) -> None:
-        self.z1[:] = 0.0
-        self.z2[:] = 0.0
+        self.z[:] = 0.0
 
     def run(self, x: np.ndarray) -> np.ndarray:
-        """``x`` is ``(channels, n)``; returns a new array. Scalar float math
-        per channel: no per-sample array, but it allocates per-block lists."""
-        b0, b1, b2, a1, a2 = self.coef
-        y = np.empty_like(x)
-        for c in range(x.shape[0]):
-            z1 = float(self.z1[c])
-            z2 = float(self.z2[c])
-            xs = x[c].tolist()
-            ys = [0.0] * len(xs)
-            for i, xi in enumerate(xs):
-                yi = b0 * xi + z1
-                z1 = b1 * xi - a1 * yi + z2
-                z2 = b2 * xi - a2 * yi
-                ys[i] = yi
-            y[c] = ys
-            self.z1[c] = z1
-            self.z2[c] = z2
+        """``x`` is ``(channels, n)``; returns a new float64 array."""
+        y, self.z = _lfilter(self.b, self.a, np.asarray(x, dtype=np.float64), axis=1,
+                             zi=self.z)
         return y
 
 
