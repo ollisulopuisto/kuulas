@@ -156,6 +156,8 @@ import { nhsxMarkPatch, nhsxResult } from "./nhsx-import.js";
 import { chipText, createNoticeHold, toastStaysOpen } from "./notice-hold.js";
 import { createOrukeetDialog } from "./orukeet-dialog.js";
 import { createOverview } from "./overview.js";
+import { DOCK_HEIGHT_KEY, panelStyle, SIDEBAR_WIDTH_KEY, shareOf } from "./panel-sizes.js";
+import { createPanelSplitters } from "./panel-splitters.js";
 import { createPartVersionsDialog } from "./part-versions-dialog.js";
 import { partRange } from "./part-versions-model.js";
 import { createPerfDialog } from "./perf-dialog.js";
@@ -770,6 +772,40 @@ function setSidebar(shown) {
   prefs.set(SIDEBAR_KEY, sidebarPref(shown));
 }
 setState({ sidebarShown: sidebarShown(prefs.get(SIDEBAR_KEY)) });
+
+// The transcript's height and the side panel's width, dragged by their edges (panel-sizes.js,
+// panel-splitters.js): shares of the window, remembered per user; a double-click forgets them.
+const panelSizes = {
+  dockHeight: shareOf(prefs.get(DOCK_HEIGHT_KEY)),
+  sidebarWidth: shareOf(prefs.get(SIDEBAR_WIDTH_KEY)),
+};
+function applyPanelSizes() {
+  const editor = document.querySelector(".editor");
+  const style = panelStyle(panelSizes);
+  editor.dataset.dock = style.dock;
+  if (style.dockH) editor.style.setProperty("--dock-h", style.dockH);
+  else editor.style.removeProperty("--dock-h");
+  for (const name of ["--sidebar-w", "--sidebar-w-min"]) {
+    if (style.sidebarW) editor.style.setProperty(name, style.sidebarW);
+    else editor.style.removeProperty(name);
+  }
+}
+function setPanelSize(key, prefKey, share) {
+  panelSizes[key] = shareOf(share);
+  prefs.set(prefKey, panelSizes[key] === null ? "" : String(panelSizes[key]));
+  applyPanelSizes();
+}
+applyPanelSizes();
+const panelSplitters = createPanelSplitters({
+  editor: document.querySelector(".editor"),
+  timeline: document.querySelector(".tl-column"),
+  dock: $("panel-transcript"),
+  sidebar: document.querySelector(".sidebar"),
+  t,
+  onDock: (share) => setPanelSize("dockHeight", DOCK_HEIGHT_KEY, share),
+  onSidebar: (share) => setPanelSize("sidebarWidth", SIDEBAR_WIDTH_KEY, share),
+});
+onLanguageChange(() => panelSplitters.translate());
 // How lanes outside the current operation look (silence-visuals.js): dim, desaturate or both;
 // remembered per user. <html data-inactive> lets the track headers follow (style.css).
 const INACTIVE_KEY = "inactiveStyle";

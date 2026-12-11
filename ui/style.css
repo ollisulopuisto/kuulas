@@ -1970,6 +1970,50 @@ input[type="text"] {
     overflow: hidden;
   }
 }
+/* The panel edges dragged by hand (panel-splitters.js): a 6 px band over the line between the
+   timeline and the transcript and over the side panel's left edge; the accent shows on hover and
+   while dragging. A dragged dock height holds in a low window too (data-dock="custom"). */
+.panel-split {
+  position: absolute;
+  z-index: 6;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+.panel-split[hidden] {
+  display: none;
+}
+.panel-split-dock {
+  height: 6px;
+  cursor: row-resize;
+}
+.panel-split-side {
+  width: 6px;
+  cursor: col-resize;
+}
+.panel-split:hover,
+.panel-split:active {
+  background: var(--accent);
+}
+.editor.panel-resizing,
+.editor.panel-resizing * {
+  user-select: none;
+}
+@media (min-width: 1100px) {
+  .editor[data-dock="custom"] {
+    grid-template-rows: var(--topbar-h) minmax(var(--timeline-h-min, 180px), 1fr) minmax(
+        var(--dock-h-min),
+        var(--dock-h)
+      ) var(--statusbar-h);
+  }
+  .editor[data-dock="custom"] .dock {
+    overflow: auto;
+  }
+}
+@media (max-width: 1099px) {
+  .panel-split-dock {
+    display: none;
+  }
+}
 /* The side panel hidden (View > Show side panel, the x buttons): the side column goes and the
    timeline and the transcript take its width. Same areas at every window size; the observers on
    the timeline, overview and transcript re-measure the canvases. */
