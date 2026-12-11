@@ -94,7 +94,7 @@ export const TOTAL = CORE_LOOP.length;
 
 const KEY = "core.loop";
 
-export const emptyCoreLoop = () => ({ tried: [], hidden: false, steps: {} });
+export const emptyCoreLoop = () => ({ tried: [], hidden: false, chipHidden: false, steps: {} });
 
 /** The remembered panel; anything that is not the expected shape is a fresh one. */
 export function readCoreLoop(prefs) {
@@ -117,7 +117,7 @@ export function readCoreLoop(prefs) {
       : [];
     if (kept.length > 0) steps[row.id] = kept;
   }
-  return { tried, hidden: stored?.hidden === true, steps };
+  return { tried, hidden: stored?.hidden === true, chipHidden: stored?.chipHidden === true, steps };
 }
 
 export const writeCoreLoop = (prefs, state) => prefs.setJson(KEY, state);

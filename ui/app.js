@@ -5132,6 +5132,11 @@ coreLoopPanel = createCoreLoopPanel({
     writeCoreLoop(prefs, coreLoop);
   },
   onRestart: () => restartCoreLoop(),
+  // The chip's x: no chip on later launches either, until the card is opened again.
+  onChipClose: () => {
+    coreLoop = { ...coreLoop, chipHidden: true };
+    writeCoreLoop(prefs, coreLoop);
+  },
 });
 coreLoopPanel.update(coreLoop);
 // One noting path for command runs and for the marquee gesture (fed from onRangeDragged,
@@ -5147,11 +5152,16 @@ function noteCoreLoop(id) {
 keyboard.registry.onRun(noteCoreLoop);
 // show() rebuilds the rows (remaps, the language), so the state goes back on after it.
 if (showsOnLaunch(coreLoop)) openCoreLoop();
-// A dismissed card leaves its chip, so it stays findable where it was.
-else coreLoopPanel.showChip();
+// A dismissed card leaves its chip, so it stays findable where it was, unless its x put it away.
+else if (!coreLoop.chipHidden) coreLoopPanel.showChip();
 
-// Help > A few keys for editing…: the card again, even after it was hidden or finished.
+// Help > A few keys for editing…: the card again, even after it was hidden or finished; the
+// chip comes back with it.
 function openCoreLoop() {
+  if (coreLoop.chipHidden) {
+    coreLoop = { ...coreLoop, chipHidden: false };
+    writeCoreLoop(prefs, coreLoop);
+  }
   coreLoopPanel.show();
   coreLoopPanel.update(coreLoop);
 }

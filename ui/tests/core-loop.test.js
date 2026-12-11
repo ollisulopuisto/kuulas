@@ -216,19 +216,22 @@ describe("remembering the panel", () => {
 
   test("nothing stored is a fresh panel: shown, nothing tried", () => {
     const state = readCoreLoop(store());
-    assert.deepEqual(state, { tried: [], hidden: false, steps: {} });
+    assert.deepEqual(state, { tried: [], hidden: false, chipHidden: false, steps: {} });
     assert.ok(showsOnLaunch(state));
   });
 
-  test("a round trip keeps tried rows and the hidden flag", () => {
+  test("a round trip keeps tried rows, the hidden flag and the put-away chip", () => {
     const prefs = store();
-    writeCoreLoop(prefs, { tried: ["in", "play"], hidden: true, steps: {} });
-    assert.deepEqual(readCoreLoop(prefs), { tried: ["in", "play"], hidden: true, steps: {} });
+    const state = { tried: ["in", "play"], hidden: true, chipHidden: true, steps: {} };
+    writeCoreLoop(prefs, state);
+    assert.deepEqual(readCoreLoop(prefs), state);
   });
 
   test("junk stored is not a crash and not a tick: unknown ids and duplicates drop out", () => {
-    const state = readCoreLoop(store({ tried: ["in", "nope", "in", 3], hidden: "yes" }));
-    assert.deepEqual(state, { tried: ["in"], hidden: false, steps: {} });
+    const state = readCoreLoop(
+      store({ tried: ["in", "nope", "in", 3], hidden: "yes", chipHidden: 1 }),
+    );
+    assert.deepEqual(state, { tried: ["in"], hidden: false, chipHidden: false, steps: {} });
     assert.equal(triedCount(state), 1);
   });
 
@@ -338,10 +341,12 @@ const t = (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key);
 function makePanel({ keys = {}, undoCombo = "Mod+Z" } = {}) {
   const root = new El("section");
   root.hidden = true; // the index.html section starts hidden
-  root.after = (node) => {
-    root.chip = node; // the "Tips n/5" chip the panel puts next to the card
+  root.after = (box) => {
+    // The "Tips n/5" chip the panel puts next to the card, and the x that puts it away.
+    root.chipBox = box;
+    [root.chip, root.chipClose] = box.children;
   };
-  const calls = { hidden: 0, restarted: 0 };
+  const calls = { hidden: 0, restarted: 0, chipClosed: 0 };
   const panel = createCoreLoopPanel({
     root,
     t,
@@ -353,6 +358,9 @@ function makePanel({ keys = {}, undoCombo = "Mod+Z" } = {}) {
     },
     onRestart: () => {
       calls.restarted += 1;
+    },
+    onChipClose: () => {
+      calls.chipClosed += 1;
     },
   });
   return { panel, root, calls };
@@ -391,7 +399,7 @@ describe("the Tips chip", () => {
       buttonByLabel(root, "ui.coreloop.hide").click();
       assert.ok(root.hidden);
       assert.ok(!root.classList.contains("cl-leaving"));
-      assert.equal(root.chip.hidden, false);
+      assert.equal(root.chipBox.hidden, false);
       assert.equal(calls.hidden, 1);
       assert.match(root.chip.textContent, /^ui\.coreloop\.chip \{"tried":2,"total":/);
     });
@@ -404,11 +412,11 @@ describe("the Tips chip", () => {
       buttonByLabel(root, "ui.coreloop.hide").click();
       assert.ok(root.classList.contains("cl-leaving"));
       assert.equal(root.hidden, false, "the card stays until the shrink ends");
-      assert.equal(root.chip.hidden, true);
+      assert.equal(root.chipBox.hidden, true);
       flush();
       assert.ok(root.hidden);
       assert.ok(!root.classList.contains("cl-leaving"));
-      assert.equal(root.chip.hidden, false);
+      assert.equal(root.chipBox.hidden, false);
     });
   });
 
@@ -420,7 +428,7 @@ describe("the Tips chip", () => {
       flush();
       root.chip.click();
       assert.equal(root.hidden, false);
-      assert.equal(root.chip.hidden, true);
+      assert.equal(root.chipBox.hidden, true);
       assert.ok(root.classList.contains("cl-entering"));
       flush();
       assert.ok(!root.classList.contains("cl-entering"));
@@ -443,9 +451,25 @@ describe("the Tips chip", () => {
     panel.update({ tried: ["in"], hidden: true, steps: {} });
     panel.showChip();
     assert.ok(root.hidden);
-    assert.equal(root.chip.hidden, false);
+    assert.equal(root.chipBox.hidden, false);
     panel.update({ tried: ["in", "out", "cut"], hidden: true, steps: {} });
     assert.match(root.chip.textContent, /"tried":3/);
+  });
+
+  test("the chip's x puts the chip away and says so; opening the card brings it back", () => {
+    const { panel, root, calls } = makePanel();
+    panel.update({ tried: ["in"], hidden: true, steps: {} });
+    panel.showChip();
+    assert.equal(root.chipBox.hidden, false);
+    assert.match(root.chipClose.attrs["aria-label"], /cmd\.help\.core_loop/);
+    root.chipClose.click();
+    assert.equal(root.chipBox.hidden, true);
+    assert.ok(root.hidden);
+    assert.equal(calls.chipClosed, 1);
+    panel.show();
+    assert.equal(root.hidden, false);
+    buttonByLabel(root, "ui.coreloop.hide").click();
+    assert.equal(root.chipBox.hidden, false);
   });
 
   test("Done on the last page also leaves the chip; show() and hide() clear it", () => {
@@ -453,12 +477,12 @@ describe("the Tips chip", () => {
     panel.show();
     for (let i = 0; i < 3; i += 1) buttonByLabel(root, "ui.coreloop.next").click();
     buttonByLabel(root, "ui.coreloop.done").click();
-    assert.equal(root.chip.hidden, false);
+    assert.equal(root.chipBox.hidden, false);
     panel.show();
-    assert.equal(root.chip.hidden, true);
+    assert.equal(root.chipBox.hidden, true);
     panel.hide();
     assert.ok(root.hidden);
-    assert.equal(root.chip.hidden, true);
+    assert.equal(root.chipBox.hidden, true);
   });
 });
 

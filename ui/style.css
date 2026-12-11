@@ -5439,7 +5439,16 @@ legend.form-heading {
   bottom: var(--space-4);
   transform: translateX(-50%);
   z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.cl-chip > .button {
   border-radius: 999px;
+}
+.cl-chip-close {
+  min-width: 0;
+  padding-inline: var(--space-2);
 }
 .cl-chip[hidden] {
   display: none;
