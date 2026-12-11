@@ -613,8 +613,8 @@ playback remains preview code and is not part of the editor DMG.
 grains above 2×, and ruler dragging scrubs at pointer velocity. Engine tests
 and headless UI checks pass; the sound and feel still need the owner's listening
 check in `docs/M2-VERIFY.md`. **WP23a (WP23) is partial:** the stateful
-high-pass plumbing is merged for plain 1× playback, but it is not real-time-ready, has no
-UI, and still needs native callback profiling and listening. The WP18 candidate workflow
+high-pass plumbing is merged for plain 1× playback. Its filter now runs in C (measured headless 2026-12-11, docs/PLAYBACK-PRIORITY.md), but it has no
+UI, and still needs callback profiling on the owner's Mac and listening. The WP18 candidate workflow
 (mark, review, apply and skip-preview playback) is already implemented; overview ticks and
 real-recording tuning remain. Block levelling's review now makes the measured level,
 proposed gain and exact checked scope visible before Apply (build v26.10.31.1).

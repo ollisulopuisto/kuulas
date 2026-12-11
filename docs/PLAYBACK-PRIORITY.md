@@ -130,3 +130,42 @@ middle.
   takes it; the gate reads `is_playing` without a lock.
 - The callback still allocates per block (`mixer.mix` returns new arrays).
   That was there before this change; removing it is a follow-up.
+
+## Callback timing, measured headless (2026-12-11)
+
+Measured with `Engine._callback` driven directly (a fake stream and `time_info`, no
+device), 1500 blocks of 1024 frames at 48 kHz (21.3 ms each), 180 s of noise per
+track, CPython 3.13 on a 4-core Linux container. These are not the owner's Mac and
+not Core Audio; they show where the time goes, not what a Mac does. The script is
+described in this section; it is not in the repository.
+
+| Case | 8 tracks mean / p99 / max ms | 16 tracks mean / p99 / max ms | Late blocks (8 / 16) |
+| --- | --- | --- | --- |
+| 1x, no layer | 0.19 / 0.31 / 2.1 | 0.37 / 0.58 / 1.1 | 0 / 0 |
+| 1x, high-pass on every track, Python loop | 1.80 / 3.02 / 3.1 | 3.58 / 5.85 / 8.2 | 0 / 0 |
+| 1x, high-pass on every track, `lfilter` | 0.35 / 0.60 / 2.4 | 0.65 / 0.97 / 1.2 | 0 / 0 |
+| 1.5x, pitch kept | 0.43 / 1.13 / 4.5 | 0.57 / 1.30 / 1.6 | 0 / 0 |
+| 2x tape | 0.27 / 0.58 / 3.8 | 0.47 / 0.73 / 1.4 | 0 / 0 |
+| Shuttle -5x / 5x | 0.14 / 0.49 / 1.4 | 0.30 / 0.78 / 0.9 | 0 / 0 |
+| High-pass, with a busy numpy thread | 0.36 / 0.58 / 2.7 | 0.80 / 1.11 / 2.1 | 0 / 0 |
+| High-pass, with a busy pure-Python thread | 6.9 / 13.9 / 25.5 | 13.1 / 21.7 / 30.5 | 2 / 17 |
+
+What it shows:
+
+- On its own, the callback uses at most 3 % of a block. The one heavy part was the
+  high-pass layer (WP23a): a per-sample Python loop, about 0.2 ms per track and block.
+  It now runs in `scipy.signal.lfilter` (C), about 0.02 ms per block. scipy was
+  already in the process (speechmix), so it is no new dependency. The output equals
+  the loop's within 1e-13 in float64; in float32, all but about 5 in 10^6 samples are
+  identical, and those differ by one rounding step (`tests/test_fx.py`).
+- Late blocks came only from GIL contention: another thread running pure Python.
+  The callback's wall time is then mostly waiting (wait_max up to 26 ms), and the same
+  happens without any layer (16 tracks, dry, with that thread: mean 9 ms). A smaller
+  `sys.setswitchinterval` (1 ms, 0.5 ms) did not cure it (14 to 39 late blocks).
+- So compiling the mixing loop (numba or a Rust extension) would not remove these late
+  blocks: the callback's own computation is already small. What helps is what this
+  file already does, keeping Python work off the editor process during playback,
+  or else an audio thread that does not need the GIL at all (a native callback reading
+  blocks Python has prepared ahead). That is a larger architectural change, and it
+  should wait until a performance report from the owner's Mac shows late blocks in
+  real use (Help > Record a performance report, and `--debug`).
