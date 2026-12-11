@@ -4490,6 +4490,13 @@ const timeline = createTimeline({
     },
     contextMenu: (hit, event) => showTimelineMenu(hit, event),
     rangeDragged: onRangeDragged,
+    // A drag held at the timeline's edge (edge-scroll.js): a manual scroll, so Follow lets go.
+    scrollBy(frames) {
+      fitWhole = false;
+      markPaused();
+      const state = getState();
+      setState({ scroll: View.clampScroll(state.scroll + frames, state.zoom, width(), viewEnd()) });
+    },
     hint(text) {
       const hint = $("menu-hint");
       if (!hint) return;

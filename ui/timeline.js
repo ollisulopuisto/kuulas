@@ -36,6 +36,7 @@ import {
 import { DEFAULT_DRAG_MODE, dragIntent } from "./drag-mode.js";
 import { createDragSnap } from "./drag-snap.js";
 import { clampImplicitEdge, edgeGhost, ghostGeometry, resolveEdge } from "./edge-drag.js";
+import { createEdgeScroll } from "./edge-scroll.js";
 import { inactiveTracks } from "./focus-layout.js";
 import { frameToTime, frameToX, xToFrame } from "./format.js";
 import {
@@ -2904,6 +2905,17 @@ export function createTimeline({
     let dragging = false;
     let alt = event.altKey;
     let last = null; // the latest { frame, tracks } while dragging
+    let lastEvent = null; // the latest pointer event: the edge scroll re-reads its frame
+    // Held at the left or right edge, the view scrolls and the range follows it.
+    const edge = createEdgeScroll({
+      width: () => overlayCanvas.clientWidth,
+      scrollBy: (px) => actions.scrollBy?.(px * getState().zoom),
+      onScroll: () => {
+        if (!lastEvent) return;
+        last = current(lastEvent);
+        show();
+      },
+    });
     const current = (e) => {
       const at = locate(e);
       const state = getState();
@@ -2937,6 +2949,7 @@ export function createTimeline({
       overlayCanvas.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", key, true);
       window.removeEventListener("keyup", altKey, true);
+      edge.stop();
       rangeBand = null;
       requestOverlay();
     };
@@ -2946,6 +2959,8 @@ export function createTimeline({
       if (!dragging && !isDrag(from, now.at)) return;
       dragging = true;
       last = now;
+      lastEvent = e;
+      edge.update(now.at.x);
       show();
     };
     const up = (e) => {
