@@ -62,3 +62,29 @@ def test_the_worker_lowers_its_priority_before_any_work(tmp_path, monkeypatch):
                         lambda *a, **kw: calls.append("run") or "completed")
     assert transcribe_worker.main(["run", str(tmp_path / "job.json")]) == 0
     assert calls == [{"darwin_background": False, "nice": offload.WORKER_NICE}, "run"]
+
+
+def test_the_word_alignment_keeps_to_the_same_cores(tmp_path, monkeypatch):
+    # The alignment runs in a process of its own (torch), which by default takes every
+    # core: the owner's ps showed it at 14 min of CPU while the computer stalled.
+    import subprocess  # noqa: PLC0415
+    import sys  # noqa: PLC0415
+    import types  # noqa: PLC0415
+
+    from kuulas import local_whisper  # noqa: PLC0415
+
+    monkeypatch.setitem(sys.modules, "wordalign", types.ModuleType("wordalign"))
+    seen = {}
+
+    def run(argv, **kwargs):
+        seen.update(kwargs.get("env") or {})
+        out = argv[-1]
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump({"words": [], "rejected": 0}, f)
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(local_whisper.subprocess, "run", run)
+    local_whisper._align_words(tmp_path / "a.wav", {"segments": []}, threads=6)
+    for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
+        assert seen.get(name) == "6", name
+    assert seen.get("PATH") == __import__("os").environ.get("PATH"), "the rest is kept"
