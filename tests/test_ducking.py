@@ -458,7 +458,7 @@ def test_session_duck_music_command(tmp_path):
         music_track_id: music_duck.signature(result.track(music_track_id))}
     assert automix.done_in_kuulas(result)["music_duck"]["current"] is True
     head_node = next(n for n in s.history.nodes() if n["id"] == s.history.head)
-    assert head_node["label"] == "Duck music"
+    assert head_node["label"] == "Duck music under speech"
 
 
     # Undo restores state
