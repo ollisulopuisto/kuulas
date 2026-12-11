@@ -4,7 +4,7 @@
 
 /**
  * The icon of each default command (icons.js), or null: a null is drawn as text so a button is
- * never empty. Every default button has an icon of its own (a test checks it).
+ * never empty. Every workspace's default button has an icon of its own (a test checks it).
  */
 export const TOOLBAR_ICONS = Object.freeze({
   "edit.undo": "undo",
@@ -18,6 +18,10 @@ export const TOOLBAR_ICONS = Object.freeze({
   "sync.resync_range": "resync",
   "export.automix": "automix",
   "app.export": "export",
+  "transport.record": "record",
+  "app.automix": "duck",
+  "app.duck_music": "music",
+  "clip.match_loudness": "loudness",
 });
 
 /**

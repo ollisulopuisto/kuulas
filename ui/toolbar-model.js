@@ -4,22 +4,49 @@
 // and none of them takes a use count, a state or a hint. A layout is the order; there is nothing
 // else to drift.
 
-/** The first ten, by workflow: undo, redo, import, transcribe, Auto-Silence, split, mute, sync, mix, export. */
-export const DEFAULT_LAYOUT = Object.freeze([
-  "edit.undo",
-  "edit.redo",
-  "app.import",
-  "app.transcribe_all",
-  "app.auto_silence",
-  "edit.split",
-  "clip.mute",
-  "sync.resync_range",
-  "export.automix",
-  "app.export",
-]);
+/**
+ * Each workspace's first buttons (owner 2026-12-11: each workspace has its own toolbar), by the
+ * phase's own work. Materiaalit brings material in, Editointi cuts and mutes, Äänet levels and
+ * exports. Undo and Redo are everywhere. The user changes any of them; a layout the user made
+ * before workspaces becomes Editointi's (toolbar-prefs.js).
+ */
+export const WORKSPACE_TOOLBARS = Object.freeze({
+  material: Object.freeze([
+    "edit.undo",
+    "edit.redo",
+    "app.import",
+    "transport.record",
+    "app.transcribe_all",
+    "sync.resync_range",
+    "edit.split",
+  ]),
+  edit: Object.freeze([
+    "edit.undo",
+    "edit.redo",
+    "edit.split",
+    "clip.mute",
+    "app.auto_silence",
+    "app.transcribe_all",
+    "sync.resync_range",
+  ]),
+  sound: Object.freeze([
+    "edit.undo",
+    "edit.redo",
+    "app.automix",
+    "app.duck_music",
+    "clip.match_loudness",
+    "export.automix",
+    "app.export",
+  ]),
+});
 
-/** The default order as a new list, for "Reset toolbar". */
-export const resetLayout = () => [...DEFAULT_LAYOUT];
+/** Editointi's, the workspace a new user starts in. */
+export const DEFAULT_LAYOUT = WORKSPACE_TOOLBARS.edit;
+
+const defaultsOf = (workspace) => WORKSPACE_TOOLBARS[workspace] ?? DEFAULT_LAYOUT;
+
+/** A workspace's default order as a new list, for "Reset toolbar". */
+export const resetLayout = (workspace = "edit") => [...defaultsOf(workspace)];
 
 const clamp = (index, length) => Math.max(0, Math.min(index, length));
 
@@ -66,11 +93,12 @@ export function stepButton(layout, id, delta) {
 
 /**
  * What was stored, made safe: the known commands in the stored order, each once. A command that
- * no longer exists is dropped and the others stay where they were. Not a list: the default.
+ * no longer exists is dropped and the others stay where they were. Not a list: the workspace's
+ * default.
  * An empty list is kept, because the user may have removed every button.
  */
-export function normalizeLayout(stored, known) {
-  if (!Array.isArray(stored)) return resetLayout();
+export function normalizeLayout(stored, known, workspace = "edit") {
+  if (!Array.isArray(stored)) return resetLayout(workspace);
   const seen = new Set();
   const out = [];
   for (const id of stored) {

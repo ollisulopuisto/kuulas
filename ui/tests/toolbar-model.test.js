@@ -12,27 +12,23 @@ import {
   stepButton,
   toolbarMenuItems,
   unpinButton,
+  WORKSPACE_TOOLBARS,
 } from "../toolbar-model.js";
 
 describe("the default layout", () => {
-  test("is the owner's ten, in workflow order", () => {
-    assert.deepEqual(DEFAULT_LAYOUT, [
-      "edit.undo",
-      "edit.redo",
-      "app.import",
-      "app.transcribe_all",
-      "app.auto_silence",
-      "edit.split",
-      "clip.mute",
-      "sync.resync_range",
-      "export.automix",
-      "app.export",
-    ]);
+  test("each workspace has its own, Undo and Redo first everywhere (owner 2026-12-11)", () => {
+    assert.deepEqual(Object.keys(WORKSPACE_TOOLBARS), ["material", "edit", "sound"]);
+    for (const layout of Object.values(WORKSPACE_TOOLBARS))
+      assert.deepEqual(layout.slice(0, 2), ["edit.undo", "edit.redo"]);
+    assert.equal(DEFAULT_LAYOUT, WORKSPACE_TOOLBARS.edit, "a new user starts in Editointi");
+    assert.ok(WORKSPACE_TOOLBARS.material.includes("app.import"));
+    assert.ok(WORKSPACE_TOOLBARS.edit.includes("edit.split"));
+    assert.ok(WORKSPACE_TOOLBARS.sound.includes("app.export"));
   });
 
   test("names only commands that are in a menu (WP86: every command is in a menu)", () => {
     const inMenu = new Set(menuTargets(MENU));
-    for (const id of DEFAULT_LAYOUT) assert.ok(inMenu.has(id), id);
+    for (const id of Object.values(WORKSPACE_TOOLBARS).flat()) assert.ok(inMenu.has(id), id);
   });
 });
 

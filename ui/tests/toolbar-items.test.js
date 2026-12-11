@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { ICONS } from "../icons.js";
 import { SHORT_LABELS, TOOLBAR_ICONS, toolbarItems } from "../toolbar-items.js";
-import { DEFAULT_LAYOUT } from "../toolbar-model.js";
+import { DEFAULT_LAYOUT, WORKSPACE_TOOLBARS } from "../toolbar-model.js";
 
 const registry = (ready, canNot = []) => ({
   has: (id) => ready.includes(id),
@@ -109,13 +109,13 @@ describe("toolbarItems", () => {
 
 describe("the short labels", () => {
   test("every default button has one", () => {
-    for (const id of DEFAULT_LAYOUT) assert.ok(id in SHORT_LABELS, id);
+    for (const id of Object.values(WORKSPACE_TOOLBARS).flat()) assert.ok(id in SHORT_LABELS, id);
   });
 });
 
 describe("the icons", () => {
   test("every default button has an icon that exists, so icon-only mode is never empty", () => {
-    for (const id of DEFAULT_LAYOUT) {
+    for (const id of Object.values(WORKSPACE_TOOLBARS).flat()) {
       const icon = TOOLBAR_ICONS[id];
       assert.ok(typeof icon === "string", `${id} has an icon`);
       assert.ok(icon in ICONS, `${id}: icon ${icon} is in icons.js`);
@@ -178,8 +178,10 @@ describe("the Auto-Silence badge", () => {
 
 describe("the icons of the former stand-ins", () => {
   test("every default button has an icon of its own", () => {
-    const used = DEFAULT_LAYOUT.map((id) => TOOLBAR_ICONS[id]);
-    assert.equal(new Set(used).size, used.length);
+    for (const layout of Object.values(WORKSPACE_TOOLBARS)) {
+      const used = layout.map((id) => TOOLBAR_ICONS[id]);
+      assert.equal(new Set(used).size, used.length, layout.join());
+    }
     for (const id of [
       "app.transcribe_all",
       "app.auto_silence",

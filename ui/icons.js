@@ -51,6 +51,12 @@ export const ICONS = {
   unlock: s("M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"),
   // A muted clip: a speaker crossed out (the user's mute, apart from the padlock of Auto-Silence).
   mute: s("M4 9.5h3.5L12 6v12l-4.5-3.5H4ZM16 9.5l5 5M21 9.5l-5 5"),
+  // The workspaces' own toolbar buttons (owner 2026-12-11): Record (a dot in a ring), duck the
+  // microphones (a level that dips), duck the music (a note), match loudness (bars made level).
+  record: s("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"),
+  duck: s("M3 7h4l3 10h4l3-10h4"),
+  music: s("M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"),
+  loudness: s("M5 20v-6M10 20v-9M15 20v-9M20 20v-6M3 6h18"),
   // The sidebar tabs (Clipboard uses paste, Markers bookmark, History restore): sliders for the
   // Inspector's fields, two ticked rows for the Candidates to accept.
   inspector: s("M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"),

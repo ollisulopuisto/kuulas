@@ -3108,8 +3108,9 @@ decided in the design pass.
 ### WP47 — Panel arrangement
 
 Status: workspaces part 1 built 2026-12-11 (three workspaces with their own layouts, the top bar
-switch, Mod+7/8/9, View > Workspace, View > Show transcript, the dragged panel edges); per-workspace
-toolbars (part 2) open; dragging a panel tab into another slot open (owner, 2026-10-18: later).
+switch, Mod+7/8/9, View > Workspace, View > Show transcript, the dragged panel edges); part 2
+built 2026-12-11 (each workspace its own toolbar, `WORKSPACE_TOOLBARS` in `ui/toolbar-model.js`,
+stored as `toolbar.layout.<workspace>`); dragging a panel tab into another slot open (owner, 2026-10-18: later).
 
 **Workspaces (owner, 2026-12-11).** The owner's work has three phases, and the layout presets are
 these, named by the owner: **Materiaalit** (record or import, place and sync clips, trim the
@@ -3132,7 +3133,12 @@ Edit, Sound. Rules:
 - Switched by hand only (the top bar switch, Mod+7 / Mod+8 / Mod+9, View > Workspace, the
   palette), never automatically.
 - Part 2: each workspace has its own toolbar layout, chosen by the user (the owner, 2026-12-11:
-  "an essential part"). Buttons still never move unless the user moves them.
+  "an essential part"). Buttons still never move unless the user moves them: switching shows
+  that workspace's own arrangement, and adding, removing, moving or resetting changes only the
+  current workspace's. Defaults, Undo and Redo first in each: Materiaalit Import, Record,
+  Transcribe all, Resync range, Split; Editointi Split, Mute, Auto-Silence, Transcribe all,
+  Resync range; Äänet Duck the microphones, Duck music, Match loudness, Automix export, Export.
+  The arrangement saved before workspaces becomes Editointi's.
 
 The original WP47 text: After the density work. Three slots (right
 sidebar, bottom dock, optional left sidebar); drag a panel tab into another slot;
