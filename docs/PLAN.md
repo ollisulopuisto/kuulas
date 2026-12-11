@@ -3130,7 +3130,7 @@ Edit, Sound. Rules:
   said the project file may remember it; the view memory gives the same on one Mac without
   changing the project's bytes. Carrying it to another Mac would need a project field outside the
   history (not built).
-- Switched by hand only (the top bar switch, Mod+7 / Mod+8 / Mod+9, View > Workspace, the
+- Switched by hand only (the switch under Play and Record, Mod+7 / Mod+8 / Mod+9, View > Workspace, the
   palette), never automatically.
 - Part 2: each workspace has its own toolbar layout, chosen by the user (the owner, 2026-12-11:
   "an essential part"). Buttons still never move unless the user moves them: switching shows
@@ -3139,6 +3139,10 @@ Edit, Sound. Rules:
   Transcribe all, Resync range, Split; Editointi Split, Mute, Auto-Silence, Transcribe all,
   Resync range; Äänet Duck the microphones, Duck music, Match loudness, Automix export, Export.
   The arrangement saved before workspaces becomes Editointi's.
+- Where the switch is (owner, 2026-12-11, wireframe A of three): three rows under Play and
+  Record, full names. In the Mac app the menu is in the Mac's own bar, so the top bar then held
+  only the logo; it is gone there and the timeline takes its height. The connection chip and the
+  waveform gain chip moved to the status bar. In a browser the top bar stays for the menu.
 
 The original WP47 text: After the density work. Three slots (right
 sidebar, bottom dock, optional left sidebar); drag a panel tab into another slot;
