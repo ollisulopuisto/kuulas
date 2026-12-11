@@ -362,6 +362,21 @@ describe("syncWindowMenuHidden", () => {
     assert.equal(top.includes("waveform-gain"), false, "the top bar is gone on the Mac");
   });
 
+  test("the workspaces read as a choice, not as more command buttons", () => {
+    // Owner, 2026-12-11: "make sure the mode toggles aren't confused with cmd panel buttons".
+    const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+    const rule = (sel) => css.match(new RegExp(`\\n${sel} \\{([^}]*)\\}`))?.[1] ?? "";
+    assert.match(rule("\\.workspace-switch::before"), /content:\s*attr\(aria-label\)/, "a caption");
+    assert.match(rule("\\.workspace-switch"), /background:\s*var\(--surface-sunken\)/);
+    assert.match(rule("\\.workspace-option"), /border:\s*0/, "no button border");
+    assert.match(rule("\\.workspace-option::before"), /border-radius:\s*50%/, "a radio dot");
+    assert.doesNotMatch(
+      rule('\\.workspace-option\\[aria-checked="true"\\]'),
+      /background:\s*var\(--accent\)/,
+      "not filled like the Play button",
+    );
+  });
+
   test("the shell hides the window menu from the wrapper's report", () => {
     const shell = readFileSync(new URL("../shell-keys.js", import.meta.url), "utf8");
     assert.match(shell, /window\.__kuulasNativeMenuResult = \(ok\) => syncWindowMenuHidden\(/);

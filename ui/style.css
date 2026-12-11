@@ -2013,40 +2013,66 @@ input[type="text"] {
 }
 /* The workspace switch in the top bar (workspace-model.js): three joined buttons, the current one
    filled. Text, not icons: the three names are the point. */
-/* Under Play and Record, as wide as the header column: one row per workspace. */
+/* Under Play and Record, as wide as the header column: one row per workspace. It is a choice of
+   mode, not a set of commands (owner, 2026-12-11: "make sure the mode toggles aren't confused
+   with the command buttons"), so it looks unlike the rail's buttons: a captioned, sunken group
+   with radio dots and no button borders, set apart from the rail by a rule. */
 .workspace-switch {
   flex: none;
   display: flex;
   flex-direction: column;
+  gap: 1px;
   margin: var(--space-2) var(--space-2) 0;
-  border: 1px solid var(--border);
+  padding: var(--space-1);
+  padding-bottom: var(--space-2);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  background: var(--surface-sunken);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.workspace-switch::before {
+  content: attr(aria-label);
+  padding: 0 var(--space-2) var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
 }
 .workspace-option {
-  padding: 0 var(--space-3);
-  min-height: var(--control-h-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  min-height: 24px;
   border: 0;
-  border-top: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
+  font-size: var(--text-sm);
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
 }
-.workspace-option:first-child {
-  border-top: 0;
+.workspace-option::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
 }
 .workspace-option:hover {
   color: var(--text);
   background: var(--surface-hover);
 }
 .workspace-option[aria-checked="true"] {
-  color: var(--text-on-accent);
+  color: var(--accent-text);
+  background: var(--accent-subtle);
+  font-weight: var(--weight-strong);
+}
+.workspace-option[aria-checked="true"]::before {
   background: var(--accent);
+  border-color: var(--accent);
 }
 .workspace-option:focus-visible {
   outline: var(--focus-width) solid var(--focus-ring);
