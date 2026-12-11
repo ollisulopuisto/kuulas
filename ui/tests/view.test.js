@@ -125,10 +125,12 @@ describe("zoom anchor", () => {
     assert.equal(next.scroll, 0);
   });
 
-  test("clampScroll allows half a screen of room after the end", () => {
+  test("clampScroll: never before the start, no wall after the end", () => {
     assert.equal(clampScroll(-5, 10, 1000, 1_000_000), 0);
-    assert.equal(clampScroll(5_000_000, 10, 1000, 1_000_000), 1_000_000 - 5000);
-    assert.equal(clampScroll(7, 1000, 1000, 1_000_000), 0, "everything fits: no scroll");
+    assert.equal(clampScroll(5_000_000, 10, 1000, 1_000_000), 5_000_000);
+    assert.equal(clampScroll(7, 1000, 1000, 1_000_000), 7, "zoomed out: still free to move");
+    assert.equal(clampScroll(1e20, 10, 1000, 0), 1e12, "only a runaway number is cut");
+    assert.equal(clampScroll(Number.NaN, 10, 1000, 0), 0);
   });
 
   test("order: the last edit point, else the pointer, else the playhead", () => {
@@ -349,4 +351,16 @@ test("overview navigation reaches transport marks beyond audio", () => {
       67.5 * RATE,
     );
   }
+});
+
+test("the overview map grows to the view scrolled out past the last clip", () => {
+  const state = {
+    project: { tracks: [{ clips: [{ start: 0, length: 30 * RATE }] }] },
+    scroll: 50 * RATE,
+    zoom: RATE / 100,
+  };
+  // Width 1000 at RATE/100 frames per pixel: 10 s on screen, 50 s to 60 s.
+  assert.equal(overviewEnd(state, 0, 1000), 60 * RATE);
+  assert.equal(overviewEnd(state), 30 * RATE, "without a width: the edit alone");
+  assert.equal(overviewEnd({ ...state, scroll: 0 }, 0, 1000), 30 * RATE);
 });
