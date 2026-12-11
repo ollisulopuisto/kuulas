@@ -341,11 +341,25 @@ describe("syncWindowMenuHidden", () => {
     assert.equal(doc.documentElement.hasAttribute("data-native-menu"), false);
   });
 
-  test("the CSS drops the window menu and slims the top bar under the marker", () => {
+  test("the CSS drops the window menu and the whole top bar under the marker", () => {
+    // Owner, 2026-12-11 (wireframe A): with the menu in the Mac's bar and the workspaces
+    // under Play, the top bar held only the logo; it goes, and the timeline takes its height.
     const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
     assert.match(css, /\[data-native-menu\][^{]*#menubar\s*\{[^}]*display:\s*none/);
+    assert.match(css, /\[data-native-menu\] \.editor > \.toolbar\s*\{[^}]*display:\s*none/);
     const tokens = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
-    assert.match(tokens, /\[data-native-menu\][^{]*\{[^}]*--topbar-h:\s*38px/);
+    assert.match(tokens, /\[data-native-menu\][^{]*\{[^}]*--topbar-h:\s*0px/);
+  });
+
+  test("the workspaces sit under Play and Record, not in the top bar", () => {
+    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const heads = html.slice(html.indexOf('<aside class="heads">'), html.indexOf("</aside>"));
+    const top = html.slice(html.indexOf('<header class="toolbar"'), html.indexOf("</header>"));
+    assert.ok(heads.indexOf('id="workspace-switch"') > heads.indexOf('class="corner"'));
+    assert.ok(heads.indexOf('id="workspace-switch"') < heads.indexOf('class="heads-row"'));
+    assert.equal(top.includes("workspace-switch"), false);
+    assert.equal(top.includes("live-chip"), false, "the top bar is gone on the Mac");
+    assert.equal(top.includes("waveform-gain"), false, "the top bar is gone on the Mac");
   });
 
   test("the shell hides the window menu from the wrapper's report", () => {

@@ -913,8 +913,8 @@
   --dur-flash: 0ms;
 }
 
-/* macOS desktop with the native menu bar: no in-window menu, so the top bar
-   slims to the brand and the mode chips (style.css [data-native-menu]). */
+/* macOS desktop with the native menu bar: no in-window menu and the workspaces under Play,
+   so there is no top bar at all (style.css [data-native-menu]). */
 :root[data-native-menu] {
-  --topbar-h: 38px;
+  --topbar-h: 0px;
 }

@@ -352,13 +352,6 @@ button.chip {
 .fast-speed.on {
   opacity: 1;
 }
-.modes {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  overflow: hidden;
-}
 
 /* -- track headers ---------------------------------------------------------- */
 .heads {
@@ -2020,25 +2013,32 @@ input[type="text"] {
 }
 /* The workspace switch in the top bar (workspace-model.js): three joined buttons, the current one
    filled. Text, not icons: the three names are the point. */
+/* Under Play and Record, as wide as the header column: one row per workspace. */
 .workspace-switch {
-  display: inline-flex;
-  margin-left: var(--space-5);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-2) var(--space-2) 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow: hidden;
 }
 .workspace-option {
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-3);
   min-height: var(--control-h-sm);
   border: 0;
-  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 .workspace-option:first-child {
-  border-left: 0;
+  border-top: 0;
 }
 .workspace-option:hover {
   color: var(--text);
@@ -2499,6 +2499,12 @@ input[type="text"] {
    it inside the window), so the window menu leaves and the top bar slims
    (tokens.css --topbar-h under the same marker). */
 [data-native-menu] #menubar {
+  display: none;
+}
+/* With the menu in the Mac's own bar and the workspaces under Play (owner, 2026-12-11), the
+   top bar has nothing left to hold: it goes, and the timeline takes its height
+   (tokens.css --topbar-h: 0). The window's title already names the app. */
+[data-native-menu] .editor > .toolbar {
   display: none;
 }
 .menubar {

@@ -18,12 +18,6 @@
       <header class="toolbar" role="toolbar" data-i18n-aria-label="ui.toolbar.label">
         <div class="project"><img class="brand-mark" src="/logo.svg" alt="" width="26" height="26" /><span class="name" data-i18n="ui.app.name"></span></div>
         <nav id="menubar" class="menubar"></nav>
-        <!-- The workspaces (workspace-model.js): Materiaalit, Editointi, Äänet; app.js fills it. -->
-        <div id="workspace-switch" class="workspace-switch" role="radiogroup"></div>
-        <div class="modes">
-          <span id="live-chip" class="chip danger" role="status" hidden></span>
-          <button id="waveform-gain" type="button" class="chip warn" hidden></button>
-        </div>
         <span class="spacer"></span>
         <input id="file-input" type="file" accept="audio/*,video/*" multiple hidden />
       </header>
@@ -59,6 +53,9 @@
         </div>
         <!-- The toolbar rail (WP86, docs/design/TOOLBAR.md) sits left of the track headers, level with
              them, so the headers stay level with the lanes. toolbar-rail.js fills it. -->
+        <!-- The workspaces (workspace-model.js): Materiaalit, Editointi, Äänet, under Play and
+             Record (owner, 2026-12-11: out of the top bar, so the timeline gets its height). -->
+        <div id="workspace-switch" class="workspace-switch" role="radiogroup"></div>
         <div class="heads-row">
           <nav id="toolbar-rail" class="tool-rail" data-i18n-aria-label="ui.rail.label" hidden></nav>
         </div>
@@ -131,7 +128,9 @@
         <section id="panel-material" class="panel" data-panel="material" role="tabpanel" aria-labelledby="tab-material" tabindex="0" hidden><div id="materials-recordings"></div></section>
       </aside>
       <footer class="statusbar" data-i18n-aria-label="ui.view.title">
+        <span id="live-chip" class="chip danger" role="status" hidden></span>
         <span id="zoom-chip" class="zoom"></span>
+        <button id="waveform-gain" type="button" class="chip warn" hidden></button>
         <button id="view-toggle" data-cmd="view.toggle" data-help-id="view-toggle" data-cmd="view.toggle" type="button" class="button ghost" data-i18n-title="ui.view.toggle"></button>
         <span class="divider" aria-hidden="true"></span>
         <span id="paste-range-info" class="range-info paste-range-info" role="status" hidden></span>
