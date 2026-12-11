@@ -2014,6 +2014,51 @@ input[type="text"] {
     display: none;
   }
 }
+/* The workspace switch in the top bar (workspace-model.js): three joined buttons, the current one
+   filled. Text, not icons: the three names are the point. */
+.workspace-switch {
+  display: inline-flex;
+  margin-left: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.workspace-option {
+  padding: 0 var(--space-4);
+  min-height: var(--control-h-sm);
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.workspace-option:first-child {
+  border-left: 0;
+}
+.workspace-option:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.workspace-option[aria-checked="true"] {
+  color: var(--text-on-accent);
+  background: var(--accent);
+}
+.workspace-option:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: -2px;
+}
+/* The transcript hidden in this workspace (View > Show transcript): its row goes and the timeline
+   takes the height, at every window size. */
+.editor[data-transcript="hidden"] > .dock,
+.editor[data-transcript="hidden"] > .panel-split-dock {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .editor[data-transcript="hidden"] {
+    grid-template-rows: var(--topbar-h) minmax(0, 1fr) 0 var(--statusbar-h);
+  }
+}
 /* The side panel hidden (View > Show side panel, the x buttons): the side column goes and the
    timeline and the transcript take its width. Same areas at every window size; the observers on
    the timeline, overview and transcript re-measure the canvases. */
@@ -2247,7 +2292,7 @@ input[type="text"] {
   position: absolute;
   top: var(--space-3);
   right: var(--space-4);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   cursor: grab;
 }
 .drag-handle:active {

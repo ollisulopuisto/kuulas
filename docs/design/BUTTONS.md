@@ -87,6 +87,7 @@ here and in `SPECIAL` in `ui/tests/button-rulebook.test.js`.
 | `.menu-title` | menu bar titles | `role=menuitem`, menu look |
 | `.menu-item` | menu and context-menu rows | `role=menuitem` |
 | `.side-tab` | the sidebar tab strip | `role=tab` |
+| `.workspace-option` | the top bar's workspace switch (Materiaalit, Editointi, Äänet) | `role=radio` in a `radiogroup` |
 | `.ms-button` | the track header M / S toggles | `--control-h-sm`, neutral / amber fill |
 | `.track-name` | the track name | a label; double-click renames |
 | `.tag` | speech / music kind tag | a tag in the header |

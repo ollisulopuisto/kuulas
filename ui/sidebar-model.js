@@ -3,6 +3,16 @@
 // pure part: the remembered value, the switch, and which commands need the panel and so show it
 // again. app.js applies it (state `sidebarShown`, the `data-sidebar` attribute on the editor).
 
+/** The side panel's tabs, in their order. */
+export const SIDEBAR_TABS = Object.freeze([
+  "inspector",
+  "history",
+  "markers",
+  "clipboard",
+  "material",
+  "candidates",
+]);
+
 /** The remembered-preference key (ui/prefs.js). */
 export const SIDEBAR_KEY = "sidebar";
 

@@ -99,6 +99,11 @@ export function registerAppCommands(registry, { actions, app }) {
   // The transcript words along the top of each clip when zoomed in (WP69, clip-words.js).
   // Hide or show the side panel so the timeline gets the width.
   def("view.toggle_sidebar", () => actions.toggleSidebar());
+  // The workspaces (workspace-model.js) and the transcript's own switch.
+  def("view.workspace_material", () => actions.switchWorkspace("material"));
+  def("view.workspace_edit", () => actions.switchWorkspace("edit"));
+  def("view.workspace_sound", () => actions.switchWorkspace("sound"));
+  def("view.toggle_transcript", () => actions.toggleTranscript());
   // The toolbar rail (WP86): shown or hidden, with or without text, back to its default buttons.
   def("view.toolbar", () => actions.toggleToolbar());
   def("view.toolbar_labels", () => actions.toggleToolbarLabels());

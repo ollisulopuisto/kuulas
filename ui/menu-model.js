@@ -63,6 +63,10 @@ export const CHECKED = {
   "view.focus_hide_others": (state) => state?.focusHideOthers === true,
   "view.clipboard_limit": (state) => state?.clipboardLimit !== false,
   "view.toggle_sidebar": (state) => state?.sidebarShown !== false,
+  "view.toggle_transcript": (state) => state?.transcriptShown !== false,
+  "view.workspace_material": (state) => state?.workspace === "material",
+  "view.workspace_edit": (state) => (state?.workspace ?? "edit") === "edit",
+  "view.workspace_sound": (state) => state?.workspace === "sound",
   "view.toolbar": (state) => state?.toolbarVisible !== false,
   "view.toolbar_labels": (state) => (state?.toolbarMode ?? "labels") === "labels",
   "sync.confirm": (state) => state?.confirmSync !== false,
@@ -525,6 +529,13 @@ export const MENU = [
         item("view.back"),
         item("view.forward"),
       ]),
+      // The workspaces (workspace-model.js): the phase of the work, each with its own layout.
+      submenu("menu.workspace", [
+        item("view.workspace_material"),
+        item("view.workspace_edit"),
+        item("view.workspace_sound"),
+      ]),
+      item("view.toggle_transcript"),
       submenu("menu.side_panels", [
         item("panel.show_inspector"),
         item("panel.show_history"),

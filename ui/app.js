@@ -201,7 +201,7 @@ import { adoptRequest, createSeriesShelf } from "./series-shelf.js";
 import { setupKeyboard } from "./shell-keys.js";
 import { chipSpeed } from "./shuttle.js";
 import { tabAccessibleName, tabHint, tabMode, tabTitle } from "./side-tabs-model.js";
-import { SIDEBAR_KEY, sidebarPref, sidebarShown, toggleSidebar } from "./sidebar-model.js";
+import { SIDEBAR_KEY, sidebarShown, toggleSidebar } from "./sidebar-model.js";
 import { normaliseSilence } from "./silence-model.js";
 import { createSilencePanel } from "./silence-panel.js";
 import { inactiveStyleChoice } from "./silence-visuals.js";
@@ -260,6 +260,15 @@ import * as View from "./view.js";
 import { changeKey, createSaver, recordOf, restoreFrom } from "./view-memory.js";
 import { createWhatsNewDialog } from "./whatsnew-dialog.js";
 import { nextWheelMode, wheelModeChoice } from "./wheel.js";
+import {
+  DEFAULT_WORKSPACE,
+  readLayouts,
+  WORKSPACE_COMMANDS,
+  WORKSPACE_LAYOUTS_KEY,
+  WORKSPACES,
+  withLayout,
+  workspaceOf,
+} from "./workspace-model.js";
 
 const $ = (id) => document.getElementById(id);
 installIcons();
@@ -760,29 +769,43 @@ function toggleClipWords() {
   showNotice(t(on ? "ui.clip_words.on" : "ui.clip_words.off"), "ok");
 }
 
-// The side panel can be hidden so the timeline gets the width (sidebar-model.js): remembered per
-// user, applied to the editor's data-sidebar in render(). Hiding it while the focus is inside
-// sends the focus to the timeline; the commands that need it show it again (app-commands.js).
+// Workspaces (workspace-model.js): Materiaalit, Editointi, Äänet. Each remembers its own layout
+// per user: the side panel shown or hidden and its tab and width, the transcript shown or hidden
+// and its height. The workspace a project was left in comes back with its view memory. Before
+// workspaces the side panel and the dragged sizes were remembered on their own: they become
+// Editointi's start.
+let workspaceLayouts = readLayouts(prefs.getJson(WORKSPACE_LAYOUTS_KEY, null), {
+  sidebarShown: sidebarShown(prefs.get(SIDEBAR_KEY)),
+  dockHeight: prefs.get(DOCK_HEIGHT_KEY),
+  sidebarWidth: prefs.get(SIDEBAR_WIDTH_KEY),
+});
+const currentWorkspace = () => getState().workspace ?? DEFAULT_WORKSPACE;
+const currentLayout = () => workspaceLayouts[currentWorkspace()];
+function rememberLayout(patch) {
+  workspaceLayouts = withLayout(workspaceLayouts, currentWorkspace(), patch);
+  prefs.setJson(WORKSPACE_LAYOUTS_KEY, workspaceLayouts);
+}
+
+// The side panel can be hidden so the timeline gets the width (sidebar-model.js), applied to the
+// editor's data-sidebar in render(). Hiding it while the focus is inside sends the focus to the
+// timeline; the commands that need it show it again (app-commands.js).
 function setSidebar(shown) {
+  rememberLayout({ sidebarShown: shown });
   if (shown === (getState().sidebarShown !== false)) return;
   if (!shown && document.querySelector(".sidebar")?.contains(document.activeElement)) {
     focusPanel("timeline");
   }
   setState({ sidebarShown: shown });
-  prefs.set(SIDEBAR_KEY, sidebarPref(shown));
 }
-setState({ sidebarShown: sidebarShown(prefs.get(SIDEBAR_KEY)) });
 
 // The transcript's height and the side panel's width, dragged by their edges (panel-sizes.js,
-// panel-splitters.js): shares of the window, remembered per user; a double-click forgets them.
-const panelSizes = {
-  dockHeight: shareOf(prefs.get(DOCK_HEIGHT_KEY)),
-  sidebarWidth: shareOf(prefs.get(SIDEBAR_WIDTH_KEY)),
-};
+// panel-splitters.js), and the transcript shown or hidden: the current workspace's layout.
 function applyPanelSizes() {
   const editor = document.querySelector(".editor");
-  const style = panelStyle(panelSizes);
+  const layout = currentLayout();
+  const style = panelStyle(layout);
   editor.dataset.dock = style.dock;
+  editor.dataset.transcript = layout.dockShown ? "shown" : "hidden";
   if (style.dockH) editor.style.setProperty("--dock-h", style.dockH);
   else editor.style.removeProperty("--dock-h");
   for (const name of ["--sidebar-w", "--sidebar-w-min"]) {
@@ -790,22 +813,73 @@ function applyPanelSizes() {
     else editor.style.removeProperty(name);
   }
 }
-function setPanelSize(key, prefKey, share) {
-  panelSizes[key] = shareOf(share);
-  prefs.set(prefKey, panelSizes[key] === null ? "" : String(panelSizes[key]));
+function setPanelSize(key, share) {
+  rememberLayout({ [key]: shareOf(share) });
   applyPanelSizes();
 }
-applyPanelSizes();
+function setTranscriptShown(shown) {
+  if (!shown && $("panel-transcript").contains(document.activeElement)) focusPanel("timeline");
+  rememberLayout({ dockShown: shown });
+  setState({ transcriptShown: shown });
+  applyPanelSizes();
+}
+
+/** Changes only what is shown: the layout the workspace remembers. */
+function switchWorkspace(name, { notice = true } = {}) {
+  const workspace = workspaceOf(name) ?? DEFAULT_WORKSPACE;
+  setState({ workspace });
+  const layout = currentLayout();
+  setSidebar(layout.sidebarShown);
+  setState({ sidebarTab: layout.sidebarTab, transcriptShown: layout.dockShown });
+  if (!layout.dockShown && $("panel-transcript").contains(document.activeElement)) {
+    focusPanel("timeline");
+  }
+  applyPanelSizes();
+  if (notice) {
+    const label = t(`cmd.${WORKSPACE_COMMANDS[workspace]}.short`);
+    showNotice(t("ui.workspace.now", { name: label }), "ok");
+  }
+}
+switchWorkspace(DEFAULT_WORKSPACE, { notice: false });
 const panelSplitters = createPanelSplitters({
   editor: document.querySelector(".editor"),
   timeline: document.querySelector(".tl-column"),
   dock: $("panel-transcript"),
   sidebar: document.querySelector(".sidebar"),
   t,
-  onDock: (share) => setPanelSize("dockHeight", DOCK_HEIGHT_KEY, share),
-  onSidebar: (share) => setPanelSize("sidebarWidth", SIDEBAR_WIDTH_KEY, share),
+  onDock: (share) => setPanelSize("dockHeight", share),
+  onSidebar: (share) => setPanelSize("sidebarWidth", share),
 });
 onLanguageChange(() => panelSplitters.translate());
+
+// The workspace switch in the top bar: one button per workspace, named by its command.
+const workspaceSwitch = $("workspace-switch");
+function renderWorkspaceSwitch() {
+  workspaceSwitch.setAttribute("aria-label", t("ui.workspace.label"));
+  workspaceSwitch.replaceChildren(
+    ...WORKSPACES.map((name) => {
+      const id = WORKSPACE_COMMANDS[name];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "workspace-option";
+      button.dataset.workspace = name;
+      button.setAttribute("role", "radio");
+      button.textContent = t(`cmd.${id}.short`);
+      button.title = t(`cmd.${id}.hint`);
+      button.addEventListener("click", () => keyboard.registry.run(id));
+      return button;
+    }),
+  );
+  markWorkspaceSwitch();
+}
+function markWorkspaceSwitch() {
+  for (const button of workspaceSwitch.querySelectorAll(".workspace-option")) {
+    const on = button.dataset.workspace === currentWorkspace();
+    button.setAttribute("aria-checked", String(on));
+    button.tabIndex = on ? 0 : -1;
+  }
+}
+onLanguageChange(renderWorkspaceSwitch);
 // How lanes outside the current operation look (silence-visuals.js): dim, desaturate or both;
 // remembered per user. <html data-inactive> lets the track headers follow (style.css).
 const INACTIVE_KEY = "inactiveStyle";
@@ -1106,6 +1180,13 @@ const actions = {
     prefs.set(FOCUS_HIDE_KEY, on ? "on" : "off");
     showNotice(t(on ? "ui.focus.hide_on" : "ui.focus.hide_off"), "ok");
   },
+  switchWorkspace: (name) => switchWorkspace(name),
+  toggleTranscript() {
+    const shown = getState().transcriptShown === false;
+    setTranscriptShown(shown);
+    if (shown) focusPanel("transcript");
+    showNotice(t(shown ? "ui.transcript.on" : "ui.transcript.off"), "ok");
+  },
   toggleSidebar() {
     const shown = toggleSidebar(getState().sidebarShown !== false);
     setSidebar(shown);
@@ -1281,7 +1362,7 @@ const actions = {
       collapsedBuses: new Set(),
       waveformMode: "half",
       followMode: "continuous",
-      sidebarTab: "inspector",
+      sidebarTab: currentLayout().sidebarTab,
       inPoint: null,
       outPoint: null,
     });
@@ -1544,8 +1625,11 @@ function focusPanel(name) {
   if (SIDEBAR_TABS.includes(name)) {
     setSidebar(true);
     setState({ sidebarTab: name });
+    rememberLayout({ sidebarTab: name });
     $(`tab-${name}`).scrollIntoView({ block: "nearest", inline: "nearest" });
   }
+  // The transcript hidden in this workspace shows again when something needs it.
+  if (name === "transcript" && getState().transcriptShown === false) setTranscriptShown(true);
   panelElements[name].focus();
   setState({ panel: name });
 }
@@ -1567,6 +1651,7 @@ for (const tab of document.querySelectorAll(".side-tab")) {
         (SIDEBAR_TABS.indexOf(tab.dataset.tab) + step + SIDEBAR_TABS.length) % SIDEBAR_TABS.length
       ];
     setState({ sidebarTab: next });
+    rememberLayout({ sidebarTab: next });
     $(`tab-${next}`).focus();
   });
 }
@@ -5042,6 +5127,7 @@ function render(state, patch, previous = null) {
     );
     layoutTabs();
   }
+  if (touched("workspace")) markWorkspaceSwitch();
   if (touched("sidebarShown")) {
     document.querySelector(".editor").dataset.sidebar =
       state.sidebarShown === false ? "hidden" : "shown";
@@ -5375,6 +5461,8 @@ async function restoreView(pending = api.getViewMemory()) {
     delete patch.zoom; // applied by setView, with its scroll
     delete patch.scroll;
     setState(patch);
+    // The workspace the project was left in, with that workspace's own layout.
+    if (patch.workspace) switchWorkspace(patch.workspace, { notice: false });
     if (patch.playhead) void transport.seek(patch.playhead);
     // "Back where you left off": the automatic marker, and a notice for a few seconds.
     const leftOff = leftOffOf(view, totalFrames());
@@ -5423,6 +5511,7 @@ try {
   console.error("the translations could not be loaded; showing message keys", error);
 }
 translate();
+renderWorkspaceSwitch();
 applyTheme();
 applyDensity();
 applyMotion();

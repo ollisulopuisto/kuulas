@@ -6,17 +6,12 @@
 // part, with timers injected so tests need no clock.
 import { pruneLaneHeights } from "./lane-sizing.js";
 import { clampLaneHeight } from "./lanes.js";
+import { SIDEBAR_TABS } from "./sidebar-model.js";
 import { normaliseSilence } from "./silence-model.js";
 import { clampScroll, SAMPLE_ZOOM, viewEnd } from "./view.js";
+import { workspaceOf } from "./workspace-model.js";
 
-export const SIDEBAR_TABS = [
-  "inspector",
-  "history",
-  "markers",
-  "clipboard",
-  "material",
-  "candidates",
-];
+export { SIDEBAR_TABS };
 const WAVEFORM_MODES = ["half", "full"];
 const FOLLOW_MODES = ["page", "continuous"];
 const EMPTY_EDIT_SECONDS = 30;
@@ -37,6 +32,8 @@ export function recordOf(state, { whole = false } = {}) {
     followMode: state.followMode,
     focusTrack: state.focusTrack,
     sidebarTab: state.sidebarTab,
+    // The workspace the project was left in (workspace-model.js): it opens there again.
+    ...(workspaceOf(state.workspace) ? { workspace: state.workspace } : {}),
     playhead: state.playhead,
     inPoint: state.inPoint,
     outPoint: state.outPoint,
@@ -103,6 +100,7 @@ export function restoreFrom(record, { project, width, totalFrames, audioFrames =
   if (WAVEFORM_MODES.includes(record.waveformMode)) patch.waveformMode = record.waveformMode;
   if (FOLLOW_MODES.includes(record.followMode)) patch.followMode = record.followMode;
   if (SIDEBAR_TABS.includes(record.sidebarTab)) patch.sidebarTab = record.sidebarTab;
+  if (workspaceOf(record.workspace)) patch.workspace = record.workspace;
   // Migrate the former Material > Clipboard view to the independent tab.
   if (record.sidebarTab === "material" && record.materialsScope === "clipboard") {
     patch.sidebarTab = "clipboard";

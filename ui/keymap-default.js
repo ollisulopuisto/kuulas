@@ -480,6 +480,33 @@ export const DEFAULT_KEYMAP = [
     context: "global",
     labelKey: "cmd.panel.show_candidates",
   },
+  // The workspaces (owner 2026-12-11, workspace-model.js): the three phases of the work, after
+  // the side panel's Mod+1..6. A workspace changes only what is shown, never what a key does.
+  {
+    id: "view.workspace_material",
+    keys: { mac: "Mod+7", other: "Mod+7" },
+    context: "global",
+    labelKey: "cmd.view.workspace_material",
+  },
+  {
+    id: "view.workspace_edit",
+    keys: { mac: "Mod+8", other: "Mod+8" },
+    context: "global",
+    labelKey: "cmd.view.workspace_edit",
+  },
+  {
+    id: "view.workspace_sound",
+    keys: { mac: "Mod+9", other: "Mod+9" },
+    context: "global",
+    labelKey: "cmd.view.workspace_sound",
+  },
+  // Hide or show the transcript in the current workspace (Äänet starts without it).
+  {
+    id: "view.toggle_transcript",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.view.toggle_transcript",
+  },
   {
     id: "panel.show_clipboard",
     keys: { mac: "Mod+4", other: "Mod+4" },

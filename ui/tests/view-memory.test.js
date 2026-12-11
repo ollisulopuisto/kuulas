@@ -334,3 +334,14 @@ test("a non-whole viewport beyond missing audio round-trips with its marks", () 
   assert.equal(patch.playhead, 30 * 48000);
   assert.equal(whole, false);
 });
+
+describe("the workspace a project was left in (owner 2026-12-11)", () => {
+  const context = { project: { tracks: [] }, width: 1000, totalFrames: 480_000 };
+  test("is saved and comes back; anything else is left out", () => {
+    const record = recordOf({ zoom: 10, scroll: 0, workspace: "sound" });
+    assert.equal(record.workspace, "sound");
+    assert.equal(restoreFrom(record, context).patch.workspace, "sound");
+    assert.equal(restoreFrom({ workspace: "mixing" }, context).patch.workspace, undefined);
+    assert.equal(recordOf({ zoom: 10, scroll: 0 }).workspace, undefined);
+  });
+});

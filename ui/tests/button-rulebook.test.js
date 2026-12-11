@@ -24,6 +24,7 @@ export const SPECIAL = {
   "menu-title": "menu bar titles: role=menuitem, menus have their own look",
   "menu-item": "menu and context-menu rows: role=menuitem",
   "side-tab": "the sidebar tab strip: role=tab",
+  "workspace-option": "the top bar's workspace switch: joined role=radio segments",
   "ms-button": "the track header M / S toggles: --control-h-sm, neutral / amber fill",
   "track-name": "the track name in its header: a label that renames on double-click",
   tag: "the speech / music kind tag in the track header",
