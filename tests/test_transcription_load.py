@@ -54,6 +54,10 @@ def test_the_worker_lowers_its_priority_before_any_work(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(transcribe_worker.priority, "lower_this_process",
                         lambda **kw: calls.append(kw) or {})
+    # main() installs signal handlers and ignores SIGHUP; in the test process that would
+    # outlive the test and be inherited by every later child (test_worker_manager's
+    # orphaned worker then never got its SIGHUP).
+    monkeypatch.setattr(transcribe_worker.signal, "signal", lambda *a: None)
     monkeypatch.setattr(transcribe_worker, "run_job",
                         lambda *a, **kw: calls.append("run") or "completed")
     assert transcribe_worker.main(["run", str(tmp_path / "job.json")]) == 0
