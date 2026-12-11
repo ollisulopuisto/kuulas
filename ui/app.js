@@ -835,6 +835,9 @@ function switchWorkspace(name, { notice = true } = {}) {
     focusPanel("timeline");
   }
   applyPanelSizes();
+  // Each workspace has its own toolbar (toolbar-prefs.js); the rail exists after the boot's first
+  // switch, which takes its layout when it is made.
+  toolbarRail?.setLayout(readLayout(prefs, new Set(menuTargets(MENU)), workspace));
   if (notice) {
     const label = t(`cmd.${WORKSPACE_COMMANDS[workspace]}.short`);
     showNotice(t("ui.workspace.now", { name: label }), "ok");
@@ -1217,8 +1220,8 @@ const actions = {
       cancel: t("ui.toolbar.reset_cancel"),
     });
     if (!sure) return;
-    writeLayout(prefs, resetLayout());
-    toolbarRail.setLayout(resetLayout());
+    writeLayout(prefs, resetLayout(currentWorkspace()), currentWorkspace());
+    toolbarRail.setLayout(resetLayout(currentWorkspace()));
     showNotice(t("ui.toolbar.reset_done"), "ok");
   },
   setInactiveStyle: (style) => setInactiveStyle(style),
@@ -5220,7 +5223,7 @@ function openToolbarMenu(id, event) {
       const layout = toolbarRail.layout();
       const next = applyToolbarMenu(layout, id, pick);
       if (next === layout) return;
-      writeLayout(prefs, next);
+      writeLayout(prefs, next, currentWorkspace());
       toolbarRail.setLayout(next);
       const name = t(`cmd.${id}`);
       showNotice(t(pick === "pin" ? "ui.toolbar.added" : "ui.toolbar.removed", { name }), "ok");
@@ -5310,14 +5313,14 @@ onLanguageChange(() => {
 function removeToolbarButton(id) {
   const before = toolbarRail.layout();
   const next = applyToolbarMenu(before, id, "unpin");
-  writeLayout(prefs, next);
+  writeLayout(prefs, next, currentWorkspace());
   toolbarRail.setLayout(next);
   showNotice(t("ui.toolbar.removed", { name: t(`cmd.${id}`) }), "ok", {
     action: {
       label: t("cmd.edit.undo"),
       run: () => {
         const restored = pinButton(toolbarRail.layout(), id, before.indexOf(id));
-        writeLayout(prefs, restored);
+        writeLayout(prefs, restored, currentWorkspace());
         toolbarRail.setLayout(restored);
       },
     },
@@ -5335,7 +5338,7 @@ const toolbarPicker = createToolbarPicker({
     }),
   add: (id) => {
     const next = pinButton(toolbarRail.layout(), id);
-    writeLayout(prefs, next);
+    writeLayout(prefs, next, currentWorkspace());
     toolbarRail.setLayout(next);
     showNotice(t("ui.toolbar.added", { name: t(`cmd.${id}`) }), "ok");
   },
@@ -5356,10 +5359,10 @@ toolbarRail = createToolbarRail({
     const layout = toolbarRail.layout();
     const next = moveButton(layout, id, to);
     if (next.join("\n") === layout.join("\n")) return;
-    writeLayout(prefs, next);
+    writeLayout(prefs, next, currentWorkspace());
     toolbarRail.setLayout(next);
   },
-  layout: readLayout(prefs, new Set(menuTargets(MENU))),
+  layout: readLayout(prefs, new Set(menuTargets(MENU)), currentWorkspace()),
   mode: readMode(prefs),
   visible: readVisible(prefs),
 });
