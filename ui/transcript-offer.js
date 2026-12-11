@@ -28,6 +28,22 @@ function jobsByMedia(jobs) {
   return byMedia;
 }
 
+/**
+ * One recording's part of a job in flight. The worker runs a job's recordings in turn and
+ * names the one it is on (`job.current`): the ones after it wait, the ones before it are
+ * done, and only the current one has the job's line. A job naming none is shown whole.
+ */
+function partOf(job, status, id) {
+  const whole = { status, progress: job.progress ?? 0, message: job.message ?? "" };
+  const index = job.media.indexOf(id);
+  const at = job.current == null ? -1 : job.media.indexOf(job.current);
+  if (status !== "running" || at < 0 || index < 0) return whole;
+  if (index > at) return { status: "queued", progress: 0, message: "" };
+  if (index < at) return { status: "running", progress: 1, message: "" };
+  const own = (job.progress ?? 0) * job.media.length - at;
+  return { ...whole, progress: Math.min(1, Math.max(0, own)) };
+}
+
 /** The short engine name of an existing transcript: "whisper" | "orukeet" | "colab". */
 export function engineOf(engine = {}) {
   if (engine.backend === "colab") return "colab";
@@ -72,15 +88,16 @@ export function runRows({ media, transcribed, jobs, transcriptInfo = {} }) {
   const rows = media.map((item) => {
     const found = byMedia.get(item.id);
     if (found?.status === "queued" || found?.status === "running") {
+      const part = partOf(found.job, found.status, item.id);
       return {
         id: item.id,
         name: item.name,
-        status: found.status,
+        status: part.status,
         engine: done.has(item.id) ? engineOf(transcriptInfo[item.id]?.engine) : null,
-        progress: found.job.progress ?? 0,
+        progress: part.progress,
         backend: found.job.backend ?? null,
         jobId: found.job.id ?? null,
-        message: found.job.message ?? "",
+        message: part.message,
         error: "",
         cancelled: false,
       };
