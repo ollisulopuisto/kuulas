@@ -62,3 +62,31 @@ export function gestureZoom(previousScale, scale) {
   if (!Number.isFinite(previousScale) || !Number.isFinite(scale) || scale === 0) return null;
   return { kind: "zoom", factor: previousScale / scale };
 }
+
+/**
+ * A trackpad pinch in the Mac window (WebKit): gesturestart, gesturechange (a running
+ * `scale`), gestureend. `handle(event)` prevents the page's own magnification and calls
+ * `onZoom(intent, event)` for every change with the zoom since the last one. `active()`
+ * is true from start to end: a Ctrl+wheel WebKit may send for the same pinch is then
+ * dropped by the caller, so a pinch never zooms twice.
+ */
+export function createPinch(onZoom) {
+  let scale = null;
+  return {
+    active: () => scale !== null,
+    handle(event) {
+      event.preventDefault();
+      if (event.type === "gestureend") {
+        scale = null;
+        return;
+      }
+      if (event.type === "gesturestart") {
+        scale = 1;
+        return;
+      }
+      const intent = gestureZoom(scale ?? 1, event.scale);
+      if (Number.isFinite(event.scale) && event.scale !== 0) scale = event.scale;
+      if (intent) onZoom(intent, event);
+    },
+  };
+}
