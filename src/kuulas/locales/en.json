@@ -214,7 +214,7 @@
     "one": "Import {count} file",
     "other": "Import {count} files"
   },
-  "history.auto_silence": "Auto-silence",
+  "history.auto_silence": "Auto-Silence",
   "history.automix": "Duck the microphones",
   "history.duck_music": "Duck music",
   "history.resync": {
