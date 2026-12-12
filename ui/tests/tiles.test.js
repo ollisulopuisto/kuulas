@@ -93,3 +93,37 @@ describe("tile store (what the worker keeps)", () => {
     assert.ok(store.size() <= 3);
   });
 });
+
+describe("a failed tile comes back without a new draw", () => {
+  // Owner 2026-12-12: waveforms vanished while a transcription loaded the machine and came back
+  // only on a zoom change. A failed tile was retried only when the painter asked again, and a
+  // still view never asks again, so the lane stayed empty.
+  test("after the retry time the painter is asked to draw again", async () => {
+    const timers = [];
+    const { store, fetches, changes } = setup({
+      setTimer: (fn, ms) => timers.push({ fn, ms }),
+    });
+    store.want([want(0)]);
+    fetches[0].reject(new Error("busy"));
+    await settle();
+    const before = changes();
+    assert.equal(timers.length, 1);
+    assert.equal(timers[0].ms, 5000);
+    timers[0].fn();
+    assert.equal(changes(), before + 1);
+  });
+
+  test("many failures at once arm one timer, not one each", async () => {
+    const timers = [];
+    const { store, fetches } = setup({ setTimer: (fn, ms) => timers.push({ fn, ms }) });
+    store.want([want(0), want(1), want(2)]);
+    for (const f of fetches) f.reject(new Error("busy"));
+    await settle();
+    assert.equal(timers.length, 1);
+    timers[0].fn();
+    store.want([want(3)]);
+    fetches[3].reject(new Error("busy"));
+    await settle();
+    assert.equal(timers.length, 2);
+  });
+});
