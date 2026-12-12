@@ -1,7 +1,8 @@
 // The worker's peak-tile cache: fetch what the painter reported missing, keep
 // the most recent tiles, never ask for the same tile twice at once, and do not
 // hammer a tile that failed. Tiles never change (their ETag is the content's
-// key), so the browser's own HTTP cache sits underneath this one.
+// key), so the browser's own HTTP cache sits underneath this one. A failed tile is tried again
+// after RETRY_MS, and the store asks for that draw itself (a still view would never ask).
 
 const MAX_TILES = 600; // 8 KB each: about 5 MB
 const MAX_INFLIGHT = 6;
@@ -14,10 +15,22 @@ export function createTileStore({
   maxInflight = MAX_INFLIGHT,
   retryMs = RETRY_MS,
   now = () => Date.now(),
+  setTimer = (fn, ms) => setTimeout(fn, ms),
 }) {
   const tiles = new Map(); // key -> Float32Array | { pending } | { failedAt }
   const queue = [];
   let inflight = 0;
+  // A failed tile is asked for again only when the painter draws, and a still view does not
+  // draw: so a failure arms one timer that asks the painter to draw once the retry time is up.
+  let retryArmed = false;
+  function armRetry() {
+    if (retryArmed) return;
+    retryArmed = true;
+    setTimer(() => {
+      retryArmed = false;
+      onChange();
+    }, retryMs);
+  }
 
   const key = (media, level, tile) => `${media}/${level}/${tile}`;
 
@@ -49,6 +62,7 @@ export function createTileStore({
           tiles.delete(name);
           tiles.set(name, { failedAt: now() });
           evict();
+          armRetry();
         })
         .finally(() => {
           inflight -= 1;
