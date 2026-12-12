@@ -49,6 +49,8 @@ Every button is `.button` plus at most one kind, and optionally `.icon`, `.small
 - The label is a message key with English and Finnish in the same commit (R39).
 - Inline buttons: icon left of the label (`data-icon`, drawn by `ui/icons.js`). Blocks:
   icon over the label. Use an icon from `ICONS`; no emoji.
+- A command's icon comes from `ui/command-icons.js` (its own, or its group's), and the
+  toolbar rail and the command palette both use it, so a command looks the same in both.
 - Key hints go in `title` ("Split · B") or a `kbd` inside the button (`.keyed`), never in
   the label text.
 - In a group the primary comes last (right): Cancel, then Start. Close × is the last item

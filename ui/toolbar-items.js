@@ -2,27 +2,31 @@
 // Pure: the registry, the state, the translator and the key lookup are passed in. The order is
 // the layout's and nothing else's; a command that cannot run is only `enabled: false`.
 
-/**
- * The icon of each default command (icons.js), or null: a null is drawn as text so a button is
- * never empty. Every workspace's default button has an icon of its own (a test checks it).
- */
-export const TOOLBAR_ICONS = Object.freeze({
-  "edit.undo": "undo",
-  "edit.redo": "redo",
-  "app.import": "import",
-  "app.transcribe": "transcribe",
-  "app.transcribe_all": "transcribe",
-  "app.auto_silence": "silence",
-  "edit.split": "cut",
-  "clip.mute": "mute",
-  "sync.resync_range": "resync",
-  "export.automix": "automix",
-  "app.export": "export",
-  "transport.record": "record",
-  "app.automix": "duck",
-  "app.duck_music": "music",
-  "clip.match_loudness": "loudness",
-});
+import { COMMAND_ICONS, commandIcon } from "./command-icons.js";
+
+/** The default buttons, which have a short label (below); their icons are in command-icons.js. */
+const SHORT = Object.freeze([
+  "edit.undo",
+  "edit.redo",
+  "app.import",
+  "app.transcribe",
+  "app.transcribe_all",
+  "app.auto_silence",
+  "edit.split",
+  "clip.mute",
+  "sync.resync_range",
+  "export.automix",
+  "app.export",
+  "transport.record",
+  "app.automix",
+  "app.duck_music",
+  "clip.match_loudness",
+]);
+
+/** The icon of each default button (a test checks every workspace's buttons have their own). */
+export const TOOLBAR_ICONS = Object.freeze(
+  Object.fromEntries(SHORT.map((id) => [id, COMMAND_ICONS[id]])),
+);
 
 /**
  * The short label of each default button: the rail is narrow, and the full command names
@@ -73,7 +77,7 @@ export function toolbarItems({ layout, registry, state, t, keyOf }) {
       tip: key ? `${full} (${key})` : full,
       enabled: !busy && registry.has(id) && registry.can(id, state),
       busy,
-      icon: busy ? "ring" : (TOOLBAR_ICONS[id] ?? null),
+      icon: busy ? "ring" : commandIcon(id).icon,
       badge: BADGES[id]?.(state) ?? null,
     };
   });

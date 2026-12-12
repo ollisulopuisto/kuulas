@@ -2,6 +2,7 @@
 // scrim, the timeline stays live (GUI-DESIGN 3.9). Rows are pure data (tested);
 // the DOM part below only draws them.
 
+import { commandIcon } from "./command-icons.js";
 import { isRepeatable, matchCommand } from "./command-search.js";
 import { fuzzyMatch } from "./fuzzy.js";
 
@@ -156,6 +157,14 @@ export function createPalette({ getRows, run, t, root = document.body }) {
       li.setAttribute("aria-selected", String(index === selected));
       if (!row.enabled) li.setAttribute("aria-disabled", "true");
       li.className = "palette-row";
+      // The command's icon, or its group's drawn dimmer (command-icons.js).
+      const { icon, own } = commandIcon(row.id);
+      const glyph = document.createElement("span");
+      glyph.className = "cmd-icon";
+      glyph.dataset.icon = icon;
+      glyph.dataset.own = String(own);
+      glyph.setAttribute("aria-hidden", "true");
+      li.append(glyph);
       const name = document.createElement("span");
       name.className = "palette-name";
       const marked = new Set(row.indices);
