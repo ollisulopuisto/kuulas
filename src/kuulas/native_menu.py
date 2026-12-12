@@ -387,6 +387,15 @@ def _detach(node: Any) -> None:
         parent.removeItem_(node)
 
 
+def _bar_title(item: Any) -> str:
+    """The name the bar shows for ``item``. pywebview titles only the submenu and
+    leaves the bar item untitled (cocoa.py ``_add_edit_menu``), so reading the item's
+    own title found nothing and its English Edit and View stayed after ours (owner's
+    screenshot of 26.12.5.1, 2026-12-12)."""
+    sub = item.submenu()
+    return str(item.title()) or (str(sub.title()) if sub is not None else "")
+
+
 def _take_pywebview_menus(main: Any, taken: list | None = None) -> None:
     """Move pywebview's Edit and View contents out of the bar into ``_kept``. ``taken``
     collects ``(top item, submenu, its items, position)`` to put them back on failure."""
@@ -395,7 +404,7 @@ def _take_pywebview_menus(main: Any, taken: list | None = None) -> None:
         sub = item.submenu()
         if sub is None or item.tag() == MENU_TAG:
             continue
-        name = str(item.title())
+        name = _bar_title(item)
         if taken is not None and name in ("Edit", "View"):
             taken.append((item, sub, list(sub.itemArray()), original.index(item)))
         if name == "Edit":
@@ -477,7 +486,7 @@ def _stray_menus(main: Any) -> bool:
     first draw): the next install must draw in full, which takes them (owner's
     screenshot, 2026-12-12: English "Edit" and "View" after "Ohje")."""
     return any(item.submenu() is not None and item.tag() != MENU_TAG
-               and str(item.title()) in ("Edit", "View") for item in main.itemArray())
+               and _bar_title(item) in ("Edit", "View") for item in main.itemArray())
 
 
 def _apply_states(spec: list[dict]) -> None:
