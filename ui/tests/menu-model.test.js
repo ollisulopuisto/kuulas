@@ -69,7 +69,7 @@ describe("the menu data", () => {
   test("has the expected menus in order, and names only known commands", () => {
     assert.deepEqual(
       MENU.map((m) => m.id),
-      ["file", "edit", "clip", "track", "text", "playback", "view", "help"],
+      ["file", "edit", "view", "clip", "track", "text", "playback", "help"],
     );
     const ids = new Set(DEFAULT_KEYMAP.map((e) => e.id));
     for (const id of menuTargets(MENU)) assert.ok(ids.has(id), id);

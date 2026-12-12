@@ -24,6 +24,6 @@ Use a copy of a real episode (two or three tracks, 10 to 60 minutes), not the or
 | 13 | Zoom, change the panel, close and reopen | the view comes back as you left it | 35 | reopens at the cursor and zoom where it was closed (2026-10-19) |
 | 14 | Click the clock (copies), double-click it (edit, jump), type +100 | works as the hint says | 76 | works; wanted: Final Cut style digit entry from the right (in progress) |
 | 15 | Switch the language between Finnish and English | menus and dialogs change; no raw key names show | 33 | works (2026-10-21) |
-| 16 | Open the menus: File, Edit, Clip, Track, Text, Playback, View, Help; hover over submenus | each is short enough to scan; hover opens submenus after a short delay | 74 | hover opens submenus, wanted faster (in progress) |
+| 16 | Open the menus: File, Edit, View, Clip, Track, Text, Playback, Help; hover over submenus | each is short enough to scan; hover opens submenus after a short delay | 74 | hover opens submenus, wanted faster (in progress) |
 
 Not part of this list (they belong to later milestones): transcription, recording, automixing, cut candidates.
