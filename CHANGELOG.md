@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- **The .dmg build no longer fails when the disk image is still busy.** Right after Finder saves the installer window's layout, Finder or Spotlight can still hold the disk image for a moment, and unmounting it failed with "resource busy". The build now waits and tries again, up to six times, and never forces the unmount.
 - **View comes right after Edit in the menu bar.** The bar is now File, Edit, View, Clip, Track, Text, Playback, Help, the order the Mac guidelines give: the standard menus first, then the app's own. Nothing inside the menus changed, and every key still works.
 - **The waveforms no longer go missing until you zoom.** When a piece of waveform could not be fetched (for example while a transcription kept the computer busy), Kuulas tried again only when the timeline was drawn again. A still timeline was not redrawn, so the lanes stayed empty until a zoom asked for other pieces. A failed piece now asks for a redraw on its own after five seconds.
 - **A failed .dmg build names the step that failed.** When a step of the installer-window layout failed and the clean-up that unmounts the disk image failed after it, the build log showed only the clean-up error ("hdiutil: detach failed"). It now shows the first error and reports the failed clean-up beside it.

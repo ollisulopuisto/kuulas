@@ -42,15 +42,21 @@ class Contract(unittest.TestCase):
         # Exported composition metadata is a review aid, not a Finder test.
         self.assertIn("no app icon", (HERE / "README.md").read_text())
 
-    def _simulate(self, fail=False, wrong_link=False, bg_link=False, picture_link=False):
+    def _simulate(
+        self, fail=False, wrong_link=False, bg_link=False, picture_link=False, busy=0
+    ):
         with tempfile.TemporaryDirectory() as td:
             image = Path(td) / "test image.dmg"
             image.write_bytes(b"original signed image")
             background = HERE / next(HERE.glob("welcome*.png")).name
             commands = []
+            busy_left = [busy]
 
             def fake_run(*args):
                 commands.append(args)
+                if args[:2] == ("hdiutil", "detach") and busy_left[0] > 0:
+                    busy_left[0] -= 1
+                    raise subprocess.CalledProcessError(16, args, b"Resource busy")
                 if args[:2] == ("hdiutil", "convert"):
                     Path(args[-1]).write_bytes(b"new image")
                 elif args[:2] == ("hdiutil", "attach"):
@@ -80,9 +86,10 @@ class Contract(unittest.TestCase):
             with (
                 mock.patch.object(layout.sys, "platform", "darwin"),
                 mock.patch.object(layout, "run", fake_run),
+                mock.patch.object(layout.time, "sleep"),
                 mock.patch.dict(os.environ, {"DMG_WELCOME_CAPTURE_LOG": "0"}),
             ):
-                if fail or wrong_link or bg_link or picture_link:
+                if fail or wrong_link or bg_link or picture_link or busy > 10:
                     with self.assertRaises((RuntimeError, subprocess.CalledProcessError)):
                         layout.restyle(image, "Test App.app", background)
                     self.assertEqual(image.read_bytes(), b"original signed image")
@@ -130,6 +137,18 @@ class Contract(unittest.TestCase):
                 layout.restyle(image, "Test App.app", background)
             self.assertEqual(caught.exception.cmd[0], "osascript")
             self.assertEqual(image.read_bytes(), b"original signed image")
+
+    def test_a_busy_disk_is_detached_on_a_later_try(self):
+        # CI 2026-12-12 (run 49025514410): "hdiutil detach" returned 16 (resource
+        # busy) right after Finder saved the layout, and the build failed.
+        commands = self._simulate(busy=2)
+        detaches = [c for c in commands if c[:2] == ("hdiutil", "detach")]
+        self.assertEqual(len(detaches), 3)
+        self.assertFalse(any("-force" in c for c in detaches))
+
+    def test_a_disk_that_stays_busy_still_fails_and_keeps_the_original(self):
+        commands = self._simulate(busy=99)
+        self.assertFalse(any("-force" in c for c in commands))
 
     def test_wrong_alias_is_rejected(self):
         self._simulate(wrong_link=True)
