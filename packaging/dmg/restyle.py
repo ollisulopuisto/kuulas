@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 # Finder owns both real icons and their labels. None are painted into welcome.png.
@@ -55,6 +56,26 @@ def run(*args: str) -> bytes:
     command = [executables[args[0]], *args[1:]]
     # Fixed system executable, owned flags and paths, never a shell command.
     return subprocess.check_output(command, stderr=subprocess.STDOUT, timeout=600)  # noqa: S603
+
+
+#: "hdiutil detach" answers 16 (resource busy) while Finder or Spotlight still holds the
+#: freshly laid-out volume (CI run 49025514410). Wait and try again, never with -force.
+DETACH_TRIES = 6
+DETACH_BUSY = 16
+
+
+def detach(mounted: Path) -> None:
+    for attempt in range(1, DETACH_TRIES + 1):
+        try:
+            run("hdiutil", "detach", str(mounted))
+        except subprocess.CalledProcessError as error:
+            if error.returncode != DETACH_BUSY or attempt == DETACH_TRIES:
+                raise
+            note = f"Disk busy, detaching again ({attempt}/{DETACH_TRIES})"
+            print(note, file=sys.stderr)
+            time.sleep(2 * attempt)
+        else:
+            return
 
 
 def restyle(image: Path, app_name: str, background: Path) -> None:
@@ -131,7 +152,7 @@ def restyle(image: Path, app_name: str, background: Path) -> None:
             if not ds_store.is_file() or ds_store.stat().st_size == 0:
                 raise RuntimeError("Finder did not save the layout")
             run("sync")
-            run("hdiutil", "detach", str(mounted))
+            detach(mounted)
             attached = False
             final = work / "styled.dmg"
             print(
@@ -156,7 +177,7 @@ def restyle(image: Path, app_name: str, background: Path) -> None:
                 # cleanup detach is reported beside it instead of replacing it.
                 first_error = sys.exc_info()[1]
                 try:
-                    run("hdiutil", "detach", str(mounted))
+                    detach(mounted)
                 except (OSError, subprocess.SubprocessError) as detach_error:
                     if first_error is None:
                         raise
