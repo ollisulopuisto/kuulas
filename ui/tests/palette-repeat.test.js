@@ -222,3 +222,25 @@ describe("palette: Option+digit picks a row", () => {
     assert.deepEqual(pills, [null, "\u23252", "\u23253", "\u23254"]);
   });
 });
+
+describe("the palette's icons", () => {
+  test("every row starts with its command's icon; a group icon is marked as such", () => {
+    const { palette } = build({
+      entries: [
+        { id: "view.zoom_in", labelKey: "cmd.zoom_in", raw: ["Mod+="] },
+        { id: "export.mix_flac", labelKey: "cmd.flac", raw: [] },
+      ],
+    });
+    palette.open();
+    const list = palette.element.children[1];
+    const icons = list.children.map((li) => li.children[0]);
+    assert.deepEqual(
+      icons.map((node) => [node.className, node.dataset.icon, node.dataset.own]),
+      [
+        ["cmd-icon", "zoomin", "true"],
+        ["cmd-icon", "export", "false"],
+      ],
+    );
+    assert.equal(icons[0].attrs["aria-hidden"], "true");
+  });
+});

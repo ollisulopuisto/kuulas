@@ -192,3 +192,19 @@ describe("the icons of the former stand-ins", () => {
     }
   });
 });
+
+describe("a pinned command's icon", () => {
+  test("a command outside the defaults shows its own icon, or its group's", () => {
+    const items = toolbarItems({
+      layout: ["view.zoom_in", "export.mix_flac"],
+      registry: registry(["view.zoom_in", "export.mix_flac"]),
+      state: {},
+      t,
+      keyOf,
+    });
+    assert.deepEqual(
+      items.map((item) => item.icon),
+      ["zoomin", "export"],
+    );
+  });
+});

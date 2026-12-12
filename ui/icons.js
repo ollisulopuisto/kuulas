@@ -63,6 +63,40 @@ export const ICONS = {
   candidates: s("m4 7 2 2 3.5-4M13 7h7M4 17l2 2 3.5-4M13 17h7"),
   // Missing media: a plain warning triangle.
   alert: s("M12 3.5 2.5 20h19ZM12 10v4.5M12 17.5h.01"),
+  // The command icons (command-icons.js, owner 2026-12-12): one for each command group and
+  // one for each common command, so the palette and any pinned button show a picture.
+  eye: s("M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"),
+  clip: s("M3 7h18v10H3ZM7 10v4M10 9v6M13 11v2M16 10v4"),
+  track: s("M3 5h18v5H3ZM3 14h18v5H3Z"),
+  panel: s("M3 4h18v16H3ZM15 4v16"),
+  workspace: s("M3 3h18v18H3ZM3 9h18M9 9v12"),
+  start: s("M6 5v14M18 6l-8 6 8 6Z"),
+  end: s("M18 5v14M6 6l8 6-8 6Z"),
+  left: s("m15 6-6 6 6 6"),
+  right: s("m9 6 6 6-6 6"),
+  up: s("m6 15 6-6 6 6"),
+  markin: s("M9 4H5v16h4M13 8l4 4-4 4"),
+  markout: s("M15 4h4v16h-4M11 8l-4 4 4 4"),
+  select: s("M4 7V4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4"),
+  target: s("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 2v4M12 18v4M2 12h4M18 12h4"),
+  clock: s("M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2"),
+  series: s("M4 9h16v11H4ZM6 6h12M8 3h8"),
+  keyboard: s("M2 6h20v12H2ZM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"),
+  loop: s("m17 2 3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"),
+  zoomin: s("m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14ZM11 8v6M8 11h6"),
+  zoomout: s("m21 21-4.3-4.3M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14ZM8 11h6"),
+  globe: s(
+    "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3Z",
+  ),
+  group: s("M2 2h20v20H2ZM6 6h5v5H6ZM13 13h5v5h-5Z"),
+  ungroup: s("M3 3h8v8H3ZM13 13h8v8h-8Z"),
+  merge: s("M6 3v4a5 5 0 0 0 5 5h2a5 5 0 0 0 5-5V3M12 12v9"),
+  trim: s("M4 4v16M20 12H9M13 8l-4 4 4 4"),
+  minus: s("M5 12h14"),
+  fade: s("M3 20 21 4M3 20h18"),
+  solo: s("M3 18v-6a9 9 0 0 1 18 0v6M3 14h4v7H3ZM17 14h4v7h-4Z"),
+  file: s("M6 3h8l5 5v13H6ZM14 3v5h5"),
+  chart: s("M4 20V10M10 20V4M16 20v-7M2 20h20"),
 };
 
 /** The stylesheet text: one `[data-icon]` rule per icon, inside the shared `.button` rule. */
@@ -70,15 +104,18 @@ export function iconCss() {
   const rules = Object.entries(ICONS).map(([name, d]) => {
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='${d}'/></svg>`;
     const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    return `.button[data-icon="${name}"]::before,.tab-icon[data-icon="${name}"]{-webkit-mask-image:${url};mask-image:${url}}`;
+    return `.button[data-icon="${name}"]::before,.tab-icon[data-icon="${name}"],.cmd-icon[data-icon="${name}"]{-webkit-mask-image:${url};mask-image:${url}}`;
   });
   const base =
     '.button[data-icon]::before{content:"";flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}';
   // A sidebar tab draws its icon on a span of its own, sized to the tab text (1.15em).
   const tab =
     ".tab-icon{flex:none;width:1.15em;height:1.15em;vertical-align:-0.2em;background:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}";
+  // A palette row's icon (command-icons.js): a group's icon is drawn dimmer than a command's own.
+  const cmd =
+    '.cmd-icon{flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}.cmd-icon[data-own="false"]{opacity:.45}';
   // the shorthands above reset the image, so the per-icon rules come after them
-  return [base, tab, ...rules].join("\n");
+  return [base, tab, cmd, ...rules].join("\n");
 }
 
 export function installIcons(doc = document) {
