@@ -90,3 +90,9 @@ that name menu paths. No command id or default key changes, so the Finnish-layou
 6. Settings in a Kuulas app menu (Apple's guideline) instead of File? (unverified what the native app
    menu holds today; ROADMAP says only Quit, Hide and Fullscreen.)
 7. Build Help > Getting started?
+
+## Bar order changed (owner, 2026-12-12)
+
+View moved from before Help to right after Edit: File, Edit, View, Clip, Track, Text, Playback, Help.
+The Mac guidelines (and the Selkeä design system) put the standard menus first and the app's own
+after them. The tests in `ui/tests/menu-layout.test.js` and `ui/tests/menu-model.test.js` pin it.

@@ -343,11 +343,11 @@ describe("Track, Playback, View", () => {
   });
 });
 
-describe("top-level bar (owner, 2026-10-19)", () => {
-  test("is File, Edit, Clip, Track, Text, Playback, View, Help", () => {
+describe("top-level bar (owner, 2026-10-19; View after Edit, 2026-12-12)", () => {
+  test("is File, Edit, View, Clip, Track, Text, Playback, Help, as the Mac guidelines order them", () => {
     assert.deepEqual(
       MENU.map((m) => m.id),
-      ["file", "edit", "clip", "track", "text", "playback", "view", "help"],
+      ["file", "edit", "view", "clip", "track", "text", "playback", "help"],
     );
   });
   test("Playback holds transport, record, Go to, Markers and the Cart as submenus", () => {
