@@ -192,7 +192,9 @@ def pywebview_menu():
         ),
         ("View", [("Enter Full Screen", "toggleFullScreen:")]),
     ):
-        top = FakeItem(title)
+        # pywebview titles only the submenu; the bar item itself stays untitled
+        # (cocoa.py _add_edit_menu / _add_view_menu).
+        top = FakeItem(title if title == "kuulas" else "")
         sub = FakeMenu(title)
         for name, action in entries:
             sub.addItem_(FakeItem(name, action))
@@ -400,7 +402,7 @@ def test_an_appkit_error_leaves_the_menu_and_returns_false():
         target_factory=lambda run: object(),
     )
     assert ok is False
-    bar = [i.title() for i in main.items]
+    bar = [native_menu._bar_title(i) for i in main.items]
     assert bar == ["kuulas", "Edit", "View"]
     edit = main.items[1].submenu()
     assert [i.title() for i in edit.items] == ["Cut", "Copy", "Paste", "Select All"]
@@ -698,7 +700,7 @@ def test_pywebviews_edit_and_view_added_back_later_are_taken_again():
     run_install(main)
     for title, name, action in (("Edit", "Copy", "copy:"),
                                 ("View", "Enter Full Screen", "toggleFullScreen:")):
-        top = FakeItem(title)
+        top = FakeItem()  # untitled, as pywebview makes it
         sub = FakeMenu(title)
         sub.addItem_(FakeItem(name, action))
         top.setSubmenu_(sub)
