@@ -151,8 +151,16 @@ def restyle(image: Path, app_name: str, background: Path) -> None:
             os.replace(final, image)
         finally:
             if attached:
-                # Do not force-detach a possibly busy disk. Failure is visible.
-                run("hdiutil", "detach", str(mounted))
+                # Do not force-detach a possibly busy disk. Failure is visible, but when
+                # an earlier step already failed, that error is the one to see: a failed
+                # cleanup detach is reported beside it instead of replacing it.
+                first_error = sys.exc_info()[1]
+                try:
+                    run("hdiutil", "detach", str(mounted))
+                except (OSError, subprocess.SubprocessError) as detach_error:
+                    if first_error is None:
+                        raise
+                    print(f"Cleanup detach also failed: {detach_error}", file=sys.stderr)
     print(f"DMG welcome layout saved: {image.name}; sign/notarize only after this step")
     if (
         os.environ.get("DMG_WELCOME_CAPTURE_LOG") == "1"
