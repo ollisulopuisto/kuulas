@@ -469,7 +469,15 @@ def _shape(spec: list[dict]) -> str:
 def _same_shape(spec: list[dict], appkit: Any) -> bool:
     main = appkit.NSApplication.sharedApplication().mainMenu()
     return (main is not None and main is _installed["main"]
-            and _installed["shape"] == _shape(spec))
+            and _installed["shape"] == _shape(spec) and not _stray_menus(main))
+
+
+def _stray_menus(main: Any) -> bool:
+    """pywebview's own Edit or View is in the bar again (it may add them after the
+    first draw): the next install must draw in full, which takes them (owner's
+    screenshot, 2026-12-12: English "Edit" and "View" after "Ohje")."""
+    return any(item.submenu() is not None and item.tag() != MENU_TAG
+               and str(item.title()) in ("Edit", "View") for item in main.itemArray())
 
 
 def _apply_states(spec: list[dict]) -> None:

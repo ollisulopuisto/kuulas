@@ -690,6 +690,24 @@ def test_a_state_change_updates_the_items_in_place_without_a_redraw():
     assert zoom.state == 0
 
 
+def test_pywebviews_edit_and_view_added_back_later_are_taken_again():
+    """Owner's screenshot, 2026-12-12: "Edit" and "View" in English after "Ohje" in the
+    Mac bar. pywebview put its own menus in after the first draw; since #390 an
+    unchanged menu only updated its states, so nothing took them out again."""
+    main = pywebview_menu()
+    run_install(main)
+    for title, name, action in (("Edit", "Copy", "copy:"),
+                                ("View", "Enter Full Screen", "toggleFullScreen:")):
+        top = FakeItem(title)
+        sub = FakeMenu(title)
+        sub.addItem_(FakeItem(name, action))
+        top.setSubmenu_(sub)
+        main.addItem_(top)
+    ok, _target, _runs = run_install(main)  # the same spec: same shape
+    assert ok is True
+    assert titles(main) == ["Kuulas", "Tiedosto", "Muokkaa", "Näytä"]
+
+
 def test_a_changed_label_or_item_still_redraws_the_bar():
     main = pywebview_menu()
     run_install(main)
