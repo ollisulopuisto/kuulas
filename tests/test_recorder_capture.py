@@ -135,28 +135,44 @@ def test_writer_stall_becomes_silence_not_a_shift(tmp_path):
     c.start()
     src.emit(2)
     assert c.wait_drained()
+    # wait_drained returns once the writer has taken the block, which may still be
+    # mid-write: patch os.write only after both blocks are on disk.
+    end = time.monotonic() + 10
+    while c.total_frames < 2 * BLOCK and time.monotonic() < end:
+        time.sleep(0.001)
+    assert c.total_frames == 2 * BLOCK
     real_write = os.write
-    gate = {"open": False}
+    stuck = threading.Event()
+    gate = threading.Event()
 
     def slow_write(fd, data):
-        while not gate["open"]:
-            time.sleep(0.001)
+        stuck.set()
+        gate.wait()
         return real_write(fd, data)
 
     os.write = slow_write
     try:
-        src.emit(10)  # the writer is stuck: the ring fills, the rest drops
-        gate["open"] = True
+        # The writer must be stuck before the burst. If it woke from its poll in
+        # the middle of the burst, it would free a slot after some blocks had
+        # dropped, and the drop would split into two dropouts (a flaky failure
+        # on slow runners).
+        src.emit(1)
+        assert stuck.wait(10)
+        src.emit(10)  # the ring is empty: four blocks fit, the other six drop
+        gate.set()
         assert c.wait_drained()
     finally:
+        gate.set()
         os.write = real_write
     src.emit(2)
     c.stop()
-    total = 14 * BLOCK
+    total = 15 * BLOCK
     got = ints(tmp_path / "t1-Olli.wav")
     assert len(got) == total  # same length as the time that passed
-    dropout = events.of("dropout")[0]
+    [dropout] = events.of("dropout")
+    assert (dropout["at"], dropout["frames"]) == (7 * BLOCK, 6 * BLOCK)
     lo, hi = dropout["at"], dropout["at"] + dropout["frames"]
+    assert np.array_equal(got[:lo], expected(0, lo, 0))
     assert np.all(got[lo:hi] == 0)
     assert np.array_equal(got[hi:], expected(hi, total - hi, 0))
 
