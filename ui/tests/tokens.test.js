@@ -109,8 +109,10 @@ function pairs() {
   }
   list.push(["--text", "--accent-subtle", 4.5]);
   list.push(["--accent-text", "--accent-subtle", 4.5]);
-  list.push(["--text-on-accent", "--accent", 4.5]);
-  list.push(["--text-on-accent", "--accent-hover", 4.5]);
+  list.push(["--text-on-accent-fill", "--accent-fill", 4.5]);
+  list.push(["--text-on-accent-fill", "--accent-fill-hover", 4.5]);
+  list.push(["--text-on-danger", "--danger", 4.5]);
+  list.push(["--text-on-danger", "--danger-text", 4.5]); // the record button's hover
   list.push(["--warn-text", "--warn-subtle", 4.5]);
   list.push(["--danger-text", "--danger-subtle", 4.5]);
   list.push(["--signal-drift-text", "--signal-drift", 4.5]);

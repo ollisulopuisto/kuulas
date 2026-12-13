@@ -227,7 +227,6 @@
   --p-gray-37: #35414a;
   --p-gray-62: #7d878d;
   --p-accent-49: #07705f;
-  --p-accent-44: #05604f;
   --p-accent-43: #055e51;
   --p-amber-55: #9c6200;
   --p-amber-89: #efd9ad;
@@ -249,6 +248,15 @@
   --p-amber-39: #633a00;
   --p-accent-81: #98cdc2;
   --p-accent-87: #bcdcd5;
+  /* A filled button (Play, the primary action) is the system accent itself, as on the
+     Mac's own buttons, with black or white text (owner 2026-12-13): system-accent.js
+     sets these, the same in both themes. Here they are the teal shades of each theme. */
+  --p-accent-fill-light: #07705f;
+  --p-accent-fill-hover-light: #05604f;
+  --p-accent-fill-text-light: #ffffff;
+  --p-accent-fill-dark: #3dc9b3;
+  --p-accent-fill-hover-dark: #5ad6c2;
+  --p-accent-fill-text-dark: #04211d;
   --p-amber-53: #946000;
   --p-sky-54: #00789d;
   --p-sand-53: #76694f;
@@ -418,9 +426,11 @@
   --text-secondary: var(--p-gray-30-b);
   --text-tertiary: var(--p-gray-37); /* still >= 4.5:1: body text, never decoration */
   --text-disabled: var(--p-gray-62); /* disabled only (exempt from contrast) */
-  --text-on-accent: var(--p-gray-100);
-  --accent: var(--p-accent-49); /* primary buttons, focus, range edges, the overview box */
-  --accent-hover: var(--p-accent-44);
+  --text-on-accent-fill: var(--p-accent-fill-text-light);
+  --text-on-danger: var(--p-gray-100);
+  --accent: var(--p-accent-49); /* focus, range edges, the overview box */
+  --accent-fill: var(--p-accent-fill-light); /* primary buttons: the system accent itself */
+  --accent-fill-hover: var(--p-accent-fill-hover-light);
   --accent-text: var(--p-accent-38); /* accent-coloured text on panels */
   --accent-subtle: var(--p-accent-81); /* selected rows, selected words */
   --control-gain: var(--p-blue-46); /* gain only, independent of track identity */
@@ -574,9 +584,11 @@
     --text-secondary: var(--p-gray-76);
     --text-tertiary: var(--p-gray-68);
     --text-disabled: var(--p-gray-48);
-    --text-on-accent: var(--p-gray-22-b);
+    --text-on-accent-fill: var(--p-accent-fill-text-dark);
+    --text-on-danger: var(--p-gray-22-b);
     --accent: var(--p-accent-76);
-    --accent-hover: var(--p-accent-80);
+    --accent-fill: var(--p-accent-fill-dark);
+    --accent-fill-hover: var(--p-accent-fill-hover-dark);
     --accent-text: var(--p-accent-80);
     --accent-subtle: var(--p-accent-32);
     --control-gain: var(--p-blue-88);
@@ -726,9 +738,11 @@
   --text-secondary: var(--p-gray-76);
   --text-tertiary: var(--p-gray-68);
   --text-disabled: var(--p-gray-48);
-  --text-on-accent: var(--p-gray-22-b);
+  --text-on-accent-fill: var(--p-accent-fill-text-dark);
+  --text-on-danger: var(--p-gray-22-b);
   --accent: var(--p-accent-76);
-  --accent-hover: var(--p-accent-80);
+  --accent-fill: var(--p-accent-fill-dark);
+  --accent-fill-hover: var(--p-accent-fill-hover-dark);
   --accent-text: var(--p-accent-80);
   --accent-subtle: var(--p-accent-32);
   --control-gain: var(--p-blue-88);
@@ -875,9 +889,9 @@
   --button-hover-bg: var(--surface-hover);
   --button-hover-border: var(--text-secondary);
   --button-active-bg: var(--surface-active);
-  --button-primary-bg: var(--accent); /* Play and the one primary action of a view */
-  --button-primary-hover-bg: var(--accent-hover);
-  --button-primary-text: var(--text-on-accent);
+  --button-primary-bg: var(--accent-fill); /* Play and the one primary action of a view */
+  --button-primary-hover-bg: var(--accent-fill-hover);
+  --button-primary-text: var(--text-on-accent-fill);
   --input-bg: var(--surface-sunken);
   --input-border: var(--border-strong);
   --kbd-bg: var(--surface-sunken); /* key chips */

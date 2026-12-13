@@ -42,6 +42,8 @@ tooltips and Finnish keep it. A recent project's name is never changed.
 The accent colour comes from System Settings: `Bridge.system_accent` reads
 `NSColor.controlAccentColor` (`src/kuulas/system_accent.py`) and the page asks again when
 the window comes to the front, so a change there shows on the next switch to Kuulas.
+Filled buttons get that colour unchanged, with black or white text; every other use of
+the accent keeps the teal's lightness (`ui/system-accent.js`).
 
 - pywebview 6.2.1 (cocoa `_recreate_menus`) still builds the app menu, Edit and View.
   Its Edit items (Cut, Copy, Paste, Select All) replace ours, because WKWebView needs

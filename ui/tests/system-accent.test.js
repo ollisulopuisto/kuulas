@@ -2,14 +2,18 @@
 // accent color?"). The Mac app reads NSColor.controlAccentColor; system-accent.js turns it
 // into the same lightness steps as the teal fallback, so every contrast the light and dark
 // themes were tuned for still holds whichever of the eight accents the person picked.
+// A filled button is the exception (owner 2026-12-13, option C): it is the accent itself,
+// as on the Mac's own buttons, with black or white text, whichever reads better.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   ACCENT_PRIMITIVES,
+  accentFill,
   accentPrimitives,
   applySystemAccent,
+  FILL_PRIMITIVES,
   syncSystemAccent,
 } from "../system-accent.js";
 
@@ -32,6 +36,8 @@ const DARK = declarations(block(CSS, ':root[data-theme="dark"]', "chosen explici
 /** The teal fallback, as tokens.css has it (the page reads it from computed style). */
 const teal = (name) => PRIMITIVES.get(name);
 const forAccent = (hex) => accentPrimitives(hex, teal);
+/** Every primitive the Mac app sets for `hex`: the shaded ones and the button fill. */
+const allFor = (hex) => new Map([...forAccent(hex), ...accentFill(hex)]);
 
 // macOS's eight accent colours (System Settings > Appearance), light appearance.
 const MAC_ACCENTS = {
@@ -69,7 +75,7 @@ function colour(theme, name, accent) {
 
 test("the module knows every accent primitive of tokens.css", () => {
   const inCss = [...PRIMITIVES.keys()].filter((name) => name.startsWith("--p-accent-"));
-  assert.deepEqual([...ACCENT_PRIMITIVES].sort(), inCss.sort());
+  assert.deepEqual([...ACCENT_PRIMITIVES, ...FILL_PRIMITIVES].sort(), inCss.sort());
   assert.equal(
     [...PRIMITIVES.keys()].some((name) => name.startsWith("--p-teal-")),
     false,
@@ -103,7 +109,7 @@ test("every Mac accent keeps the contrast of the teal in light and dark", () => 
   const surfaces = (theme) =>
     [...theme.keys()].filter((n) => n.startsWith("--surface-") && n !== "--surface-scrim");
   for (const [accentName, hex] of Object.entries(MAC_ACCENTS)) {
-    const accent = forAccent(hex);
+    const accent = allFor(hex);
     for (const [themeName, theme] of [
       ["light", LIGHT],
       ["dark", DARK],
@@ -112,8 +118,8 @@ test("every Mac accent keeps the contrast of the teal in light and dark", () => 
       const need = (what, r, min) => {
         if (r < min) failures.push(`${accentName} ${themeName}: ${what} ${r.toFixed(2)} < ${min}`);
       };
-      need("text on accent", ratio(c("--text-on-accent"), c("--accent")), 4.5);
-      need("text on accent hover", ratio(c("--text-on-accent"), c("--accent-hover")), 4.5);
+      need("text on the fill", ratio(c("--text-on-accent-fill"), c("--accent-fill")), 4.5);
+      need("text on the hover", ratio(c("--text-on-accent-fill"), c("--accent-fill-hover")), 4.5);
       need("text on accent-subtle", ratio(c("--text"), c("--accent-subtle")), 7);
       need("text on the current lane", ratio(c("--text"), c("--surface-lane-current")), 7);
       for (const s of surfaces(theme)) {
@@ -124,6 +130,44 @@ test("every Mac accent keeps the contrast of the teal in light and dark", () => 
     }
   }
   assert.deepEqual(failures, []);
+});
+
+test("without the wrapper the button fill is the teal it always was", () => {
+  // The fill primitives start as copies of the shades the themes used before option C.
+  assert.equal(teal("--p-accent-fill-light"), teal("--p-accent-49"));
+  assert.equal(teal("--p-accent-fill-dark"), teal("--p-accent-76"));
+  assert.equal(teal("--p-accent-fill-hover-dark"), teal("--p-accent-80"));
+  assert.equal(teal("--p-accent-fill-text-light"), teal("--p-gray-100"));
+  assert.equal(teal("--p-accent-fill-text-dark"), teal("--p-gray-22-b"));
+});
+
+test("a button fill is the system accent itself, with black or white text that reads", () => {
+  const black = [0, 0, 0];
+  const white = [1, 1, 1];
+  for (const [name, hex] of Object.entries(MAC_ACCENTS)) {
+    const fill = accentFill(hex);
+    assert.deepEqual([...fill.keys()].sort(), [...FILL_PRIMITIVES].sort(), name);
+    // The same colour as the Mac's own buttons, in both themes.
+    assert.equal(fill.get("--p-accent-fill-light"), hex, name);
+    assert.equal(fill.get("--p-accent-fill-dark"), hex, name);
+    for (const theme of ["light", "dark"]) {
+      const text = parse(fill.get(`--p-accent-fill-text-${theme}`)).slice(0, 3);
+      assert.ok(
+        [black, white].some((c) => c.every((v, i) => v === text[i])),
+        `${name} text`,
+      );
+      const bg = parse(fill.get(`--p-accent-fill-${theme}`)).slice(0, 3);
+      const other = text[0] === 0 ? white : black;
+      assert.ok(ratio(text, bg) >= ratio(other, bg), `${name}: the better of black and white`);
+      const hover = parse(fill.get(`--p-accent-fill-hover-${theme}`)).slice(0, 3);
+      assert.notDeepEqual(hover, bg, `${name}: hover shows`);
+      // Hover moves away from the text, so it reads at least as well as the fill.
+      assert.ok(ratio(text, hover) >= ratio(text, bg), `${name}: hover reads`);
+    }
+  }
+  assert.equal(accentFill(MAC_ACCENTS.yellow).get("--p-accent-fill-text-light"), "#000000");
+  assert.equal(accentFill(MAC_ACCENTS.purple).get("--p-accent-fill-text-light"), "#ffffff");
+  assert.equal(accentFill("blue"), null);
 });
 
 test("graphite gives greys, and the hue follows the accent", () => {
@@ -155,7 +199,11 @@ function fakeRoot() {
 test("applying an accent sets every accent primitive on the root; none removes them", () => {
   const root = fakeRoot();
   assert.equal(applySystemAccent(root, "#007aff", teal), true);
-  assert.deepEqual([...root.props.keys()].sort(), [...ACCENT_PRIMITIVES].sort());
+  assert.deepEqual(
+    [...root.props.keys()].sort(),
+    [...ACCENT_PRIMITIVES, ...FILL_PRIMITIVES].sort(),
+  );
+  assert.equal(root.props.get("--p-accent-fill-light"), "#007aff");
   assert.equal(applySystemAccent(root, null, teal), false);
   assert.equal(root.props.size, 0);
   assert.equal(applySystemAccent(root, "not a colour", teal), false);

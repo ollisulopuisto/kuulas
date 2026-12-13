@@ -5,7 +5,9 @@
 // keeps the OKLCH lightness of its teal fallback and takes its hue and chroma from the
 // accent, shifted and scaled as the teal's are: teal in gives the teal back, and the
 // contrasts the light and dark themes were tuned for hold for all eight Mac accents
-// (system-accent.test.js). A browser tab has no wrapper and keeps the teal.
+// (system-accent.test.js). A filled button is the exception (owner 2026-12-13, option C):
+// it is the accent itself, as on the Mac's own buttons, with black or white text, whichever
+// reads better (`accentFill`). A browser tab has no wrapper and keeps the teal.
 
 /** The accent primitives of tokens.css; their values there are the teal fallback. */
 export const ACCENT_PRIMITIVES = Object.freeze([
@@ -13,7 +15,6 @@ export const ACCENT_PRIMITIVES = Object.freeze([
   "--p-accent-32",
   "--p-accent-38",
   "--p-accent-43",
-  "--p-accent-44",
   "--p-accent-49",
   "--p-accent-49-a22",
   "--p-accent-49-a28",
@@ -23,6 +24,16 @@ export const ACCENT_PRIMITIVES = Object.freeze([
   "--p-accent-80",
   "--p-accent-81",
   "--p-accent-87",
+]);
+
+/** The button-fill primitives of tokens.css, one set per theme; the Mac app sets both. */
+export const FILL_PRIMITIVES = Object.freeze([
+  "--p-accent-fill-light",
+  "--p-accent-fill-hover-light",
+  "--p-accent-fill-text-light",
+  "--p-accent-fill-dark",
+  "--p-accent-fill-hover-dark",
+  "--p-accent-fill-text-dark",
 ]);
 
 /** The primitive whose hue and chroma stand for "the accent" (light theme's `--accent`). */
@@ -116,10 +127,47 @@ export function accentPrimitives(hex, fallback) {
   return out;
 }
 
+const luminance = ([r, g, b]) => 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const asHex = ([R, G, B]) => `#${hex2(R)}${hex2(G)}${hex2(B)}`;
+/** How far hover moves the fill's OKLCH lightness: the teal's own step (49 -> 44). */
+const HOVER_STEP = 0.05;
+
 /**
- * Sets the accent primitives for `hex` on `root` (the <html> element), or removes them
- * (null, or anything not #rrggbb) so tokens.css's teal applies. The teal is read after the
- * removal, from the stylesheet (`read(name)`, computed style by default), so tokens.css
+ * The button-fill primitives for the accent `hex` (#rrggbb): a Map name -> #rrggbb, or null
+ * when `hex` cannot be read. The fill is the accent unchanged, in both themes. The text is
+ * black or white, whichever has more contrast on it; one of the two always reaches 4.5:1
+ * (WCAG 1.4.3) on any colour, so no accent needs its fill altered. Hover moves the fill's
+ * lightness away from the text, so the hover reads at least as well as the fill.
+ */
+export function accentFill(hex) {
+  const accent = parse(hex);
+  if (!accent || accent[3] !== 1) return null;
+  const rgb = accent.slice(0, 3);
+  const white = [1, 1, 1];
+  const black = [0, 0, 0];
+  const text = contrast(white, rgb) >= contrast(black, rgb) ? white : black;
+  const [L, C, H] = toOklch(rgb);
+  const hoverL = text === white ? L - HOVER_STEP : L + HOVER_STEP;
+  const hover = toSrgb(Math.min(1, Math.max(0, hoverL)), C, H);
+  const fill = asHex(rgb.map((v) => Math.round(v * 255)));
+  const ink = asHex(text.map((v) => v * 255));
+  const out = new Map();
+  for (const theme of ["light", "dark"]) {
+    out.set(`--p-accent-fill-${theme}`, fill);
+    out.set(`--p-accent-fill-hover-${theme}`, asHex(hover));
+    out.set(`--p-accent-fill-text-${theme}`, ink);
+  }
+  return out;
+}
+
+/**
+ * Sets the accent and button-fill primitives for `hex` on `root` (the <html> element), or
+ * removes them (null, or anything not #rrggbb) so tokens.css's teal applies. The teal is
+ * read after the removal, from the stylesheet (`read(name)`, computed style by default), so tokens.css
  * stays the one source of it. Returns whether an accent is set.
  */
 export function applySystemAccent(
@@ -127,11 +175,12 @@ export function applySystemAccent(
   hex,
   read = (name) => getComputedStyle(root).getPropertyValue(name),
 ) {
-  for (const name of ACCENT_PRIMITIVES) root.style.removeProperty(name);
+  for (const name of [...ACCENT_PRIMITIVES, ...FILL_PRIMITIVES]) root.style.removeProperty(name);
   if (!/^#[0-9a-f]{6}$/i.test(String(hex ?? "").trim())) return false;
   const values = accentPrimitives(String(hex).trim(), read);
-  if (!values) return false;
-  for (const [name, value] of values) root.style.setProperty(name, value);
+  const fill = accentFill(String(hex).trim().toLowerCase());
+  if (!values || !fill) return false;
+  for (const [name, value] of [...values, ...fill]) root.style.setProperty(name, value);
   return true;
 }
 

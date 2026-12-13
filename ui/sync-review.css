@@ -59,8 +59,8 @@
   cursor: default;
 }
 .sync-review button.primary {
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--accent-fill);
+  color: var(--text-on-accent-fill);
 }
 .sync-review button[aria-pressed="true"] {
   border-color: var(--accent);
