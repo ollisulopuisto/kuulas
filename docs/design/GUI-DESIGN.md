@@ -413,8 +413,11 @@ Light is the default `:root`; dark applies by `prefers-color-scheme` unless
 `data-theme="light"`, or by `data-theme="dark"`. The accent is the system's (Selkeä,
 owner 2026-12-12): in the Mac app `ui/system-accent.js` replaces every `--p-accent-*`
 primitive with the accent chosen in System Settings, at the same OKLCH lightness, so the
-contrasts below hold for all eight Mac accents (`ui/tests/system-accent.test.js`). The
-values in this section are the fallback, a clear teal (kuulas means "clear"), used in a
+contrasts below hold for all eight Mac accents (`ui/tests/system-accent.test.js`). A
+filled button (`--accent-fill`: Play, the primary action, the record stop, the rail badge)
+is the exception (owner 2026-12-13): it is the accent itself, as on the Mac's own buttons,
+in both themes, and `--text-on-accent-fill` is black or white, whichever reads better (one
+of the two always reaches 4.5:1). The values in this section are the fallback, a clear teal (kuulas means "clear"), used in a
 browser. The playhead is a warm red that no track hue uses.
 
 The light palette is a soft mid-light grey with a slight cool bias, not white
@@ -448,9 +451,11 @@ the body, the closed-gate veil equal to the lane colour. Dark is unchanged.
 | `--text-secondary` | `#263036` | `#aab4b9` |  |
 | `--text-tertiary` | `#35414a` | `#8f9aa0` | still >= 4.5:1: body text, never decoration |
 | `--text-disabled` | `#7d878d` | `#566066` | disabled only (exempt from contrast) |
-| `--text-on-accent` | `#ffffff` | `#04211d` |  |
-| `--accent` | `#07705f` | `#3dc9b3` | primary buttons, focus, range edges, the overview box |
-| `--accent-hover` | `#05604f` | `#5ad6c2` |  |
+| `--text-on-accent-fill` | `#ffffff` | `#04211d` | black or white on the system accent |
+| `--text-on-danger` | `#ffffff` | `#04211d` | the record buttons |
+| `--accent` | `#07705f` | `#3dc9b3` | focus, range edges, the overview box |
+| `--accent-fill` | `#07705f` | `#3dc9b3` | primary buttons: the system accent itself |
+| `--accent-fill-hover` | `#05604f` | `#5ad6c2` |  |
 | `--accent-text` | `#04503f` | `#5ad6c2` | accent-coloured text on panels |
 | `--accent-subtle` | `#98cdc2` | `#133a35` | selected rows, selected words |
 | `--focus-ring` | `#055e51` | `#5ad6c2` |  |
@@ -519,7 +524,7 @@ Contrast, checked by the test (WCAG 2.2: text ≥ 4.5, graphics and outlines ≥
 | `--warn-text` | 6.6 / 10.4 | 7.1 / 10.8 | 8.3 / 9.5 |
 | `--danger-text` | 6.2 / 7.6 | 6.7 / 7.9 | 7.7 / 6.9 |
 | `--ok-text` | 6.0 / 10.5 | 6.5 / 10.9 | 7.5 / 9.6 |
-| `--text-on-accent` on `--accent` | 6.0 / 8.2 | | |
+| `--text-on-accent-fill` on `--accent-fill` | 6.0 / 8.2 | | |
 | `--focus-ring` on `--surface-panel` | 5.2 / 9.8 | | |
 | `--border-strong` on `--surface-panel` | 4.3 / 3.5 | | |
 | `--playhead` on `--surface-lane` | 3.9 / 6.4 | | |
