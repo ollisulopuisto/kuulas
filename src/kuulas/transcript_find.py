@@ -6,13 +6,20 @@ Pure text-search helpers over the word dicts returned by
 
 from __future__ import annotations
 
+import functools
 import unicodedata
 
 
+@functools.lru_cache(maxsize=16384)
 def normalise(text: str) -> str:
     """Lower-case *text*, drop accents, and remove punctuation.
 
     Digits are kept and whitespace is kept so multi-word queries survive.
+
+    Cached: ``find`` normalises every transcript word on every query, and
+    a transcript's vocabulary repeats heavily within and across queries,
+    so most calls are for a word seen before. The cache is bounded; a
+    word is a short string.
     """
     decomposed = unicodedata.normalize("NFKD", text)
     cleaned = "".join(
@@ -50,8 +57,13 @@ def find(words: list[dict], query: str) -> tuple[tuple[int, ...], ...]:
     last_start = len(words) - width
     matches: list[tuple[int, ...]] = []
 
+    first = query_parts[0]
     for start in range(last_start + 1):
-        if not _match_from(words, normalised, start, query_parts):
+        # Inline the first-word check: most starts fail it, and this
+        # avoids a function call (and track lookup) for each of them.
+        if not normalised[start].startswith(first):
+            continue
+        if width > 1 and not _match_from(words, normalised, start, query_parts):
             continue
         matches.append(tuple(range(start, start + width)))
 
