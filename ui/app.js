@@ -214,6 +214,7 @@ import { anchorPatch, getState, reduceLive, serverPatch, setState, subscribe } f
 import { createSyncConfirm } from "./sync-confirm.js";
 import { createSyncReview } from "./sync-review.js";
 import { driftingAmong } from "./sync-state.js";
+import { syncSystemAccent } from "./system-accent.js";
 import {
   cycleScope,
   headerFocusPatch,
@@ -2091,6 +2092,21 @@ function applyTheme() {
 }
 // The OS switching light/dark repaints the canvases too (the palette is resolved once per change).
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme());
+// The system's accent colour (Selkeä): the Mac app reports the one chosen in System
+// Settings; a change there is picked up when the window comes back to the front.
+function syncAccent() {
+  void syncSystemAccent({
+    getApi: () => window.pywebview?.api,
+    root: document.documentElement,
+    onChange: () => {
+      timeline?.refreshTheme();
+      overview?.refreshTheme();
+    },
+  });
+}
+window.addEventListener("pywebviewready", syncAccent);
+window.addEventListener("focus", syncAccent);
+syncAccent(); // the wrapper may be ready before this script ran
 // Density: comfortable (default, roomy) or compact. The sizes the canvases
 // and lanes.js need come from the tokens, so CSS stays the one source.
 const DENSITY_KEY = "density";

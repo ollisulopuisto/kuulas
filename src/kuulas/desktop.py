@@ -43,6 +43,7 @@ from .recent_projects import (
     replace_path,
     update_record,
 )
+from .system_accent import system_accent
 
 log = logging.getLogger("kuulas.desktop")
 
@@ -433,6 +434,12 @@ class Bridge:
             # pywebview on macOS answers a SAVE dialog with one str, not a tuple.
             result = [result]
         return [str(p) for p in result or []]
+
+    def system_accent(self) -> str | None:
+        """The accent colour chosen in System Settings as ``#rrggbb``, None off macOS. The
+        page builds its accent tokens from it (ui/system-accent.js) and asks again when
+        the window comes to the front, so a change in System Settings shows then."""
+        return system_accent()
 
     def set_native_menu(self, spec) -> bool:
         """The page's resolved menu, to draw as the macOS menu bar (``native_menu``).
