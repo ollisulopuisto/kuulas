@@ -60,6 +60,57 @@ describe("nativeMenuSpec", () => {
     ]);
   });
 
+  test("English names in Title Case on request, but never a project's own name", () => {
+    const menus = [
+      {
+        id: "file",
+        label: "File",
+        items: [
+          item("app.save_named", { label: "Save a named version" }),
+          {
+            kind: "submenu",
+            label: "Open recent",
+            items: [item("app.open", { label: "my show draft", arg: "/p/my show draft.kuulas" })],
+          },
+        ],
+      },
+    ];
+    const plain = nativeMenuSpec(menus);
+    assert.equal(plain[0].items[0].label, "Save a named version");
+    const titled = nativeMenuSpec(menus, { titleCase: true });
+    assert.equal(titled[0].label, "File");
+    assert.equal(titled[0].items[0].label, "Save a Named Version");
+    assert.equal(titled[0].items[1].label, "Open Recent");
+    assert.equal(titled[0].items[1].items[0].label, "my show draft", "the user's name stays");
+  });
+
+  test("the sync asks whether to use Title Case at each send", () => {
+    const sent = [];
+    let english = true;
+    const sync = createNativeMenuSync({
+      getMenus: () => [{ id: "v", label: "View", items: [item("a", { label: "Zoom in" })] }],
+      getApi: () => ({
+        set_native_menu: (spec) => {
+          sent.push(spec);
+          return Promise.resolve(true);
+        },
+      }),
+      titleCase: () => english,
+    });
+    sync.push(true);
+    english = false;
+    sync.push(true);
+    assert.deepEqual(
+      sent.map((spec) => spec[0].items[0].label),
+      ["Zoom In", "Zoom in"],
+    );
+  });
+
+  test("the shell asks for Title Case only in English", () => {
+    const shell = readFileSync(new URL("../shell-keys.js", import.meta.url), "utf8");
+    assert.match(shell, /titleCase: \(\) => getLanguage\(\) === "en"/);
+  });
+
   test("leaves the Help search field out", () => {
     const spec = nativeMenuSpec([
       {

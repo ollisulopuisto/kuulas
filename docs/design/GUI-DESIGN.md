@@ -410,8 +410,12 @@ literal in any `ui/` file except `tokens.css`, and WCAG AA for every pair below.
 ### 4.2 Colour roles
 
 Light is the default `:root`; dark applies by `prefers-color-scheme` unless
-`data-theme="light"`, or by `data-theme="dark"`. The accent is a clear teal
-(kuulas means "clear"); the playhead is a warm red that no track hue uses.
+`data-theme="light"`, or by `data-theme="dark"`. The accent is the system's (Selkeä,
+owner 2026-12-12): in the Mac app `ui/system-accent.js` replaces every `--p-accent-*`
+primitive with the accent chosen in System Settings, at the same OKLCH lightness, so the
+contrasts below hold for all eight Mac accents (`ui/tests/system-accent.test.js`). The
+values in this section are the fallback, a clear teal (kuulas means "clear"), used in a
+browser. The playhead is a warm red that no track hue uses.
 
 The light palette is a soft mid-light grey with a slight cool bias, not white
 (owner, 2026-10-19: "more contrasty, background less white"). Steps, dark to

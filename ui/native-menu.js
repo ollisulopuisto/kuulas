@@ -7,6 +7,8 @@
 // AppKit draws them aligned with the submenu arrows (#330); a key activation is swallowed
 // on the Python side, so the keymap stays the one owner of keys.
 
+import { titleCase as toTitleCase } from "./title-case.js";
+
 /** Longest menu the wrapper accepts; the real menu is a few hundred items. */
 export const MAX_NATIVE_ITEMS = 800;
 
@@ -14,10 +16,13 @@ export const MAX_NATIVE_ITEMS = 800;
  * Resolved menus -> the data the wrapper draws: `[{ label, items }]` where an item is
  * `{ kind: "item", id, arg?, label, keys, enabled, checked? }`, `{ kind: "separator" }` or
  * `{ kind: "submenu", label, items }`. The Help search field is left out (it is a text box),
- * separators never lead, trail or repeat, and an empty submenu is dropped.
+ * separators never lead, trail or repeat, and an empty submenu is dropped. With
+ * `titleCase` (English on a Mac; Selkeä, owner 2026-12-12) the names are shown in Title
+ * Case, except a recent project's (an item with `arg`), which is the person's own name.
  */
-export function nativeMenuSpec(menus) {
+export function nativeMenuSpec(menus, { titleCase = false } = {}) {
   let budget = MAX_NATIVE_ITEMS;
+  const name = (text) => (titleCase ? toTitleCase(String(text ?? "")) : String(text ?? ""));
 
   function clean(items) {
     const out = [];
@@ -32,14 +37,16 @@ export function nativeMenuSpec(menus) {
       budget -= 1;
       if (entry.kind === "submenu") {
         const inner = clean(entry.items);
-        if (inner.length > 0)
-          out.push({ kind: "submenu", label: String(entry.label ?? ""), items: inner });
+        if (inner.length > 0) out.push({ kind: "submenu", label: name(entry.label), items: inner });
         continue;
       }
       const item = {
         kind: "item",
         id: String(entry.id),
-        label: String(entry.label ?? ""),
+        label:
+          entry.arg !== undefined && entry.arg !== null
+            ? String(entry.label ?? "")
+            : name(entry.label),
         keys: String(entry.keys ?? ""),
         enabled: Boolean(entry.enabled),
       };
@@ -65,7 +72,7 @@ export function nativeMenuSpec(menus) {
   return (menus ?? [])
     .map((menu) => ({
       id: String(menu.id ?? ""),
-      label: String(menu.label ?? ""),
+      label: name(menu.label),
       items: clean(menu.items),
     }))
     .filter((menu) => menu.items.length > 0);
@@ -92,6 +99,7 @@ export function syncWindowMenuHidden(doc, installed) {
  * (after `delay` ms, so a burst of state changes is one send, but never later than `maxWait` ms). Only the window that has focus
  * sends, since the bar belongs to the front window; `push(true)` (on focus) sends at once, regardless of
  * the last spec. Does nothing without the wrapper's `set_native_menu`, so a browser tab is untouched.
+ * `titleCase()` says, at each send, whether the names go in Title Case (English only).
  */
 export function createNativeMenuSync({
   getMenus,
@@ -103,6 +111,7 @@ export function createNativeMenuSync({
   setTimer = setTimeout,
   clearTimer = clearTimeout,
   onInstall,
+  titleCase = () => false,
 }) {
   let last = "";
   let timer = null;
@@ -114,7 +123,7 @@ export function createNativeMenuSync({
     firstAt = 0;
     const api = getApi();
     if (!api || typeof api.set_native_menu !== "function" || !hasFocus()) return;
-    const spec = nativeMenuSpec(getMenus());
+    const spec = nativeMenuSpec(getMenus(), { titleCase: titleCase() });
     const text = JSON.stringify(spec);
     if (text === last) return;
     last = text;

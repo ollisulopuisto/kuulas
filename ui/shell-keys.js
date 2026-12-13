@@ -420,6 +420,8 @@ export function setupKeyboard({
           getApi: () => window.pywebview?.api,
           hasFocus: () => document.hasFocus(),
           onInstall: (ok) => syncWindowMenuHidden(document, ok),
+          // The Mac's English menu bar is in Title Case (Selkeä); Finnish stays as written.
+          titleCase: () => getLanguage() === "en",
         })
       : null;
   if (nativeSync) {

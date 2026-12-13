@@ -34,6 +34,15 @@ the app menu, on the main thread. Choosing an item calls
 `window.__kuulasNativeRun({id, arg})`, which runs the command through the same registry
 as the in-window bar, so enabled state and behaviour cannot drift apart.
 
+In English the native bar shows the names in Title Case, as Apple's apps do (Selkeä,
+owner 2026-12-12): `ui/title-case.js`, applied by `nativeMenuSpec` when the language is
+English. The names stay stored in sentence case, and the window's own menu, the palette,
+tooltips and Finnish keep it. A recent project's name is never changed.
+
+The accent colour comes from System Settings: `Bridge.system_accent` reads
+`NSColor.controlAccentColor` (`src/kuulas/system_accent.py`) and the page asks again when
+the window comes to the front, so a change there shows on the next switch to Kuulas.
+
 - pywebview 6.2.1 (cocoa `_recreate_menus`) still builds the app menu, Edit and View.
   Its Edit items (Cut, Copy, Paste, Select All) replace ours, because WKWebView needs
   the responder-chain items for text fields. Its Enter Full Screen closes our View.

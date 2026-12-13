@@ -169,12 +169,14 @@
   --p-slate-72-a9: rgb(139 164 219 / 0.09);
   --p-slate-86: #bed1f9;
 
-  --p-teal-24: #172225;
-  --p-teal-32: #133a35;
-  --p-teal-76: #3dc9b3;
-  --p-teal-76-a16: rgb(61 201 179 / 0.16);
-  --p-teal-76-a30: rgb(61 201 179 / 0.3);
-  --p-teal-80: #5ad6c2;
+  /* accent: teal is the fallback. In the Mac app system-accent.js replaces every
+     --p-accent-* with the person's system accent at the same OKLCH lightness (Selkeä). */
+  --p-accent-24: #172225;
+  --p-accent-32: #133a35;
+  --p-accent-76: #3dc9b3;
+  --p-accent-76-a16: rgb(61 201 179 / 0.16);
+  --p-accent-76-a30: rgb(61 201 179 / 0.3);
+  --p-accent-80: #5ad6c2;
 
   --p-violet-26: #271f2e;
   --p-violet-32: #382c41;
@@ -224,9 +226,9 @@
   --p-gray-30-b: #263036;
   --p-gray-37: #35414a;
   --p-gray-62: #7d878d;
-  --p-teal-49: #07705f;
-  --p-teal-44: #05604f;
-  --p-teal-43: #055e51;
+  --p-accent-49: #07705f;
+  --p-accent-44: #05604f;
+  --p-accent-43: #055e51;
   --p-amber-55: #9c6200;
   --p-amber-89: #efd9ad;
   --p-red-52: #b82c1a;
@@ -234,19 +236,19 @@
   --p-red-87: #efc9c2;
   --p-green-51-b: #167a40;
   --p-red-55-b: #c92f1b;
-  --p-teal-49-a22: rgb(7 112 95 / 0.22);
-  --p-teal-49-a28: rgb(7 112 95 / 0.28);
+  --p-accent-49-a22: rgb(7 112 95 / 0.22);
+  --p-accent-49-a28: rgb(7 112 95 / 0.28);
   --p-gray-54-b: #66717a;
   --p-gray-17-b: #0b1114;
   --p-gray-18-a38: rgb(14 19 22 / 0.38);
   --p-red-52-a14: rgb(184 44 26 / 0.14);
   --p-red-52-a10: rgb(184 44 26 / 0.1);
   --p-red-52-a20: rgb(184 44 26 / 0.2);
-  --p-teal-38: #04503f;
+  --p-accent-38: #04503f;
   --p-green-40-b: #0b5530;
   --p-amber-39: #633a00;
-  --p-teal-81: #98cdc2;
-  --p-teal-87: #bcdcd5;
+  --p-accent-81: #98cdc2;
+  --p-accent-87: #bcdcd5;
   --p-amber-53: #946000;
   --p-sky-54: #00789d;
   --p-sand-53: #76694f;
@@ -402,7 +404,7 @@
   color-scheme: light;
   --surface-app: var(--p-gray-79); /* behind everything; the 1 px gaps between docks */
   --surface-lane: var(--p-gray-89); /* timeline background */
-  --surface-lane-current: var(--p-teal-87); /* the current track's lane and header (↑/↓ cursor) */
+  --surface-lane-current: var(--p-accent-87); /* the current track's lane and header (↑/↓ cursor) */
   --surface-panel: var(--p-gray-87); /* headers, panels, top and status bars */
   --surface-raised: var(--p-gray-94-c); /* popovers, palette, toasts (with --shadow-raised) */
   --surface-sunken: var(--p-gray-93-c); /* inputs, wells, key chips */
@@ -417,14 +419,14 @@
   --text-tertiary: var(--p-gray-37); /* still >= 4.5:1: body text, never decoration */
   --text-disabled: var(--p-gray-62); /* disabled only (exempt from contrast) */
   --text-on-accent: var(--p-gray-100);
-  --accent: var(--p-teal-49); /* primary buttons, focus, range edges, the overview box */
-  --accent-hover: var(--p-teal-44);
-  --accent-text: var(--p-teal-38); /* accent-coloured text on panels */
-  --accent-subtle: var(--p-teal-81); /* selected rows, selected words */
+  --accent: var(--p-accent-49); /* primary buttons, focus, range edges, the overview box */
+  --accent-hover: var(--p-accent-44);
+  --accent-text: var(--p-accent-38); /* accent-coloured text on panels */
+  --accent-subtle: var(--p-accent-81); /* selected rows, selected words */
   --control-gain: var(--p-blue-46); /* gain only, independent of track identity */
   --block-level-cut: var(--p-slate-55); /* Level blocks: downward gain change, not quality */
   --control-pan: var(--p-violet-40); /* pan only; also marked with a dashed ring and dot */
-  --focus-ring: var(--p-teal-43);
+  --focus-ring: var(--p-accent-43);
   --warn: var(--p-amber-55); /* fills and strokes: solo, speed chip */
   --warn-text: var(--p-amber-39);
   --warn-subtle: var(--p-amber-89);
@@ -435,7 +437,7 @@
   --ok-text: var(--p-green-40-b);
   --playhead: var(--p-red-55-b);
   --play-start: var(--p-gray-37); /* where the last play started (hollow mark) */
-  --selection-range: var(--p-teal-49-a28); /* in/out band on the scoped lanes */
+  --selection-range: var(--p-accent-49-a28); /* in/out band on the scoped lanes */
   --gain-line: var(--p-gray-18-c);
   --automation-line: var(--p-gray-30-b);
   --ruler-text: var(--p-gray-30-b);
@@ -450,11 +452,11 @@
   --signal-candidate-fill: var(--p-red-52-a14);
   --signal-soft-cut: var(--p-red-52); /* a cut that kept its gap: edges and hatch */
   --signal-soft-cut-fill: var(--p-red-52-a10);
-  --signal-sibling: var(--p-teal-49); /* corner brackets: same recording as the selection */
+  --signal-sibling: var(--p-accent-49); /* corner brackets: same recording as the selection */
   --signal-collateral: var(--p-red-52); /* what a transcript cut also removes */
   --signal-collateral-fill: var(--p-red-52-a20);
-  --signal-preview: var(--p-teal-49); /* a preview is playing or shown (not committed) */
-  --signal-preview-fill: var(--p-teal-49-a22); /* the Auto-Silence preview's veil */
+  --signal-preview: var(--p-accent-49); /* a preview is playing or shown (not committed) */
+  --signal-preview-fill: var(--p-accent-49-a22); /* the Auto-Silence preview's veil */
   --signal-gate: var(--p-gray-89); /* the veil over a closed gate (lane colour) */
   /* Silent states (docs/design/SILENCE-VISUALS.md): the body under the dimmed ghost wave is
      much darker; the padlocks say "closed by Auto-Silence" / "mic kept open". */
@@ -558,7 +560,7 @@
     color-scheme: dark;
     --surface-app: var(--p-gray-18);
     --surface-lane: var(--p-gray-20);
-    --surface-lane-current: var(--p-teal-24);
+    --surface-lane-current: var(--p-accent-24);
     --surface-panel: var(--p-gray-22);
     --surface-raised: var(--p-gray-25);
     --surface-sunken: var(--p-gray-18-b);
@@ -573,14 +575,14 @@
     --text-tertiary: var(--p-gray-68);
     --text-disabled: var(--p-gray-48);
     --text-on-accent: var(--p-gray-22-b);
-    --accent: var(--p-teal-76);
-    --accent-hover: var(--p-teal-80);
-    --accent-text: var(--p-teal-80);
-    --accent-subtle: var(--p-teal-32);
+    --accent: var(--p-accent-76);
+    --accent-hover: var(--p-accent-80);
+    --accent-text: var(--p-accent-80);
+    --accent-subtle: var(--p-accent-32);
     --control-gain: var(--p-blue-88);
     --block-level-cut: var(--p-slate-72); /* Level blocks: downward gain change, not quality */
     --control-pan: var(--p-label-purple-74);
-    --focus-ring: var(--p-teal-80);
+    --focus-ring: var(--p-accent-80);
     --warn: var(--p-amber-81);
     --warn-text: var(--p-amber-84);
     --warn-subtle: var(--p-amber-30);
@@ -591,7 +593,7 @@
     --ok-text: var(--p-green-82);
     --playhead: var(--p-red-71);
     --play-start: var(--p-gray-68);
-    --selection-range: var(--p-teal-76-a30);
+    --selection-range: var(--p-accent-76-a30);
     --gain-line: var(--p-gray-94-b);
     --automation-line: var(--p-gray-76);
     --ruler-text: var(--p-gray-76);
@@ -606,11 +608,11 @@
     --signal-candidate-fill: var(--p-red-73-a13);
     --signal-soft-cut: var(--p-red-73);
     --signal-soft-cut-fill: var(--p-red-73-a9);
-    --signal-sibling: var(--p-teal-76);
+    --signal-sibling: var(--p-accent-76);
     --signal-collateral: var(--p-red-73);
     --signal-collateral-fill: var(--p-red-73-a20);
-    --signal-preview: var(--p-teal-76);
-    --signal-preview-fill: var(--p-teal-76-a16);
+    --signal-preview: var(--p-accent-76);
+    --signal-preview-fill: var(--p-accent-76-a16);
     --signal-gate: var(--p-gray-20);
     --signal-silent-body: var(--p-black-a75); /* much darker: owner, 2026-11-20 */
     --signal-silent-hatch: var(--p-gray-94-a22);
@@ -710,7 +712,7 @@
   color-scheme: dark;
   --surface-app: var(--p-gray-18);
   --surface-lane: var(--p-gray-20);
-  --surface-lane-current: var(--p-teal-24);
+  --surface-lane-current: var(--p-accent-24);
   --surface-panel: var(--p-gray-22);
   --surface-raised: var(--p-gray-25);
   --surface-sunken: var(--p-gray-18-b);
@@ -725,14 +727,14 @@
   --text-tertiary: var(--p-gray-68);
   --text-disabled: var(--p-gray-48);
   --text-on-accent: var(--p-gray-22-b);
-  --accent: var(--p-teal-76);
-  --accent-hover: var(--p-teal-80);
-  --accent-text: var(--p-teal-80);
-  --accent-subtle: var(--p-teal-32);
+  --accent: var(--p-accent-76);
+  --accent-hover: var(--p-accent-80);
+  --accent-text: var(--p-accent-80);
+  --accent-subtle: var(--p-accent-32);
   --control-gain: var(--p-blue-88);
   --block-level-cut: var(--p-slate-72); /* Level blocks: downward gain change, not quality */
   --control-pan: var(--p-label-purple-74);
-  --focus-ring: var(--p-teal-80);
+  --focus-ring: var(--p-accent-80);
   --warn: var(--p-amber-81);
   --warn-text: var(--p-amber-84);
   --warn-subtle: var(--p-amber-30);
@@ -743,7 +745,7 @@
   --ok-text: var(--p-green-82);
   --playhead: var(--p-red-71);
   --play-start: var(--p-gray-68);
-  --selection-range: var(--p-teal-76-a30);
+  --selection-range: var(--p-accent-76-a30);
   --gain-line: var(--p-gray-94-b);
   --automation-line: var(--p-gray-76);
   --ruler-text: var(--p-gray-76);
@@ -758,11 +760,11 @@
   --signal-candidate-fill: var(--p-red-73-a13);
   --signal-soft-cut: var(--p-red-73);
   --signal-soft-cut-fill: var(--p-red-73-a9);
-  --signal-sibling: var(--p-teal-76);
+  --signal-sibling: var(--p-accent-76);
   --signal-collateral: var(--p-red-73);
   --signal-collateral-fill: var(--p-red-73-a20);
-  --signal-preview: var(--p-teal-76);
-  --signal-preview-fill: var(--p-teal-76-a16);
+  --signal-preview: var(--p-accent-76);
+  --signal-preview-fill: var(--p-accent-76-a16);
   --signal-gate: var(--p-gray-20);
   --signal-silent-body: var(--p-black-a75); /* much darker: owner, 2026-11-20 */
   --signal-silent-hatch: var(--p-gray-94-a22);
