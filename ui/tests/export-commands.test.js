@@ -297,6 +297,66 @@ describe("asking where to export", () => {
     });
     assert.equal(asked, 0);
   });
+
+  // M1 check 11: the owner names the mix file in the Mac's own save dialog.
+  const saveHint = async () => ({ folder: "/p/Ep exports", title: "Ep - Short" });
+
+  test("a mix in the desktop window asks for the file in the save dialog", async () => {
+    const asked = [];
+    const bridge = {
+      choose_export_file: async (start, name) => {
+        asked.push([start, name]);
+        return "/out/My cut.mp3";
+      },
+      choose_export_folder: async () => assert.fail("no folder chooser for a mix"),
+    };
+    const options = await exportRequest({
+      what: "mix",
+      format: "mp3",
+      ext: "mp3",
+      ask: true,
+      bridge,
+      hint: saveHint,
+    });
+    assert.deepEqual(options, { format: "mp3", file: "/out/My cut.mp3" });
+    assert.deepEqual(asked, [["/p/Ep exports", "Ep - Short.mp3"]]);
+  });
+
+  test("the save dialog suggests the typed name, made safe for a file", async () => {
+    const asked = [];
+    const bridge = {
+      choose_export_file: async (_start, name) => {
+        asked.push(name);
+        return "/out/x.flac";
+      },
+    };
+    await exportRequest({
+      what: "mix",
+      name: " Cut/for Maija ",
+      ext: "flac",
+      ask: true,
+      bridge,
+      hint: saveHint,
+    });
+    await exportRequest({ what: "mix", ask: true, bridge, hint: saveHint });
+    assert.deepEqual(asked, ["Cut-for Maija.flac", "Ep - Short"]);
+  });
+
+  test("cancelling the save dialog starts nothing", async () => {
+    const bridge = { choose_export_file: async () => null };
+    assert.equal(await exportRequest({ what: "mix", ask: true, bridge, hint: saveHint }), null);
+  });
+
+  test("tracks still choose a folder, and quick exports ask nothing", async () => {
+    const bridge = {
+      choose_export_file: async () => assert.fail("tracks are a folder of files"),
+      choose_export_folder: async () => "/chosen",
+    };
+    assert.deepEqual(await exportRequest({ what: "tracks", ask: true, bridge, hint: saveHint }), {
+      folder: "/chosen",
+    });
+    assert.deepEqual(await exportRequest({ what: "mix", ask: false, bridge, hint: saveHint }), {});
+  });
 });
 
 describe("export formats", () => {

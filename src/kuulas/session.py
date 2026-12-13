@@ -1637,16 +1637,18 @@ class Session(SyncSession):
         ``format``, ``bit_depth``, ``kbps`` or ``folder`` the caller chose."""
         return export_module.options("mix", export_module.MIX_FILE, args or {})
 
-    def _export_job(self, export_args: dict, title: str) -> list[str]:
+    def _export_job(self, export_args: dict, title: str,
+                    exact: str | None = None) -> list[str]:
         """Queue ONE export as a background job. Bad settings and a read-only
-        project fail now. ``last_export_folder`` becomes where it went."""
+        project fail now. ``last_export_folder`` becomes where it went. ``exact``:
+        the file name chosen in a save dialog (``export.saved_file``)."""
         export_module.check(self, export_args)
 
         def run(progress):
             try:
                 result = export_module.run(
                     self, export_args, lambda fraction, _message: progress(fraction),
-                    progress.cancelled_event)
+                    progress.cancelled_event, exact=exact)
             except export_module.ExportError:
                 if progress.cancelled:
                     raise JobCancelledError from None
@@ -1664,8 +1666,16 @@ class Session(SyncSession):
         return self._export_job(self.tracks_export_args(args), t("job.export_tracks"))
 
     def export_mix(self, args: dict | None = None) -> list[str]:
-        """Queue ONE job that exports the mix as one file (see ``mix_export_args``)."""
-        return self._export_job(self.mix_export_args(args), t("job.export_mix"))
+        """Queue ONE job that exports the mix as one file (see ``mix_export_args``).
+        ``file``: the whole path chosen in the desktop window's save dialog; its
+        folder and name replace ``folder`` and ``name``."""
+        args = dict(args or {})
+        exact = None
+        if "file" in args:
+            folder, exact = export_module.saved_file(self, args.pop("file"))
+            args.pop("name", None)
+            args["folder"] = folder
+        return self._export_job(self.mix_export_args(args), t("job.export_mix"), exact)
 
     def automix_live_add(self, line: str) -> None:
         """One more line the automixer printed (any thread)."""
@@ -2074,10 +2084,15 @@ class Session(SyncSession):
         folder chooser starts here."""
         with self.lock:
             saved = self.history.meta_json("export", {}).get("folder")
+            h = self.history
+            edit = next((e["name"] for e in h.edits() if e["id"] == h.edit), h.edit)
+            # The name the desktop save dialog suggests: project, then the edit unless
+            # it is the main one, as export file names start.
+            title = export_names.title(self.package.path.stem, h.edit, edit)
         if saved:
-            return {"folder": str(saved), "remembered": True}
+            return {"folder": str(saved), "remembered": True, "title": title}
         default = self.package.path.parent / f"{self.package.path.stem} exports"
-        return {"folder": str(default), "remembered": False}
+        return {"folder": str(default), "remembered": False, "title": title}
 
     def export_settings(self) -> dict:
         """What the export dialog starts from: the remembered settings of the mix and

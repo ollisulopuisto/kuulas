@@ -42,12 +42,22 @@ function row(label, control, ...help) {
 /**
  * `t` translates; `formats()` -> [{ id, label }] the server offers (null until known);
  * `canChooseFolder()` -> whether a native folder chooser exists (the desktop window);
+ * `canSaveFile()` -> whether a native save dialog exists: then a mix asks for its file there,
+ * name included, and the name field is not shown (M1 check 11);
  * `context()` -> Promise<{ server, memory, state, frames }>: GET /api/export-settings, the
  * per-project scope memory, { project, inPoint, outPoint } and the length of the edit in frames;
  * `saveMemory(memory)` keeps the scope memory; `onStart({ what, body, ask })` runs the export.
  * Returns { element, open(kind) } with kind "mix" or "tracks" (all tracks).
  */
-export function createExportDialog({ t, formats, canChooseFolder, context, saveMemory, onStart }) {
+export function createExportDialog({
+  t,
+  formats,
+  canChooseFolder,
+  canSaveFile = () => false,
+  context,
+  saveMemory,
+  onStart,
+}) {
   const dialog = element("dialog", { className: "cheatsheet automix-dialog export-dialog" });
   dialog.setAttribute("aria-labelledby", "export-dialog-title");
   const heading = element("h2", { id: "export-dialog-title" });
@@ -138,6 +148,7 @@ export function createExportDialog({ t, formats, canChooseFolder, context, saveM
   const nameRow = row(t("ui.exportdialog.name"), nameInput, nameNote);
   const ask = element("input", { type: "checkbox", name: "ask" });
   const askRow = row(t("ui.exportdialog.ask"), ask);
+  const askLabel = askRow.querySelector(".form-label");
 
   // Mute and solo: always said.
   const silence = element("p", { className: "export-silence", role: "note" });
@@ -329,6 +340,10 @@ export function createExportDialog({ t, formats, canChooseFolder, context, saveM
     lufsInput.value = options.lufs === null ? "" : String(options.lufs);
     ask.checked = options.ask;
     askRow.hidden = !canChooseFolder();
+    // A mix in the desktop window is named in the save dialog, not here.
+    const saveDialog = mix && !stems() && canSaveFile();
+    askLabel.textContent = t(saveDialog ? "ui.exportdialog.ask_file" : "ui.exportdialog.ask");
+    nameRow.hidden = saveDialog && options.ask;
     nameInput.placeholder = t("ui.exportdialog.name_placeholder", {
       project: ctx.server?.title ?? "",
     });
@@ -386,6 +401,7 @@ export function createExportDialog({ t, formats, canChooseFolder, context, saveM
   });
   ask.addEventListener("change", () => {
     options.ask = ask.checked;
+    paint(); // the name field shows only when the save dialog will not ask for it
   });
 
   form.addEventListener("submit", (event) => {

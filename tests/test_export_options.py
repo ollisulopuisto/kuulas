@@ -210,3 +210,82 @@ def export_options_for(session, ids):
     return export.options("mix", export.MIX_FILE, {
         "range": [RATE, 3 * RATE], "track_ids": ids,
         "folder": str(session.package.path.parent / "sel")})
+
+
+# -- a file named in the desktop window's save dialog (M1 check 11) ----------------------
+# The owner wanted to name the file in the Mac's own save dialog rather than in the
+# export options. The dialog has asked "Replace?" for an existing file, so that file is
+# replaced; recorded or imported audio and the project package never are (ground rule 17).
+
+
+def test_a_file_chosen_in_the_save_dialog_gets_exactly_that_name(session, tmp_path):
+    target = tmp_path / "o" / "My cut.flac"
+    result = done(session, session.export_mix({"file": str(target)})[0])
+    assert Path(result["path"]) == target
+    assert sf.info(target).frames == session.state.length
+    assert sorted(p.name for p in target.parent.iterdir()) == ["My cut.flac"]
+
+
+def test_the_extension_follows_the_format(session, tmp_path):
+    folder = tmp_path / "o"
+    a = done(session, session.export_mix(
+        {"file": str(folder / "Show.mp3"), "format": "wav"})[0])
+    assert Path(a["path"]).name == "Show.wav"
+    # A dot that is not an audio extension is part of the name.
+    b = done(session, session.export_mix(
+        {"file": str(folder / "Show 1.2"), "format": "wav"})[0])
+    assert Path(b["path"]).name == "Show 1.2.wav"
+
+
+def test_the_save_dialog_may_replace_an_earlier_export(session, tmp_path):
+    target = tmp_path / "o" / "Mix.flac"
+    target.parent.mkdir()
+    target.write_bytes(b"an earlier export")
+    result = done(session, session.export_mix({"file": str(target)})[0])
+    assert Path(result["path"]) == target
+    assert sf.info(target).frames == session.state.length
+    assert sorted(p.name for p in target.parent.iterdir()) == ["Mix.flac"]
+
+
+def test_the_save_dialog_never_replaces_project_audio(session, tmp_path):
+    source = tmp_path / "src" / "Olli.wav"
+    before = source.read_bytes()
+    with pytest.raises(export.ExportError):
+        session.export_mix({"file": str(source), "format": "wav"})
+    assert source.read_bytes() == before
+
+
+def test_the_save_dialog_never_writes_into_the_project(session, tmp_path):
+    with pytest.raises(export.ExportError):
+        session.export_mix({"file": str(session.package.path / "mix.flac")})
+    assert not (session.package.path / "mix.flac").exists()
+
+
+@pytest.mark.parametrize("bad", ["relative.flac", "", "/a/../b.flac", "/x/\0.flac", 7])
+def test_a_bad_save_path_is_refused(session, bad):
+    with pytest.raises(export.ExportError):
+        session.export_mix({"file": bad})
+
+
+def test_a_saved_name_is_not_remembered_for_the_next_export(session, tmp_path):
+    done(session, session.export_mix({"file": str(tmp_path / "o" / "Once.flac")})[0])
+    later = done(session, session.export_mix({"folder": str(tmp_path / "p")})[0])
+    assert "Once" not in Path(later["path"]).name
+    assert " v1." in Path(later["path"]).name
+    # The folder of the save dialog is remembered, as for a chosen folder.
+    assert session.export_folder_hint()["folder"] == str(tmp_path / "p")
+
+
+def test_the_route_takes_a_saved_file_and_refuses_a_bad_one(session, tmp_path):
+    client = client_for(session, tmp_path)
+    target = tmp_path / "o" / "Routed.flac"
+    response = client.post("/api/export-mix", json={"file": str(target)})
+    assert response.status_code == 202
+    done(session, response.json()["jobs"][0])
+    assert target.exists()
+    assert client.post("/api/export-mix", json={"file": "nope.flac"}).status_code == 400
+
+
+def test_the_folder_hint_suggests_a_file_name(session, tmp_path):
+    hint = client_for(session, tmp_path).get("/api/export-folder").json()
+    assert hint["title"] == "Episode"

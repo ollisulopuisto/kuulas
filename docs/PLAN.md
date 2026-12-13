@@ -1120,7 +1120,7 @@ from what the installed ffmpeg actually offers (`ffmpeg -encoders`), and hardwar
 there is one (on macOS the AudioToolbox AAC encoder `aac_at`; audio encoding is cheap, so this is a
 convenience, not a speed need; hardware acceleration matters for video, which is out of scope).
 
-Status: done in v26.10.16.14 (WAV/FLAC/MP3, selection, stems, mastering, versioned names; 49 export tests, mastering tests need a writable `NUMBA_CACHE_DIR`; export dialog is UI work, not built). Needs WP1.
+Status: done in v26.10.16.14 (WAV/FLAC/MP3, selection, stems, mastering, versioned names; 49 export tests, mastering tests need a writable `NUMBA_CACHE_DIR`). The options dialog (WP74) chooses the whole mix, the in/out range or tracks, format, bitrate and loudness. Since 2026-12-13 the Mac app names a mix in the native save dialog (`Bridge.choose_export_file`, request field `file`, checked by `export.saved_file`): that file is written with the format's extension and may replace an earlier export, never a project file. Needs WP1.
 
 Command `export` `{path, format: "wav"|"flac"|"mp3", bit_depth: 16|24,
 mp3_kbps: 64..320 (default 128 mono master, 192 stereo), range?: [start, end],

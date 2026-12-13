@@ -374,6 +374,7 @@ def test_bridge_reports_when_opening_transcription_jobs_fails(session, tmp_path)
 class _FakeWebview:
     class FileDialog:
         FOLDER = "folder"
+        SAVE = "save"
 
 
 class _FakeWindow:
@@ -422,7 +423,8 @@ def test_choose_export_folder_starts_at_the_nearest_existing_folder(tmp_path):
 
 def test_export_folder_hint_defaults_next_to_the_project(session, tmp_path):
     hint = session.export_folder_hint()
-    assert hint == {"folder": str(tmp_path / "Episode exports"), "remembered": False}
+    assert hint == {"folder": str(tmp_path / "Episode exports"), "remembered": False,
+                    "title": "Episode"}
     assert not (tmp_path / "Episode exports").exists()  # made only on export
 
 
@@ -431,7 +433,8 @@ def test_chosen_folder_is_the_parent_and_is_remembered(session, tmp_path):
     result = wait(session, session.export_tracks({"folder": str(chosen)})[0])["result"]
     assert Path(result["path"]).parent == chosen
     assert Path(result["path"]).is_dir()
-    assert session.export_folder_hint() == {"folder": str(chosen), "remembered": True}
+    assert session.export_folder_hint() == {"folder": str(chosen), "remembered": True,
+                                            "title": "Episode"}
 
 
 def test_get_export_folder_route(session, tmp_path):
@@ -440,7 +443,7 @@ def test_get_export_folder_route(session, tmp_path):
     with TestClient(create_app(session, _NoEngine(), language="en", ui_dir=ui)) as client:
         r = client.get("/api/export-folder")
         default = str(tmp_path / "Episode exports")
-        assert r.json() == {"folder": default, "remembered": False}
+        assert r.json() == {"folder": default, "remembered": False, "title": "Episode"}
 
 
 def test_tracks_json_lists_hand_made_mutes_and_gate_apart_on_the_stem_clock(session):
@@ -477,3 +480,38 @@ def test_bridge_reveals_only_the_last_automixer_log(session, tmp_path):
     assert ran[0][-1] == str(kept)
     session.last_automix_log = str(tmp_path / "gone.txt")
     assert bridge.reveal_automix_log() is False
+
+
+# The mix's save dialog (M1 check 11): the owner names the file in the Mac's own dialog.
+
+
+def test_choose_export_file_returns_the_path(tmp_path):
+    start = tmp_path / "Episode exports"
+    start.mkdir()
+    bridge = _bridge(tmp_path, str(tmp_path / "out" / "Cut.flac"))  # macOS: one str
+    assert bridge.choose_export_file(str(start), "Episode.flac") == str(
+        tmp_path / "out" / "Cut.flac")
+    [(kind, options)] = bridge._window.calls
+    assert kind == "save"
+    assert options["directory"] == str(start)
+    assert options["save_filename"] == "Episode.flac"
+
+
+def test_choose_export_file_none_on_cancel(tmp_path):
+    assert _bridge(tmp_path, None).choose_export_file(str(tmp_path), "a.flac") is None
+    assert _bridge(tmp_path, []).choose_export_file(str(tmp_path), "a.flac") is None
+
+
+@pytest.mark.parametrize(("start", "name"), [
+    (None, "a.flac"), (3, "a.flac"), ("bad\0path", "a.flac"),
+    ("/x", None), ("/x", 3), ("/x", "a/b.flac"), ("/x", "bad\0.flac"), ("/x", "x" * 300)])
+def test_choose_export_file_rejects_bad_hints(tmp_path, start, name):
+    bridge = _bridge(tmp_path, str(tmp_path / "a.flac"))
+    assert bridge.choose_export_file(start, name) is None
+    assert bridge._window.calls == []
+
+
+def test_choose_export_file_starts_at_the_nearest_existing_folder(tmp_path):
+    bridge = _bridge(tmp_path, None)
+    bridge.choose_export_file(str(tmp_path / "Episode exports"), "a.flac")
+    assert bridge._window.calls[0][1]["directory"] == str(tmp_path)
