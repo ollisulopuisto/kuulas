@@ -510,6 +510,25 @@ class Bridge:
         got = self._dialog(self._webview.FileDialog.FOLDER, directory=str(folder))
         return got[0] if got else None
 
+    def choose_export_file(self, start: str | None = None,
+                           name: str | None = None) -> str | None:
+        """Native save dialog for a mix export (M1 check 11: the owner names the file
+        there rather than in the export options): the chosen path, or None when
+        cancelled. The page passes only hints: where the dialog opens (the nearest
+        folder that exists) and the suggested file name. The server checks the
+        answer (``export.saved_file``) before writing anything."""
+        if not isinstance(start, str) or not start or "\0" in start:
+            return None
+        if (not isinstance(name, str) or not name or len(name) > 255
+                or any(c in name for c in "/\\\0")):
+            return None
+        folder = Path(start)
+        while not folder.is_dir() and folder != folder.parent:
+            folder = folder.parent
+        got = self._dialog(self._webview.FileDialog.SAVE, directory=str(folder),
+                           save_filename=name)
+        return got[0] if got else None
+
     def pick_project_folder(self) -> str | None:
         """Native folder chooser for "Open a project..." in the Clipboard tab:
         the chosen folder, or None when cancelled. It only names a folder; the

@@ -317,6 +317,47 @@ def _validate_folder(folder: object) -> str:
     return norm
 
 
+#: Extensions a name typed in a save dialog may end in; they give way to the format's own.
+_AUDIO_SUFFIXES = frozenset({f".{f.ext}" for f in export_formats.ALL_FORMATS}
+                            | {".aif", ".wave", ".mp4", ".oga", ".aac"})
+
+
+def saved_file(session, value: object) -> tuple[str, str]:
+    """``(folder, stem)`` of a file the owner named in the desktop window's save dialog
+    (M1 check 11). The extension follows the chosen format, so an audio extension in
+    the typed name is dropped and any other dot stays part of the name. The dialog
+    asked before replacing a file, so ``run`` may replace one; but never a file whose
+    bytes are the project's audio, and never inside the project package (ground rule
+    17): those are refused here, before a job is queued, and again before writing."""
+    if not isinstance(value, str) or not value.strip() or "\0" in value:
+        raise _fail("error.export.bad_file", path=str(value or "")[:200])
+    path = Path(value)
+    if not path.is_absolute() or ".." in path.parts or not path.name:
+        raise _fail("error.export.bad_file", path=value[:200])
+    folder = _validate_folder(str(path.parent))
+    stem = path.stem if path.suffix.lower() in _AUDIO_SUFFIXES else path.name
+    if not stem.strip():
+        raise _fail("error.export.bad_file", path=value[:200])
+    _refuse_project_file(session, path)
+    return folder, stem
+
+
+def _refuse_project_file(session, path: Path) -> None:
+    """Refuse a target inside the project package, or an existing file that holds
+    audio the project uses (a recording or a linked import)."""
+    package = Path(os.path.realpath(session.package.path))
+    real = Path(os.path.realpath(path))
+    if real == package or package in real.parents:
+        raise _fail("error.export.project_file", path=str(path))
+    if real.is_file():
+        try:
+            known = session.store.find(real)
+        except OSError:
+            known = None
+        if known is not None:
+            raise _fail("error.export.project_file", path=str(path))
+
+
 def _settings(kind: str, remembered: dict | None, args: dict) -> dict[str, Any]:
     """Defaults, then the last settings of this kind, then ``args``; checked."""
     if kind not in KINDS:
@@ -929,20 +970,27 @@ def check(session, args: dict) -> None:
 
 def run(session, args: dict, progress: Progress | None = None,
         cancel: threading.Event | None = None, workers: int | None = None,
-        *, file_name: str | None = None) -> dict:
+        *, file_name: str | None = None, exact: str | None = None) -> dict:
     """Export; see the module docstring. ``args`` carries ``kind`` (default
     ``mix``) and any settings to change; the rest come from the last export of
     that kind. ``file_name`` (a whole file name, extension included) is for the
     region batch: the file gets exactly that name, and the export is not
     versioned, remembered or checkpointed (the batch does that once). Returns
     ``{"kind", "path", "paths", "version", "skipped", "unchanged_since",
-    "master", "message"}``. Raises ``ExportError``.
+    "master", "message"}``. Raises ``ExportError``. ``exact`` (a stem from
+    ``saved_file``) is a name chosen in a save dialog: the file gets that name and
+    the format's extension, replaces a file already there (the dialog asked), and is
+    remembered and checkpointed like any export, except that the name is not kept
+    as the template for the next one.
     """
     job = _snapshot(session, args.get("kind", "mix"), args)
     workers = workers or min(8, os.cpu_count() or 1)
+    template = job.settings.get("template")
     if file_name is not None:
         job.settings["template"] = (
             Path(file_name).stem.replace("{", "{{").replace("}", "}}") + ".{ext}")
+    elif exact is not None:
+        job.settings["template"] = exact.replace("{", "{{").replace("}", "}}") + ".{ext}"
 
     def say(fraction: float, message: str = "") -> None:
         if progress is not None:
@@ -953,6 +1001,8 @@ def run(session, args: dict, progress: Progress | None = None,
     with session.lock:
         runs = session.history.meta_json("export", {}).get("runs", {})
     last = None if file_name is not None else runs.get(f"{job.kind}|{series}")
+    if exact is not None:
+        last = None  # asked for by name: always rendered, never "unchanged since"
     reuse = bool(last and last["digest"] == job.digest)
     if reuse:
         old = folder / _name(job, last["n"])
@@ -981,9 +1031,12 @@ def run(session, args: dict, progress: Progress | None = None,
         folder.mkdir(parents=True, exist_ok=True)
     except OSError as e:
         raise _fail("error.export.cannot_write", path=str(folder), error=str(e)) from e
-    while file_name is None and not reuse and (folder / _name(job, n)).exists():
+    while (file_name is None and exact is None and not reuse
+           and (folder / _name(job, n)).exists()):
         n += 1  # never overwrite a file we did not make
     target = folder / _name(job, n)
+    if exact is not None:
+        _refuse_project_file(session, target)  # the format may have changed the name
 
     scratch: list[Path] = []
     master_result = None
@@ -1010,6 +1063,8 @@ def run(session, args: dict, progress: Progress | None = None,
                 "version": n, "skipped": False, "unchanged_since": None,
                 "master": master_result, "message": "", "settings": job.settings,
                 "placeholders_skipped": job.placeholders, **_counts(job)}
+    if exact is not None:
+        job.settings["template"] = template  # the typed name was for this file only
     return _finish(session, job, n, series, target, paths, master_result, say)
 
 

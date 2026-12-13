@@ -48,7 +48,6 @@ Times are Helsinki. Add every new report here in the same session it is raised.
 | 104 | 21.10 | Focus mode key: F was taken by Fit selection | answered 2026-10-21: F stays Fit selection (zoom is used far more than a mode toggle), focus is Shift+F; owner to close |
 | 95 | 20.10 | Local dmg build (`scripts/build_dmg.sh --out ~/Desktop/kuulas-dmg`) leaves the folder empty | open: needs the script's last output; the GitHub-built dmg works |
 | 93 | 19.10 | Automixer options dialog needs a redesign (all fields in one long list, empty fields, no grouping or explanations) | open, in progress |
-| 92 | 19.10 | Export: it always exports the whole session; no way in the dialog to export only the in/out range or chosen tracks; MP3 export does not ask for settings (bitrate); the dialog does not say that muted or not-soloed tracks come out as silence (the backend supports a range, track export and bitrates) | open, in progress |
 | 91 | 19.10 | (superseded by WP83: sync never moves partners) Dragging a clip from track 2 to track 3 while it is in sync with a clip on track 1 also moves the partner from track 1 to track 2 (track 2 ends up empty). Probably the same cause as 83 (clips could not be moved) | in progress: a vertical drag with group editing on moves only the grabbed clip to the new track; sync partners follow in time only (M1 step 7) |
 | 84 | 19.10 | Moving a synced clip out and back (R) leaves a hole: what the clip covered is not revealed | open, needs the owner's choice: extend the neighbours automatically (when source-contiguous) or a "fill the gap" command |
 | 83 | 19.10 | Clips could not be moved after some session work (could not reproduce) | open, needs the exact symptom from the owner |
@@ -62,6 +61,7 @@ Times are Helsinki. Add every new report here in the same session it is raised.
 
 | # | Raised | Issue | Fixed in |
 |---|---|---|---|
+| 92 | 19.10 | Export: always the whole session; no in/out range or chosen tracks; no MP3 bitrate; no word that muted or not-soloed tracks come out as silence | File > Export mix (options)… has the whole mix, the in/out range or chosen tracks, the bitrate for MP3 and the other lossy formats, and always names the tracks that come out silent (built earlier, this row was not updated). New (2026-12-13): in the Mac app the mix is named in the Mac's own save dialog (M1 check 11); it may replace an earlier export but never a recording, an imported file or the project. Check: export a range, two tracks, an MP3 at 256 kbps, and name a file in the save dialog |
 | 103 | 21.10 | The dmg build failed for hours (ffmpeg download host answered 521) | cache + fallback release asset (v26.10.20.28); built and published since |
 | 102 | 21.10 | The automix toast showed raw "[automixer] block ..." lines | events consumer keeps the structured toast (v26.10.20.29, redesigned .31); owner updated to main |
 | 101 | 21.10 | One clip cannot be taken out of Auto-Silence (toggling mute does not help) | "Keep the mic open under the selected clips" (v26.10.20.30); Inspector row "Mic kept open" (v.37); not tried |

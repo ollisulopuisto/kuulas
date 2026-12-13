@@ -102,16 +102,38 @@ export function exportNotice(job, t, what = "tracks", selectionText = "") {
 export const tracksNotice = (job, t) => exportNotice(job, t, "tracks");
 
 /**
- * The body of an export request, or null when the owner cancelled. In the desktop window
- * (`bridge` has choose_export_folder) and when `ask`, a native folder chooser opens first,
- * starting at `hint()` ({ folder }: the remembered folder or `<project> exports`); the chosen
- * folder is the parent the server puts the export's own sub-folder / file in. Without a
- * bridge (plain browser) or when not asking, no folder is sent and the server uses the
- * remembered or default one.
+ * The file name the save dialog suggests: the typed name, else `title` (the project and the
+ * edit, GET /api/export-folder), with the format's extension when known. A slash or a
+ * control character cannot be in a file name, so it becomes "-".
  */
-export async function exportRequest({ format, ask, bridge, hint, onAsk }) {
+export function suggestedFile(name, title, ext) {
+  const base = (name ?? "").trim() || (title ?? "").trim();
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what it removes
+  const safe = base.replace(/[/\\\u0000-\u001f]/g, "-");
+  return ext ? `${safe}.${ext}` : safe;
+}
+
+/**
+ * The body of an export request, or null when the owner cancelled. When `ask` in the desktop
+ * window, a native dialog opens first, starting at `hint()` ({ folder, title }: the remembered
+ * folder or `<project> exports`, and the name to suggest):
+ *   - a mix (`what` "mix") opens the save dialog (bridge.choose_export_file), so the owner
+ *     names the file there (M1 check 11); its path goes as `file`, and the server writes
+ *     exactly that file with the format's extension;
+ *   - tracks open the folder chooser; the chosen folder is the parent the server puts the
+ *     export's own sub-folder in.
+ * Without a bridge (plain browser) or when not asking, nothing is sent and the server uses
+ * the remembered or default folder and its versioned names.
+ */
+export async function exportRequest({ what, format, ext, name, ask, bridge, hint, onAsk }) {
   const options = format ? { format } : {};
-  if (!ask || typeof bridge?.choose_export_folder !== "function") return options;
+  if (!ask) return options;
+  if (what === "mix" && typeof bridge?.choose_export_file === "function") {
+    const { folder: start, title } = await hint();
+    const file = await bridge.choose_export_file(start, suggestedFile(name, title, ext));
+    return file ? { ...options, file } : null;
+  }
+  if (typeof bridge?.choose_export_folder !== "function") return options;
   const { folder: start } = await hint();
   onAsk?.();
   const folder = await bridge.choose_export_folder(start);

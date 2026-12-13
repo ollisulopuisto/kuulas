@@ -2807,9 +2807,13 @@ async function startExport(
 ) {
   if (exportJob) return;
   try {
-    // Desktop window: the native folder chooser first; cancelling ends here, quietly.
+    // Desktop window: the native save dialog (a mix) or folder chooser (tracks) first;
+    // cancelling ends here, quietly.
     const options = await exportRequest({
+      what,
       format,
+      ext: exportFormatList?.find((item) => item.id === format)?.ext,
+      name: extra.name,
       ask,
       bridge: globalThis.pywebview?.api,
       hint: () => api.exportFolder(),
@@ -3664,6 +3668,7 @@ function openExportDialog(what) {
     t,
     formats: () => exportFormatList,
     canChooseFolder: () => typeof globalThis.pywebview?.api?.choose_export_folder === "function",
+    canSaveFile: () => typeof globalThis.pywebview?.api?.choose_export_file === "function",
     context: async () => {
       const server = await api.exportSettings();
       exportProject = server.project;
