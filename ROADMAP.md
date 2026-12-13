@@ -1,16 +1,21 @@
 # kuulas roadmap
 
-Current release: **v26.11.8.1**, prepared on 2026-11-08. It includes all of
-v26.11.7.1 plus manual sync-point alignment between recordings, preserving
-existing sync partners and applying the usual overwrite behavior. The release
-notes are in [CHANGELOG.md](CHANGELOG.md).
+Current release: **v26.12.5.1**, prepared on 2026-12-05. Since v26.11.8.1 the
+releases added: the core-loop and paged first-run onboarding card, with a "Tips"
+chip after it is hidden; live transcription as an opt-in (#206); notices when a
+background transcription ends, and a prompt when Kuulas is closed while one runs;
+Colab progress with a heartbeat and the age of the last update; Orukeet as the
+default local engine; Backspace deleting an in-out range; Ctrl+Tab edit stops that
+include silence borders; the Auto-Silence progress ring; the audio buffer setting in
+Preferences; partial sync of separately recorded sets; native menu key equivalents;
+and a Mac app built with the library versions the tests ran on. The release notes
+are in [CHANGELOG.md](CHANGELOG.md).
 
-Main is ahead of that release (to 2026-11-13, not yet in a release): the core-loop
-onboarding card (five keys, ticked as each command runs), live transcription as an opt-in
-(off by default, toggle before or during a take, #206), the Finder DMG welcome layout,
-the microphone permission for Developer ID builds, a fix for path traversal in media
-import, reconciling stale background transcriptions after a reboot, and PR CI that gates
-on the macOS test shards before the Linux ones.
+Main is ahead of that release (to 2026-12-13, not yet in a release): the Mac's
+system accent colour and Title Case menus (#412), filled buttons in the exact accent
+with black or white text by contrast (#414), faster transcript search (#409), a
+deterministic recorder stall test that no longer breaks the .dmg build (#415), and
+naming the exported mix in the Mac's own save dialog (#416, BUGS 92).
 
 Kuulas is a keyboard-first, speech-aware multitrack editor for spoken-word
 audio, with transcript and audio edits linked. It is an editor first; basic multitrack recording exists (R22, WP12a to WP12c). Loopback,
@@ -36,6 +41,9 @@ does not complete the remaining all-edits/export-alongside work.
 ## Current owner checks
 
 - Finish the outstanding M1 checks in [docs/M1-VERIFY.md](docs/M1-VERIFY.md).
+- Check in the latest .dmg: the accent colour and Title Case menus, the filled
+  buttons, and the export save dialog (BUGS 92 is fixed, please check).
+- Decide BUGS 84: neighbours extend automatically (A) or a fill-gap command (B).
 - Continue the listening and native playback checks listed in
   [docs/M2-VERIFY.md](docs/M2-VERIFY.md); engine tests do not replace these.
 - Keep unresolved symptoms and decisions in [docs/BUGS.md](docs/BUGS.md).
