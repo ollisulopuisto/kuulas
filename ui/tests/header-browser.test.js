@@ -151,18 +151,11 @@ test("the expanded card carries the approved flyout treatment (owner, 2026-11-20
   assert.ok(t.nameFont > t.collapsedNameFont, "the open name is not larger");
   // Pointer notch aimed at the tab.
   assert.equal(t.notch, t.colour, "no track-colour notch at the tab");
-  // 48 px buttons: M, S and the wide mute, same actions as the strip.
-  assert.equal(t.bigDisplay, "flex");
-  assert.equal(t.bigCount, 3, "M, S and the wide mute");
-  for (const size of t.bigSizes) assert.ok(size.height >= 48, `button ${size.height}px tall`);
-  assert.ok(t.bigSizes[0].width >= 48 && t.bigSizes[1].width >= 48, "M/S under 48 px wide");
+  // No M or S of its own (owner 2026-12-14): the strip's M and S stay beside the card.
+  assert.equal(t.cardMuteButtons, 1, "the open card repeats the strip's mute");
   // TASO / PANO labels in caps.
   assert.equal(result.gainCaptionTransform, "uppercase");
   assert.equal(result.panCaptionTransform, "uppercase");
-  // Same actions, mirrored state: the big mute fires the track mute edit and
-  // the pressed flags follow the project (M and the wide mute together).
-  assert.deepEqual(result.bigMuteCall.slice(0, 2), ["change", "set_track"]);
-  assert.deepEqual(result.bigPressedAfter, ["true", "false", "true"]);
 });
 
 test("a fast press at Solo's original centre runs only Solo (Devin, #233)", async () => {
@@ -200,14 +193,14 @@ test("the card's pan dial never reveals the stray fixed readout (Devin, #233)", 
   assert.equal(result.panOutputDisplay, "none", "the pan readout shows in the card");
 });
 
-test("the card's pan dial is 60 px, beside the buttons; the level rail has its own row", async () => {
+// Owner 2026-12-14: the card held a second M, S and a wide "Mute" beside the strip's own, and
+// the wide label ran into the pan dial. The card now holds the level and pan only.
+test("the card's pan dial is 60 px, beside the level row, never over it", async () => {
   const { pan } = await measure(`density=comfortable&pan=Bob`);
   assert.equal(pan.dialW, 60);
   assert.equal(pan.dialH, 60);
-  assert.equal(pan.buttonH, 48, "the buttons keep their size");
-  assert.ok(pan.dialClearOfButtons, "the dial does not overlap the buttons");
-  assert.ok(pan.gainBelowButtons, "the level sits under the buttons row");
-  assert.ok(pan.gainFullWidth, "the level rail spans the card");
+  assert.ok(pan.dialClearOfGain, "the dial overlaps the level row");
+  assert.ok(pan.gainBesideDial, "the level row is not beside the dial");
 });
 
 for (const [lane, above] of [

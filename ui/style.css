@@ -7241,40 +7241,15 @@ legend.form-heading {
   > .track-compact-summary {
   font-size: var(--text-xs);
 }
-/* The controls become the sketch's grid: big buttons top left, the labelled
-   level row below, the pan dial tall at the right. */
+/* The controls: the labelled level row, the pan dial at its right (owner 2026-12-14: the
+   card's own M, S and wide mute are gone; the strip's stay beside it). */
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-main
   > .th-controls {
   display: grid;
-  grid-template-columns: minmax(0, auto) auto;
-  grid-template-areas:
-    "big dial"
-    "gain gain";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "gain dial";
   gap: 10px 14px;
   align-items: center;
-}
-.th-ms-big {
-  display: none;
-}
-.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-ms-big {
-  grid-area: big;
-  display: flex;
-  gap: 8px;
-}
-.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-ms-big
-  .ms-button {
-  min-width: 48px;
-  height: 48px;
-  padding: 0 14px;
-  font-size: var(--text-md);
-  font-weight: var(--weight-strong);
-  border-radius: var(--radius-md);
-}
-.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-ms-big
-  .ms-button.wide {
-  padding: 0 20px;
 }
 /* TASO: caption, rail and readout on one labelled row. */
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-controls

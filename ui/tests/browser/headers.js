@@ -304,18 +304,14 @@ if (query.get("busescape")) {
   const dial = rect(panWrap.querySelector("input"));
   const gainWrap = node.querySelector(".th-controls .slider-control.control-gain");
   const gainBox = rect(gainWrap);
-  const big = rect(node.querySelector(".th-ms-big"));
-  const controls = rect(node.querySelector(".th-controls"));
   const card = rect(node.querySelector(".th-card"));
   out.pan = {
     dialW: Math.round(dial.width),
     dialH: Math.round(dial.height),
-    gainBelowButtons: gainBox.top >= big.bottom - 0.5,
-    gainFullWidth: Math.abs(gainBox.width - controls.width) < 1.5,
-    dialClearOfButtons: dial.left >= big.right - 0.5,
+    dialClearOfGain: dial.left >= gainBox.right - 0.5,
+    gainBesideDial: gainBox.top < dial.bottom && gainBox.bottom > dial.top,
     cardW: Math.round(card.width),
     cardH: Math.round(card.height),
-    buttonH: Math.round(big.height),
   };
   finish();
 } else if (query.get("treatment")) {
@@ -336,7 +332,6 @@ if (query.get("busescape")) {
   const colour = getComputedStyle(probe).backgroundColor;
   probe.remove();
   const cardStyle = getComputedStyle(card);
-  const big = [...node.querySelectorAll(".th-ms-big .ms-button")];
   const collapsed = root.querySelector(".track-header:not(.hover-open) .track-name");
   out.treatment = {
     colour,
@@ -349,25 +344,8 @@ if (query.get("busescape")) {
     nameFont: parseFloat(getComputedStyle(name).fontSize),
     collapsedNameFont: parseFloat(getComputedStyle(collapsed).fontSize),
     notch: getComputedStyle(main, "::before").borderRightColor,
-    bigDisplay: getComputedStyle(node.querySelector(".th-ms-big")).display,
-    bigCount: big.length,
-    bigSizes: big.map((button) => rect(button)),
+    cardMuteButtons: node.querySelectorAll(".ms-button.mute").length,
   };
-  // The big buttons run the same actions as the strip: press the big mute,
-  // then sync a muted project and check the pressed flags mirror it.
-  node.querySelector(".th-ms-big .ms-button.mute").click();
-  out.bigMuteCall = calls.at(-1);
-  project.tracks.find((item) => item.id === node.dataset.track).mute = true;
-  headers.update({
-    project,
-    laneHeight,
-    laneHeights: {},
-    collapsedBuses: new Set(),
-    focusTrack: null,
-  });
-  out.bigPressedAfter = [...node.querySelectorAll(".th-ms-big .ms-button")].map((button) =>
-    button.getAttribute("aria-pressed"),
-  );
   out.gainCaptionTransform = getComputedStyle(
     node.querySelector(".control-gain .slider-caption"),
   ).textTransform;
