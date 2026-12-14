@@ -184,7 +184,7 @@ def _where(root, key_fn, what: str) -> tuple[Path | None, str | None]:
 
 
 def project_curves(p: Project, store: mixer.Store,
-                   cache_root: str | Path | None = None) -> dict:
+                   cache_root: str | Path | None = None, mix: bool = True) -> dict:
     """``{"tracks": [{"track_id", "curve", "integrated", "true_peak_db"}],
     "mix": {"curve", "integrated", "true_peak_db"}}`` for the timeline
     ``[0, p.length)``. Takes a snapshot ``Project``: the caller does not hold
@@ -193,10 +193,15 @@ def project_curves(p: Project, store: mixer.Store,
     A track's ``integrated`` is BS.1770 gated, over the stem as heard: gated
     stretches and muted clips are silence in the stem, and the gate leaves
     silence out, so they do not count. The track's own mute switch is not
-    applied (a muted track still reads what it would contribute)."""
+    applied (a muted track still reads what it would contribute).
+
+    ``mix=False`` leaves the mix out (``"mix": None``): rendering it decodes every
+    track a second time, and the track headers, which ask after every edit, read
+    only the tracks."""
     tracks = [tr for tr in p.tracks if tr.clips]
     wanted: list[tuple[str, Track | None]] = [(tr.id, tr) for tr in tracks]
-    wanted.append(("", None))  # the mix
+    if mix:
+        wanted.append(("", None))  # the mix
     results: dict[str, dict] = {}
     pending: dict[str, tuple[Accumulator, Path | None]] = {}
     for ident, track in wanted:
@@ -237,7 +242,7 @@ def project_curves(p: Project, store: mixer.Store,
     # header (own target, else the role's) is this number against "integrated".
     return {"tracks": [{"track_id": tr.id, **results[tr.id],
                         "target_lufs": track_target_lufs(tr)} for tr in tracks],
-            "mix": results[""]}
+            "mix": results[""] if mix else None}
 
 
 def speech_levels(

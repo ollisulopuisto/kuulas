@@ -23,21 +23,34 @@ export function dragRange(fromFrame, toFrame, projectFrames) {
 }
 
 /** Ids of the track rows (top to bottom) the vertical extent y0..y1 (content y, any order) touches. */
-export function trackRowsTouched(layout, y0, y1) {
+export function trackRowsTouched(layout, y0, y1, tracks = []) {
   const top = Math.min(y0, y1);
   const bottom = Math.max(y0, y1);
-  return layout.rows
-    .filter((row) => row.kind === "track" && row.top <= bottom && row.top + row.height > top)
-    .map((row) => row.id);
+  const ids = [];
+  const add = (id) => {
+    if (id != null && !ids.includes(id)) ids.push(id);
+  };
+  for (const row of layout.rows) {
+    if (row.top > bottom || row.top + row.height <= top) continue;
+    if (row.kind === "track") add(row.id);
+    // A bus row stands for all its members (owner 2026-12-14), folded ones too: they have
+    // no rows of their own then, so their ids come from the project's tracks.
+    else if (row.kind === "bus")
+      for (const index of row.memberIndexes ?? []) add(tracks[index]?.id);
+  }
+  return ids;
 }
 
 /**
  * A press may start a range drag in a track's empty part, or over a clip with Shift held (a
  * plain drag on a clip moves it, as in Hindenburg; so does Alt), but not on a clip's trim zone or an
- * envelope point (those keep their own behaviour), the ruler or a bus row.
+ * envelope point (those keep their own behaviour) or the ruler. A bus row starts one too: it
+ * covers the bus's members (owner 2026-12-14).
  */
 export function canStartRangeDrag(hit, shift = false, alt = false) {
-  if (!hit || hit.area !== "lane" || hit.row?.kind !== "track") return false;
+  if (!hit || hit.area !== "lane") return false;
+  if (hit.row?.kind === "bus") return true;
+  if (hit.row?.kind !== "track") return false;
   if (hit.edge != null || hit.point != null) return false;
   return hit.clip == null || shift === true || alt === true;
 }

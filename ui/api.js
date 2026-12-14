@@ -125,9 +125,11 @@ export const replaceCheck = (mediaId, path) =>
 export const getSendCopyPlan = () => json("/api/send-copy/plan");
 /** Write the copy: { path, copy, media, carried, relink, unavailable, bytes }. */
 export const sendCopy = (body) => post("/api/send-copy", body);
-/** Short-term loudness per track and for the mix, with each track's integrated LUFS and target
- * (WP49). Takes seconds on a long programme: always asked in the background; `signal` cancels. */
-export const getLoudnessCurve = (signal) => json("/api/loudness-curve", { signal });
+/** Short-term loudness per track, with each track's integrated LUFS and target (WP49). Takes
+ * seconds on a long programme: always asked in the background; `signal` cancels. `mix=0`: the
+ * headers read only the tracks, and the mix would decode every track again after every edit
+ * (owner 2026-12-14). */
+export const getLoudnessCurve = (signal) => json("/api/loudness-curve?mix=0", { signal });
 /** The frames Tab stops at in one mode (edges, transients, words): { points: [frame] }. */
 export const getEditPoints = (mode, track = null) =>
   json(`/api/edit-points?mode=${mode}${track ? `&track=${encodeURIComponent(track)}` : ""}`);

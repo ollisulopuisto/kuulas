@@ -2128,7 +2128,7 @@ class Session(SyncSession):
         """Return the project's remembered settings for an export kind."""
         return export_module.last_settings(self, kind)
 
-    def loudness_curve(self) -> dict:
+    def loudness_curve(self, mix: bool = True) -> dict:
         """Short-term loudness per track and for the mix, with the mix's
         integrated LUFS and true peak (WP49, ``loudness_curve``). Measuring
         takes seconds on a long programme, so it works on a snapshot and the
@@ -2140,7 +2140,7 @@ class Session(SyncSession):
         # analysis worker is stopped while audio plays (docs/PLAYBACK-PRIORITY.md).
         with priority.background():
             return offload.call("project_curves", state, self.store,
-                                getattr(self.store, "cache_root", None))
+                                getattr(self.store, "cache_root", None), mix)
 
     def send_copy_plan(self) -> dict:
         """What each audio choice of File > Send a copy… would carry."""

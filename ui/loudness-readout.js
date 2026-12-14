@@ -51,7 +51,9 @@ export function readoutText(readout, formatNumber, t) {
 export function createLoudnessLoader({
   fetchCurve,
   onChange,
-  delayMs = 700,
+  // Two seconds after the last edit: deleting through the transcript is a run of edits, and
+  // each measure reads every changed track over the whole programme (owner 2026-12-14).
+  delayMs = 2000,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 }) {

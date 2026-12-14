@@ -1283,8 +1283,12 @@ input.has-ab {
   border-radius: var(--radius-sm);
   background: var(--text-secondary);
 }
+/* No ring round the lanes (owner 2026-12-14): the timeline takes the focus on every press,
+   and after an edit key the browser counts that as keyboard focus, so the ring never went
+   away; in the Mac's accent it framed the whole work area. The focused panel's top edge
+   ([data-panel][data-focused]) says where the keys go. */
 #timeline:focus-visible {
-  outline-offset: -2px;
+  outline: none;
 }
 .empty {
   position: absolute;
