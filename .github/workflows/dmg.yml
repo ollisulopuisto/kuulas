@@ -39,7 +39,7 @@ jobs:
     uses: ./.github/workflows/mac-tests.yml
     with:
       shards: "[1, 2]"
-      podcast_ref: 1dbe6739a2106fa048f38c84a308be5b2f7855b6
+      podcast_ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b
       upload_reports: false
 
   dmg:
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ollisulopuisto/podcast
-          ref: 1dbe6739a2106fa048f38c84a308be5b2f7855b6
+          ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b
           path: podcast
           # The pinned tree has .Jules/.jules notes that collide on macOS.
           # Keep every build source while excluding those unrelated directories.
@@ -202,7 +202,7 @@ jobs:
     - uses: actions/checkout@v7
       with:
         repository: ollisulopuisto/podcast
-        ref: 1dbe6739a2106fa048f38c84a308be5b2f7855b6
+        ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b
         path: podcast
         sparse-checkout: |
           packages
