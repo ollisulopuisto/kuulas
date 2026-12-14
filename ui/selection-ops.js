@@ -100,12 +100,15 @@ export function nearestBorder(range, frame) {
 /**
  * The clips with the frame strictly inside them: what splitting there cuts. Only speech tracks:
  * Auto-Silence measures nothing else (analysis.py), so a music bed or narration track has no
- * borders and a long clip over the border is left whole (owner, 2026-11-29).
+ * borders and a long clip over the border is left whole (owner, 2026-11-29). With `track`, only
+ * that track's clips: Cmd+Alt+click cuts the clicked track only, never the others (owner
+ * 2026-12-14: a cut on every track defeated the purpose).
  */
-export function clipsCrossing(project, frame) {
+export function clipsCrossing(project, frame, { track: only = null } = {}) {
   const found = [];
   for (const track of project?.tracks ?? []) {
     if ((track.kind ?? "speech") !== "speech") continue;
+    if (only !== null && track.id !== only) continue;
     for (const clip of track.clips ?? []) {
       if (clip.start < frame && frame < end(clip)) found.push(clip.id);
     }

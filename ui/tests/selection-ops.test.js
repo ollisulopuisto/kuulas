@@ -145,6 +145,12 @@ describe("Cmd+Alt+click inside an Auto-Silence portion", () => {
     assert.deepEqual(clipsCrossing(project, 100).sort(), ["b1"]);
     assert.deepEqual(clipsCrossing(project, 200), []);
   });
+  // Owner 2026-12-14: Cmd+Alt+click on one track must not cut the other tracks.
+  test("given the clicked track, only its clips crossing the border are split", () => {
+    assert.deepEqual(clipsCrossing(project, 100, { track: "A" }), []);
+    assert.deepEqual(clipsCrossing(project, 100, { track: "B" }), ["b1"]);
+    assert.deepEqual(clipsCrossing(project, 250, { track: "A" }), ["a2"]);
+  });
   test("music and narration tracks are never split, whatever crosses the border", () => {
     const mixed = {
       tracks: [

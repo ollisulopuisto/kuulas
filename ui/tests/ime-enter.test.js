@@ -133,7 +133,7 @@ const GUARDED = {
   "markers-panel.js": [42],
   "marks-corner.js": [160],
   "timeline.js": [2033],
-  "tracks.js": [128, 169, 1130],
+  "tracks.js": [128, 169, 1118],
 
   "transcript.js": [1213, 1478],
 };

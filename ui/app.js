@@ -1548,10 +1548,11 @@ function onPointerDown(hit, event, { noSeek = false } = {}) {
     patch.placeholderSelected = hit.placeholder && !hit.clip ? hit.placeholder.id : null;
   if (mod && event.altKey && hit.clip && hit.row?.kind === "track" && hit.gate?.range) {
     // Cmd+Alt+click inside an Auto-Silence portion: its nearest border counts as a clip border.
-    // Every clip crossing it is split there (one undo step), then everything from there on is
-    // selected, on all tracks (owner, 2026-11-29).
+    // The clicked track's clip is split there (one undo step), then everything that starts from
+    // there on is selected, on all tracks (owner, 2026-11-29). Owner 2026-12-14: the other
+    // tracks are never cut; a clip of theirs that crosses the border stays whole and unselected.
     const at = nearestBorder(hit.gate.range, hit.frame);
-    const crossing = clipsCrossing(state.project, at);
+    const crossing = clipsCrossing(state.project, at, { track: hit.row.id });
     const pick = () => expandGroups(getState().project, startingFrom(getState().project, at));
     if (crossing.length === 0) patch.selection = pick();
     else {

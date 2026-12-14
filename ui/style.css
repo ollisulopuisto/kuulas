@@ -472,16 +472,19 @@ button.chip {
 }
 /* The transport corner: level with the overview and the ruler, as wide as the header
    column, so the headers start level with the first lane. Spec and states:
-   docs/design/transport-corner/index.html (C-right). Columns: Play | timecode over the
-   loop/speed row | the in/out/length readout (right edge, full height). */
+   docs/design/transport-corner/index.html (C-right). Play and Record side by side; loop,
+   fast listening and the speed in rows under them (BUGS 143). The corner grows past the
+   overview and ruler's height when those rows show. */
 .corner {
-  height: var(--corner-h);
+  min-height: var(--corner-h);
   flex: none;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto auto;
   column-gap: 10px;
+  row-gap: var(--space-2);
   align-items: center;
-  padding: 0 var(--space-5) 0 var(--space-5);
+  justify-content: start;
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border);
 }
 .corner .play {
@@ -548,8 +551,11 @@ button.chip {
 .tx-numbers .timecode.hour {
   --tc: 20px;
 }
+/* Loop, fast listening and the speed (and, while recording or comparing a render, their
+   stand-ins) take full rows under Play and Record: the header column is too narrow for a
+   third column beside them (BUGS 143: the row was 0 px wide, hidden under the overview). */
 .t-row {
-  grid-column: 3;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -579,18 +585,9 @@ button.chip {
 .t-row:has(#speed-chip:not([hidden])) #fast-speed {
   display: none;
 }
-/* Edit | Rendered mix (render-listen-view.js): a second row under loop and speed while the
-   project remembers a render; Play and Record span both rows. */
-.corner:has(#render-ab:not([hidden])) {
-  grid-template-rows: auto auto;
-  row-gap: var(--space-1);
-  align-content: center;
-}
-.corner:has(#render-ab:not([hidden])) .play {
-  grid-row: 1 / span 2;
-}
+/* Edit | Rendered mix (render-listen-view.js): one more row under loop and speed while the
+   project remembers a render. */
 .render-ab {
-  grid-row: 2;
   gap: 0;
 }
 .render-seg {
@@ -5953,6 +5950,7 @@ legend.form-heading {
 .corner .t-row:not(.render-ab) {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
+  grid-auto-rows: 28px; /* the slider's row is as tall as the chip that replaces it */
   gap: var(--space-1);
 }
 #fast-listen {
@@ -6156,7 +6154,7 @@ legend.form-heading {
 
 /* Recording controls share the transport corner with Play and Record. */
 .recording-controls {
-  grid-column: 3;
+  grid-column: 1 / -1;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
@@ -7241,40 +7239,15 @@ legend.form-heading {
   > .track-compact-summary {
   font-size: var(--text-xs);
 }
-/* The controls become the sketch's grid: big buttons top left, the labelled
-   level row below, the pan dial tall at the right. */
+/* The controls: the labelled level row, the pan dial at its right (owner 2026-12-14: the
+   card's own M, S and wide mute are gone; the strip's stay beside it). */
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-main
   > .th-controls {
   display: grid;
-  grid-template-columns: minmax(0, auto) auto;
-  grid-template-areas:
-    "big dial"
-    "gain gain";
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "gain dial";
   gap: 10px 14px;
   align-items: center;
-}
-.th-ms-big {
-  display: none;
-}
-.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-ms-big {
-  grid-area: big;
-  display: flex;
-  gap: 8px;
-}
-.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-ms-big
-  .ms-button {
-  min-width: 48px;
-  height: 48px;
-  padding: 0 14px;
-  font-size: var(--text-md);
-  font-weight: var(--weight-strong);
-  border-radius: var(--radius-md);
-}
-.track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open)
-  .th-ms-big
-  .ms-button.wide {
-  padding: 0 20px;
 }
 /* TASO: caption, rail and readout on one labelled row. */
 .track-header:not(.bus-header):is(.hover-open, :focus-within, .controls-open) .th-controls
