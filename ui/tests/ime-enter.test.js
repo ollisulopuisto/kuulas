@@ -127,7 +127,7 @@ const GUARDED = {
   "ab-value.js": [75],
   "clipboard-panel.js": [122, 622],
   "clock.js": [77],
-  "history-panel.js": [316],
+  "history-panel.js": [340],
   "inspector-track.js": [89, 233],
   "inspector.js": [224],
   "markers-panel.js": [42],
@@ -157,7 +157,7 @@ describe("every flagged Enter handler guards IME composition", () => {
 const CONTAINED = {
   "clipboard-panel.js": [122, 622],
   "clock.js": [77],
-  "history-panel.js": [316],
+  "history-panel.js": [340],
   "markers-panel.js": [42],
   "marks-corner.js": [160],
   "timeline.js": [2033],

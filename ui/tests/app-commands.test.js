@@ -63,6 +63,7 @@ describe("the commands the app registers", () => {
       redo: () => calls.push(["redo"]),
       chooseMedia: () => calls.push(["import"]),
       focusName: () => calls.push(["rename"]),
+      renameVersion: () => calls.push(["renameVersion"]),
       seek: (frame) => calls.push(["seek", frame]),
       jump: (frame) => calls.push(["seek", frame]),
       totalFrames: () => 480000,
@@ -562,6 +563,20 @@ describe("the commands the app registers", () => {
       }),
       false,
     );
+  });
+
+  test("F2 in History renames the picked saved version, not the focused track", () => {
+    const history = { panel: "history", historySavedPicked: true, focusTrack: "a" };
+    const { registry, calls } = setup(history);
+    assert.equal(registry.can("rename", history), true);
+    assert.equal(registry.can("history.rename_version", history), true);
+    registry.run("rename");
+    assert.deepEqual(calls, [["renameVersion"]]);
+    const timeline = { ...history, panel: "timeline" };
+    assert.equal(registry.can("history.rename_version", timeline), false);
+    const other = setup(timeline);
+    other.registry.run("rename");
+    assert.deepEqual(other.calls, [["rename"]]);
   });
 
   test("help.open is always available and opens help", () => {

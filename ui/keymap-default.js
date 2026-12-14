@@ -418,6 +418,8 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.history.restore",
   },
   {
+    // No key of its own: F2 ("rename") renames the picked saved version while History has the
+    // focus (owner, 2026-12-14: renaming was only in the menu).
     id: "history.rename_version",
     keys: { mac: null, other: null },
     context: "global",

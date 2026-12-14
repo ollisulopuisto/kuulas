@@ -4,7 +4,7 @@
 import { busOfFocus, collapseAllChange, collapseChange } from "./bus-collapse.js";
 import { stepFocusMode } from "./focus-layout.js";
 import { clearGhost } from "./ghost-marker.js";
-import { canGoToRestorePoint, canRestore } from "./history-model.js";
+import { canGoToRestorePoint, canRenameVersion, canRestore } from "./history-model.js";
 import { processedEdit } from "./inspector.js";
 import { rangeAvailable } from "./loop-range.js";
 import { placeMark } from "./marks.js";
@@ -250,7 +250,11 @@ export function registerAppCommands(registry, { actions, app }) {
     (state) => canRestore(state),
   );
   def("history.open", () => app.openHistory());
-  def("history.rename_version", () => app.renameVersion(), hasProject);
+  def(
+    "history.rename_version",
+    () => app.renameVersion(),
+    (state) => canRenameVersion(state),
+  );
   def("history.saved_only", () => app.toggleSavedVersions(), hasProject);
   def(
     "history.goto_restore_point",
@@ -365,8 +369,11 @@ export function registerAppCommands(registry, { actions, app }) {
   def("app.colab_signin", () => app.openColabSignin());
   def(
     "rename",
-    () => app.focusName(),
-    (state) => Boolean(state?.focusTrack || state?.focusBus || state?.selection?.size === 1),
+    // In History, F2 is the picked saved version's name; elsewhere the track's or clip's.
+    () => (canRenameVersion(app.getState()) ? app.renameVersion() : app.focusName()),
+    (state) =>
+      canRenameVersion(state) ||
+      Boolean(state?.focusTrack || state?.focusBus || state?.selection?.size === 1),
   );
   // Spot (Cmd+J) types a time into the clock; "+100" / "-30" are relative to the play cursor (WP76).
   def("spot", () => app.editTime(), hasProject);

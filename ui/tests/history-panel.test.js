@@ -304,6 +304,36 @@ describe("the History tab after a Restore", () => {
     assert.equal(panel.startRename("R"), false);
   });
 
+  test("a saved version's row has a rename button; picking it marks the pick as saved", async () => {
+    const saved = {
+      name: "Saved 14.32",
+      kind: "manual",
+      copy: null,
+      created: "2026-10-18T11:32:00Z",
+    };
+    const { panel, root, row, state } = await open(() =>
+      NODES.map((n) => (n.id === "A" ? { ...n, checkpoint: saved } : n)),
+    );
+    assert.ok(!state().historySavedPicked);
+    const buttons = root.all().filter((n) => n.className.includes("hist-rename-button"));
+    assert.equal(buttons.length, 1, "only the saved version has the button");
+    assert.equal(buttons[0].dataset.cmd, "history.rename_version");
+    assert.ok(row("A").contains(buttons[0]));
+    let stopped = false;
+    buttons[0].fire("click", {
+      stopPropagation: () => {
+        stopped = true;
+      },
+    });
+    assert.equal(stopped, true, "the click does not also pick or restore through the row");
+    assert.equal(state().historySelected, "A");
+    assert.equal(state().historySavedPicked, true);
+    assert.ok(root.all().some((n) => n.className === "hist-rename"));
+    panel.startRename("R");
+    row("R").fire("click");
+    assert.equal(state().historySavedPicked, false);
+  });
+
   test("Expand all opens the group", async () => {
     const { panel, row } = await open();
     panel.expandAll();

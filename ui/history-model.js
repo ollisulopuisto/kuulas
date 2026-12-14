@@ -181,6 +181,11 @@ export function restorePointOf(nodes, id) {
   return nodes.find((node) => node.id === id)?.restore_target ?? null;
 }
 
+/** F2 in History: the pick is a saved version and History has the focus (elsewhere F2 renames
+ * tracks and clips). The menu item shares it, so it is greyed while it cannot act. */
+export const canRenameVersion = (state) =>
+  state?.panel === "history" && Boolean(state.historySavedPicked);
+
 export const canGoToRestorePoint = (state) =>
   state?.panel === "history" && Boolean(state.historyRestoreTarget);
 
