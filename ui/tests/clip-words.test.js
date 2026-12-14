@@ -8,6 +8,7 @@ import {
   layoutClipWords,
   WORD_MIN_AVG_PX,
   wordStride,
+  wordsRowTop,
   wordsWideEnough,
 } from "../clip-words.js";
 
@@ -287,4 +288,14 @@ test("layoutClipWords marks the skipped selected word's marker", () => {
   assert.equal(marks.five, "plain");
   assert.equal(items.find((i) => sorted[i.index].w === "two").marker, true);
   assert.equal(items.find((i) => sorted[i.index].w === "four").marker, true);
+});
+
+// Owner 2026-12-14: the words sit along the bottom of the clip, not over the peaks under the name.
+test("wordsRowTop: the words row sits on the clip's bottom edge, inside it", () => {
+  // A clip box from y 100, 76 px tall, a 12 px row: 2 px above the bottom edge.
+  assert.equal(wordsRowTop({ y: 100, h: 76, row: 12 }), 162);
+  assert.ok(wordsRowTop({ y: 0, h: 48, row: 12 }) + 12 <= 48);
+});
+test("wordsRowTop: never climbs into the name strip on a short clip", () => {
+  assert.equal(wordsRowTop({ y: 0, h: 20, row: 12, below: 18 }), 18);
 });

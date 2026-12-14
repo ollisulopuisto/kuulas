@@ -24,7 +24,7 @@ import {
 } from "./clip-drag.js";
 import { overLabel } from "./clip-overs.js";
 import { implicitPortions, implicitSilenceRanges } from "./clip-silence.js";
-import { averageWordFrames, layoutClipWords, wordStride } from "./clip-words.js";
+import { averageWordFrames, layoutClipWords, wordStride, wordsRowTop } from "./clip-words.js";
 import { dropTarget as clipboardDropTarget, dropOutlines } from "./clipboard-drag.js";
 import {
   gripPill,
@@ -141,8 +141,8 @@ import { createPinch, wheelIntent } from "./wheel.js";
 const NAME_FONT_PX = 11;
 const LABEL_H = 14;
 const LABEL_BACKING_ALPHA = 0.85;
-// The words row (WP69) sits under the label strip; it needs a lane tall enough to leave
-// waveform below it. Plain words are the label colour dimmed, so they read as secondary.
+// The words row (WP69) runs along the clip's bottom edge (owner 2026-12-14; it sat under the
+// label strip, over the peaks); it needs a lane tall enough to leave waveform above it. Plain words are the label colour dimmed, so they read as secondary.
 const WORDS_FONT_PX = 10;
 const WORDS_ROW_H = 12;
 const WORDS_MIN_LANE = 52;
@@ -980,7 +980,7 @@ export function createTimeline({
       if (clip.xfade_out) drawCrossfade(right, y, h, clip.xfade_out / state.zoom, colours.ink);
       if (row.height >= 36) drawName(state, clip, left, y, w, colours, marked, laneInset(track.id));
       if (wordsView && row.height >= WORDS_MIN_LANE)
-        drawClipWords(state, track, clip, wordsView, { left, y, w }, colours);
+        drawClipWords(state, track, clip, wordsView, { left, y, w, h }, colours);
       // The gain line only where it says something: not 0 dB, an envelope, or selected.
       if (row.height >= 40 && gainLineVisible(clip, selected || Object.hasOwn(clipOvers, clip.id)))
         drawGain(state, track, clip, left, right, top, row.height);
@@ -1237,12 +1237,13 @@ export function createTimeline({
       for (const side of ["in", "out"])
         blocked.push([handles[side].x - PILL_WIDTH / 2 - 2, handles[side].x + PILL_WIDTH / 2 + 2]);
     }
-    // Under the name strip (and the words row), where no label can paint over it.
+    // Under the name strip, where no label can paint over it. The words row runs along the
+    // bottom (owner 2026-12-14), so it no longer pushes the lock down.
     const offset = lockTop(row.height, {
       label: LABEL_H,
       words: WORDS_ROW_H,
       icon: ICON_PX,
-      wordsShown: Boolean(clipWordsView(state)) && row.height >= WORDS_MIN_LANE,
+      wordsShown: false,
     });
     if (offset === null) return;
     const y = top + offset;
@@ -1591,7 +1592,7 @@ export function createTimeline({
   }
 
   function drawClipWords(state, track, clip, view, box, colours) {
-    const { left, y, w } = box;
+    const { left, y, w, h } = box;
     overlay.font = `${WORDS_FONT_PX}px ${theme.font}`;
     const items = layoutClipWords({
       words: view.words,
@@ -1606,7 +1607,7 @@ export function createTimeline({
       stride: view.stride,
     });
     if (items.length === 0) return;
-    const rowY = y + LABEL_H + 4;
+    const rowY = wordsRowTop({ y, h, row: WORDS_ROW_H, below: y + LABEL_H + 4 });
     overlay.save();
     overlay.beginPath();
     overlay.rect(left + 1, rowY, w - 2, WORDS_ROW_H);

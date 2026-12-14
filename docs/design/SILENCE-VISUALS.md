@@ -74,7 +74,7 @@ where it is silenced, with the lock at the left of the visible part of the close
   outline, gate ends their dashed amber strokes, and groups their outer rounded outline.
   Muted waveform outlines and padlocks are unchanged.
 - **The lock** sits 3 px in from the left of the *visible* part of each closed stretch, just
-  under the name strip (and the words row when shown, `lockTop`; owner 2026-10-23: a long clip
+  under the name strip (`lockTop`; the words row runs along the bottom since 2026-12-14; owner 2026-10-23: a long clip
   name had covered it), on a small chip of `--surface-panel`. It slides right past clip edge
   zones (6 px) and fade handles; a stretch with no room left gets no lock and the
   outline alone says silent (`lockSpots`, tested). Hover: "Mic closed by Auto-Silence.
