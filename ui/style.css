@@ -3622,6 +3622,29 @@ input[type="text"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The pencil on a saved version's row (history-panel.js renameButton): quiet until the row is
+   hovered or picked; its tooltip names F2. */
+.hist-step .hist-rename-button {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  opacity: 0.45;
+}
+.hist-step:is(:hover, [aria-selected="true"]) .hist-rename-button {
+  opacity: 1;
+}
+.hist-step .hist-rename-button svg.i {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 .hist-rename {
   flex: 1 1 auto;
   min-width: 0;

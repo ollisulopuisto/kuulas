@@ -42,17 +42,18 @@ function writeSavedOnly(on) {
   }
 }
 
-const bookmark = () => {
+const svgIcon = (name, cls) => {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("class", "pin");
+  svg.setAttribute("class", cls);
   svg.setAttribute("aria-hidden", "true");
   const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", ICONS.bookmark);
+  path.setAttribute("d", ICONS[name]);
   svg.append(path);
   return svg;
 };
+const bookmark = () => svgIcon("bookmark", "pin");
 
 const PAGE = 100;
 const PAGE_MAX = 500; // the server's limit per request
@@ -271,8 +272,10 @@ export function createHistoryPanel({
   function pick(id) {
     const state = getState();
     const target = restorePointOf(nodes, id);
+    const saved = Boolean(nodes.find((node) => node.id === id)?.checkpoint);
     const patch = {};
     if (state.historySelected !== id) patch.historySelected = id;
+    if ((state.historySavedPicked ?? false) !== saved) patch.historySavedPicked = saved;
     if ((state.historyRestoreTarget ?? null) !== target) patch.historyRestoreTarget = target;
     if (Object.keys(patch).length > 0) setState(patch);
   }
@@ -291,6 +294,27 @@ export function createHistoryPanel({
     expanded = { ...expanded, [id]: open };
     signature = "";
     draw();
+  }
+
+  /** The pencil on a saved version's row (owner, 2026-12-14: renaming was only in the menu).
+   * It names its key, F2 ("rename"), which does the same while History has the focus. */
+  function renameButton(row) {
+    const title = t("ui.history.rename_button");
+    const button = el("button", {
+      type: "button",
+      class: "button ghost icon hist-rename-button",
+      title,
+      "aria-label": title,
+      tabIndex: -1,
+      dataset: { cmd: "history.rename_version" },
+    });
+    button.append(svgIcon("rename", "i"));
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      startRename(row.id);
+    });
+    button.addEventListener("dblclick", (event) => event.stopPropagation());
+    return button;
   }
 
   function nameInput(row) {
@@ -395,6 +419,7 @@ export function createHistoryPanel({
           renaming === row.id
             ? nameInput(row)
             : el("span", { class: "vname", textContent: row.saved.name }),
+          renaming === row.id ? "" : renameButton(row),
           row.saved.kind === "manual"
             ? ""
             : el("span", { class: "kind", textContent: row.saved.kindLabel }),

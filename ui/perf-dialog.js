@@ -1,5 +1,6 @@
 // Help > Record a performance report… (src/kuulas/profiler.py): ask for a span, show the
-// progress, say where the report went. The server samples the app's own threads and writes a
+// progress, say where the report went. Start closes the dialog so the app can be used while it
+// records; Help > Record a performance report… again shows the progress and Stop. The server samples the app's own threads and writes a
 // plain-text file next to the log (and shows it in Finder); this file only drives that.
 
 import { enhanceDialog } from "./dialog-keys.js";
@@ -154,6 +155,10 @@ export function createPerfDialog({ api, t, notify }) {
     }
     watching = true;
     watch();
+    // Out of the way while it records (owner, 2026-12-14: a modal dialog stopped all editing,
+    // and editing is often the slow thing). The poll goes on; its toast says where the report is.
+    dialog.close();
+    notify(t("ui.perf.started", { n: Number(select.value) }), "ok");
   }
 
   async function end() {

@@ -6,6 +6,7 @@ import { beforeEach, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   canGoToRestorePoint,
+  canRenameVersion,
   canRestore,
   expandAllMap,
   historyRows,
@@ -108,6 +109,11 @@ describe("a restore", () => {
     assert.equal(restorePointOf(list, "A"), null);
     assert.equal(canGoToRestorePoint({ panel: "history", historyRestoreTarget: "A" }), true);
     assert.equal(canGoToRestorePoint({ panel: "timeline", historyRestoreTarget: "A" }), false);
+    // F2 renames the picked saved version only while History has the focus; elsewhere F2
+    // renames tracks and clips.
+    assert.equal(canRenameVersion({ panel: "history", historySavedPicked: true }), true);
+    assert.equal(canRenameVersion({ panel: "history", historySavedPicked: false }), false);
+    assert.equal(canRenameVersion({ panel: "timeline", historySavedPicked: true }), false);
     assert.equal(canGoToRestorePoint({ panel: "history", historyRestoreTarget: null }), false);
   });
 });

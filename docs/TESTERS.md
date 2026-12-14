@@ -65,7 +65,7 @@ Send:
 
 Do this **while it is slow** (for example while a long project plays): Help > **Record a
 performance report…**, choose 30 seconds (10 or 60 also work), Start, and keep doing the
-slow thing. When it finishes, Finder shows `~/Library/Logs/Kuulas/performance-<time>.txt`.
+slow thing; the dialog closes, so you can keep editing. When it finishes, Finder shows `~/Library/Logs/Kuulas/performance-<time>.txt`.
 Send that `.txt`. It lists the program's threads, the busiest functions, process CPU,
 memory and the length of a playback block; it has no project names, file names or
 recording text. It needs no password or developer tools.
