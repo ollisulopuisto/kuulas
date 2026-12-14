@@ -303,7 +303,8 @@ describe("Track, Playback, View", () => {
     ]);
   });
   test("View is grouped and has no loop toggle", () => {
-    assert.equal(subIds("view", "menu.zoom_fit").length, 9);
+    // 11 since 2026-12-14: Scroll tracks up and down (Page Up / Page Down).
+    assert.equal(subIds("view", "menu.zoom_fit").length, 11);
     assert.deepEqual(subIds("view", "menu.buses"), [
       "view.collapse_all_buses",
       "view.expand_all_buses",

@@ -11,6 +11,8 @@ const ALLOWED = new Map([
   ["ui.drag_mode.now_move", "Fixed modifier for a mouse drag, outside the command keymap."],
   ["cmd.view.wheel_mode.hint", "Fixed wheel and trackpad gesture modifiers."],
   ["ui.wheel_mode.now_zoom", "Fixed wheel and trackpad gesture modifier."],
+  ["cmd.view.lanes_up.hint", "Fixed trackpad gesture modifier (Shift + swipe)."],
+  ["cmd.view.lanes_down.hint", "Fixed trackpad gesture modifier (Shift + swipe)."],
 
   ["ui.edge.hint_alone", "Fixed modifiers and cancel gesture during edge dragging."],
   ["ui.edge.hint_roll", "Fixed modifiers and cancel gesture during edge dragging."],

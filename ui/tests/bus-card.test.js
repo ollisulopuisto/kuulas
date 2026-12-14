@@ -32,3 +32,20 @@ test("the first press just after the card opens is swallowed", () => {
   assert.match(buildBus, /BUS_FIRST_PRESS_MS/);
   assert.match(buildBus, /event\.stopPropagation\(\)/);
 });
+
+// Owner 2026-12-14: the full-width bus band took clicks meant for the timeline. At rest
+// the bus is a pill at the left like a track's; the rest of the row lets clicks through.
+const lastRule = (selector) => {
+  const rules = [...css.matchAll(new RegExp(`${selector} \\{([^}]*)\\}`, "g"))];
+  return rules.map((m) => m[1]).join(";");
+};
+test("the resting bus card is a pill at the left, not a band across the timeline", () => {
+  const card = lastRule("\\.track-header\\.bus-header \\.th-card");
+  assert.match(card, /right: auto/);
+  assert.match(card, /border-radius: 999px/);
+  assert.doesNotMatch(card.slice(card.lastIndexOf("right:")), /right: 8px/);
+});
+test("the bus row token matches lanes.js BUS_HEIGHT", () => {
+  const tokens = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
+  for (const m of tokens.matchAll(/--bus-h: (\d+)px/g)) assert.equal(Number(m[1]), 32);
+});

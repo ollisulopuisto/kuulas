@@ -366,6 +366,8 @@ export const MENU = [
         item("view.fit_selection"),
         item("view.fit_tracks"),
         item("view.auto_fit_tracks"),
+        item("view.lanes_up"),
+        item("view.lanes_down"),
         item("view.back"),
         item("view.forward"),
       ]),

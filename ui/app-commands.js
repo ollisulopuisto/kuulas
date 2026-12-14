@@ -186,6 +186,8 @@ export function registerAppCommands(registry, { actions, app }) {
   def("view.fit", () => actions.fitView(), hasProject);
   def("view.fit_selection", () => actions.fitSelection(), hasProject);
   def("view.fit_tracks", () => actions.fitTracks(), hasProject);
+  def("view.lanes_up", () => actions.pageLanes(-1), hasProject);
+  def("view.lanes_down", () => actions.pageLanes(1), hasProject);
   def("view.auto_fit_tracks", () => actions.toggleAutoFitTracks(), hasProject);
   def("view.back", () => actions.viewBack(), hasProject);
   // Collapsed buses (view state, no history step). The commands act on the bus in focus
@@ -423,17 +425,17 @@ export function registerAppCommands(registry, { actions, app }) {
   // from the record view; null when nothing records), not the parked playhead. The same
   // rule as marker.add (marker-commands.js), so I and O work during a take.
   const nowFrame = (state) => app.recordingFrame?.() ?? app.playheadFrame?.() ?? state.playhead;
-  // I and O mark the playhead (or the take being recorded). The one exception (owner
-  // 2026-12-10, narrowing #352): a time area dragged across every track, while stopped,
-  // gives its start to I and its end to O. A clip selection, which every click on a clip
-  // makes, never moves the marks: since #352 it did, so I and O seemed not to work.
-  // While playing the playhead always wins: you mark what you hear.
+  // I and O mark the playhead (or the take being recorded). The one exception: a time area,
+  // while stopped, gives its start to I and its end to O. Owner 2026-12-10 allowed only an
+  // area across every track; 2026-12-14 widened it to any area, because an area on some
+  // tracks made I and O mark the playhead at the area's start, so In and Out landed on the
+  // same frame and nothing seemed to happen. The range still covers every track (callers
+  // clear rangeTracks). A clip selection, which every click on a clip makes, never moves
+  // the marks. While playing the playhead always wins: you mark what you hear.
   const markFrame = (state, kind) => {
     if (app.recordingFrame?.() == null && !state.playing) {
       const a = state.timeArea;
-      const tracks = state.project?.tracks ?? [];
-      const everyTrack = tracks.length > 0 && tracks.every((track) => a?.tracks?.has(track.id));
-      if (a && a.end > a.start && everyTrack) return kind === "in" ? a.start : a.end;
+      if (a && a.end > a.start) return kind === "in" ? a.start : a.end;
     }
     return nowFrame(state);
   };

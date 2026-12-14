@@ -199,3 +199,15 @@ export function layoutClipWords({
   }
   return items;
 }
+
+/** Space between the words row and the clip's bottom edge (px). */
+export const WORDS_BOTTOM_PAD = 2;
+
+/**
+ * Where the words row starts (px) in a clip box from y, h tall: along the bottom edge (owner
+ * 2026-12-14: under the name it sat over the peaks). `below` is the lowest y the row may
+ * start at (under the name strip), so a short clip never puts words over its name.
+ */
+export function wordsRowTop({ y, h, row, below = Number.NEGATIVE_INFINITY }) {
+  return Math.max(y + h - row - WORDS_BOTTOM_PAD, below);
+}

@@ -108,9 +108,9 @@ describe("lane layout", () => {
     );
   });
 
-  test("the bus row holds a name line and a level line, and is shorter than a lane", () => {
-    assert.ok(BUS_HEIGHT >= 56);
-    assert.ok(BUS_HEIGHT < DEFAULT_LANE);
+  test("the bus row holds one pill line, well under a lane (owner 2026-12-14)", () => {
+    assert.equal(BUS_HEIGHT, 32);
+    assert.ok(BUS_HEIGHT < DEFAULT_LANE / 2);
   });
 
   test("a one-track bus can merge into its track's header (no bus row)", () => {

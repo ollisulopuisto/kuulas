@@ -124,6 +124,8 @@ import {
   autoFitKey,
   explicitFit,
   fitHeight,
+  pageLanes,
+  scrollFromRail,
   scrollThumb,
   shouldAutoFit,
   withLaneHeight,
@@ -1350,6 +1352,15 @@ const actions = {
     updateTabScope();
   },
   fitTracks: () => fitAllTracks(),
+  // Through the headers column, whose scroll event sets scrollY (as the scroll bar does).
+  pageLanes(dir) {
+    $("track-headers").scrollTop = pageLanes({
+      contentHeight: layoutFor(getState()).height,
+      viewHeight: laneArea(),
+      scrollY: getState().scrollY,
+      dir,
+    });
+  },
   toggleAutoFitTracks() {
     const on = !getState().autoFitTracks;
     lastFitKey = "";
@@ -2307,6 +2318,59 @@ function updateLanesScroll(state) {
     bar.firstElementChild.style.top = `${thumb.top}px`;
     bar.firstElementChild.style.height = `${thumb.height}px`;
   }
+}
+
+// The indicator is a real scroll bar: a press or drag on it scrolls the lanes, and the
+// press stays on the bar, so clicking it no longer falls through to the timeline and
+// moves the playhead (owner 2026-12-14). Scrolling goes through the headers column,
+// whose scroll event already sets scrollY and clamps to the content.
+{
+  const bar = $("lanes-scroll");
+  const headers = $("track-headers");
+  let grab = null;
+  const scrollTo = (event) => {
+    const y = event.clientY - bar.getBoundingClientRect().top;
+    headers.scrollTop = scrollFromRail({
+      contentHeight: layoutFor(getState()).height,
+      viewHeight: laneArea(),
+      y,
+      grab: grab ?? undefined,
+    });
+  };
+  bar.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.button !== 0) return;
+    const thumb = bar.firstElementChild.getBoundingClientRect();
+    grab =
+      event.clientY >= thumb.top && event.clientY <= thumb.bottom
+        ? event.clientY - thumb.top
+        : null;
+    scrollTo(event);
+    // After a press beside the thumb, a drag carries on from the centred thumb.
+    if (grab === null) grab = bar.firstElementChild.offsetHeight / 2;
+    try {
+      bar.setPointerCapture(event.pointerId);
+    } catch {
+      // No capture (synthetic events): the drag still follows while over the bar.
+    }
+  });
+  bar.addEventListener("pointermove", (event) => {
+    if (grab !== null && event.buttons & 1) scrollTo(event);
+  });
+  const release = () => {
+    grab = null;
+  };
+  bar.addEventListener("pointerup", release);
+  bar.addEventListener("pointercancel", release);
+  bar.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      headers.scrollTop += event.deltaY;
+    },
+    { passive: false },
+  );
 }
 
 // Auto-fit: refit when what moves the lanes changes (lane-sizing.js decides). Called

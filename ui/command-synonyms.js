@@ -434,6 +434,8 @@ export const SYNONYMS = {
   "view.zoom_out": ["wider", "smaller", "farther", "loitonna", "pienennä"],
   "view.fit": ["whole project", "show all", "zoom to fit", "overview", "kaikki", "koko"],
   "view.fit_tracks": ["fit height", "lane height", "sovita korkeus"],
+  "view.lanes_up": ["page up", "scroll tracks up", "vieritä ylös", "sivu ylös"],
+  "view.lanes_down": ["page down", "scroll tracks down", "vieritä alas", "sivu alas"],
   "view.toggle": ["zoom", "wide", "close", "lähi", "laaja"],
   "view.follow": ["follow", "autoscroll", "scroll with playback", "seuraa", "seuranta"],
   "view.show_playhead": ["find playhead", "where am i", "back to cursor", "toistokohta", "kursori"],

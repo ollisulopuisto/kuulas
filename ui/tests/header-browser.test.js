@@ -102,9 +102,10 @@ for (const density of ["comfortable", "compact"]) {
     for (const item of items)
       assert.equal(item.stored, item.pillRight, `inset ${item.stored} != pill ${item.pillRight}`);
   });
-  test(`${density}: the bus is one full-width strip with persistent M/S and gain`, async () => {
+  // Owner 2026-12-14: a pill at the left, not a band across the timeline (BUGS 142).
+  test(`${density}: the bus is a pill at the left with persistent M/S and gain when open`, async () => {
     const { bus } = await measure(`density=${density}&busopen=1`);
-    assert.ok(bus.card.width >= bus.header.width - 20);
+    assert.ok(bus.card.width < bus.header.width / 2);
     assert.equal(bus.controlsDisplay, "flex");
     assert.equal(bus.solo, true);
     assert.equal(bus.gainVisible, true);
@@ -378,10 +379,16 @@ test("bus strip controls dispatch solo members, mute, fold and gain edits", asyn
 
 test("a single-track bus keeps its separate strip and fold control", async () => {
   const result = await measure("single=1");
-  assert.ok(result.bus.card.width >= result.bus.header.width - 20);
+  assert.ok(result.bus.card.width < result.bus.header.width / 2);
   assert.ok(result.bus.card.top + result.bus.card.height <= result.names.Alice.header.top);
   const chevron = result.bus.boxes.find((box) => box.class === "bus-chevron");
   assert.notEqual(chevron.display, "none");
+});
+
+test("a press on the bus row beside the pill falls through to the timeline", async () => {
+  const { bus } = await measure("");
+  assert.equal(bus.rowHitsHeader, false);
+  assert.ok(bus.header.height <= 32);
 });
 
 test("bus gain stays hidden in the resting basic strip", async () => {

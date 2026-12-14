@@ -119,3 +119,32 @@ export function scrollThumb({ contentHeight, viewHeight, scrollY }) {
   const share = Math.min(1, Math.max(0, scrollY / (contentHeight - viewHeight)));
   return { top: Math.round(room * share), height };
 }
+
+/**
+ * Where the lanes scroll to when the indicator is pressed or dragged at y (px from the
+ * top of the area). grab is how far down the thumb the press landed; a press beside the
+ * thumb leaves it out, so the thumb centres on the pointer, as a click on a Mac
+ * scroll bar does with "jump to the spot". Clamped to the content.
+ */
+export function scrollFromRail({ contentHeight, viewHeight, y, grab }) {
+  const thumb = scrollThumb({ contentHeight, viewHeight, scrollY: 0 });
+  if (thumb === null) return 0;
+  const room = viewHeight - thumb.height;
+  const top = y - (grab ?? thumb.height / 2);
+  const share = room > 0 ? Math.min(1, Math.max(0, top / room)) : 0;
+  return Math.round(share * (contentHeight - viewHeight));
+}
+
+/** Share of the lanes view one Page Up or Page Down moves: the rest stays in sight. */
+export const PAGE_SHARE = 0.8;
+
+/**
+ * Where the lanes scroll to on Page Up (dir -1) or Page Down (dir 1): most of a view, so a
+ * strip of the old view stays in sight, clamped to the content. Owner 2026-12-14: with the
+ * trackpad's vertical swipe zooming, the lanes had no key of their own.
+ */
+export function pageLanes({ contentHeight, viewHeight, scrollY, dir }) {
+  const max = Math.max(0, contentHeight - viewHeight);
+  const next = scrollY + dir * Math.round(viewHeight * PAGE_SHARE);
+  return Math.min(max, Math.max(0, next));
+}

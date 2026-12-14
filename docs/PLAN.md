@@ -3648,7 +3648,7 @@ so you see which word is where in the waveform while you edit. Kuulas shows the 
 and only the first words in a clip's label.
 
 **Rule.** When the timeline is zoomed in far enough that a word is wide enough to read, each speech clip draws
-its words in a thin text row just under the label strip, each word at its own start time and cut off at its own
+its words in a thin text row along the clip's bottom edge (owner 2026-12-14; it was just under the label strip, over the peaks), each word at its own start time and cut off at its own
 end (so two words never overlap; a word too narrow for its text is shortened with an ellipsis, and when even an
 ellipsis does not fit, skipped). At wider zoom levels nothing is drawn (the threshold is the average word width,
 about 28 px; tune on a real session). The text is muted, the word under the play cursor is brighter, and words

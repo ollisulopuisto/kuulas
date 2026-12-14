@@ -7,7 +7,9 @@ import {
   dragStarted,
   explicitFit,
   fitHeight,
+  pageLanes,
   pruneLaneHeights,
+  scrollFromRail,
   scrollThumb,
   shouldAutoFit,
   withLaneHeight,
@@ -200,5 +202,41 @@ describe("scrollThumb (the lanes area scroll indicator)", () => {
     const thumb = scrollThumb({ contentHeight: 30_000, viewHeight: 300, scrollY: 99_999 });
     assert.equal(thumb.height, 24);
     assert.equal(thumb.top, 276);
+  });
+});
+
+describe("scrollFromRail (pressing or dragging the lanes scroll indicator)", () => {
+  const view = { contentHeight: 600, viewHeight: 300 };
+  test("a press on the thumb keeps the grabbed point under the pointer", () => {
+    // Thumb 150 px at top 0; grabbed 20 px down, dragged to y 95: thumb top 75, half way.
+    assert.equal(scrollFromRail({ ...view, y: 95, grab: 20 }), 150);
+  });
+  test("a press on the rail centres the thumb on the pointer", () => {
+    assert.equal(scrollFromRail({ ...view, y: 225 }), 300);
+    assert.equal(scrollFromRail({ ...view, y: 150 }), 150);
+  });
+  test("never scrolls past either end", () => {
+    assert.equal(scrollFromRail({ ...view, y: -50 }), 0);
+    assert.equal(scrollFromRail({ ...view, y: 900 }), 300);
+  });
+  test("nothing to scroll when everything fits", () => {
+    assert.equal(scrollFromRail({ contentHeight: 200, viewHeight: 300, y: 100 }), 0);
+  });
+});
+
+describe("pageLanes (Page Up / Page Down scroll the lanes, owner 2026-12-14)", () => {
+  const view = { contentHeight: 1000, viewHeight: 300 };
+  test("a page down moves most of a view, keeping a strip of the last one in sight", () => {
+    assert.equal(pageLanes({ ...view, scrollY: 0, dir: 1 }), 240);
+  });
+  test("a page up moves back the same way", () => {
+    assert.equal(pageLanes({ ...view, scrollY: 500, dir: -1 }), 260);
+  });
+  test("stops at either end", () => {
+    assert.equal(pageLanes({ ...view, scrollY: 650, dir: 1 }), 700);
+    assert.equal(pageLanes({ ...view, scrollY: 100, dir: -1 }), 0);
+  });
+  test("nothing to scroll when everything fits", () => {
+    assert.equal(pageLanes({ contentHeight: 200, viewHeight: 300, scrollY: 0, dir: 1 }), 0);
   });
 });
