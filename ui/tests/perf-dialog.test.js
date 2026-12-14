@@ -18,7 +18,9 @@ class FakeNode {
     this.children.push(...nodes);
   }
   setAttribute() {}
-  addEventListener() {}
+  addEventListener(type, fn) {
+    this.listeners = { ...this.listeners, [type]: fn };
+  }
   querySelectorAll() {
     return [];
   }
@@ -64,6 +66,44 @@ test("opening the dialog again while recording keeps one poll going", async () =
       await settle();
     }
     assert.equal(calls - before, 4, `${calls - before} polls in 4 ticks`);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+// Owner, 2026-12-14: "can't really do any editing while the perf cap modal is open". Start
+// closes the dialog; the recording runs on, and a toast says when the report is saved.
+test("Start closes the dialog and the report still ends in a toast", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    let state = { state: "running", seconds: 30, elapsed: 0 };
+    const api = {
+      getProfile: async () => state,
+      startProfile: async () => state,
+    };
+    const toasts = [];
+    const dialog = createPerfDialog({
+      api,
+      t: (key) => key,
+      notify: (text, kind) => toasts.push([text, kind]),
+    });
+    state = { state: "idle" };
+    await dialog.open();
+    assert.equal(dialog.element.open, true);
+    state = { state: "running", seconds: 30, elapsed: 0 };
+    const start = dialog.element.children
+      .find((n) => n.className === "cheatsheet-footer")
+      .children.find((b) => b.textContent === "ui.perf.start");
+    start.listeners.click();
+    for (let j = 0; j < 5; j += 1) await Promise.resolve();
+    assert.equal(dialog.element.open, false, "the dialog is out of the way");
+    assert.deepEqual(toasts, [["ui.perf.started", "ok"]]);
+    state = { state: "done", report: "/Users/x/Library/Logs/Kuulas/performance-1.txt", samples: 9 };
+    for (let i = 0; i < 3; i += 1) {
+      mock.timers.tick(500);
+      for (let j = 0; j < 5; j += 1) await Promise.resolve();
+    }
+    assert.deepEqual(toasts.at(-1), ["ui.perf.toast_done", "ok"]);
   } finally {
     mock.timers.reset();
   }

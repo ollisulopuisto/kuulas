@@ -3199,6 +3199,7 @@
   "ui.perf.start": "Aloita tallennus",
   "ui.perf.stop": "Pysäytä ja tallenna",
   "ui.perf.close": "Sulje",
+  "ui.perf.started": "Suorituskykyraporttia tallennetaan {n} sekuntia. Jatka työtä; ilmoitus kertoo, kun se on valmis. Ohje > Tallenna suorituskykyraportti… näyttää edistymisen ja Pysäytä ja tallenna -painikkeen.",
   "ui.perf.running": "Tallennetaan… {n} sekuntia jäljellä. Tee edelleen sitä, mikä on hidasta.",
   "ui.perf.done": "Tallennettu kansioon {folder} ({samples} näytettä) ja näytetty Finderissa. Lähetä .txt-tiedosto.",
   "ui.perf.toast_done": "Suorituskykyraportti tallennettu kansioon {folder}. Lähetä .txt-tiedosto.",

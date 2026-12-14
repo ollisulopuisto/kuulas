@@ -3199,6 +3199,7 @@
   "ui.perf.start": "Start recording",
   "ui.perf.stop": "Stop and save",
   "ui.perf.close": "Close",
+  "ui.perf.started": "Recording a performance report for {n} seconds. Keep working; a notice says when it is saved. Help > Record a performance report… shows the progress and Stop and save.",
   "ui.perf.running": "Recording… {n} seconds left. Keep doing what is slow.",
   "ui.perf.done": "Saved in {folder} ({samples} samples) and shown in Finder. Send the .txt file.",
   "ui.perf.toast_done": "Performance report saved in {folder}. Send the .txt file.",
