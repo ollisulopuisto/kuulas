@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import {
   contextualReadout,
   createLoudnessLoader,
+  levelKey,
   readoutText,
   trackReadout,
 } from "../loudness-readout.js";
@@ -309,5 +310,89 @@ describe('the headers\' measure stays light (owner 2026-12-14: "cpu still killin
     const { readFileSync } = await import("node:fs");
     const api = readFileSync(new URL("../api.js", import.meta.url), "utf8");
     assert.match(api, /getLoudnessCurve = \(signal\) => json\("\/api\/loudness-curve\?mix=0"/);
+  });
+});
+
+describe('cuts do not measure again (owner 2026-12-14: "I cut every track from start to end")', () => {
+  const clip = (over = {}) => ({
+    id: "c1",
+    media: "m1",
+    start: 0,
+    offset: 0,
+    length: 48000,
+    gain_db: 0,
+    pan: 0,
+    fade_in: 0,
+    fade_out: 0,
+    muted: false,
+    envelope: [],
+    ...over,
+  });
+  const project = (clips, track = {}) => ({
+    rate: 48000,
+    tracks: [
+      {
+        id: "t1",
+        name: "Olli",
+        kind: "speech",
+        speaker: "",
+        bus: null,
+        gain_db: 0,
+        pan: 0,
+        mute: false,
+        solo: false,
+        automation: [],
+        mono: true,
+        clips,
+        ...track,
+      },
+    ],
+    buses: [],
+  });
+  const base = project([clip(), clip({ id: "c2", start: 96000, offset: 96000 })]);
+
+  test("a cut, a split, a move, a trim and a deleted clip keep the key", () => {
+    const key = levelKey(base);
+    const split = project([
+      clip({ length: 24000 }),
+      clip({ id: "c3", start: 24000, offset: 24000, length: 24000 }),
+      clip({ id: "c2", start: 96000, offset: 96000 }),
+    ]);
+    assert.equal(levelKey(split), key);
+    const moved = project([clip({ start: 1000 }), clip({ id: "c2", start: 50000, offset: 96000 })]);
+    assert.equal(levelKey(moved), key);
+    assert.equal(levelKey(project([clip()])), key);
+    assert.equal(levelKey(project([clip({ length: 100 }), clip({ id: "c2", fade_in: 480 })])), key);
+    assert.equal(levelKey(project([clip(), clip({ id: "c2", muted: true })])), key);
+  });
+
+  test("renaming, muting or soloing a track keeps the key", () => {
+    const key = levelKey(base);
+    const clips = base.tracks[0].clips;
+    assert.equal(levelKey(project(clips, { name: "Kari", mute: true, solo: true })), key);
+  });
+
+  test("a track or clip gain, an envelope, automation, new material or a target change it", () => {
+    const key = levelKey(base);
+    const clips = base.tracks[0].clips;
+    assert.notEqual(levelKey(project(clips, { gain_db: -3 })), key);
+    assert.notEqual(levelKey(project(clips, { automation: [[0, -6]] })), key);
+    assert.notEqual(levelKey(project(clips, { mono: false })), key);
+    assert.notEqual(levelKey(project(clips, { target_lufs: -16 })), key);
+    assert.notEqual(levelKey(project([clip({ gain_db: 4 }), clips[1]])), key);
+    assert.notEqual(levelKey(project([clip({ envelope: [[0, -3]] }), clips[1]])), key);
+    assert.notEqual(levelKey(project([...clips, clip({ id: "c4", media: "m2" })])), key);
+    const second = { ...base, tracks: [...base.tracks, { ...base.tracks[0], id: "t2" }] };
+    assert.notEqual(levelKey(second), key);
+  });
+
+  test("no project, no key", () => {
+    assert.equal(levelKey(null), null);
+  });
+
+  test("the app settles the loader on the level key, not on every head", async () => {
+    const { readFileSync } = await import("node:fs");
+    const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+    assert.match(app, /loudnessLoader\.settle\(levelKey\(getState\(\)\.project\)\)/);
   });
 });
