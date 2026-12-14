@@ -245,6 +245,21 @@ def test_webview_start_options_persist_and_only_what_is_accepted(tmp_path, monke
     assert desktop.webview_start_options(old) == {}
 
 
+def test_web_inspector_only_with_the_environment_switch(tmp_path, monkeypatch):
+    """KUULAS_WEB_INSPECTOR=1 turns on pywebview's debug mode, so Safari's Web Inspector
+    (right-click > Inspect Element, Timelines) can measure the page; off by default."""
+    monkeypatch.setattr(desktop, "config_dir", lambda: tmp_path)
+
+    def new(func=None, private_mode=True, storage_path=None, debug=False): ...
+
+    monkeypatch.delenv("KUULAS_WEB_INSPECTOR", raising=False)
+    assert "debug" not in desktop.webview_start_options(new)
+    monkeypatch.setenv("KUULAS_WEB_INSPECTOR", "1")
+    assert desktop.webview_start_options(new)["debug"] is True
+    monkeypatch.setenv("KUULAS_WEB_INSPECTOR", "0")
+    assert "debug" not in desktop.webview_start_options(new)
+
+
 def test_launcher_page_open_button_has_mod_o_shortcut():
     page = desktop.launcher_html(['/x/A.kuulas'])
     assert 'id="open"' in page

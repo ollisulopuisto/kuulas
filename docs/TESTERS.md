@@ -75,6 +75,13 @@ then send `kuulas.log`. Set it back to Normal afterwards (the log grows fast). F
 terminal, `KUULAS_LOG_LEVEL=DEBUG` and `KUULAS_PROFILE=30` (seconds, from start-up) do
 the same.
 
+If the report shows little CPU but the window is still slow, the time goes to the page
+(drawing), which the report cannot see. Quit Kuulas and start it from Terminal with
+`KUULAS_WEB_INSPECTOR=1 /Applications/Kuulas.app/Contents/MacOS/Kuulas`. Right-click in
+the window > **Inspect Element**, open **Timelines**, press record, do the slow thing for
+about 10 seconds, stop, and export the recording (the arrow at the top right of
+Timelines). Send that `.json` file.
+
 Your recordings and edits are in the project folder, not in the app; removing the app
 does not touch them.
 

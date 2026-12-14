@@ -110,9 +110,13 @@ def recents_file() -> Path:
 def webview_start_options(start_fn) -> dict:
     """Keyword arguments for ``webview.start``: a persistent web-storage folder instead
     of pywebview 5's private mode (belt and braces; the UI's settings themselves live
-    in ``ui-prefs.json``, see ``ui_prefs``). Only what this pywebview accepts."""
+    in ``ui-prefs.json``, see ``ui_prefs``). Only what this pywebview accepts.
+    ``KUULAS_WEB_INSPECTOR=1`` adds pywebview's debug mode: Safari's Web Inspector
+    (right-click > Inspect Element) can then measure the page (docs/TESTERS.md)."""
     import inspect  # noqa: PLC0415
     wanted = {"private_mode": False, "storage_path": str(config_dir() / "webview")}
+    if os.environ.get("KUULAS_WEB_INSPECTOR", "").strip() == "1":
+        wanted["debug"] = True
     try:
         accepted = inspect.signature(start_fn).parameters
     except (TypeError, ValueError):
