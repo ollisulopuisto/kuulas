@@ -1,5 +1,6 @@
 ## [Unreleased]
 
+- **Loop, fast listening and the speed chip are back under Play and Record.** They sat in a third column of the transport corner, beside Play and Record, and the header column left that column no width, so they were hidden under the overview and sped-up playback showed nowhere. They now take their own rows under the two buttons: loop and the fast-listening button, then the speed slider, or the speed chip while fast listening is on (BUGS 143).
 - **Cmd+Alt+click in an Auto-Silence stretch cuts only the clicked track.** It split every speech track at the stretch's nearest border, so the other tracks gained cuts they never asked for. Now only the clicked track's clip is split there; everything that starts from that border on is selected on all tracks, and a clip on another track that crosses the border stays whole and unselected.
 - **The open track card has no mute or solo of its own.** It repeated the strip's M and S right beside it as a big M, a big S and a wide "Mute", three mute buttons for one action, and the wide label ran into the pan dial. The card now holds the level and the pan; M and S stay in the strip.
 - **The Follow chip and the playhead arrow name their keys on hover.** The chip says Shift+P turns following on or off and Alt+P goes back to the playhead; the arrow names Alt+P. The keys follow the active keymap.

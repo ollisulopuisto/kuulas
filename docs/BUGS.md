@@ -9,6 +9,7 @@ Times are Helsinki. Add every new report here in the same session it is raised.
 
 | # | Raised | Issue | Notes |
 |---|---|---|---|
+| 143 | 14.12 | Sped-up playback shows nowhere: loop, fast listening, the speed slider and the speed chip are gone | fixed, please check (pending merge): they sat in a third column of the transport corner that the narrow header column left 0 px wide, hidden under the overview; they now take full rows under Play and Record |
 | 142 | 14.12 | The bus header takes a lot of room and a click on its row cannot move the playhead | fixed, please check (pending merge): the bus row is 32 px instead of 56; at rest the bus is a pill at the left (chevron, letter, name, M, S) and the rest of the row lets clicks through to the timeline; level and pan drop in the card below on hover of the strip, as before |
 | 141 | 14.12 | A click on the vertical scroll bar at the right of the timeline moves the playhead | fixed, please check (pending merge): the bar takes the press itself; pressing beside the thumb jumps there, dragging the thumb scrolls the lanes, the wheel over it scrolls them too |
 | 140 | 2.11 | Cmd+Alt-click to select clips from here on all tracks must not move the playhead | fixed, please check (PR pending): clip-move release now seeks only when the click intent asked to seek; modifier-selection and release behavior have regressions |
