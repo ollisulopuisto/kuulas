@@ -186,6 +186,8 @@ export function registerAppCommands(registry, { actions, app }) {
   def("view.fit", () => actions.fitView(), hasProject);
   def("view.fit_selection", () => actions.fitSelection(), hasProject);
   def("view.fit_tracks", () => actions.fitTracks(), hasProject);
+  def("view.lanes_up", () => actions.pageLanes(-1), hasProject);
+  def("view.lanes_down", () => actions.pageLanes(1), hasProject);
   def("view.auto_fit_tracks", () => actions.toggleAutoFitTracks(), hasProject);
   def("view.back", () => actions.viewBack(), hasProject);
   // Collapsed buses (view state, no history step). The commands act on the bus in focus

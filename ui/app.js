@@ -124,6 +124,7 @@ import {
   autoFitKey,
   explicitFit,
   fitHeight,
+  pageLanes,
   scrollFromRail,
   scrollThumb,
   shouldAutoFit,
@@ -1351,6 +1352,15 @@ const actions = {
     updateTabScope();
   },
   fitTracks: () => fitAllTracks(),
+  // Through the headers column, whose scroll event sets scrollY (as the scroll bar does).
+  pageLanes(dir) {
+    $("track-headers").scrollTop = pageLanes({
+      contentHeight: layoutFor(getState()).height,
+      viewHeight: laneArea(),
+      scrollY: getState().scrollY,
+      dir,
+    });
+  },
   toggleAutoFitTracks() {
     const on = !getState().autoFitTracks;
     lastFitKey = "";

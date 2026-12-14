@@ -2003,6 +2003,20 @@ export const DEFAULT_KEYMAP = [
     context: "global",
     labelKey: "cmd.keymap.export",
   },
+  // Page Up / Page Down (Fn+Up / Fn+Down on a Mac keyboard) scroll the lanes when they do not
+  // fit (owner 2026-12-14: the trackpad's vertical swipe zooms). The transcript keeps its own.
+  {
+    id: "view.lanes_up",
+    keys: { mac: "PageUp", other: "PageUp" },
+    context: "not-transcript",
+    labelKey: "cmd.view.lanes_up",
+  },
+  {
+    id: "view.lanes_down",
+    keys: { mac: "PageDown", other: "PageDown" },
+    context: "not-transcript",
+    labelKey: "cmd.view.lanes_down",
+  },
   {
     id: "view.fit_tracks",
     keys: { mac: null, other: null },

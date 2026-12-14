@@ -134,3 +134,17 @@ export function scrollFromRail({ contentHeight, viewHeight, y, grab }) {
   const share = room > 0 ? Math.min(1, Math.max(0, top / room)) : 0;
   return Math.round(share * (contentHeight - viewHeight));
 }
+
+/** Share of the lanes view one Page Up or Page Down moves: the rest stays in sight. */
+export const PAGE_SHARE = 0.8;
+
+/**
+ * Where the lanes scroll to on Page Up (dir -1) or Page Down (dir 1): most of a view, so a
+ * strip of the old view stays in sight, clamped to the content. Owner 2026-12-14: with the
+ * trackpad's vertical swipe zooming, the lanes had no key of their own.
+ */
+export function pageLanes({ contentHeight, viewHeight, scrollY, dir }) {
+  const max = Math.max(0, contentHeight - viewHeight);
+  const next = scrollY + dir * Math.round(viewHeight * PAGE_SHARE);
+  return Math.min(max, Math.max(0, next));
+}
