@@ -137,7 +137,7 @@ import { connectLive } from "./live.js";
 import { headInView, liveFollowScroll } from "./live-follow.js";
 import { createLocateDialog } from "./locate-dialog.js";
 import { activeLoop, rangeAvailable } from "./loop-range.js";
-import { createLoudnessLoader } from "./loudness-readout.js";
+import { createLoudnessLoader, levelKey } from "./loudness-readout.js";
 import { regionCount } from "./markers-model.js";
 import { createMarkersPanel } from "./markers-panel.js";
 import { implicitMarkPlan } from "./marks.js";
@@ -5491,7 +5491,8 @@ const loudnessLoader = createLoudnessLoader({
   fetchCurve: (signal) => api.getLoudnessCurve(signal),
   onChange: (patch) => setState(patch),
 });
-subscribe(() => loudnessLoader.settle(getState().project ? getState().head : null));
+// On the level key, not every head: a cut measures nothing (loudness-readout.js levelKey).
+subscribe(() => loudnessLoader.settle(levelKey(getState().project)));
 onLanguageChange(() => {
   importPanel.refresh();
   translate();

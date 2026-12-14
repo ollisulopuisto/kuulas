@@ -42,6 +42,37 @@ export function readoutText(readout, formatNumber, t) {
   return t("ui.loudness.readout", { value, target });
 }
 
+// What the headers' number depends on, short of where the clips sit. Cuts, splits, moves,
+// trims, fades, deleted and muted clips change a track's integrated loudness by tenths at
+// most, and the automixer measures the export itself; measuring every track over the whole
+// programme after each of them kept a process at two cores (owner 2026-12-14: "I cut every
+// track from start to end"). Name, speaker, kind, bus, mute and solo change no sample.
+const TRACK_SKIP = new Set(["name", "speaker", "kind", "bus", "mute", "solo", "clips"]);
+
+const sorted = (value) =>
+  Object.keys(value)
+    .sort()
+    .map((key) => [key, value[key]]);
+
+/**
+ * The key the loader settles on: changes when a track's level can change (its gain,
+ * automation, channels or target; a clip's gain or envelope; material added), not when the
+ * edit only cuts or moves. `null` without a project.
+ */
+export function levelKey(project) {
+  if (!project) return null;
+  const tracks = (project.tracks ?? []).map((track) => {
+    const own = sorted(track).filter(([key]) => !TRACK_SKIP.has(key));
+    const levels = new Set(
+      (track.clips ?? []).map((clip) =>
+        JSON.stringify([clip.media, clip.gain_db ?? 0, clip.envelope ?? []]),
+      ),
+    );
+    return [own, [...levels].sort()];
+  });
+  return JSON.stringify([project.rate ?? null, tracks]);
+}
+
 /**
  * Asks for the curve in the background once the project has settled. `settle(head)` is called
  * on every change of the project: it restarts a short wait, cancels a request that is no longer
