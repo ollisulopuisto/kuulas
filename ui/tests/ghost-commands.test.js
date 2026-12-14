@@ -121,7 +121,7 @@ describe("a finished cut remembers its splice as the ghost", () => {
   });
 });
 
-describe("mark.in and mark.out: the playhead, or an area across every track (#352, #384)", () => {
+describe("mark.in and mark.out: the playhead, or the edges of a time area (#352, #384)", () => {
   const base = { project, inPoint: null, outPoint: null, guessedMarks: none, playhead: 7 * S };
   const everyTrack = { start: 2 * S, end: 4 * S, tracks: new Set(["A"]) };
   test("an area dragged across every track gives its start to I and its end to O", () => {
@@ -134,14 +134,19 @@ describe("mark.in and mark.out: the playhead, or an area across every track (#35
     b.registry.run("mark.out");
     assert.equal(b.patches[0].outPoint, 4 * S);
   });
-  test("an area on only some tracks: the playhead", () => {
+  // Owner 2026-12-14: an area on some tracks gives its edges too; the range is every track's.
+  test("an area on only some tracks also gives its edges, and the range covers every track", () => {
     const two = {
       ...project,
       tracks: [...project.tracks, { id: "B", mute: false, clips: [] }],
     };
     const a = marksHarness({ ...base, project: two, timeArea: everyTrack });
     a.registry.run("mark.in");
-    assert.equal(a.patches[0].inPoint, 7 * S);
+    assert.equal(a.patches[0].inPoint, 2 * S);
+    assert.equal(a.patches[0].rangeTracks.size, 0);
+    const b = marksHarness({ ...base, project: two, timeArea: everyTrack });
+    b.registry.run("mark.out");
+    assert.equal(b.patches[0].outPoint, 4 * S);
   });
   test("a clip selection never moves the marks: every click on a clip selects it", () => {
     const state = { ...base, selection: new Set(["a1"]) };
