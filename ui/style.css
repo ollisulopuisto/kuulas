@@ -1275,7 +1275,9 @@ input.has-ab {
      hidden, so this rail must remain legible in both themes. */
   background: var(--surface-panel);
   z-index: 5;
-  pointer-events: none;
+  /* Takes the press itself, so a click on the bar never seeks the timeline below. */
+  cursor: default;
+  touch-action: none;
 }
 .lanes-thumb {
   position: absolute;
@@ -7694,7 +7696,7 @@ legend.form-heading {
   gap: 2px;
   padding-block: 2px;
 }
-/* The new track flyout outline is thicker, but the old bus row is still 56px. */
+/* The new track flyout outline is thicker; the bus pill keeps a 1 px edge. */
 .track-header.bus-header .th-card {
   border-width: 1px;
 }
@@ -7703,20 +7705,24 @@ legend.form-heading {
   flex-shrink: 0;
 }
 
-/* Approved horizontal bus A: a persistent strip above its member lanes. */
+/* The bus pill (owner 2026-12-14, BUGS 142; was the full-width horizontal bus A): the
+   band took the clicks meant for the timeline and cost a 56 px row. At rest the bus is a
+   pill at the left of a 32 px row, like a track's name pill; the rest of the row is the
+   transparent .track-header, so a click there seeks. Level and pan still drop in the
+   card below on intent. */
 .track-header.bus-header .th-card {
   left: 8px;
-  right: 8px;
-  top: 4px;
-  max-width: none;
-  height: 46px;
+  right: auto;
+  top: 3px;
+  max-width: calc(100% - 16px);
+  height: 26px;
   box-sizing: border-box;
   flex-direction: row;
   align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
+  gap: 8px;
+  padding: 0 10px 0 6px;
   border: 1px solid var(--bus-spine, var(--border-strong));
-  border-radius: 7px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--panel-bg) 90%, var(--bus-spine));
   box-shadow: none;
 }
@@ -7733,7 +7739,7 @@ legend.form-heading {
 }
 .track-header.bus-header .th-row1 > .bus-name {
   order: 2;
-  flex: 1;
+  flex: none;
   min-width: 0;
   max-width: 240px;
   padding: 0;
@@ -7747,8 +7753,9 @@ legend.form-heading {
 }
 .track-header.bus-header .th-strip .ms-button {
   order: 3;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 20px;
+  min-height: 20px;
 }
 .track-header.bus-header .th-card > .th-controls {
   order: 4;
@@ -7786,8 +7793,9 @@ legend.form-heading {
 .track-header.bus-header .th-card > .th-controls {
   display: none;
 }
+/* The pill rests as small as a track's: the level and pan summary waits for the card. */
 .track-header.bus-header .th-row1 > .bus-compact-summary {
-  display: block;
+  display: none;
 }
 
 /* Preferences > Audio buffer: one slider, three stops, an icon above each stop and its name below

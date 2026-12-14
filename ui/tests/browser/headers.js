@@ -117,7 +117,11 @@ if (bus) {
     gain.dispatchEvent(new Event("input", { bubbles: true }));
   }
   if (query.get("busopen")) bus.classList.add("hover-open");
+  // What a press on the bus row right of the pill lands on: never the header (BUGS 142).
+  const busBox = bus.getBoundingClientRect();
+  const rowHit = document.elementFromPoint(busBox.right - 40, busBox.top + busBox.height / 2);
   out.bus = {
+    rowHitsHeader: Boolean(rowHit?.closest(".track-header")),
     header: rect(bus),
     card: rect(bus.querySelector(".th-card")),
     boxes: [...bus.querySelectorAll(".th-card *")].map((n) => ({

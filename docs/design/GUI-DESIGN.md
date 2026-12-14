@@ -174,8 +174,9 @@ Layout of a track header (lane height; rows of 28 px in comfortable):
   neutral. Not heard because of solo: name and controls at 55 %, M dashed,
   tooltip "not heard: solo". Solo: S amber, plus the "Solo" chip.
 
-**Bus row** (one short line: 32 px, 24 compact, flush with the spine, on the
-bus band): disclosure chevron · letter badge (A, B, …) · name (600, bus text
+**Bus row** (one short line: 32 px in both densities, flush with the spine; owner
+2026-12-14: at rest a pill at the left like a track's name pill, and the rest of the row
+lets clicks through to the timeline, so a click there seeks): disclosure chevron · letter badge (A, B, …) · name (600, bus text
 colour) · [member count when collapsed] · [bus fader on hover/focus] · M ·
 [S on hover/focus]. The **bus fader** is a different control from the track
 sliders: a 5 px track filled in the bus colour, labelled "Bus" ("Väylä"), shown

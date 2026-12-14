@@ -119,3 +119,18 @@ export function scrollThumb({ contentHeight, viewHeight, scrollY }) {
   const share = Math.min(1, Math.max(0, scrollY / (contentHeight - viewHeight)));
   return { top: Math.round(room * share), height };
 }
+
+/**
+ * Where the lanes scroll to when the indicator is pressed or dragged at y (px from the
+ * top of the area). grab is how far down the thumb the press landed; a press beside the
+ * thumb leaves it out, so the thumb centres on the pointer, as a click on a Mac
+ * scroll bar does with "jump to the spot". Clamped to the content.
+ */
+export function scrollFromRail({ contentHeight, viewHeight, y, grab }) {
+  const thumb = scrollThumb({ contentHeight, viewHeight, scrollY: 0 });
+  if (thumb === null) return 0;
+  const room = viewHeight - thumb.height;
+  const top = y - (grab ?? thumb.height / 2);
+  const share = room > 0 ? Math.min(1, Math.max(0, top / room)) : 0;
+  return Math.round(share * (contentHeight - viewHeight));
+}
