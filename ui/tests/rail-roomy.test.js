@@ -26,5 +26,8 @@ test("a rail label is one line, cut with an ellipsis, never wrapped", () => {
 test("the transcript's clock column hides its contents when it is too narrow to show them", () => {
   const numbers = css.match(/\n\.tx-numbers \{([^}]*)\}/)[1];
   assert.match(numbers, /container-type:\s*inline-size/);
-  assert.match(css, /@container \(max-width: \d+px\) \{\s*\.tx-numbers > \* \{\s*visibility: hidden;/);
+  assert.match(
+    css,
+    /@container \(max-width: \d+px\) \{\s*\.tx-numbers > \* \{\s*visibility: hidden;/,
+  );
 });

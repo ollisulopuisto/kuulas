@@ -5334,7 +5334,8 @@ legend.form-heading {
   align-items: flex-start;
   width: calc(var(--heads-col) - var(--tx-speaker-w) - var(--space-7));
   max-height: 100%;
-  overflow: hidden;  /* Its width is what the heads column leaves beside the speaker names, often a sliver:
+  overflow: hidden;
+  /* Its width is what the heads column leaves beside the speaker names, often a sliver:
      below the clock's own width it shows nothing rather than a clipped "0:". */
   container-type: inline-size;
 }
