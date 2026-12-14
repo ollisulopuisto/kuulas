@@ -28,7 +28,11 @@ export function dragIntent({
   inSelection = false,
   selectionSize = 0,
 }) {
-  if (!hit || hit.area !== "lane" || hit.row?.kind !== "track") return null;
+  if (!hit || hit.area !== "lane") return null;
+  // A bus row has no clips of its own: a press there paints a range over its members
+  // (owner 2026-12-14), in either mode.
+  if (hit.row?.kind === "bus") return "range";
+  if (hit.row?.kind !== "track") return null;
   if (hit.edge != null || hit.point != null) return null;
   if (hit.clip == null) return "range";
   // Alt+Cmd (Ctrl) on a clip moves it alone, out of its sync group (R51); Alt alone paints a range.

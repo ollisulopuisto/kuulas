@@ -837,7 +837,8 @@ know `series` keeps it in `Project.extra` and writes it back.
 Loudness curves (`GET /api/loudness-curve`) are a cache, not project data:
 `caches/analysis/<key>.json`, keyed on the media hashes and every field that
 changes the sound (a rename or a new target changes no key). Algorithm
-`loudness-curve@1`.
+`loudness-curve@1`. `?mix=0` measures the tracks only (`"mix": null`); the track
+headers ask that way, two seconds after the last edit.
 
 
 ## Media

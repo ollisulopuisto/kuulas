@@ -288,3 +288,26 @@ test("contextual loudness distinguishes missing and pending stale measurements",
     /-22 \/ -19 LUFS · ui.loudness.updating/,
   );
 });
+
+describe('the headers\' measure stays light (owner 2026-12-14: "cpu still killing us")', () => {
+  test("the loader waits two seconds after the last edit by default", () => {
+    const delays = [];
+    const loader = createLoudnessLoader({
+      fetchCurve: () => Promise.resolve({ tracks: [] }),
+      onChange: () => {},
+      setTimer: (_fn, ms) => {
+        delays.push(ms);
+        return delays.length;
+      },
+      clearTimer: () => {},
+    });
+    loader.settle("h1");
+    assert.deepEqual(delays, [2000]);
+  });
+
+  test("the request leaves the mix out: the headers read only the tracks", async () => {
+    const { readFileSync } = await import("node:fs");
+    const api = readFileSync(new URL("../api.js", import.meta.url), "utf8");
+    assert.match(api, /getLoudnessCurve = \(signal\) => json\("\/api\/loudness-curve\?mix=0"/);
+  });
+});

@@ -70,14 +70,18 @@ describe("move mode: dragging moves a clip (Hindenburg's way)", () => {
 });
 
 describe("what neither mode drags", () => {
-  test("edges, envelope points, the ruler and bus rows start no move or range", () => {
+  test("edges, envelope points and the ruler start no move or range", () => {
     for (const mode of DRAG_MODES) {
       assert.equal(dragIntent({ mode, ...press({ hit: { ...onClip, edge: "end" } }) }), null);
       assert.equal(dragIntent({ mode, ...press({ hit: { ...onClip, point: 0 } }) }), null);
       assert.equal(dragIntent({ mode, ...press({ hit: { area: "ruler", row: null } }) }), null);
+    }
+  });
+  test("a bus row paints a range in either mode (owner 2026-12-14)", () => {
+    for (const mode of DRAG_MODES) {
       assert.equal(
         dragIntent({ mode, ...press({ hit: { ...onLane, row: { kind: "bus" } } }) }),
-        null,
+        "range",
       );
     }
   });

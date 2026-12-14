@@ -9,7 +9,7 @@ import soundfile as sf
 from fastapi.testclient import TestClient
 from speechmix.meter import IntegratedMeter
 
-from kuulas import loudness_curve
+from kuulas import loudness_curve, mixer
 from kuulas.engine import Engine
 from kuulas.server import create_app
 from kuulas.session import Session
@@ -212,3 +212,30 @@ def test_a_new_target_shows_without_a_remeasure(session, monkeypatch):
     calls = spy_reads(session, monkeypatch)
     assert session.loudness_curve()["tracks"][0]["target_lufs"] == -30.0
     assert calls == []
+
+
+def test_without_the_mix_no_mix_is_rendered_and_tracks_are_same(session, monkeypatch):
+    """The track headers read only each track's integrated loudness, and the UI asks after
+    every edit. Rendering the whole mix again for that (every track decoded a second time)
+    kept the analysis worker busy for minutes per cut in a 47-minute episode (owner,
+    2026-12-14: "cpu still killing us"). ``mix=False`` measures the tracks only."""
+    full = session.loudness_curve()
+    for f in (session.package.path / "caches" / "analysis").glob("*.json"):
+        f.unlink()
+    mixed = []
+    real = mixer.mix
+    monkeypatch.setattr(mixer, "mix", lambda *a, **k: (mixed.append(1), real(*a, **k))[1])
+    light = session.loudness_curve(mix=False)
+    assert mixed == []
+    assert light["mix"] is None
+    assert light["tracks"] == full["tracks"]
+
+
+def test_the_route_leaves_the_mix_out_when_asked(session, tmp_path):
+    ui = tmp_path / "ui"
+    ui.mkdir()
+    client = TestClient(create_app(session, Engine(session), language="en", ui_dir=ui))
+    body = client.get("/api/loudness-curve?mix=0").json()
+    assert len(body["tracks"]) == 2
+    assert body["mix"] is None
+    assert "true_peak_db" in client.get("/api/loudness-curve").json()["mix"]

@@ -368,8 +368,10 @@ button.chip {
   min-height: 0;
   display: flex;
 }
+/* 152 px: the Finnish commands ("Tee uudelleen", "Litteroi kaikki") and the Edit | Mix
+   switch fit on one line (owner 2026-12-14: "this UI is now way too cramped" at 124 px). */
 .editor[data-rail="labels"] {
-  --rail-w: 124px;
+  --rail-w: 152px;
   --heads-w: calc(160px + var(--rail-w));
   --heads-w-min: calc(152px + var(--rail-w));
 }
@@ -380,7 +382,7 @@ button.chip {
 }
 .tool-rail {
   flex: none;
-  width: var(--rail-w, 124px);
+  width: var(--rail-w, 152px);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -439,8 +441,12 @@ button.chip {
 .rail-badge[hidden] {
   display: none;
 }
+/* One line: a long name is cut with an ellipsis (its full text is the button's tip and
+   accessible name), never wrapped into a two-line button. */
 .rail-label {
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* A command with no icon shows its text even in icon-only mode: one clipped line, never a
    column of letters. */
@@ -1283,8 +1289,12 @@ input.has-ab {
   border-radius: var(--radius-sm);
   background: var(--text-secondary);
 }
+/* No ring round the lanes (owner 2026-12-14): the timeline takes the focus on every press,
+   and after an edit key the browser counts that as keyboard focus, so the ring never went
+   away; in the Mac's accent it framed the whole work area. The focused panel's top edge
+   ([data-panel][data-focused]) says where the keys go. */
 #timeline:focus-visible {
-  outline-offset: -2px;
+  outline: none;
 }
 .empty {
   position: absolute;
@@ -5325,6 +5335,14 @@ legend.form-heading {
   width: calc(var(--heads-col) - var(--tx-speaker-w) - var(--space-7));
   max-height: 100%;
   overflow: hidden;
+  /* Its width is what the heads column leaves beside the speaker names, often a sliver:
+     below the clock's own width it shows nothing rather than a clipped "0:". */
+  container-type: inline-size;
+}
+@container (max-width: 96px) {
+  .tx-numbers > * {
+    visibility: hidden;
+  }
 }
 @media (max-width: 1399px) {
   .tx-numbers .timecode {

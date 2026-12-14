@@ -1446,10 +1446,11 @@ def create_app(session, engine, *, language: str | None = None,
                             session.download_name("cut-list.json"))})
 
     @app.get("/api/loudness-curve")
-    def get_loudness_curve():
+    def get_loudness_curve(mix: int = 1):
         # Measured outside the session lock (Session.loudness_curve); cached by content.
+        # ``mix=0``: the tracks only (the headers' readout), no second pass for the mix.
         try:
-            return JSONResponse(session.loudness_curve())
+            return JSONResponse(session.loudness_curve(mix=bool(mix)))
         except offload.SupersededError:
             # A newer request replaced it (the UI aborted this one already).
             return JSONResponse({"superseded": True}, status_code=409)

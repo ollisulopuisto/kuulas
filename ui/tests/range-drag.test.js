@@ -64,6 +64,37 @@ describe("trackRowsTouched", () => {
   test("a drag below the last lane stops at it", () => {
     assert.deepEqual(trackRowsTouched(layout, 100, 9999), ["b", "c"]);
   });
+  describe("a bus row stands for its members (owner 2026-12-14)", () => {
+    const tracks = [{ id: "x" }, { id: "m1" }, { id: "m2" }, { id: "y" }];
+    const busRow = (top, collapsed) => ({
+      kind: "bus",
+      id: "B",
+      top,
+      height: 32,
+      collapsed,
+      memberIndexes: [1, 2],
+    });
+    const open = {
+      rows: [
+        trackRow("x", 0),
+        busRow(80, false),
+        trackRow("m1", 112),
+        trackRow("m2", 192),
+        trackRow("y", 272),
+      ],
+    };
+    test("a drag along the bus row covers all its members", () => {
+      assert.deepEqual(trackRowsTouched(open, 90, 100, tracks), ["m1", "m2"]);
+    });
+    test("from the bus row into the lanes: members once, in order, plus what else it touches", () => {
+      assert.deepEqual(trackRowsTouched(open, 90, 300, tracks), ["m1", "m2", "y"]);
+      assert.deepEqual(trackRowsTouched(open, 90, 10, tracks), ["x", "m1", "m2"]);
+    });
+    test("a folded bus still covers its members, which have no rows", () => {
+      const folded = { rows: [trackRow("x", 0), busRow(80, true), trackRow("y", 112)] };
+      assert.deepEqual(trackRowsTouched(folded, 90, 100, tracks), ["m1", "m2"]);
+    });
+  });
 });
 
 describe("canStartRangeDrag", () => {
@@ -79,9 +110,11 @@ describe("canStartRangeDrag", () => {
     assert.equal(canStartRangeDrag({ ...over, edge: "end" }, false, true), false);
     assert.equal(canStartRangeDrag({ ...over, point: 1 }, false, true), false);
   });
-  test("not on the ruler, a bus row, a trim edge or an envelope point", () => {
+  test("a bus row starts a drag too (owner 2026-12-14)", () => {
+    assert.equal(canStartRangeDrag({ ...lane, row: { kind: "bus", id: "b" } }), true);
+  });
+  test("not on the ruler, a trim edge or an envelope point", () => {
     assert.equal(canStartRangeDrag({ ...lane, area: "ruler", row: null }), false);
-    assert.equal(canStartRangeDrag({ ...lane, row: { kind: "bus", id: "b" } }), false);
     assert.equal(canStartRangeDrag({ ...lane, row: null }), false);
     assert.equal(canStartRangeDrag({ ...lane, clip: { id: "x" }, edge: "start" }, true), false);
     assert.equal(canStartRangeDrag({ ...lane, clip: { id: "x" }, point: 0 }, true), false);

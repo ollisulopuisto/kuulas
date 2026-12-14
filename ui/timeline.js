@@ -2923,7 +2923,12 @@ export function createTimeline({
       return {
         at,
         frame: xToFrame(at.x, state.scroll, state.zoom),
-        tracks: trackRowsTouched(layoutFor(state), contentY(from.y), contentY(at.y)),
+        tracks: trackRowsTouched(
+          layoutFor(state),
+          contentY(from.y),
+          contentY(at.y),
+          state.project?.tracks ?? [],
+        ),
       };
     };
     // Alt holds the clips the range touches; the exact range otherwise (decided afresh each time).
@@ -2984,7 +2989,9 @@ export function createTimeline({
       }
       const { range, touched } = outcome(now);
       if (!range) return;
-      const base = { tracks: now.tracks, trackId: hit.row.id };
+      // From a bus row the focus goes to its first member: a bus is not a track to focus.
+      const trackId = hit.row.kind === "bus" ? (now.tracks[0] ?? null) : hit.row.id;
+      const base = { tracks: now.tracks, trackId };
       actions.rangeDragged(touched ? { ...base, ...touched } : { ...base, ...range });
     };
     // Alt pressed or released mid-drag changes the preview without a mouse move.
