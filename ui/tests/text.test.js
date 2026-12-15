@@ -14,6 +14,8 @@ function uiModules(dir = UI) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === "tests" || entry.name === "node_modules") continue;
+    // The dev-only copy editor: English on purpose, never shipped (copy-edit.js).
+    if (entry.name === "copy-edit.js") continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) out.push(...uiModules(path));
     else if (entry.name.endsWith(".js")) out.push(path);

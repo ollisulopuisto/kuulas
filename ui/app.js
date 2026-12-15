@@ -106,6 +106,7 @@ import {
   initI18n,
   onLanguageChange,
   setLanguage,
+  setTracer,
   t,
 } from "./i18n.js";
 import { installIcons } from "./icons.js";
@@ -5487,6 +5488,33 @@ subscribe(render);
 
 // The loudness readout in the track headers: asked in the background once the project has
 // settled (loudness-readout.js), never blocking an edit.
+// The copy editor (dev only, copy-edit.js): the route answers only in a checkout run with
+// KUULAS_COPY_EDIT=1, and the module is not in the app bundle, so the app never loads it.
+const COPY_EDIT = "./copy-edit.js";
+fetch("/api/dev/copy-edit")
+  .then(async (answer) => {
+    if (!answer.ok) return;
+    const { languages } = await answer.json();
+    const catalogs = {};
+    for (const lang of languages) {
+      catalogs[lang] = await (await fetch(`/api/locales/${lang}`)).json();
+    }
+    const editor = await import(COPY_EDIT);
+    editor.start({
+      document,
+      fetch: (...args) => fetch(...args),
+      catalogs,
+      language: getLanguage(),
+      reload: () => location.reload(),
+      setTracer,
+      rerender: () => {
+        translate();
+        render(getState(), null);
+      },
+    });
+  })
+  .catch(() => {});
+
 const loudnessLoader = createLoudnessLoader({
   fetchCurve: (signal) => api.getLoudnessCurve(signal),
   onChange: (patch) => setState(patch),

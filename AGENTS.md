@@ -18,7 +18,9 @@ Non-negotiable, in short:
 - Before committing: `uv run pytest -q`, `uv run ruff check .`; for UI
   `node --test ui/tests/` and `npx --yes @biomejs/biome@2.2.4 check ui/`.
 - Every user-facing string is a key in `src/kuulas/locales/en.json` and
-  `fi.json` (natural Finnish).
+  `fi.json` (natural Finnish). To change one where it shows, run from a checkout
+  with `KUULAS_COPY_EDIT=1` and press F8 (`docs/COPY-EDIT.md`; dev only, never
+  in the app).
 - One task, one git worktree and branch. Work lands as a pull request;
   the owner reviews and merges, agents never push to main. Do not
   bump the version or edit `CHANGELOG.md`, `ROADMAP.md` or PLAN status lines

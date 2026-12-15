@@ -58,9 +58,12 @@ const NOT_MAKERS = new Set([
 ]);
 
 function uiModules() {
-  return readdirSync(UI)
-    .filter((name) => name.endsWith(".js"))
-    .map((name) => join(UI, name));
+  return (
+    readdirSync(UI)
+      // copy-edit.js: the dev-only copy editor, never shipped, styled apart on purpose.
+      .filter((name) => name.endsWith(".js") && name !== "copy-edit.js")
+      .map((name) => join(UI, name))
+  );
 }
 
 /** Blank comments, keeping offsets, so commented-out code and prose do not count. */

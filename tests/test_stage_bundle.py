@@ -138,6 +138,16 @@ def test_stage_lays_out_a_self_contained_project(tmp_path):
     assert parsed["tool"]["briefcase"]["version"] == version
 
 
+def test_the_dev_copy_editor_never_reaches_the_app(tmp_path):
+    # Owner 2026-12-15: the in-place text editor is a debug tool for source checkouts
+    # only and "must never go to production".
+    out = stage_bundle.stage(REPO, tmp_path / "stage", wheels(tmp_path), "v1+abc")
+    assert not (out / "src" / "kuulas" / "copy_edit.py").exists()
+    assert not (out / "src" / "ui" / "copy-edit.js").exists()
+    assert (REPO / "src" / "kuulas" / "copy_edit.py").is_file()
+    assert (REPO / "ui" / "copy-edit.js").is_file()
+
+
 def test_every_podcast_path_dependency_is_shipped_as_a_wheel():
     """A podcast package added to pyproject (a ``../podcast`` path source) must also be
     built by build_wheels.sh, swapped for its wheel by stage_bundle and imported by the
