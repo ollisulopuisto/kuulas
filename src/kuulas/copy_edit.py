@@ -42,43 +42,55 @@ def _names(text: str) -> set[str]:
     return set(_PLACEHOLDER.findall(text))
 
 
-def _read(lang: str) -> dict[str, Any]:
-    return json.loads((LOCALES / f"{lang}.json").read_text(encoding="utf-8"))
+# The only files a save may touch, by language: a path is never built from a request.
+_FILES = {lang: f"{lang}.json" for lang in messages.LANGUAGES}
 
 
-def save(key: str, lang: str, text: str, form: str | None = None) -> None:
-    """Write one message (one plural form with `form`) into its catalog file and the live
-    catalog. Raises ValueError, writing nothing, for an unknown key or language, an empty
-    text, a form the entry does not have, or placeholders unlike the English ones."""
-    if lang not in messages.LANGUAGES:
-        raise ValueError(f"unknown language {lang!r}")
+def _read(name: str) -> dict[str, Any]:
+    return json.loads((LOCALES / name).read_text(encoding="utf-8"))
+
+
+def problem(key: str, lang: str, text: str, form: str | None = None) -> str | None:
+    """Why this save would be refused (unknown key or language, an empty text, a form the
+    entry does not have, placeholders unlike the English ones), or None."""
+    if lang not in _FILES:
+        return f"unknown language {lang!r}"
     if not text.strip():
-        raise ValueError("empty text")
-    source = _read(messages.SOURCE)
+        return "empty text"
+    source = _read(_FILES[messages.SOURCE])
     if key not in source:
-        raise ValueError(f"unknown key {key!r}")
+        return f"unknown key {key!r}"
     english = source[key]
-    if isinstance(english, dict):
-        if form not in english:
-            raise ValueError(f"{key!r} has no plural form {form!r}")
+    plural = isinstance(english, dict)
+    if plural != (form is not None) or (plural and form not in english):
+        return f"{key!r} has no form {form!r}" if plural else f"{key!r} is not a plural"
+    if plural:
         english = english[form]
-    elif form is not None:
-        raise ValueError(f"{key!r} is not a plural")
     want, got = _names(english), _names(text)
     if want != got:
         missing = ", ".join(sorted(want - got)) or "-"
         extra = ", ".join(sorted(got - want)) or "-"
-        raise ValueError(
-            f"placeholders differ from the English: missing {missing}, extra {extra}")
-    found = _read(lang)
+        return f"placeholders differ from the English: missing {missing}, extra {extra}"
+    return None
+
+
+def save(key: str, lang: str, text: str, form: str | None = None) -> None:
+    """Write one message (one plural form with `form`) into its catalog file and the live
+    catalog. Raises ValueError, writing nothing, when problem() has one."""
+    why = problem(key, lang, text, form)
+    if why is not None:
+        raise ValueError(why)
+    name = _FILES[lang]
+    found = _read(name)
     if form is None:
         found[key] = text
     else:
+        source = _read(_FILES[messages.SOURCE])
         entry = found.get(key)
         entry = dict(entry) if isinstance(entry, dict) else dict(source[key])
         entry[form] = text
         found[key] = entry
-    path = LOCALES / f"{lang}.json"
+    path = LOCALES / name
     temporary = path.with_suffix(".json.tmp")
     text_out = json.dumps(found, ensure_ascii=False, indent=2) + "\n"
     temporary.write_text(text_out, encoding="utf-8")
@@ -102,8 +114,8 @@ def register(app: FastAPI) -> None:
 
     @app.put("/api/dev/copy-edit")
     def copy_edit_save(body: SaveBody):
-        try:
-            save(body.key, body.lang, body.text, body.form)
-        except ValueError as error:
-            return JSONResponse({"detail": str(error)}, status_code=400)
+        why = problem(body.key, body.lang, body.text, body.form)
+        if why is not None:
+            return JSONResponse({"detail": why}, status_code=400)
+        save(body.key, body.lang, body.text, body.form)
         return {"saved": body.key}
