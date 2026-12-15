@@ -96,7 +96,15 @@ import {
 } from "./markers-model.js";
 import { lengthPill, markDrawing } from "./marks.js";
 import { heldFromEvent, modClick } from "./modifiers.js";
-import { advanceDelta, movedSpans, moveTargets, snapMove } from "./move-snap.js";
+import {
+  activityEdges,
+  gapBadge,
+  guideLines,
+  movedActivity,
+  otherActivity,
+  snapEdges,
+} from "./move-guides.js";
+import { advanceDelta, movedSpans, moveTargets } from "./move-snap.js";
 import {
   baseGainDb,
   drawDiagonalHatch,
@@ -593,11 +601,74 @@ export function createTimeline({
     overlay.restore();
   }
 
+  // WP63 part 2 (move-guides.js): guide lines at the other tracks' speech edges near a moved
+  // edge, fading in with nearness, and in the ruler the pause before the moved speech.
+  function drawMoveGuides(state) {
+    const delta = clipSession.move?.delta ?? 0;
+    const moving = clipSession.movingEdges.map((frame) => frame + delta);
+    const lines = guideLines({ moving, edges: clipSession.speechEdges, zoom: state.zoom });
+    overlay.save();
+    overlay.fillStyle = theme.accent;
+    for (const line of lines) {
+      const x = frameToX(line.frame, state.scroll, state.zoom);
+      if (x < 0 || x > size.width) continue;
+      overlay.globalAlpha = 0.8 * line.strength;
+      overlay.fillRect(Math.round(x), RULER_HEIGHT, 1, size.height - RULER_HEIGHT);
+    }
+    overlay.restore();
+    const moved = clipSession.movedSpeech.map(([a, b]) => [a + delta, b + delta]);
+    const badge = gapBadge({
+      moved,
+      others: clipSession.others,
+      rate: state.project.rate,
+      tolerance: state.zoom, // one pixel: "exactly between" as far as the eye can tell
+    });
+    if (!badge) return;
+    drawGapPill(state, badge.before, badge.equal);
+    if (badge.equal && badge.after) drawGapPill(state, badge.after, true);
+  }
+
+  // One measured pause: a bracket along the ruler's foot and "0,42 s" (or "= 0,42 s" when the
+  // moved speech sits exactly between its neighbours) in a pill over its middle.
+  function drawGapPill(state, span, equal) {
+    const x1 = frameToX(span.from, state.scroll, state.zoom);
+    const x2 = frameToX(span.to, state.scroll, state.zoom);
+    if (x2 < 0 || x1 > size.width) return;
+    const digits = span.seconds < 10 ? 2 : 1;
+    const value = formatNumber(span.seconds, { digits });
+    const label = t(equal ? "ui.move.gap_equal" : "ui.move.gap", { value });
+    overlay.save();
+    overlay.font = `600 ${MARK_FONT_PX + 1}px ${theme.mono}`;
+    overlay.strokeStyle = theme.accent;
+    overlay.lineWidth = 1;
+    const foot = RULER_HEIGHT - 2.5;
+    overlay.beginPath();
+    overlay.moveTo(Math.round(x1) + 0.5, foot - 4);
+    overlay.lineTo(Math.round(x1) + 0.5, foot);
+    overlay.lineTo(Math.round(x2) + 0.5, foot);
+    overlay.lineTo(Math.round(x2) + 0.5, foot - 4);
+    overlay.stroke();
+    const w = overlay.measureText(label).width + 12;
+    const h = RULER_HEIGHT - 10;
+    const center = Math.min(size.width - w / 2, Math.max(w / 2, (x1 + x2) / 2));
+    overlay.beginPath();
+    overlay.roundRect(Math.round(center - w / 2) + 0.5, 2.5, w, h, h / 2);
+    overlay.fillStyle = theme.panel;
+    overlay.fill();
+    overlay.stroke();
+    overlay.fillStyle = theme.accentText;
+    overlay.textAlign = "center";
+    overlay.textBaseline = "middle";
+    overlay.fillText(label, center, 3 + h / 2);
+    overlay.restore();
+  }
+
   // Clips being moved (WP6): dashed accent outlines at the new place, on the new track, with
   // each clip's own waveform inside (WP63) so waveforms can be lined up by eye.
   function drawMoveGhost(state, layout) {
     const ghosts = moveGhosts(state.project, clipSession.ids, clipSession.move);
     if (clipSession.autoOn) drawAutomationSnapMarks(state, clipSession.auto);
+    drawMoveGuides(state);
     if (clipSession.snapAt !== null) {
       // The snap line: a thin accent line where the moved edge landed.
       const x = frameToX(clipSession.snapAt, state.scroll, state.zoom);
@@ -2751,6 +2822,15 @@ export function createTimeline({
   ) {
     const project = getState().project;
     const ids = clipDragIds(pressedId, selection, project);
+    const spans = movedSpans(project, ids);
+    // WP63 part 2 (move-guides.js): the other clips' speech edges snap and draw guide lines;
+    // the moved clips' own speech edges (and the block's ends) are the edges that move.
+    const others = otherActivity(project, ids);
+    const speechEdges = activityEdges(others);
+    const movedSpeech = movedActivity(project, ids);
+    const blockEnds = spans.length
+      ? [Math.min(...spans.map((c) => c.start)), Math.max(...spans.map((c) => c.end))]
+      : [];
     return {
       pressedId,
       ids,
@@ -2764,8 +2844,14 @@ export function createTimeline({
       // Snapping and fine movement (move-snap.js): where the pointer's travel stands, the clips'
       // spans before the move, and the frames worth snapping to (fixed for the whole drag).
       pos: { delta: 0, lastX: origin.x },
-      spans: movedSpans(project, ids),
-      targets: moveTargets(project, ids, getState()),
+      spans,
+      targets: [...new Set([...moveTargets(project, ids, getState()), ...speechEdges])].sort(
+        (a, b) => a - b,
+      ),
+      others,
+      speechEdges,
+      movedSpeech,
+      movingEdges: [...new Set([...blockEnds, ...activityEdges(movedSpeech)])],
       snapAt: null,
       // Cmd (Ctrl off the Mac) held during the drag adds the volume automation (automation-snap.js):
       // the level changes and the closed stretches' edges. Read live; the frames are fixed here.
@@ -2836,8 +2922,8 @@ export function createTimeline({
       session.withAuto = [...new Set([...session.targets, ...session.auto])].sort((a, b) => a - b);
     }
     if (!event.altKey) {
-      const snapped = snapMove({
-        moved: session.spans,
+      const snapped = snapEdges({
+        edges: session.movingEdges,
         delta: deltaFrames,
         targets: session.autoOn ? session.withAuto : session.targets,
         zoom: state.zoom,

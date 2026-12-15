@@ -3956,5 +3956,7 @@
   "cmd.bus.solo": "Soolaa väylä",
   "cmd.bus.solo_add": "Lisää väylä sooloihin",
   "cmd.bus.solo.hint": "Soita vain tämä väylä. Myös {key:track.solo} toimii valitussa väylässä.",
-  "cmd.bus.solo_add.hint": "Lisää tai poista väylän raidat sooloista. Myös {key:track.solo_add} toimii valitussa väylässä."
+  "cmd.bus.solo_add.hint": "Lisää tai poista väylän raidat sooloista. Myös {key:track.solo_add} toimii valitussa väylässä.",
+  "ui.move.gap": "{value} s",
+  "ui.move.gap_equal": "= {value} s"
 }

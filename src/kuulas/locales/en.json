@@ -3956,5 +3956,7 @@
   "cmd.bus.solo": "Solo bus",
   "cmd.bus.solo_add": "Add bus to solo set",
   "cmd.bus.solo.hint": "Play only this bus. {key:track.solo} also acts on the focused bus.",
-  "cmd.bus.solo_add.hint": "Add or remove the bus members from solo. {key:track.solo_add} also acts on the focused bus."
+  "cmd.bus.solo_add.hint": "Add or remove the bus members from solo. {key:track.solo_add} also acts on the focused bus.",
+  "ui.move.gap": "{value} s",
+  "ui.move.gap_equal": "= {value} s"
 }
