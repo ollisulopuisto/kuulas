@@ -3530,7 +3530,13 @@ modal thing: a take stack at one place with one take active, never overlapping c
 
 ### WP63 — Aligning by eye: a real ghost while moving and smart guide lines (owner, 2026-10-18)
 
-Status: part 1 (the ghost waveform) built in v26.10.18.70, not seen by eye; part 2 (guides, snapping, measurements) open, later. Two parts, both for moving a clip (and later trimming):
+Status: part 1 (the ghost waveform) built in v26.10.18.70, not seen by eye. Part 2 built 2026-12-15
+(`ui/move-guides.js`, drawn by `ui/timeline.js`), not seen by the owner: speech edges on speech tracks
+(Auto-Silence and the gate, WP44) snap and draw fading guide lines, and the ruler shows the pause before the
+moved speech, "= 0,42 s" on both sides when it sits exactly between. Differences from the text below: Alt
+(not Cmd) turns snapping off, as for every move since WP6, because Cmd adds the automation targets; and the
+equal-gaps badge measures the moved speech against the speech before and after it, not any two edges.
+Trimming is not covered yet. Two parts, both for moving a clip (and later trimming):
 1. **The ghost shows the clip's waveform,** not only its outline: while dragging, the moved clip's real
    waveform is drawn (semi-transparent) in its new place, from the cached peak tiles (WP36), so the owner can
    line up waveforms.

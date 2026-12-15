@@ -941,6 +941,13 @@ Waveforms come from peak tiles in a worker (`waveform.worker.js`); the overlay
   both as before; Undo and Redo never change the intent. Loop, Play selection
   and Export keep "marks first".
 - **Snap feedback** (WP6): a 1 px accent guide while a drag snaps; Mod disables.
+- **Speech guides while moving** (WP63 part 2, `ui/move-guides.js`): the other speech
+  tracks' speech edges (clip minus Auto-Silence and gate) are snap targets, and so are
+  the moved clip's own. A 1 px accent line through the lanes fades in at an edge within
+  40 px of a moved edge (alpha 0.12 far, 0.8 within the 8 px snap distance). In the
+  ruler, a bracket and a pill measure the pause before the moved speech ("0,42 s", up
+  to 10 s); when the pauses before and after match within a pixel, both show as
+  "= 0,42 s". Music and mastered tracks are not speakers. Display only.
 - **Undo flash:** section 20.
 
 ## 8. Interaction model
