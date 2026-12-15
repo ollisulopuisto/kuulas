@@ -166,6 +166,15 @@ function bare(key, values) {
   return extra ? `${key} (${extra})` : key;
 }
 
+// Told every key t() fills and what it made. Only the dev copy editor sets it (copy-edit.js),
+// so it knows which of several keys saying "Kumoa" a button really shows; null otherwise.
+let tracer = null;
+
+/** Dev only: fn(key, text) after every t(); null to stop. */
+export function setTracer(fn) {
+  tracer = fn;
+}
+
 /** The message for `key` in the current language. Never throws. */
 export function t(key, values = {}) {
   let template = entryFor(current, key, values.count);
@@ -174,11 +183,13 @@ export function t(key, values = {}) {
   const filled = template.replace(/\{(\w+)\}/g, (whole, name) =>
     Object.hasOwn(values, name) ? String(values[name]) : whole,
   );
-  return filled.replace(/\{key:([\w.-]+)\}/g, (_whole, id) => {
+  const text = filled.replace(/\{key:([\w.-]+)\}/g, (_whole, id) => {
     const shortcut = shortcutResolver?.(id);
     // "Use <command>" remains an instruction when the command has no key.
     return shortcut ? formatShortcut(shortcut) : t(`cmd.${id}`);
   });
+  if (tracer !== null) tracer(key, text);
+  return text;
 }
 
 // -- numbers and times ---------------------------------------------------------

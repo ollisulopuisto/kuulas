@@ -42,8 +42,13 @@ LOCAL = ("speechmix", "nhsx", "silencelearn", "wordalign")
 #: wheels folder joins the requirements, so building it is what ships it.
 APPS = ("automixer",)
 
-#: Inside ``ui/``: development files that do not belong in the app.
-UI_SKIP = ("tests", "biome.json", "node_modules", "package.json", "package-lock.json")
+#: Inside ``ui/``: development files that do not belong in the app. copy-edit.js is the
+#: dev-only copy editor (owner 2026-12-15: "must never go to production").
+UI_SKIP = ("tests", "biome.json", "node_modules", "package.json", "package-lock.json",
+           "copy-edit.js")
+
+#: Inside ``src/kuulas``: the copy editor's server half, for the same reason.
+PACKAGE_SKIP = ("__pycache__", "*.pyc", "copy_edit.py")
 
 LICENSE_TEXT = """\
 Kuulas. Copyright (c) 2026 Olli Sulopuisto. Free software: you can redistribute it and/or
@@ -240,7 +245,7 @@ def stage(src: Path, out: Path, wheels: Path, label: str, build: str = "1") -> P
         shutil.rmtree(out)
     package = out / "src" / "kuulas"
     shutil.copytree(src / "src" / "kuulas", package,
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                    ignore=shutil.ignore_patterns(*PACKAGE_SKIP))
     (package / "build_label.txt").write_text(label + "\n", encoding="utf-8")
     # What's New reads the shipped changelog from beside the package.
     shutil.copy(src / "CHANGELOG.md", package / "CHANGELOG.md")

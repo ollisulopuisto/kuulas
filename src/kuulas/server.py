@@ -2153,6 +2153,15 @@ def create_app(session, engine, *, language: str | None = None,
 
     # -- the page ------------------------------------------------------------
 
+    # The copy editor (dev only): its module is absent from the app bundle, and present it
+    # still needs KUULAS_COPY_EDIT=1 in a checkout (copy_edit.py).
+    try:
+        from kuulas import copy_edit  # noqa: PLC0415 - optional, never in the bundle
+    except ImportError:
+        copy_edit = None
+    if copy_edit is not None and copy_edit.available():
+        copy_edit.register(app)
+
     # Read once: index.html with its module graph preloaded (ui_page.py), so the
     # browser asks for all 195 modules at once instead of discovering them in four
     # rounds. A restart picks up a changed page or graph, as for Python changes.

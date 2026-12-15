@@ -51,8 +51,15 @@ def _catalog(lang: str) -> dict:
     return messages._CATALOGS[lang]
 
 
+# copy_edit.py: the dev-only copy editor (docs/COPY-EDIT.md). Its words are English on
+# purpose, for whoever edits the catalogs, and it is never in the app.
+DEV_ONLY = {"copy_edit.py"}
+
+
 def _python_sources():
     for path in sorted(SRC.glob("*.py")):
+        if path.name in DEV_ONLY:
+            continue
         yield path, ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 

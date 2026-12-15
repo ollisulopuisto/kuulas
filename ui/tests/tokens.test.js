@@ -239,7 +239,8 @@ test("every signal's tokens resolve to a value in every theme", () => {
 function componentFiles(dir = at("..")) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (["tests", "node_modules"].includes(entry.name)) continue;
+    // copy-edit.js: the dev-only copy editor, never shipped, styled apart on purpose.
+    if (["tests", "node_modules", "copy-edit.js"].includes(entry.name)) continue;
     const path = join(dir, entry.name);
     if (entry.isDirectory()) out.push(...componentFiles(path));
     else if (/\.(js|css|html)$/.test(entry.name) && entry.name !== "tokens.css") out.push(path);
