@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+- **The side panel's tabs stay still.** The tabs showed their names only when there was room, and the strip measured itself again whenever the selection or the width changed, so the tabs changed width and the line under them jumped. Each tab is now one icon of the same size at every width, the open tab looks like a tab joined to the panel under it, and its name and key ("Tarkastin ⌘1") stand beside the icons. The Candidates count is a small badge on its icon.
+- **Play, Record and the playback options are grouped.** Play and Record were two equal squares and the options under them had no order. Play is now the wide main button with Record as a small square beside it; loop, fast listening and the speed slider are one row under them; and after an automix, "Kuuntele: Leikkaus | Miksaus" is its own headed group under a line, added below without hiding the speed slider. The design rules now say that a control keeps its size and place in every state, and how controls are grouped and spaced.
+
 ## [v26.12.14.1] - 2026-12-14
 
 - **The left column has room again.** Play and Record, the workspaces and the toolbar shared a 124 px column, so in Finnish "Tee uudelleen" took two lines, the Edit | Mix switch touched its edges and only a few commands showed above the transcript. The column is 152 px now and every toolbar label keeps to one line (a longer one ends in "…"; its tip has the full name). The transcript's clock column, left of the speaker names, shows nothing rather than a clipped "0:" when it has too little room.

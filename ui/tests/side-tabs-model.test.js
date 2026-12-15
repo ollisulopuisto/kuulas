@@ -1,7 +1,6 @@
-// The side-panel tab strip never wraps (owner, 2026-10-21: "History" fell onto a second row).
-// It degrades in steps: full labels, then tight padding, then only the selected tab keeps its
-// label and the others show an icon plus their key (never a bare digit). The pure part: which
-// step, and the tooltip / hint text.
+// The side-panel tab strip: one fixed-size icon per tab, the open tab's name and key beside the
+// icons (owner, 2026-12-15: the labels came and went inside the tabs, so tabs changed width and
+// the strip's bottom line jumped). The pure part: the tooltip and hint text.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { beforeEach, test } from "node:test";
@@ -10,7 +9,7 @@ import * as i18n from "../i18n.js";
 import { ICONS } from "../icons.js";
 import { formatCombo } from "../keymap-config.js";
 import { DEFAULT_KEYMAP } from "../keymap-default.js";
-import { tabAccessibleName, tabHint, tabMode, tabTitle } from "../side-tabs-model.js";
+import { tabAccessibleName, tabHint, tabTitle } from "../side-tabs-model.js";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const locales = fileURLToPath(new URL("../../src/kuulas/locales/", import.meta.url));
@@ -18,23 +17,6 @@ beforeEach(() => {
   const catalog = (lang) => JSON.parse(readFileSync(`${locales}${lang}.json`, "utf8"));
   i18n.setCatalogs({ en: catalog("en"), fi: catalog("fi") });
   i18n.setLanguageNow("en");
-});
-
-test("tabMode picks the roomiest step that fits", () => {
-  const needed = { full: 400, tight: 330, compact: 280 };
-  assert.equal(tabMode(needed, 500), "full");
-  assert.equal(tabMode(needed, 400), "full");
-  assert.equal(tabMode(needed, 399), "tight");
-  assert.equal(tabMode(needed, 330), "tight");
-  assert.equal(tabMode(needed, 329), "compact");
-  assert.equal(tabMode(needed, 280), "compact");
-  assert.equal(tabMode(needed, 279), "minimal");
-  assert.equal(tabMode(needed, 0), "minimal");
-});
-
-test("tabMode is the narrowest step when nothing is measured yet", () => {
-  const nan = Number.NaN;
-  assert.equal(tabMode({ full: nan, tight: nan, compact: nan }, 300), "minimal");
 });
 
 test("tabTitle is the name with its keys", () => {
@@ -83,35 +65,43 @@ test("Mod+1..Mod+6 are the tab keys, none needing AltGr or Shift+digit", () => {
   assert.deepEqual(keys, ["Mod+1", "Mod+2", "Mod+3", "Mod+4", "Mod+5", "Mod+6"]);
 });
 
-test("the strip is one row at every step", () => {
+test("every tab is one fixed-size icon at every width, nothing measured", () => {
   const css = read("../style.css");
-  const rule = (s) => css.slice(css.indexOf(`\n${s} {`), css.indexOf("}", css.indexOf(`\n${s} {`)));
-  assert.doesNotMatch(rule(".side-tabs"), /flex-wrap:\s*wrap/);
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, `no ${sel} rule`);
+    return css.slice(at, css.indexOf("}", at));
+  };
   assert.match(rule(".side-tabs"), /flex-wrap:\s*nowrap/);
-  assert.match(rule(".side-tab"), /white-space:\s*nowrap/);
-  assert.match(css, /\.side-tabs\[data-tabs="tight"\]/);
-  assert.match(css, /\.side-tabs\[data-tabs="compact"\]/);
-  assert.match(css, /\.side-tabs\[data-tabs="minimal"\]/);
-  // the key hint is hidden only on the selected tab of the narrowest step (its name is shown)
-  const hidden = [...css.matchAll(/([^{}]*\.tab-key[^{]*)\{[^}]*display:\s*none/g)].map((m) =>
-    m[1].trim(),
-  );
-  assert.deepEqual(hidden, [
-    '.side-tabs[data-tabs="minimal"] .side-tab[aria-selected="true"] .tab-key',
-  ]);
-  // icons show only on the unselected tabs of the two narrow steps
-  assert.match(
-    css,
-    /\.side-tabs\[data-tabs="compact"\] \.side-tab:not\(\[aria-selected="true"\]\) \.tab-icon/,
-  );
-  assert.match(rule(".side-tab .tab-icon"), /display:\s*none/);
-  // the selected tab must not change width (no bold swap)
-  assert.doesNotMatch(rule('.side-tab[aria-selected="true"]'), /font-weight/);
+  assert.match(rule(".side-tab"), /width:\s*var\(--tab-size\)/);
+  assert.match(rule(".side-tab"), /height:\s*var\(--tab-size\)/);
+  assert.match(rule(".side-tab"), /flex:\s*none/);
+  // no step selectors: the strip never changes shape with its width or the selection
+  assert.doesNotMatch(css, /data-tabs=/);
+  // the selected tab changes colour and edge, never size (no bold, no padding swap)
+  assert.doesNotMatch(rule('.side-tab[aria-selected="true"]'), /font-weight|padding|width/);
+  // the count badge sits on the icon's corner and so never widens the tab
+  assert.match(rule(".side-tab .count"), /position:\s*absolute/);
+  const app = read("../app.js");
+  assert.doesNotMatch(app, /layoutTabs|dataset\.tabs/);
 });
 
-test("every tab has a label and a key-hint span", () => {
+test("the open tab's name and key sit beside the icons, not in a tab", () => {
   const html = read("../index.html");
-  assert.equal((html.match(/class="tab-label"/g) ?? []).length, 6);
-  assert.equal((html.match(/class="tab-key"/g) ?? []).length, 6);
+  const strip = html.slice(html.indexOf('class="side-tabs"'), html.indexOf('id="side-close"'));
+  assert.match(strip, /id="side-title"[^>]*aria-hidden="true"/);
+  assert.match(strip, /class="side-title-name"/);
+  assert.match(strip, /class="side-title-key"/);
+  // after the last tab, so the tabs never move when its text changes
+  assert.ok(strip.indexOf('id="side-title"') > strip.indexOf('id="tab-candidates"'));
+  const css = read("../style.css");
+  const at = css.indexOf("\n.side-title {");
+  assert.match(css.slice(at, css.indexOf("}", at)), /min-width:\s*0/);
+});
+
+test("every tab keeps its name for screen readers and an aria-hidden icon", () => {
+  const html = read("../index.html");
+  assert.equal((html.match(/class="tab-label visually-hidden"/g) ?? []).length, 6);
+  assert.equal((html.match(/class="tab-key"/g) ?? []).length, 0);
   assert.equal((html.match(/class="tab-icon"[^>]*aria-hidden="true"/g) ?? []).length, 6);
 });

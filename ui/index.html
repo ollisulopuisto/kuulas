@@ -44,9 +44,10 @@
             <input id="fast-speed" class="fast-speed" type="range" min="1" max="2" step="0.05" value="1.5" data-i18n-aria-label="ui.speed.slider" data-i18n-title="ui.speed.slider" />
             <button id="speed-chip" type="button" class="chip warn" hidden></button>
           </div>
-          <!-- Edit | Rendered mix (render-listen-view.js): only while the project remembers an
-               automixer render; a segmented one-of-two toggle (BUTTONS.md). -->
+          <!-- Listen to: Edit | Rendered mix (render-listen-view.js): only while the project remembers
+               an automixer render; a segmented one-of-two toggle (BUTTONS.md), its own group. -->
           <div id="render-ab" class="t-row render-ab" role="group" data-i18n-aria-label="ui.render.group" hidden>
+            <span class="render-ab-label" data-i18n="ui.render.group" aria-hidden="true"></span>
             <button id="render-edit" type="button" class="button render-seg" aria-pressed="true" data-i18n="ui.render.edit"></button>
             <button id="render-mix" type="button" class="button render-seg" aria-pressed="false" data-i18n="ui.render.mix"></button>
           </div>
@@ -111,12 +112,15 @@
         <section id="panel-silence" class="panel silence-panel" data-panel="silence" hidden></section>
         <section id="panel-block-level" class="panel silence-panel block-level-panel" data-panel="block-level" hidden></section>
         <div class="side-tabs" role="tablist" data-i18n-aria-label="ui.tabs.label">
-          <button id="tab-inspector" type="button" role="tab" class="side-tab" data-tab="inspector" aria-controls="panel-inspector"><span class="tab-icon" data-icon="inspector" aria-hidden="true"></span><span class="tab-label" data-i18n="ui.tabs.inspector"></span><span class="tab-key"></span></button>
-          <button id="tab-history" type="button" role="tab" class="side-tab" data-tab="history" aria-controls="panel-history"><span class="tab-icon" data-icon="restore" aria-hidden="true"></span><span class="tab-label" data-i18n="ui.tabs.history"></span><span class="tab-key"></span></button>
-          <button id="tab-markers" type="button" role="tab" class="side-tab" data-tab="markers" aria-controls="panel-markers"><span class="tab-icon" data-icon="bookmark" aria-hidden="true"></span><span class="tab-label" data-i18n="ui.tabs.markers"></span><span class="tab-key"></span></button>
-          <button id="tab-clipboard" type="button" role="tab" class="side-tab" data-tab="clipboard" aria-controls="panel-clipboard"><span class="tab-icon" data-icon="paste" aria-hidden="true"></span><span class="tab-label" data-i18n="ui.tabs.clipboard"></span><span class="tab-key"></span></button>
-          <button id="tab-material" type="button" role="tab" class="side-tab" data-tab="material" aria-controls="panel-material"><span class="tab-icon" data-icon="folder" aria-hidden="true"></span><span class="tab-label" data-i18n="ui.tabs.material"></span><span class="tab-key"></span></button>
-          <button id="tab-candidates" type="button" role="tab" class="side-tab" data-tab="candidates" aria-controls="panel-candidates"><span class="tab-icon" data-icon="candidates" aria-hidden="true"></span><span class="tab-label" data-i18n="ui.tabs.candidates"></span><span id="cand-count" class="count" hidden></span><span class="tab-key"></span></button>
+          <button id="tab-inspector" type="button" role="tab" class="side-tab" data-tab="inspector" aria-controls="panel-inspector"><span class="tab-icon" data-icon="inspector" aria-hidden="true"></span><span class="tab-label visually-hidden" data-i18n="ui.tabs.inspector"></span></button>
+          <button id="tab-history" type="button" role="tab" class="side-tab" data-tab="history" aria-controls="panel-history"><span class="tab-icon" data-icon="restore" aria-hidden="true"></span><span class="tab-label visually-hidden" data-i18n="ui.tabs.history"></span></button>
+          <button id="tab-markers" type="button" role="tab" class="side-tab" data-tab="markers" aria-controls="panel-markers"><span class="tab-icon" data-icon="bookmark" aria-hidden="true"></span><span class="tab-label visually-hidden" data-i18n="ui.tabs.markers"></span></button>
+          <button id="tab-clipboard" type="button" role="tab" class="side-tab" data-tab="clipboard" aria-controls="panel-clipboard"><span class="tab-icon" data-icon="paste" aria-hidden="true"></span><span class="tab-label visually-hidden" data-i18n="ui.tabs.clipboard"></span></button>
+          <button id="tab-material" type="button" role="tab" class="side-tab" data-tab="material" aria-controls="panel-material"><span class="tab-icon" data-icon="folder" aria-hidden="true"></span><span class="tab-label visually-hidden" data-i18n="ui.tabs.material"></span></button>
+          <button id="tab-candidates" type="button" role="tab" class="side-tab" data-tab="candidates" aria-controls="panel-candidates"><span class="tab-icon" data-icon="candidates" aria-hidden="true"></span><span class="tab-label visually-hidden" data-i18n="ui.tabs.candidates"></span><span id="cand-count" class="count" aria-hidden="true" hidden></span></button>
+          <!-- The open tab's name and key (owner, 2026-12-15): beside the icons, never in them,
+               so no tab changes size or place when the selection moves. -->
+          <span id="side-title" class="side-title" aria-hidden="true"><span class="side-title-name"></span><kbd class="side-title-key"></kbd></span>
           <!-- Hides the whole side panel (View > Show side panel brings it back). -->
           <button id="side-close" type="button" class="button ghost icon side-close" data-icon="close" data-i18n-aria-label="ui.sidebar.close" data-i18n-title="ui.sidebar.close"></button>
         </div>

@@ -14,17 +14,18 @@ const rule = (selector) => {
   return css.slice(start, css.indexOf("}", start));
 };
 
-test("tab labels are not ellipsis-truncated and the row never wraps", () => {
+// Since 2026-12-15 every tab is a fixed-size icon (side-tabs-model.test.js pins the sizes); the
+// open tab's name stands beside the icons, so no tab text is ever truncated.
+test("tabs never shrink, truncate or wrap", () => {
   const tab = rule(".side-tab");
   assert.doesNotMatch(tab, /text-overflow/);
-  assert.doesNotMatch(tab, /overflow:\s*hidden/);
-  assert.match(tab, /flex:\s*0 0 auto/);
+  assert.match(tab, /flex:\s*none/);
   assert.match(rule(".side-tabs"), /flex-wrap:\s*nowrap/);
 });
 
-test("tabs keep their roles and the selected underline", () => {
+test("tabs keep their roles and the selected tab has an accent edge", () => {
   assert.equal((html.match(/role="tab"/g) ?? []).length, 6);
-  assert.match(rule('.side-tab[aria-selected="true"]'), /border-bottom-color:\s*var\(--accent\)/);
+  assert.match(rule('.side-tab[aria-selected="true"]'), /var\(--accent\)/);
 });
 
 // The inspector's rows are the shared form rows since 2026-10-20 (owner: "not all

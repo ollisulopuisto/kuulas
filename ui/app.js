@@ -203,7 +203,7 @@ import { seriesChip } from "./series-model.js";
 import { adoptRequest, createSeriesShelf } from "./series-shelf.js";
 import { setupKeyboard } from "./shell-keys.js";
 import { chipSpeed } from "./shuttle.js";
-import { tabAccessibleName, tabHint, tabMode, tabTitle } from "./side-tabs-model.js";
+import { tabAccessibleName, tabHint, tabTitle } from "./side-tabs-model.js";
 import { SIDEBAR_KEY, sidebarShown, toggleSidebar } from "./sidebar-model.js";
 import { normaliseSilence } from "./silence-model.js";
 import { createSilencePanel } from "./silence-panel.js";
@@ -311,8 +311,9 @@ const GAIN_DIGITS = (value) => (Number.isInteger(value) ? 0 : 1);
 
 // -- text -------------------------------------------------------------------
 
-// Each side tab: tooltip "Name (Mod+n)", aria-keyshortcuts, the whole key ("⌘n") as its hint, and
-// the step (full / tight / compact / minimal) that keeps the strip on one row.
+// Each side tab is an icon of one fixed size (owner, 2026-12-15): tooltip "Name (Mod+n)",
+// aria-keyshortcuts and the name as its accessible name. The open tab's name and key show beside
+// the icons (applySideTitle), so nothing in the strip moves when the selection does.
 let tabKeyEntries = null;
 // The candidates tab's open-count badge, mirrored into its accessible name (screen readers
 // otherwise miss the count; the badge is aria-hidden by being hidden at zero only).
@@ -334,27 +335,22 @@ function applyTabs() {
       "aria-keyshortcuts",
       combos.map((c) => c.replace(/\bMod\b/, platform === "mac" ? "Meta" : "Control")).join(" "),
     );
-    button.querySelector(".tab-key").textContent = tabHint(shown);
   }
-  layoutTabs();
+  applySideTitle();
 }
 
-/** Pick the strip's step from what each step needs (measured) and the room it has. */
-function layoutTabs() {
-  const strip = document.querySelector(".side-tabs");
-  if (!strip || strip.clientWidth === 0) return;
-  const style = getComputedStyle(strip);
-  const gap = Number.parseFloat(style.columnGap) || 0;
-  const pad = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
-  const kids = [...strip.children];
-  const measure = (mode) => {
-    strip.dataset.tabs = mode;
-    return kids.reduce((sum, kid) => sum + kid.offsetWidth, 0) + gap * (kids.length - 1) + pad;
-  };
-  const needed = { full: measure("full"), tight: measure("tight"), compact: measure("compact") };
-  strip.dataset.tabs = tabMode(needed, strip.clientWidth);
+/** The open tab's name and whole key beside the icons ("Tarkastin ⌘1"). */
+function applySideTitle() {
+  const tab = getState().sidebarTab;
+  const entry = Object.entries(SIDE_TAB_COMMANDS).find(([, name]) => name === tab);
+  if (!entry) return;
+  const combos = tabKeyEntries ? shortcutsFor(entry[0], tabKeyEntries) : [];
+  const title = $("side-title");
+  title.querySelector(".side-title-name").textContent = t(`ui.tabs.${tab}`);
+  title.querySelector(".side-title-key").textContent = tabHint(
+    combos.map((combo) => formatCombo(combo, detectPlatform())),
+  );
 }
-new ResizeObserver(layoutTabs).observe(document.querySelector(".side-tabs"));
 
 function translate() {
   for (const node of document.querySelectorAll("[data-i18n]"))
@@ -5215,7 +5211,6 @@ function render(state, patch, previous = null) {
       "aria-label",
       tabAccessibleName(t("ui.tabs.candidates"), open),
     );
-    layoutTabs();
   }
   if (touched("workspace")) markWorkspaceSwitch();
   if (touched("sidebarShown")) {
@@ -5228,6 +5223,7 @@ function render(state, patch, previous = null) {
       $(`tab-${name}`).setAttribute("aria-selected", String(state.sidebarTab === name));
       $(`tab-${name}`).tabIndex = state.sidebarTab === name ? 0 : -1;
     }
+    applySideTitle();
   }
   if (touched("head", "sidebarTab", "historySelected", "canUndo", "canRedo"))
     historyPanel.update(state);

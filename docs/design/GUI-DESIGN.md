@@ -67,6 +67,21 @@ theme, language and density. URL parameters: `?screen=main|transcript|crosstalk|
    palette). So the resting main screen stays within a budget of 25 controls
    (section 16), and a new resting control must replace one.
 
+10. **Size and place stay put** (owner, 2026-12-15). A control keeps its size and its
+   place in every state: selected or not, hovered or not, wide window or narrow, and
+   whether or not something next to it appears. State changes colour, fill or an edge,
+   never width, height or position. So text that comes and goes (a selected tab's
+   name, a count, a key) lives in a slot of its own whose size does not move its
+   neighbours, or in an absolutely placed badge; a layout that measures itself and
+   switches between shapes is a smell. A whole group that appears (the Listen-to
+   choice after a render) goes below what is already there, never between.
+
+11. **Group, then rhythm, then hierarchy** (owner, 2026-12-15). Controls that belong
+   together sit together, a group is set apart by a larger gap or a divider, and the
+   gaps come from the spacing scale (8 px between rows of a group, 12 px between
+   groups). In each group one control leads: the primary action is the biggest and
+   the only filled one; the rest are secondary or icons.
+
 ## 2. The main window
 
 ```
@@ -141,6 +156,23 @@ inventory (section 11).
   label hides below 1100 px).
 
 States: empty project: Play and Undo disabled, Import becomes primary.
+
+### 3.1a Transport corner (owner, 2026-12-15)
+
+Above the workspaces, in the left column (principle 11):
+
+1. **Play** is the primary action: it takes the row's width, 40 px tall, filled.
+   **Record** is a 40 px square beside it, outlined, a red dot; its word is in the
+   tooltip and accessible name. While a take records, Record becomes the red Stop
+   and takes the whole row, with its words.
+2. **Playback options**, one row of 28 px controls: loop (icon), fast listening
+   ("» 1,5×") and the speed slider, which the speed chip replaces while fast
+   listening is on.
+3. **Listen to** (only while the project remembers an automixer render): its own
+   group under a divider, headed "Kuuntele", with the segmented Edit | Rendered mix.
+   It is added below; nothing above it moves or hides when it appears.
+
+Rows in a group are 8 px apart, groups 12 px (the corner's padding is 12 px too).
 
 ### 3.2 Track headers and bus headers
 
@@ -241,33 +273,28 @@ bar. Error: the job's message and Retry.
 
 ### 3.6 Sidebar
 
-Tabs: Inspector · Candidates (count pill) · Clipboard · Markers · History,
-then the hide-panel x. **One row at every width, labels never wrap or get an
-ellipsis** (owner, 2026-10-21). `ui/side-tabs-model.js` picks a step from the
-measured width the strip needs and the room it has (`data-tabs` on
-`.side-tabs`):
+Tabs: Inspector · History · Markers · Clipboard · Material · Candidates (count
+badge), then the open tab's name and key, then the hide-panel x (owner,
+2026-12-15). **Every tab is one icon of one fixed size (32 px) at every width**
+(principle 10): the labels used to come and go inside the tabs as the strip
+measured itself, so the tabs changed width and the strip's bottom line jumped.
 
-| Step | When | Looks like |
-|---|---|---|
-| full | all names plus whole keys fit | "Inspector Ctrl+1" (mac "⌘1"), dimmed key, 6 px padding |
-| tight | full does not fit | same names and keys, 4 px padding |
-| compact | tight does not fit (the 260-280 px minimum, Finnish names) | the selected tab keeps its name and key; the others show an icon plus the key: "[icon] ⌥2" |
-| minimal | compact does not fit | as compact, but the selected tab shows only its name (its key is in the tooltip) |
-
-**The key is never a bare digit** (owner, 2026-10-22: "Tarkastin 1 2 3 4 5" meant
-nothing): at every step it is the user's shown key with its modifier, "⌘1" on
-mac and "Ctrl+1" elsewhere (`formatCombo` on the live keymap). Icons, from
-`ui/icons.js` and drawn in the text colour at 1.15 em: Inspector `inspector`
-(sliders), Candidates `candidates` (two ticked rows), Clipboard `paste`,
-Markers `bookmark`, History `restore`. They show only on the unselected tabs of
-compact and minimal; the selected tab never needs one, its name is there.
-The selected tab is marked by colour and underline only (no bold), so it never
-changes width. Every tab has the tooltip "Name (Ctrl+n)", an accessible name
-(the label, also in compact; the icon is `aria-hidden`) and `aria-keyshortcuts`;
-the key is the user's if rebound. Cmd/Ctrl+1..5 need no AltGr or Shift+digit (they were Alt+1..5 until 2026-10-23: the tab convention, and Option+digit types symbols). In
-compact and minimal the Candidates count pill shows only on the selected tab.
-Only the selected tab's label and key appear or disappear when the selection
-moves; the strip stays one row.
+- The open tab is drawn as a real tab: the panel's surface, a border on three
+  sides, a 2 px accent edge on top, and it covers the strip's bottom line so it
+  joins the panel under it. The strip itself is the sunken surface.
+- Its name and key ("Tarkastin ⌘1") stand beside the icons in the room left
+  before the x, and shorten with an ellipsis there; no tab ever does.
+- **The key is never a bare digit** (owner, 2026-10-22: "Tarkastin 1 2 3 4 5"
+  meant nothing): it is the user's shown key with its modifier, "⌘1" on mac and
+  "Ctrl+1" elsewhere (`formatCombo` on the live keymap).
+- Icons from `ui/icons.js`: Inspector `inspector` (sliders), History `restore`,
+  Markers `bookmark`, Clipboard `paste`, Material `folder`, Candidates
+  `candidates`.
+- Every tab has the tooltip "Name (⌘n)", its name as accessible name (a visually
+  hidden label; the icon is `aria-hidden`) and `aria-keyshortcuts`; the key is the
+  user's if rebound. Cmd/Ctrl+1..6 open them.
+- The Candidates count is a badge on the icon's corner, absolutely placed, so it
+  never widens the tab.
 
 **Inspector** (selected clip): the title block (4 px hue bar, the clip's label
 at 17 px, then "Anna.wav · Part 3 of 3 · Anna", the bus line with badge and the
