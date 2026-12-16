@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any, NamedTuple
@@ -441,16 +441,60 @@ class ClipIndex:
 
     def __init__(self, p: Project):
         rows: dict[str, list[tuple[int, int, str, Any]]] = {}
+        # Timeline intervals per sync-group main recording and track, so a
+        # group candidate's scope (``_scope``) is a bisect per track instead
+        # of an every-clip scan with a ``sync_group`` lookup per clip, per
+        # candidate. ``sync_group`` is resolved once per media here.
+        carried: dict[str, dict[str, list[tuple[int, int]]]] = {}
+        group_of: dict[str, Any] = {}
         for track in p.tracks:
             for clip in track.clips:
                 lo = frames_to_flicks(clip.offset, p.rate)
                 hi = frames_to_flicks(clip.offset + clip.length, p.rate)
                 rows.setdefault(clip.media, []).append((lo, hi, track.id, clip))
+                if p.sync_groups:
+                    if clip.media not in group_of:
+                        group_of[clip.media] = p.sync_group(clip.media)
+                    group = group_of[clip.media]
+                    if group is not None:
+                        carried.setdefault(group.main, {}).setdefault(
+                            track.id, []).append((clip.start, clip.end))
         self._by_media = {}
         for media_id, found in rows.items():
             found.sort(key=lambda r: r[0])
             self._by_media[media_id] = ([r[0] for r in found], found,
                                         max(r[1] - r[0] for r in found))
+        self._carried: dict[str, dict[str, tuple[list[int],
+                                                  list[tuple[int, int]]]]] = {}
+        for main, by_track in carried.items():
+            self._carried[main] = {}
+            for track_id, intervals in by_track.items():
+                # Merge overlaps/touches; a zero-length clip stays its own
+                # interval, as the old scan could still match it strictly
+                # inside a span (``_union`` would drop it).
+                merged: list[tuple[int, int]] = []
+                for lo, hi in sorted(intervals):
+                    if merged and lo <= merged[-1][1]:
+                        merged[-1] = (merged[-1][0], max(merged[-1][1], hi))
+                    else:
+                        merged.append((lo, hi))
+                self._carried[main][track_id] = ([a for a, _ in merged],
+                                                 merged)
+
+    def carried_tracks(self, main: str, a: int, b: int) -> set[str]:
+        """Tracks carrying a clip of the sync group whose main recording is
+        ``main``, overlapping timeline ``[a, b)`` — the set ``_scope`` used
+        to find by scanning every clip."""
+        out: set[str] = set()
+        for track_id, (starts, intervals) in self._carried.get(main, {}).items():
+            i = bisect_right(starts, a) - 1
+            for j in (i, i + 1):
+                if 0 <= j < len(intervals):
+                    lo, hi = intervals[j]
+                    if lo < b and hi > a:
+                        out.add(track_id)
+                        break
+        return out
 
     def overlapping(self, media_id: str, a: int,
                     b: int) -> list[tuple[int, int, str, Any]]:
@@ -672,8 +716,8 @@ def mark(p: Project, start: int, end: int, track_id: str | None = None) -> Candi
                      reason={"key": "candidate.reason.marked", "params": {}})
 
 
-def _scope(p: Project, c: Candidate, base: list[str], a: int, b: int,
-           mode: str) -> list[str]:
+def _scope(p: Project, c: Candidate, base: list[str], a: int, b: int, *,
+           mode: str, index: ClipIndex | None = None) -> list[str]:
     """The track set for one span (WP83): a ripple cut is a range cut, so it takes
     every track (``edit_scope.range_tracks``) and nothing slips out of step; a soft
     cut mutes the tracks that play the candidate, plus, for a group candidate, the
@@ -682,21 +726,23 @@ def _scope(p: Project, c: Candidate, base: list[str], a: int, b: int,
         return edit_scope.range_tracks(p)
     if c.scope != "group":
         return list(base)
-    carried = {tr.id for tr in p.tracks for cl in tr.clips
-               if (g := p.sync_group(cl.media)) is not None
-               and g.main == c.media and cl.start < b and cl.end > a}
+    carried = (index.carried_tracks(c.media, a, b) if index is not None else
+               {tr.id for tr in p.tracks for cl in tr.clips
+                if (g := p.sync_group(cl.media)) is not None
+                and g.main == c.media and cl.start < b and cl.end > a})
     return [tr.id for tr in p.tracks if tr.id in carried or tr.id in base]
 
 
 def default_tracks(p: Project, c: Candidate, mode: str = "soft",
-                   pieces: list[Piece] | None = None) -> list[str]:
+                   pieces: list[Piece] | None = None,
+                   index: ClipIndex | None = None) -> list[str]:
     """The tracks ``apply_plan`` would touch with no ``tracks`` given."""
     pieces = place(p, c) if pieces is None else pieces
     order = [tr.id for tr in p.tracks]
     base = sorted({x.track for x in pieces}, key=order.index)
     touched: set[str] = set()
     for a, b in _union((x.start, x.end) for x in pieces):
-        touched.update(_scope(p, c, base, a, b, mode))
+        touched.update(_scope(p, c, base, a, b, mode=mode, index=index))
     return [tid for tid in order if tid in touched]
 
 
@@ -712,7 +758,7 @@ def view(p: Project, c: Candidate, index: ClipIndex | None = None) -> dict:
             "seconds": round((c.end - c.start) / FLICKS, 3),
             "spans": [[a, b] for a, b in cut],
             "start": cut[0][0] if cut else None, "end": cut[-1][1] if cut else None,
-            "tracks": default_tracks(p, c, pieces=pieces) if cut else [],
+            "tracks": default_tracks(p, c, pieces=pieces, index=index) if cut else [],
             "heard": round(heard(p, c, pieces=pieces), 3), "score": c.score,
             "reason": reason_text(c), "text": c.text}
 
@@ -740,7 +786,7 @@ def apply_plan(p: Project, c: Candidate, tracks: Iterable[str] | None = None,
             else sorted({x.track for x in pieces}, key=order.index))
     out, touched = p, set()
     for a, b in reversed(cut):
-        scope = _scope(out, c, base, a, b, mode)
+        scope = _scope(out, c, base, a, b, mode=mode)
         out = (ops.clear_range(out, a, b, scope) if mode == "soft"
                else ops.cut_range(out, a, b, scope))
         touched.update(scope)
