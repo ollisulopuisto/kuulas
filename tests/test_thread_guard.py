@@ -40,6 +40,10 @@ ALLOWED = {
     ("server.py", "create_app"):
         "the live channel's one-thread reader of the engine status: the playhead "
         "never waits for playback priority",
+    ("desktop.py", "Bridge.closing"):
+        "the quit question to the page: evaluate_js waits on the page (IO) and "
+        "would deadlock on the AppKit main thread that runs the close handler; "
+        "no compute",
     ("desktop.py", "Bridge.set_native_menu"):
         "the native draw's outcome report to the page: evaluate_js waits on the page "
         "(IO), and the draw itself runs on the AppKit main thread, so the report hops "
