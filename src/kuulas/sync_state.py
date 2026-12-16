@@ -30,15 +30,18 @@ class SyncState:
     offset: int = 0
 
 
-def sync_state(p: Project, clip: Clip | str) -> SyncState:
-    """The state of ``clip`` (a clip or its id) in ``p``."""
-    if isinstance(clip, str):
-        clip = p.clip(clip)
-    want = ops.synced_start(p, clip)
+def _state(clip: Clip, want: int | None) -> SyncState:
     offset = 0 if want is None else clip.start - want
     if clip.free:
         return SyncState(FREE, offset)
     return SyncState(DRIFT if offset else IN_SYNC, offset)
+
+
+def sync_state(p: Project, clip: Clip | str) -> SyncState:
+    """The state of ``clip`` (a clip or its id) in ``p``."""
+    if isinstance(clip, str):
+        clip = p.clip(clip)
+    return _state(clip, ops.synced_start(p, clip))
 
 
 @dataclass(frozen=True)
@@ -53,10 +56,13 @@ class Drift:
 def overview(p: Project) -> list[Drift]:
     """Every clip the timeline marks: those in undecided drift (red badge) and
     those declared free (grey icon, with their offset), in timeline order."""
+    # One index for the whole project: asking per clip re-derived each
+    # group's reference pieces and displaced set for every clip.
+    index = ops.SyncIndex(p)
     found = []
     for track in p.tracks:
         for clip in track.clips:
-            s = sync_state(p, clip)
+            s = _state(clip, index.synced_start(clip))
             if s.state != IN_SYNC:
                 found.append(Drift(clip.id, track.id, clip.start, s.offset, s.state))
     return sorted(found, key=lambda d: (d.start, d.clip_id))

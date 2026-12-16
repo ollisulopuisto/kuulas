@@ -7,7 +7,9 @@ them, by name, so the whitelist ``OPS`` is the edit vocabulary.
 from __future__ import annotations
 
 import uuid
+from bisect import bisect_left
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import replace
 
 from . import curves, edit_scope, fx, narration
@@ -1561,19 +1563,19 @@ def synced_start(p: Project, clip: Clip) -> int | None:
     return max(0, ref.start + (rec - _recorded(p, ref)))
 
 
-def _independently_displaced(p: Project, group: SyncGroup,
-                             refs: list[Clip], clip: Clip) -> set[str]:
-    """Pieces of the main recording that were dragged off its clock.
+def _displaced_reference(
+        p: Project, group: SyncGroup, refs: list[Clip],
+        member_origin: Callable[[Clip], int | None] | None = None,
+        descends_from_main: Callable[[str], bool] | None = None,
+) -> tuple[set[str], tuple[tuple[int, str, int, int, frozenset[str]], ...],
+           Counter[int]]:
+    """The clip-independent part of ``_independently_displaced``.
 
-    Group-wide edits - cuts, inserts - shift a whole suffix of the recording
-    together, and a block moved as one keeps its pieces side by side; both
-    leave internally coherent runs that remain trustworthy references even
-    when another clock has more pieces. A piece dragged off on its own gives
-    itself away: it plays over another piece of the same recording, sits as
-    a lone piece between runs that agree on a different clock, leads the
-    recording on a non-zero clock, which no suffix edit can produce, or keeps
-    a shifted clock that no piece of the group's other recordings keeps,
-    while they and the rest of the main recording agree on another.
+    Returns the pieces displaced no matter which clip is being evaluated, the
+    lone pieces whose displacement still depends on the evaluated clip (its
+    clock, id, source range and the ids of the witnesses on another clock
+    covering it), and the clock support. ``SyncIndex`` derives this once per
+    group; the single-clip path derives it per call, as before.
     """
     by_source = sorted(refs, key=lambda c: (c.offset, c.start))
     support = Counter(c.start - c.offset for c in by_source)
@@ -1606,6 +1608,7 @@ def _independently_displaced(p: Project, group: SyncGroup,
     if (len(runs) > 1 and len(runs[0][1]) == 1 and runs[0][0] != 0
             and runs[1][0] == 0):
         displaced.add(runs[0][1][0].id)
+    lone: list[tuple[int, str, int, int, frozenset[str]]] = []
     # Group-wide edits shift every recording in the group together, so a
     # lone main piece on a shifted clock is only legitimate when the group's
     # other recordings keep that clock over its stretch of the recording.
@@ -1613,64 +1616,262 @@ def _independently_displaced(p: Project, group: SyncGroup,
     # never on raw source offsets: grouped recordings can start apart. The
     # clip being evaluated and clips declared free cannot testify against a
     # reference; the evaluated clip still outvotes a lone piece when it sits
-    # on a clock the rest of the main recording keeps better.
+    # on a clock the rest of the main recording keeps better. Both of those
+    # are per-clip, so this only collects the witnesses; ``_lone_displaced``
+    # applies the exclusion and the outvote for the clip at hand.
     if len(runs) > 1:
-        # An excerpt inherits membership from its original, so derive each
-        # origin through sync_member rather than the explicit member list.
-        def member_origin(c: Clip) -> int | None:
-            found = p.sync_member(c.media)
-            if found is None or found[0].id != group.id:
-                return None
-            return flicks_to_frames(found[1], p.rate)
+        if member_origin is None:
+            # An excerpt inherits membership from its original, so derive each
+            # origin through sync_member rather than the explicit member list.
+            def member_origin(c: Clip) -> int | None:
+                found = p.sync_member(c.media)
+                if found is None or found[0].id != group.id:
+                    return None
+                return flicks_to_frames(found[1], p.rate)
 
-        def kept_clock(c: Clip) -> int:
-            return c.start - c.offset - member_origin(c)
-
-        def recorded_range(c: Clip) -> tuple[int, int]:
-            origin = member_origin(c)
-            return c.offset + origin, c.offset + origin + c.length
-
-        def descends_from_main(media_id: str) -> bool:
-            mid = media_id
-            while mid and mid != group.main:
-                try:
-                    parent = p.media_item(mid).excerpt_of
-                except KeyError:
-                    # A pasted excerpt can name an original this project
-                    # does not have; then it cannot descend from the main.
-                    return False
-                if not parent or parent == mid:
-                    return False
-                mid = parent
-            return mid == group.main
+        if descends_from_main is None:
+            def descends_from_main(media_id: str) -> bool:
+                mid = media_id
+                while mid and mid != group.main:
+                    try:
+                        parent = p.media_item(mid).excerpt_of
+                    except KeyError:
+                        # A pasted excerpt can name an original this project
+                        # does not have; then it cannot descend from the main.
+                        return False
+                    if not parent or parent == mid:
+                        return False
+                    mid = parent
+                return mid == group.main
 
         # A witness must be an independent recording: an excerpt of the main
         # media inherits its membership but cannot testify that a main piece
         # is displaced.
-        witnesses = [c for t in p.tracks for c in t.clips
-                     if not descends_from_main(c.media) and c.id != clip.id
-                     and not c.free and member_origin(c) is not None]
-        candidate_origin = member_origin(clip)
-        candidate_clock = (clip.start - clip.offset - candidate_origin
-                           if candidate_origin is not None else None)
-        candidate_range = recorded_range(clip)
+        witnesses = []
+        for t in p.tracks:
+            for c in t.clips:
+                if c.free or descends_from_main(c.media):
+                    continue
+                origin = member_origin(c)
+                if origin is None:
+                    continue
+                witnesses.append((c.id, c.start - c.offset - origin,
+                                  c.offset + origin,
+                                  c.offset + origin + c.length))
+        clocks = {clk for clk, _ in runs}
         for clock, run in runs:
             if len(run) != 1:
                 continue
             r = run[0]
             lo, hi = r.offset, r.offset + r.length
-            covering = [w for w in witnesses
-                        if recorded_range(w)[0] < hi
-                        and lo < recorded_range(w)[1]]
-            other_clocks = {clk for clk, _ in runs} - {clock}
-            if (any(any(kept_clock(w) == clk for w in covering)
-                    for clk in other_clocks)
-                    or (candidate_clock is not None and candidate_clock != clock
-                        and candidate_range[0] < hi and lo < candidate_range[1]
-                        and support.get(candidate_clock, 0) > support[clock])):
-                displaced.add(r.id)
+            lone.append((clock, r.id, lo, hi, frozenset(
+                wid for wid, kept, w_lo, w_hi in witnesses
+                if w_lo < hi and lo < w_hi and kept in clocks - {clock})))
+    return displaced, tuple(lone), support
+
+
+def _lone_displaced(lone: tuple[int, str, int, int, frozenset[str]],
+                    support: Counter[int], clip: Clip,
+                    candidate_origin: int | None) -> bool:
+    """Whether a lone main piece is displaced for the clip being evaluated:
+    a witness other than the clip itself keeps another clock over it, or the
+    clip's own clock outvotes the lone piece's clock over its stretch."""
+    clock, _clip_id, lo, hi, witnesses = lone
+    if len(witnesses) > 1 or (witnesses and clip.id not in witnesses):
+        return True
+    if candidate_origin is None:
+        return False
+    candidate_clock = clip.start - clip.offset - candidate_origin
+    return (candidate_clock != clock
+            and clip.offset + candidate_origin < hi
+            and lo < clip.offset + candidate_origin + clip.length
+            and support.get(candidate_clock, 0) > support[clock])
+
+
+def _independently_displaced(p: Project, group: SyncGroup,
+                             refs: list[Clip], clip: Clip) -> set[str]:
+    """Pieces of the main recording that were dragged off its clock.
+
+    Group-wide edits - cuts, inserts - shift a whole suffix of the recording
+    together, and a block moved as one keeps its pieces side by side; both
+    leave internally coherent runs that remain trustworthy references even
+    when another clock has more pieces. A piece dragged off on its own gives
+    itself away: it plays over another piece of the same recording, sits as
+    a lone piece between runs that agree on a different clock, leads the
+    recording on a non-zero clock, which no suffix edit can produce, or keeps
+    a shifted clock that no piece of the group's other recordings keeps,
+    while they and the rest of the main recording agree on another.
+    """
+    displaced, lone, support = _displaced_reference(p, group, refs)
+    if lone:
+        found = p.sync_member(clip.media)
+        candidate_origin = (flicks_to_frames(found[1], p.rate)
+                            if found is not None and found[0].id == group.id
+                            else None)
+        for entry in lone:
+            if _lone_displaced(entry, support, clip, candidate_origin):
+                displaced.add(entry[1])
     return displaced
 
+
+class _GroupReference:
+    """One sync group's reference pieces, derived once per project.
+
+    ``refs`` are ``(recorded start, recorded end, timeline start, clip id)``
+    in track order, the order ``synced_start`` breaks score ties by.
+    ``sorted_refs`` adds that order as a fifth element and sorts by recorded
+    start, with ``recs`` and ``prefix_max_end`` alongside for the overlap
+    window in ``SyncIndex.synced_start``.
+    """
+
+    __slots__ = ("displaced", "lone", "prefix_max_end", "recs", "ref_ids",
+                 "refs", "sorted_refs", "support")
+
+    def __init__(self, refs, displaced, lone, support):
+        self.refs = refs
+        self.sorted_refs = tuple(sorted(
+            ((*entry, i) for i, entry in enumerate(refs)),
+            key=lambda entry: (entry[0], entry[4])))
+        self.recs = tuple(entry[0] for entry in self.sorted_refs)
+        prefix = []
+        top = None
+        for entry in self.sorted_refs:
+            top = entry[1] if top is None or entry[1] > top else top
+            prefix.append(top)
+        self.prefix_max_end = tuple(prefix)
+        self.ref_ids = frozenset(entry[3] for entry in refs)
+        self.displaced = displaced
+        self.lone = lone
+        self.support = support
+
+
+class SyncIndex:
+    """``synced_start`` for every clip of one project, sharing the work.
+
+    The overview asks for every clip after every edit. Deriving each group's
+    reference pieces, displaced set and witnesses once, resolving each
+    media's group origin once, and scoring only the main pieces that overlap
+    the clip on the recording clock keeps that near-linear in the clips,
+    instead of rescanning and re-deriving everything per clip.
+    ``synced_start(clip)`` returns exactly what ``ops.synced_start(p, clip)``
+    returns, including the per-clip
+    witness exclusion and outvote for lone main pieces.
+    """
+
+    def __init__(self, p: Project):
+        self._p = p
+        self._member: dict[str, tuple[SyncGroup, int] | None] = {}
+        self._media = {}
+        for m in p.media:
+            self._media.setdefault(m.id, m)
+        self._descends: dict[tuple[str, str], bool] = {}
+        self._groups: dict[int, _GroupReference] = {}
+
+    def _member_of(self, media_id: str) -> tuple[SyncGroup, int] | None:
+        """The media's group and origin in frames, resolved once per media."""
+        if media_id not in self._member:
+            found = self._p.sync_member(media_id)
+            self._member[media_id] = (
+                None if found is None
+                else (found[0], flicks_to_frames(found[1], self._p.rate)))
+        return self._member[media_id]
+
+    def _reference(self, group: SyncGroup) -> _GroupReference:
+        if id(group) not in self._groups:
+            p = self._p
+            ref_clips = [r for t in p.tracks for r in t.clips
+                         if r.media == group.main]
+            main = self._member_of(group.main)
+            main_origin = 0 if main is None else main[1]
+            refs = tuple((r.offset + main_origin,
+                           r.offset + main_origin + r.length, r.start, r.id)
+                          for r in ref_clips)
+
+            def member_origin(c: Clip) -> int | None:
+                found = self._member_of(c.media)
+                if found is None or found[0].id != group.id:
+                    return None
+                return found[1]
+
+            def descends_from_main(media_id: str) -> bool:
+                key = (media_id, group.main)
+                if key not in self._descends:
+                    mid = media_id
+                    while mid and mid != group.main:
+                        media = self._media.get(mid)
+                        if media is None:
+                            break
+                        parent = media.excerpt_of
+                        if not parent or parent == mid:
+                            break
+                        mid = parent
+                    self._descends[key] = mid == group.main
+                return self._descends[key]
+
+            displaced, lone, support = _displaced_reference(
+                p, group, ref_clips, member_origin, descends_from_main)
+            self._groups[id(group)] = _GroupReference(
+                refs, frozenset(displaced), lone, support)
+        return self._groups[id(group)]
+
+    def synced_start(self, clip: Clip) -> int | None:
+        """``ops.synced_start`` for ``clip``, through the shared index."""
+        member = self._member_of(clip.media)
+        if member is None:
+            return None
+        group, origin = member
+        if clip.media == group.main:
+            return None
+        reference = self._reference(group)
+        if not reference.refs:
+            return None
+        rec = clip.offset + origin
+        displaced = reference.displaced
+        if reference.lone:
+            extra = {entry[1] for entry in reference.lone
+                     if entry[1] not in displaced
+                     and _lone_displaced(entry, reference.support, clip,
+                                         origin)}
+            if extra:
+                displaced = displaced | extra
+        if displaced and reference.ref_ids <= displaced:
+            displaced = frozenset()  # every piece displaced: all stay kept
+        rec_end = rec + clip.length
+        # A piece overlapping the clip on the recording clock starts before
+        # rec_end and ends after rec, so scanning the recorded-start order
+        # backwards from rec_end while some earlier piece still ends after
+        # rec visits every overlapping piece. A positive overlap beats every
+        # piece outside that window (their overlap is at most zero), so a
+        # positive best there is the exact answer. With none - the clip sits
+        # in a cut gap, past the main recording, or is zero-length - fall
+        # back to scoring every kept piece, as the single-clip path does.
+        best_key = None
+        best_start = 0
+        best_rec = 0
+        i = bisect_left(reference.recs, rec_end) - 1
+        while i >= 0 and reference.prefix_max_end[i] > rec:
+            ref_rec, ref_end, ref_start, ref_id, index = \
+                reference.sorted_refs[i]
+            if ref_id not in displaced:
+                overlap = ((ref_end if ref_end < rec_end else rec_end)
+                           - (ref_rec if ref_rec > rec else rec))
+                if overlap > 0:
+                    key = (overlap, -abs(ref_start - clip.start), -index)
+                    if best_key is None or key > best_key:
+                        best_key, best_start, best_rec = key, ref_start, ref_rec
+            i -= 1
+        if best_key is None:
+            for index, (ref_rec, ref_end, ref_start, ref_id) in \
+                    enumerate(reference.refs):
+                if ref_id in displaced:
+                    continue
+                overlap = ((ref_end if ref_end < rec_end else rec_end)
+                           - (ref_rec if ref_rec > rec else rec))
+                score = overlap if overlap > 0 else overlap * 2
+                key = (score, -abs(ref_start - clip.start), -index)
+                if best_key is None or key > best_key:
+                    best_key, best_start, best_rec = key, ref_start, ref_rec
+        return max(0, best_start + (rec - best_rec))
 
 def resync(p: Project, clip_ids) -> Project:
     """Move each clip back into sync with the main clip's piece it belongs with.
