@@ -140,6 +140,7 @@ import { readTheme } from "./theme.js";
 import { createTileStore } from "./tiles.js";
 import { createRestDelay } from "./tooltip.js";
 import { selectionBounds } from "./transcript-model.js";
+import { onWindowReturn } from "./wave-revive.js";
 import { pickLevel, waveformColumns } from "./waveform.js";
 import { createWaveformLayer } from "./waveform-layer.js";
 import { createPinch, wheelIntent } from "./wheel.js";
@@ -246,6 +247,12 @@ export function createTimeline({
   };
   const dark = matchMedia("(prefers-color-scheme: dark)");
   dark.addEventListener("change", refreshTheme);
+  // WebKit may drop the waveform worker's canvas while the window is away; the
+  // unchanged job would skip the draw, so coming back forces one (owner, 2026-12-16).
+  const stopWindowReturn = onWindowReturn(window, document, () => {
+    lastWaveKey = "";
+    requestWaveforms();
+  });
 
   function measure() {
     // The canvas, not the stack: the stack includes the control gutter, and the
@@ -3204,6 +3211,7 @@ export function createTimeline({
     destroy() {
       observer.disconnect();
       dark.removeEventListener("change", refreshTheme);
+      stopWindowReturn();
       markerRenameInput?.remove();
     },
   };

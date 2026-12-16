@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Waveforms stay when you come back to Kuulas.** After switching to another app and back, the lanes could stay empty until a zoom. WebKit may throw away the waveform canvas while the window is hidden or covered, and Kuulas skipped the redraw because nothing it shows had changed. Coming back to the window (focus, or the window showing again) now always draws the waveforms again from the cached peaks.
+
 - **Kuulas quits again while a transcription runs.** Closing the window or Cmd+Q during a transcription (Colab or local) should ask whether to keep it going in the background, cancel it or stay. On the Mac the question never appeared and the app hung: the close handler runs on the Mac's main thread and waited there for the page, which needed that same thread to answer. The page is now asked from a thread of its own, so the question shows and the close goes through after the answer.
 
 - **Line up speakers by their speech, not only by clip edges.** While you drag a clip, the places where speech starts and ends on the other speech tracks (after Auto-Silence and gates) are snap points too, and so are the moved clip's own speech edges. A thin guide line fades in through the lanes as a moved edge comes within 40 px of one and is full strength when they snap. The ruler shows the pause from the previous speaker's last word to the moved clip's first ("0,42 s"); when the moved speech sits exactly between the speech before and after it, both pauses show with "=". Music and mastered tracks do not count as speakers. Alt still moves without snapping.
