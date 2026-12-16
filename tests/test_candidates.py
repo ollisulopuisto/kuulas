@@ -6,6 +6,7 @@ optional silence data in, candidates and plans out. Nothing here reads audio.
 
 from __future__ import annotations
 
+import random
 import time
 from dataclasses import replace
 
@@ -449,3 +450,78 @@ def test_listing_a_full_store_over_a_heavily_cut_hour_is_quick():
     rows = [cm.view(p, c, index) for c in found]
     assert time.perf_counter() - began < 0.5
     assert len(rows) == cm.MAX_CANDIDATES
+
+
+def test_group_candidate_tracks_match_a_brute_force_scan():
+    """Differential: ``view`` tracks for group candidates vs the plain
+    every-clip scan, over generated layouts (gaps, overlaps, a non-group
+    track, an excerpt of a group member)."""
+    rng = random.Random(20261216)  # noqa: S311 - deterministic fixtures
+    for trial in range(60):
+        ms = (media("ma", 120), media("mb", 120), media("mx", 120),
+              replace(media("me", 120), excerpt_of="mb",
+                      excerpt_start_flicks=f(5)))
+        tracks = []
+        for tid, choices in (("a", ("ma",)), ("b", ("mb", "me")),
+                             ("x", ("mx", "mb"))):
+            clips, at = [], 0.0
+            for k in range(rng.randrange(0, 9)):
+                length = rng.choice((0.5, 1.0, 3.0, 7.0))
+                clips.append(Clip(id=f"c{trial}-{tid}-{k}",
+                                  media=rng.choice(choices),
+                                  start=fr(at), offset=fr(at),
+                                  length=fr(length)))
+                at += length + rng.choice((0.0, 0.5, 2.0))
+            tracks.append(Track(id=tid, name=tid, clips=tuple(clips)))
+        p = Project(rate=RATE, media=ms, tracks=tuple(tracks), sync_groups=(
+            SyncGroup(id="g", main="ma", members=(("ma", 0), ("mb", 0))),))
+        index = cm.ClipIndex(p)
+        for j in range(12):
+            start = rng.randrange(0, 40)
+            c = cm.Candidate(id=f"{trial}-{j}", kind="silence", media="ma",
+                             start=f(start), end=f(start + rng.choice(
+                                 (0.4, 1.0, 5.0))), scope="group")
+            spans = cm.spans(p, c, index)
+            if not spans:
+                assert cm.view(p, c, index)["tracks"] == []
+                continue
+            touched = {piece.track for piece in cm.place(p, c, index)}
+            for a, b in spans:
+                touched |= {tr.id for tr in p.tracks for cl in tr.clips
+                            if (g := p.sync_group(cl.media)) is not None
+                            and g.main == c.media
+                            and cl.start < b and cl.end > a}
+            expected = [tr.id for tr in p.tracks if tr.id in touched]
+            assert cm.view(p, c, index)["tracks"] == expected, (trial, j)
+
+
+def test_listing_group_candidates_does_not_rescan_every_clip(monkeypatch):
+    """The group scope of each listed candidate must come from the shared
+    ``ClipIndex``, not a fresh every-clip ``sync_group`` scan per candidate:
+    500 group candidates over 1,200 clips, ``sync_group`` resolved at most
+    once per media."""
+    ms = tuple(media(f"m{i}", 3600) for i in range(4))
+    ts = tuple(Track(id=f"t{i}", name="t", clips=tuple(
+        Clip(id=f"c{i}-{k}", media=f"m{i}", start=fr(k * 12),
+             offset=fr(k * 12), length=fr(11)) for k in range(300)))
+        for i in range(4))
+    p = Project(rate=RATE, media=ms, tracks=ts, sync_groups=(
+        SyncGroup(id="g", main="m0",
+                  members=tuple((f"m{i}", 0) for i in range(4))),))
+    calls = 0
+    real = Project.sync_group
+
+    def counting(self, media_id):
+        nonlocal calls
+        calls += 1
+        return real(self, media_id)
+
+    monkeypatch.setattr(Project, "sync_group", counting)
+    index = cm.ClipIndex(p)
+    found = [cm.Candidate(id=str(i), kind="silence", media="m0",
+                          start=f((i % 300) * 12 + 1), end=f((i % 300) * 12 + 1.4),
+                          scope="group")
+             for i in range(500)]
+    rows = [cm.view(p, c, index) for c in found]
+    assert all(row["tracks"] == ["t0", "t1", "t2", "t3"] for row in rows)
+    assert calls <= len(ms), calls
