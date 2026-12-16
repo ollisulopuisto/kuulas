@@ -14,6 +14,8 @@ and outlives the editor:
 * ``<id>.<media>.words.json``: the result per media, in the Colab contract's
   shape (``colab_transcribe.read_words_json`` reads it strictly). The worker
   never opens the project database; the editor ingests (``Session``).
+* ``<id>.<media>.fast.json`` (an align job only, WP88): the fast result the job
+  corrects, so the editor can carry the user's corrections over.
 
 The editor also writes ``<id>.cancel`` (a request the worker polls; a file and
 not a signal, so it works the same for every launcher and never needs a pid)
@@ -160,6 +162,14 @@ def result_file(folder: Path | str, job_id: str, media_id: str) -> Path:
     return _job_path(folder, job_id, f".{media_id}.words.json")
 
 
+def fast_file(folder: Path | str, job_id: str, media_id: str) -> Path:
+    """An align job's input (WP88): the fast result it corrects, kept until the
+    aligned words are in, so the editor can line up the user's corrections."""
+    if not _SAFE.fullmatch(media_id):
+        raise BackgroundJobError("error.server.bad_request", detail="media id")
+    return _job_path(folder, job_id, f".{media_id}.fast.json")
+
+
 def read_json(path: Path) -> dict | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -173,7 +183,7 @@ def create_job(folder: Path | str, *, backend: str, items: list[dict],
                language: str | None, settings: dict | None,
                cpu_threads: int | None = None, forced: bool = False,
                allow_low_memory: bool = False,
-               local_engine: str | None = None) -> str:
+               local_engine: str | None = None, after: str | None = None) -> str:
     """Write the job file and an initial ``queued`` status; returns the id. Nothing
     runs yet: ``launch_worker`` does that."""
     job_id = secrets.token_hex(8)
@@ -186,7 +196,10 @@ def create_job(folder: Path | str, *, backend: str, items: list[dict],
         "settings": settings, "cpu_threads": cpu_threads,
         "local_engine": local_engine,
         "previous": previous, "forced": forced,
-        "allow_low_memory": bool(allow_low_memory), "host": _hostname(),
+        "allow_low_memory": bool(allow_low_memory),
+        # An align job (WP88) names the fast job it follows.
+        **({"after": after} if after else {}),
+        "host": _hostname(),
         "machine": machine_id(), "created": now_iso()})
     write_json_atomic(status_file(folder, job_id), {
         "state": "queued", "progress": 0.0, "message": "", "indeterminate": True,
@@ -206,7 +219,8 @@ def job_ids(folder: Path | str) -> list[str]:
         name = path.name
         if path.is_symlink() or not _SAFE.fullmatch(name[:-5]):
             continue
-        if name.endswith((".status.json", ".ingested.json", ".words.json")):
+        if name.endswith((".status.json", ".ingested.json", ".words.json",
+                          ".fast.json")):
             continue
         data = read_json(path)
         if data and data.get("id") == name[:-5]:
@@ -318,7 +332,8 @@ def describe(folder: Path | str, job_id: str) -> dict | None:
         state = "failed"
         error = _error_of({"key": "error.transcribe.changed"})
     names = ", ".join(job.get("names") or [])
-    key = "job.transcribe_colab" if job.get("backend") == "colab" else "job.transcribe"
+    key = {"colab": "job.transcribe_colab", "colab-align": "job.align_colab"}.get(
+        str(job.get("backend")), "job.transcribe")
     progress = status.get("progress")
     return {"id": job_id, "kind": "transcribe", "title": str(t(key, names=names,
                                                                name=names)),
@@ -421,8 +436,9 @@ def words_to_file(words: list[dict], *, timing: str, language: str,
     """The Colab contract's shape (seconds) from stored words (flicks)."""
     doc: dict[str, Any] = {
         "version": 1, "timing": timing, "language": language,
-        "words": [{"w": w["w"], "s": w["s"] / FLICKS, "e": w["e"] / FLICKS}
-                  for w in words]}
+        # ``i`` (an aligned word's index in the fast file, WP88) rides along.
+        "words": [{"w": w["w"], "s": w["s"] / FLICKS, "e": w["e"] / FLICKS,
+                   **({"i": w["i"]} if "i" in w else {})} for w in words]}
     if rejected:
         doc["rejected"] = rejected
     if engine:

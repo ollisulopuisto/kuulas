@@ -4088,6 +4088,29 @@ Build: the rail and its CSS (tokens, no literal text, English source and Finnish
 
 Budget: the rail renders with no layout thrash on a state change; an edit's round trip is unchanged (rule 14).
 
+### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)
+
+Status: **built 2026-12-16**, against a fake tool only; not yet run on a real Colab. Owner: show the transcript as
+soon as possible and correct the word timing afterwards. The podcast side is `colab-transcribe --align-only`
+(podcast PR #342, `docs/KUULAS-COLAB.md` "Fast transcript first, exact starts later"); the pin is e9f1e21.
+
+- **Two jobs.** With the word-start correction on (the Colab setting, default), a Colab job transcribes without the
+  aligner and keeps the Colab session (`--keep-session`). Its words are added at once with Whisper's own times and a
+  notice saying they are provisional. The worker then queues an align job (`backend: "colab-align"`, `after: <fast
+  job>`), keeps a copy of each fast result (`<job>.<media>.fast.json`) and runs `--align-only` in the same process,
+  so the audio comes from the session's upload cache. With the correction off there is one run, as before.
+- **Carrying corrections over** (`src/kuulas/word_timing.py`): the stored words carry no index, so the current words
+  are lined up with the fast words by text (`difflib`, autojunk off). A matched word takes the aligned time of its fast
+  word (the aligned file's `i`); a corrected range is mapped linearly from its old span onto the aligned span of the
+  words it replaced; deleted words stay deleted; the result is in time order. One undo step, timing marker `ctc-v1`.
+  If less than half of the fast words are still there, the transcript is another one: it stays and a notice says so.
+- **Failure keeps the fast words.** A failed or cancelled align job leaves the transcript as it is, with a notice.
+- **UI:** while the align job runs, the transcript dock's row says "Correcting the word times…" with its progress and
+  Cancel; the job toast says the same. No new command: the state is passive and ends by itself.
+- Tests: `tests/test_word_timing.py`, the WP88 sections of `tests/test_transcribe_worker.py`,
+  `tests/test_background_transcribe.py`, `tests/test_colab_transcribe.py` and `ui/tests/transcript-offer.test.js`.
+- **Open:** a real two-step run on Colab (time of the align step with the GPU aligner, podcast PR #341).
+
 ### WP87 — Choose the Colab transcription model
 
 Status: **built 2026-10-30** (v26.10.30.1; Colab Whisper engine updated in v26.11.1.3). Colab settings offer Whisper

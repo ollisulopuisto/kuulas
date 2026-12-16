@@ -55,7 +55,7 @@ from .processes import kill_process_group
 log = logging.getLogger("kuulas.colab_transcribe")
 
 _REMOTE_SOURCE = (
-    "git+https://github.com/ollisulopuisto/podcast@0414d9fd421de5004e0bd97bf467160757604129"
+    "git+https://github.com/ollisulopuisto/podcast@e9f1e21f39d0b83f8359e1fd95c2412454183caa"
     "#subdirectory=colab-transcribe"
 )
 #: Earlier pinned sources a stored command may still carry; all are upgraded
@@ -72,6 +72,8 @@ _STALE_REMOTE_SOURCES = (
     "git+https://github.com/ollisulopuisto/podcast@511456f0a346204f5d79b6091067a3c01e02305f"
     "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@8fc053937b0e25e2f7707ada6d1d416d2be4ec52"
+    "#subdirectory=colab-transcribe",
+    "git+https://github.com/ollisulopuisto/podcast@0414d9fd421de5004e0bd97bf467160757604129"
     "#subdirectory=colab-transcribe",
 )
 _REMOTE_COMMAND = [
@@ -269,11 +271,16 @@ def _refused_events(tail: str) -> bool:
 
 def build_command(settings: dict, audio: list[Path], folder: Path, *,
                   model: str | None, language: str | None,
-                  events: bool = False) -> list[str]:
+                  events: bool = False, mode: str = "full") -> list[str]:
     """The argument list (never a shell string): the command, ``--audio`` per file,
     ``--json`` folder, ``--progress``, the model and language, ``--align`` (the word-start
     correction, on by default), ``--no-drive`` when set,
-    then the user's extra arguments."""
+    then the user's extra arguments.
+
+    ``mode`` (WP88): ``"full"`` is one run, aligned when the setting says so;
+    ``"fast"`` transcribes without the aligner and keeps the Colab session for the
+    next step; ``"align"`` only aligns the ``<stem>.words.json`` files already in the
+    folder (``--align-only``) and lets the session stop."""
     cmd = [*settings["command"]]
     for path in audio:
         cmd += ["--audio", str(path)]
@@ -284,7 +291,11 @@ def build_command(settings: dict, audio: list[Path], folder: Path, *,
         cmd.append("--events")
     if language:
         cmd += ["--language", language]
-    if settings.get("align", True):
+    if mode == "fast":
+        cmd.append("--keep-session")
+    elif mode == "align":
+        cmd.append("--align-only")
+    elif settings.get("align", True):
         cmd.append("--align")
     if settings.get("no_drive"):
         cmd.append("--no-drive")
@@ -343,8 +354,13 @@ def read_words_json(path: Path | str) -> dict:
             fail("error.colab.result_order", index=index)
         previous = start
         s = round(start * FLICKS)
-        words.append({"w": text.strip(), "s": s, "e": max(s + 1, round(end * FLICKS)),
-                      "spk": ""})
+        word = {"w": text.strip(), "s": s, "e": max(s + 1, round(end * FLICKS)),
+                "spk": ""}
+        # An aligned file (``--align-only``) names each word's index in the fast file.
+        index_of = item.get("i")
+        if isinstance(index_of, int) and not isinstance(index_of, bool) and index_of >= 0:
+            word["i"] = index_of
+        words.append(word)
     language = data.get("language")
     rejected = data.get("rejected")
     engine = data.get("engine")
@@ -379,7 +395,9 @@ def run(items: list[dict], params: dict, settings: dict, report: Report,
         cancel: threading.Event, run_process: RunProcess = run_process) -> dict:
     """Run the tool on ``items`` (``{"id", "name", "path"}``: the audio file as it is)
     in ONE call and read every result. ``params``: ``backend``, ``model`` and
-    ``language`` (replace the settings for this run), ``extra_args``. Local
+    ``language`` (replace the settings for this run), ``extra_args``, ``mode``
+    (``build_command``) and, for ``"align"``, ``fast_files`` (``{id: path}`` of each
+    fast result, put in the folder as the tool's ``<stem>.words.json``). Local
     backends do not receive the cloud-only ``--model`` option. Returns ``{"results":
     {id: {"words", "timing", "language"}}, "log", "command"}``. Raises ``ColabError``
     or ``JobCancelledError`` after cancel; the temporary folder is removed in every
@@ -410,8 +428,17 @@ def run(items: list[dict], params: dict, settings: dict, report: Report,
         # at once and is run again without it (and not asked again).
         key = (tuple(settings["command"]), settings["cwd"])
         use_events = key not in _NO_EVENTS
+        mode = params.get("mode") or "full"
+        if mode == "align":
+            fast_files = params.get("fast_files") or {}
+            for item, stem in zip(items, stems, strict=True):
+                source = fast_files.get(item["id"])
+                if not source:
+                    raise ColabError("error.colab.no_result", name=item["name"], tail="")
+                shutil.copyfile(source, scratch / f"{stem}{RESULT_SUFFIX}")
         cmd = build_command(settings, [Path(i["path"]) for i in items], scratch,
-                            model=model, language=language, events=use_events)
+                            model=model, language=language, events=use_events,
+                            mode=mode)
         report(0.0, "", indeterminate=True)
         reached = [0.0]
         count = len(items)

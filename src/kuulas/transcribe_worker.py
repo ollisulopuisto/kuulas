@@ -180,7 +180,7 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                 "timing": "whisper", "engine": {"backend": "selftest",
                                                        "tool": "selftest"}}, language)
         return
-    if job["backend"] == "colab":
+    if job["backend"] in ("colab", "colab-align"):
         if colab is None and not colab_signin.signed_in():
             # The sign-in is interactive and this process has no terminal: the editor
             # does it before the job (Colab dialog); say so, do not hang on a prompt.
@@ -198,6 +198,14 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
         # A selected cloud job must not inherit a local backend from the environment
         # or old settings. Append last so argparse selects this authoritative route.
         settings["extra_args"] = [*settings.get("extra_args", []), "--backend", "colab"]
+        # WP88 (owner, 2026-12-16: the transcript as soon as possible, exact word starts
+        # afterwards): with the correction on, transcribe without it first, then an align
+        # job of its own runs --align-only on the same Colab session.
+        if job["backend"] == "colab-align":
+            params.update(mode="align", fast_files={
+                i["id"]: str(bgjobs.fast_file(folder, job_id, i["id"])) for i in items})
+        elif settings.get("align") is True:
+            params["mode"] = "fast"
         found = engine(items, params, settings, report, cancel)
         _stop_if_cancelled(cancel)
         provenance = {"backend": "colab", "tool": "whisper",
@@ -206,6 +214,8 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
             result = dict(found["results"][item["id"]])
             result["engine"] = provenance
             _write_result(folder, job_id, item["id"], result, language)
+        if params.get("mode") == "fast":
+            _queue_align(job, folder)
         return
     # A job file with no engine predates the selector (local_engines.LEGACY); new Session
     # jobs persist the explicit local_engine value.
@@ -232,6 +242,21 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                       "model": model, "language": job.get("language")}
         _write_result(folder, job_id, item["id"], {"words": words, "timing": timing,
                                                    "engine": provenance}, language)
+
+
+def _queue_align(job: dict, folder: Path) -> str:
+    """Create the align job that follows a fast Colab job (WP88), with a copy of each
+    fast result: the editor takes in and deletes the fast job's own files."""
+    job_id = str(job["id"])
+    follow = bgjobs.create_job(
+        folder, backend="colab-align", items=job["items"],
+        previous={i["id"]: None for i in job["items"]}, names=job.get("names") or [],
+        model=job.get("model"), language=job.get("language"),
+        settings=job.get("settings"), after=job_id)
+    for item in job["items"]:
+        data = bgjobs.read_json(bgjobs.result_file(folder, job_id, item["id"]))
+        write_json_atomic(bgjobs.fast_file(folder, follow, item["id"]), data or {})
+    return follow
 
 
 def run_job(job_path: Path | str, *, local: Callable | None = None,
@@ -291,6 +316,14 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
                   finished=bgjobs.now_iso(), **fields)
     # The job stopped (one way or another): take the stop request now.
     bgjobs.acknowledge_cancel(folder, job_id)
+    if final == "completed" and job["backend"] == "colab":
+        # The align job a fast run queued goes on in this process, after the fast
+        # words are marked done so the editor can show them meanwhile.
+        for follow in bgjobs.job_ids(folder):
+            queued = bgjobs.read_json(bgjobs.job_file(folder, follow)) or {}
+            if queued.get("after") == job_id:
+                run_job(bgjobs.job_file(folder, follow), colab=colab,
+                        status_interval=status_interval, keep_awake=keep_awake)
     return final
 
 

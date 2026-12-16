@@ -293,3 +293,39 @@ describe("finishedJobs", () => {
     assert.deepEqual(finishedJobs(known, [job("a", "completed", { foreign: true })]), []);
   });
 });
+
+// WP88: a Colab transcript comes first with Whisper's own times; an align job then corrects
+// them. Meanwhile the recording is transcribed and says that its times are being corrected.
+test("a transcribed recording whose times are being corrected says so", () => {
+  const { rows, done, startable, rerunnable } = runRows({
+    media: [{ id: "a", name: "Olli.wav" }],
+    transcribed: ["a"],
+    jobs: [
+      {
+        id: "j2",
+        kind: "transcribe",
+        backend: "colab-align",
+        state: "running",
+        media: ["a"],
+        progress: 0.4,
+        message: "Aligning",
+      },
+    ],
+    transcriptInfo: { a: { engine: { backend: "colab" } } },
+  });
+  assert.equal(rows[0].status, "aligning");
+  assert.equal(rows[0].engine, "colab");
+  assert.equal(rows[0].jobId, "j2");
+  assert.equal(done, 1);
+  assert.deepEqual(startable, []);
+  assert.deepEqual(rerunnable, []);
+});
+
+test("a failed correction leaves the recording transcribed", () => {
+  const { rows } = runRows({
+    media: [{ id: "a", name: "Olli.wav" }],
+    transcribed: ["a"],
+    jobs: [{ id: "j2", kind: "transcribe", backend: "colab-align", state: "failed", media: ["a"] }],
+  });
+  assert.equal(rows[0].status, "transcribed");
+});

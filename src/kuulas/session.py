@@ -83,6 +83,7 @@ from . import (
     transcribable,
     transcript,
     transcript_text,
+    word_timing,
 )
 from . import automix as automix_module
 from . import chapters as chapters_module
@@ -3471,7 +3472,10 @@ class Session(SyncSession):
             lost = info.get("state") in {"failed", "interrupted"}
             if lost and not marker.get("reported"):
                 error = info.get("error") or {}
-                self._notify("error", job_id, "notice.transcribe.failed",
+                # An align job that fails leaves the fast words as they are (WP88).
+                self._notify("error", job_id, "notice.transcribe.align_failed"
+                             if job.get("backend") == "colab-align"
+                             else "notice.transcribe.failed",
                              names=", ".join(job.get("names") or []),
                              error=error.get("text", ""))
                 bgjobs.write_json_atomic(bgjobs.marker_file(folder, job_id),
@@ -3502,8 +3506,16 @@ class Session(SyncSession):
         # A success notice is the observable completion signal. Publish it only
         # after finalizing the job so clients cannot see "done" while its files
         # are still present.
-        for what, key in (("added", "notice.transcribe.added"),
-                          ("conflict", "notice.transcribe.conflict"),
+        aligning = job.get("backend") == "colab-align"
+        # A fast Colab job (WP88) is followed by an align job: its words are provisional.
+        added = ("notice.transcribe.aligned" if aligning
+                 else "notice.transcribe.added_provisional"
+                 if job.get("backend") == "colab"
+                 and (job.get("settings") or {}).get("align") is True
+                 else "notice.transcribe.added")
+        for what, key in (("added", added),
+                          ("conflict", "notice.transcribe.align_conflict" if aligning
+                           else "notice.transcribe.conflict"),
                           ("invalid", "notice.transcribe.invalid"),
                           ("missing", "notice.transcribe.missing")):
             listed = [names[m] for m, o in new.items() if o == what]
@@ -3523,6 +3535,8 @@ class Session(SyncSession):
             found = colab_module.read_words_json(path)
         except colab_module.ColabError:
             return "invalid"
+        if job.get("backend") == "colab-align":
+            return self._ingest_aligned(job_id, media_id, path, found)
         with self.lock:
             previous = (job.get("previous") or {}).get(media_id)
             if self.history.material["transcripts"].get(media_id) != previous:
@@ -3537,6 +3551,36 @@ class Session(SyncSession):
                 return "missing"
         with contextlib.suppress(OSError):
             path.unlink()
+        return "added"
+
+    #: Below this share of the fast words still in the transcript, the transcript is
+    #: another one (a new run, a paste), not the fast one with corrections: it stays.
+    ALIGN_MIN_MATCH = 0.5
+
+    def _ingest_aligned(self, job_id: str, media_id: str, path: Path,
+                        found: dict) -> str:
+        """Give the media's current words the aligned times (WP88): the fast words the
+        align job started from line the user's corrections up (``word_timing``)."""
+        fast_path = bgjobs.fast_file(self.package.path, job_id, media_id)
+        try:
+            fast = colab_module.read_words_json(fast_path)["words"]
+        except colab_module.ColabError:
+            return "invalid"
+        with self.lock:
+            current = self.transcripts().get(media_id)
+            if not current or word_timing.matched_share(fast, current) \
+                    < self.ALIGN_MIN_MATCH:
+                return "conflict"
+            words = word_timing.carry(fast, found["words"], current)
+            try:
+                self.set_transcript(media_id, words,
+                                    t("history.transcript_aligned", media_id=media_id),
+                                    timing=found["timing"])
+            except ops.EditError:
+                return "missing"
+        for done in (path, fast_path):
+            with contextlib.suppress(OSError):
+                done.unlink()
         return "added"
 
     def cancel_background(self, job_id: str) -> None:

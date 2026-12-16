@@ -843,3 +843,55 @@ def test_a_session_lost_warning_triggers_the_retry_by_its_code(tmp_path, fake, t
     calls = (tmp_path / "call.json.calls").read_text().splitlines()
     assert len(calls) == 2
     assert "--reset-session" in calls[1]
+
+
+# -- fast transcript first, exact starts later (WP88; podcast --align-only) -------------
+
+
+def test_the_fast_run_skips_the_aligner_and_keeps_the_session():
+    cmd = ct.build_command(ct.resolve_settings({"command": ["c"]}), [Path("a.wav")],
+                           Path("/o"), model="whisper", language=None, mode="fast")
+    assert "--align" not in cmd
+    assert "--align-only" not in cmd
+    assert "--keep-session" in cmd
+
+
+def test_the_align_run_only_aligns_and_stops_the_session():
+    cmd = ct.build_command(ct.resolve_settings({"command": ["c"]}), [Path("a.wav")],
+                           Path("/o"), model="whisper", language=None, mode="align")
+    assert "--align-only" in cmd
+    assert "--align" not in cmd
+    assert "--keep-session" not in cmd
+
+
+def test_the_align_run_puts_each_fast_file_where_the_tool_reads_it(tmp_path):
+    fast = tmp_path / "olli.fast.json"
+    fast.write_text(json.dumps({"version": 1, "timing": "whisper", "words": [
+        {"w": "moi", "s": 1.0, "e": 1.5}]}))
+    seen = {}
+
+    def runner(cmd, _cwd, _on_line, _cancel):
+        folder = Path(cmd[cmd.index("--json") + 1])
+        seen["input"] = json.loads((folder / "Olli.words.json").read_text())
+        (folder / "Olli.words.json").write_text(json.dumps({
+            "version": 1, "timing": "ctc-v1",
+            "words": [{"w": "moi", "s": 0.9, "e": 1.4, "i": 0}]}))
+        return 0
+
+    result, _ = run(files(tmp_path, "Olli.wav"), {"command": ["c"]},
+                    params={"mode": "align", "fast_files": {"olli": str(fast)}},
+                    run_process=runner)
+    assert seen["input"]["words"][0]["w"] == "moi"
+    found = result["results"]["olli"]
+    assert found["timing"] == "ctc-v1"
+    assert found["words"][0]["i"] == 0
+    assert found["words"][0]["s"] == round(0.9 * FLICKS)
+
+
+def test_the_reader_keeps_only_a_valid_index(tmp_path):
+    path = tmp_path / "a.words.json"
+    path.write_text(json.dumps({"version": 1, "timing": "ctc-v1", "words": [
+        {"w": "a", "s": 0, "e": 1, "i": 3}, {"w": "b", "s": 1, "e": 2, "i": True},
+        {"w": "c", "s": 2, "e": 3, "i": -1}, {"w": "d", "s": 3, "e": 4}]}))
+    words = ct.read_words_json(path)["words"]
+    assert [x.get("i") for x in words] == [3, None, None, None]

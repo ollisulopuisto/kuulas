@@ -76,7 +76,7 @@ export function finishedJobs(known, jobs) {
 /**
  * `media`: [{ id, name }] the recordings in use; `transcribed`: the ids that have words;
  * `jobs`: /api/jobs; `transcriptInfo`: { id: { engine } } of the existing transcripts.
- * -> { rows: [{ id, name, status: "transcribed"|"none"|"queued"|"running"|"failed", engine,
+ * -> { rows: [{ id, name, status: "transcribed"|"none"|"queued"|"running"|"aligning"|"failed", engine,
  *      progress, jobId, message, error, cancelled }] in project order,
  *     done: how many have a transcript,
  *     startable: ids the missing-run covers (none or failed),
@@ -89,10 +89,12 @@ export function runRows({ media, transcribed, jobs, transcriptInfo = {} }) {
     const found = byMedia.get(item.id);
     if (found?.status === "queued" || found?.status === "running") {
       const part = partOf(found.job, found.status, item.id);
+      // WP88: the words are in; an align job is correcting their times.
+      const aligning = found.job.backend === "colab-align" && done.has(item.id);
       return {
         id: item.id,
         name: item.name,
-        status: part.status,
+        status: aligning ? "aligning" : part.status,
         engine: done.has(item.id) ? engineOf(transcriptInfo[item.id]?.engine) : null,
         progress: part.progress,
         backend: found.job.backend ?? null,
@@ -133,7 +135,7 @@ export function runRows({ media, transcribed, jobs, transcriptInfo = {} }) {
     .filter((row) => row.status === "none" || row.status === "failed")
     .map((row) => row.id);
   const rerunnable = rows
-    .filter((row) => row.status !== "queued" && row.status !== "running")
+    .filter((row) => !["queued", "running", "aligning"].includes(row.status))
     .map((row) => row.id);
   return {
     rows,

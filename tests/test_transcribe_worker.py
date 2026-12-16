@@ -342,3 +342,78 @@ def test_a_killed_worker_leaves_an_interrupted_job(folder, tmp_path):
     shown = bgjobs.describe(folder, job_id)
     assert shown["state"] == "interrupted"
     assert Path(bgjobs.job_file(folder, job_id)).is_file()  # it can be restarted
+
+
+# -- fast transcript first, exact starts later (WP88) ----------------------------------
+
+
+def _two_step_engine(calls):
+    def colab(items, params, settings, report, cancel):
+        calls.append(params.get("mode"))
+        if params.get("mode") == "align":
+            for item in items:
+                fast = colab_transcribe.read_words_json(params["fast_files"][item["id"]])
+                assert fast["timing"] == "whisper"
+            return {"results": {i["id"]: {
+                "words": [{**WORDS[0], "s": WORDS[0]["s"] - 100, "i": 0}],
+                "timing": "ctc-v1", "language": "fi", "rejected": 0} for i in items}}
+        return {"results": {i["id"]: {"words": WORDS, "timing": "whisper",
+                                      "language": "fi", "rejected": 0} for i in items}}
+    return colab
+
+
+def test_with_alignment_on_the_fast_words_come_first_and_an_align_job_follows(folder):
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": True})
+    calls = []
+    assert run_job(bgjobs.job_file(folder, job_id),
+                   colab=_two_step_engine(calls)) == "completed"
+    assert calls == ["fast", "align"]
+    # the fast result is there for the editor, marked as Whisper's own times
+    fast = colab_transcribe.read_words_json(bgjobs.result_file(folder, job_id, "m0"))
+    assert fast["timing"] == "whisper"
+    assert status(folder, job_id)["state"] == "completed"
+    # a second job, of its own kind, holds the aligned words and the fast ones
+    follow = [j for j in bgjobs.job_ids(folder) if j != job_id]
+    assert len(follow) == 1
+    job = bgjobs.read_json(bgjobs.job_file(folder, follow[0]))
+    assert job["backend"] == "colab-align"
+    assert job["after"] == job_id
+    assert status(folder, follow[0])["state"] == "completed"
+    aligned = colab_transcribe.read_words_json(
+        bgjobs.result_file(folder, follow[0], "m0"))
+    assert aligned["timing"] == "ctc-v1"
+    assert aligned["words"][0]["i"] == 0
+    assert bgjobs.fast_file(folder, follow[0], "m0").is_file()
+    assert bgjobs.describe(folder, follow[0])["title"].startswith("Correcting")
+
+
+def test_a_failed_fast_run_starts_no_align_job(folder):
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": True})
+
+    def colab(*_args):
+        raise colab_transcribe.ColabError("error.colab.failed", code=2, tail="no GPU")
+
+    assert run_job(bgjobs.job_file(folder, job_id), colab=colab) == "failed"
+    assert bgjobs.job_ids(folder) == [job_id]
+
+
+def test_a_failed_align_run_leaves_the_fast_result_alone(folder):
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": True})
+
+    def colab(items, params, settings, report, cancel):
+        if params.get("mode") == "align":
+            raise colab_transcribe.ColabError("error.colab.failed", code=1, tail="x")
+        return _two_step_engine([])(items, params, settings, report, cancel)
+
+    assert run_job(bgjobs.job_file(folder, job_id), colab=colab) == "completed"
+    assert bgjobs.result_file(folder, job_id, "m0").is_file()
+    follow = next(j for j in bgjobs.job_ids(folder) if j != job_id)
+    assert status(folder, follow)["state"] == "failed"
+
+
+def test_with_alignment_off_there_is_one_run(folder):
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": False})
+    calls = []
+    run_job(bgjobs.job_file(folder, job_id), colab=_two_step_engine(calls))
+    assert calls == [None]
+    assert bgjobs.job_ids(folder) == [job_id]
