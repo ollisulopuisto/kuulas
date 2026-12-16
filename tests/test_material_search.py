@@ -4,9 +4,13 @@ The Transcript shows only what is heard, so material that was cut, muted, gated 
 never placed is found here, with the reason it is not in the edit.
 """
 
-from kuulas import material_search
-from kuulas.clock import FLICKS
+import random
+
+from kuulas import material_search, source_map
+from kuulas.clock import FLICKS, frames_to_flicks
 from kuulas.model import Clip, Media, Project, Track
+from kuulas.source_map import _resolve_recording
+from kuulas.transcript import silent_tracks
 
 RATE = 48_000
 SECOND = RATE
@@ -149,3 +153,83 @@ def test_an_excerpt_is_judged_on_its_original_recordings_clock():
     p = Project(rate=RATE, media=(*p.media, excerpt), tracks=p.tracks)
     [hit] = material_search.search(p, {"n": [word("sattumaa", 2, 2.5)]}, "sattumaa")
     assert hit["status"] == "cut"
+
+
+def _brute_reason(p, sha, point):
+    """The per-word every-clip scan the reason lookup used to do, verbatim."""
+    media_by = {m.id: m for m in p.media}
+    silent = silent_tracks(p)
+    for track in p.tracks:
+        for clip in track.clips:
+            media = media_by.get(clip.media)
+            resolved = _resolve_recording(media, media_by) if media else None
+            if resolved is None or resolved[0] != sha:
+                continue
+            start = resolved[1] + frames_to_flicks(clip.offset, p.rate)
+            end = resolved[1] + frames_to_flicks(clip.offset + clip.length, p.rate)
+            if start <= point < end:
+                return "muted" if clip.muted or track.id in silent else "gated"
+    return "muted"
+
+
+def test_statuses_match_the_brute_force_reason_scan_on_generated_projects():
+    rng = random.Random(20261216)  # noqa: S311 - deterministic test data
+    words = [word("joo", i, i + 0.5) for i in range(40)]
+    for _ in range(60):
+        tracks = []
+        for t in range(rng.randint(1, 3)):
+            clips = []
+            for c in range(rng.randint(0, 8)):
+                offset = rng.randint(0, 35) * SECOND
+                length = rng.choice([0, 1, 3, 7, 40]) * SECOND
+                clips.append(Clip(f"c{t}-{c}", rng.choice(["m", "m", "n", "gone"]),
+                                  rng.randint(0, 35) * SECOND, offset, length,
+                                  muted=rng.random() < 0.4))
+            gate = ((rng.randint(0, 30) * SECOND, rng.randint(31, 40) * SECOND),) \
+                if rng.random() < 0.4 else ()
+            tracks.append(Track(f"t{t}", f"T{t}", kind="speech", clips=tuple(clips),
+                                gate=gate, mute=rng.random() < 0.25))
+        p = Project(rate=RATE,
+                    media=(Media("m", "m.wav", 1, 40 * SECOND, sha256="m" * 64),
+                           Media("n", "n.wav", 1, 40 * SECOND, sha256="n" * 64)),
+                    tracks=tuple(tracks))
+        used, cut, _unused = source_map.coverage(p, "m" * 64)
+        placed = bool(used or cut)
+        expected = []
+        for i, w in enumerate(words):
+            point = (w["s"] + w["e"]) // 2
+            if material_search._inside(used, point):
+                continue
+            status = _brute_reason(p, "m" * 64, point) \
+                if material_search._inside(cut, point) \
+                else ("cut" if placed else "unused")
+            expected.append((i, status))
+        found = material_search.search(p, {"m": words}, "joo")
+        assert [(h["first"], h["status"]) for h in found] == expected
+
+
+def test_a_common_word_does_not_rescan_every_clip_for_every_hit(monkeypatch):
+    # 4 tracks x 50 muted clips over 600 s, "joo" once a second: every hit
+    # needs its reason, but resolving each clip once is enough.
+    tracks = []
+    for t in range(4):
+        clips = tuple(Clip(f"c{t}-{i}", "m", i * 12 * SECOND, i * 12 * SECOND,
+                           12 * SECOND, muted=True) for i in range(50))
+        tracks.append(Track(f"t{t}", f"T{t}", kind="speech", clips=clips))
+    p = Project(rate=RATE,
+                media=(Media("m", "m.wav", 1, 600 * SECOND, sha256="m" * 64),),
+                tracks=tuple(tracks))
+    words = [word("joo", i, i + 0.5) for i in range(600)]
+    calls = 0
+    real = material_search._resolve_recording
+
+    def counting(media, media_by):
+        nonlocal calls
+        calls += 1
+        return real(media, media_by)
+
+    monkeypatch.setattr(material_search, "_resolve_recording", counting)
+    found = material_search.search(p, {"m": words}, "joo")
+    assert len(found) == 600
+    assert {h["status"] for h in found} == {"muted"}
+    assert calls <= 300

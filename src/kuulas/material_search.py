@@ -10,6 +10,8 @@ clock), so there is one rule for what the edit plays, not two.
 from __future__ import annotations
 
 from bisect import bisect_right
+from heapq import heappop, heappush
+from itertools import pairwise
 
 from . import source_map, transcript_find
 from .clock import frames_to_flicks
@@ -31,22 +33,75 @@ def _inside(ranges: list[tuple[int, int]], point: int) -> bool:
     return i >= 0 and ranges[i][0] <= point < ranges[i][1]
 
 
-def _inaudible_reason(project: Project, silent: set[str], media_by: dict,
-                      sha: str, point: int) -> str:
-    """Why a covered but inaudible stretch is silent: a muted clip or track, else the
-    gate. ``point`` is on the recording's clock (flicks)."""
-    for track in project.tracks:
-        for clip in track.clips:
-            media = media_by.get(clip.media)
-            resolved = _resolve_recording(media, media_by) if media else None
-            if resolved is None or resolved[0] != sha:
+class _ReasonIndex:
+    """Why a covered but inaudible stretch is silent, for every recording at once.
+
+    The first clip in track order covering a point decides: a muted clip or
+    track is ``muted``, else the gate closed it (``gated``); no covering clip
+    at all is ``muted``. That rule used to rescan every clip for every hit
+    word, so a common word in a split-up project cost hits x clips. Here each
+    clip is resolved once, and each recording's clips are swept into disjoint
+    segments carrying the deciding clip's reason, answered by bisect.
+    """
+
+    def __init__(self, project: Project, silent: set[str], media_by: dict):
+        # sha -> [(start, end, order, reason)] on the recording's clock (flicks)
+        self._clips: dict[str, list[tuple[int, int, int, str]]] = {}
+        self._segments: dict[str, list[tuple[int, int, str]]] = {}
+        resolved_by: dict[str, tuple[str, int] | None] = {}
+        order = 0
+        for track in project.tracks:
+            for clip in track.clips:
+                order += 1
+                if clip.media not in resolved_by:
+                    media = media_by.get(clip.media)
+                    resolved_by[clip.media] = (
+                        _resolve_recording(media, media_by) if media else None)
+                resolved = resolved_by[clip.media]
+                if resolved is None:
+                    continue
+                start = resolved[1] + frames_to_flicks(clip.offset, project.rate)
+                end = resolved[1] + frames_to_flicks(clip.offset + clip.length,
+                                                     project.rate)
+                if end <= start:
+                    continue
+                reason = MUTED if clip.muted or track.id in silent else GATED
+                self._clips.setdefault(resolved[0], []).append(
+                    (start, end, order, reason))
+
+    def reason(self, sha: str, point: int) -> str:
+        segments = self._segments.get(sha)
+        if segments is None:
+            segments = self._sweep(sha)
+            self._segments[sha] = segments
+        i = bisect_right(segments, (point, float("inf"))) - 1
+        if i >= 0 and segments[i][0] <= point < segments[i][1]:
+            return segments[i][2]
+        return MUTED
+
+    def _sweep(self, sha: str) -> list[tuple[int, int, str]]:
+        clips = self._clips.get(sha, [])
+        starts: dict[int, list[tuple[int, int, str]]] = {}
+        points = set()
+        for start, end, order, reason in clips:
+            starts.setdefault(start, []).append((order, end, reason))
+            points.update((start, end))
+        ordered = sorted(points)
+        active: list[tuple[int, int, str]] = []  # heap by clip order
+        segments: list[tuple[int, int, str]] = []
+        for here, nxt in pairwise(ordered):
+            for entry in starts.get(here, ()):
+                heappush(active, entry)
+            while active and active[0][1] <= here:
+                heappop(active)
+            if not active:
                 continue
-            start = resolved[1] + frames_to_flicks(clip.offset, project.rate)
-            end = resolved[1] + frames_to_flicks(clip.offset + clip.length,
-                                                 project.rate)
-            if start <= point < end:
-                return MUTED if clip.muted or track.id in silent else GATED
-    return MUTED
+            reason = active[0][2]
+            if segments and segments[-1][1] == here and segments[-1][2] == reason:
+                segments[-1] = (segments[-1][0], nxt, reason)
+            else:
+                segments.append((here, nxt, reason))
+        return segments
 
 
 def search(project: Project, transcripts: dict[str, list[dict]],
@@ -63,6 +118,7 @@ def search(project: Project, transcripts: dict[str, list[dict]],
     media_by = {m.id: m for m in project.media}
     silent = silent_tracks(project)
     coverage: dict[str, tuple[list, list, bool]] = {}
+    reasons: _ReasonIndex | None = None
     out: list[dict] = []
     for media in project.media:
         words = transcripts.get(media.id)
@@ -85,8 +141,9 @@ def search(project: Project, transcripts: dict[str, list[dict]],
                 if _inside(used, point):
                     states.append(IN)
                 elif _inside(cut, point):
-                    states.append(
-                        _inaudible_reason(project, silent, media_by, sha, point))
+                    if reasons is None:
+                        reasons = _ReasonIndex(project, silent, media_by)
+                    states.append(reasons.reason(sha, point))
                 else:
                     states.append(CUT if placed else UNUSED)
             if all(s == IN for s in states):
