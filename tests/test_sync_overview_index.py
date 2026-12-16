@@ -64,9 +64,10 @@ def generated(rng):
                 clock = rng.choice([0, 0, -1000, 1500, 3000])
             clocks.append(clock)
             offset = BASE + i * STEP
-            main_clips.append(Clip(id=f"{main}-{i}", media=main,
-                                   start=offset + clock, offset=offset,
-                                   length=LENGTH))
+            main_clips.append(Clip(
+                id=f"{main}-{i}", media=main, start=offset + clock,
+                offset=offset,
+                length=rng.choice([LENGTH, LENGTH, LENGTH, 0, 3 * LENGTH])))
         tracks.append(Track(id=f"t{main}", name=main, clips=tuple(main_clips)))
         for m in partners:
             clips = []
@@ -78,7 +79,7 @@ def generated(rng):
                 clips.append(Clip(
                     id=f"{m}-{i}", media=m, start=recorded + drift,
                     offset=recorded - origins[m],
-                    length=rng.choice([LENGTH, LENGTH, LENGTH // 2]),
+                    length=rng.choice([LENGTH, LENGTH, LENGTH // 2, 0]),
                     free=rng.random() < 0.15))
             tracks.append(Track(id=f"t{m}", name=m, clips=tuple(clips)))
         for x in (f"g{gi}xmain", f"g{gi}xpart"):
@@ -107,11 +108,11 @@ def generated(rng):
 
 def edge_projects():
     """Hand cases for the per-clip parts of the displaced-piece rule."""
-    def project(main_starts, partner_clips):
+    def project(main_pieces, partner_clips):
         main_clips = tuple(
-            Clip(id=f"main-{i}", media="main", start=start,
-                 offset=i * STEP, length=LENGTH)
-            for i, start in enumerate(main_starts))
+            Clip(id=f"main-{i}", media="main", start=start, offset=offset,
+                 length=LENGTH)
+            for i, (start, offset) in enumerate(main_pieces))
         return Project(
             rate=RATE,
             media=(Media(id="main", name="main.wav", channels=1,
@@ -131,7 +132,7 @@ def edge_projects():
     # kept clock: the sole covering witness is the evaluated partner clip
     # itself, so it cannot testify, and its clock does not outvote either.
     sole_witness = project(
-        [0, STEP + 3000],
+        [(0, 0), (STEP + 3000, STEP)],
         ((Clip(id="part-0", media="part", start=STEP, offset=STEP,
                length=LENGTH),),
          (Clip(id="other-0", media="other", start=0, offset=0,
@@ -140,12 +141,26 @@ def edge_projects():
     # by a free partner clip: free clips do not witness, but the evaluated
     # clip's own kept clock outvotes the lone piece.
     free_candidate = project(
-        [0, STEP, 2 * STEP, 3 * STEP + 3000],
+        [(0, 0), (STEP, STEP), (2 * STEP, 2 * STEP),
+         (3 * STEP + 3000, 3 * STEP)],
         ((Clip(id="part-0", media="part", start=3 * STEP, offset=3 * STEP,
                length=LENGTH, free=True),),
          (Clip(id="other-0", media="other", start=0, offset=0,
                length=LENGTH),)))
-    return [sole_witness, free_candidate]
+    # Partner pieces the main recording does not cover at all: in a cut gap,
+    # past its end, and zero-length inside it. No main piece overlaps them,
+    # so the reference choice falls to the nearest pieces and tie-breaks.
+    uncovered = project(
+        [(0, 0), (2 * STEP, 2 * STEP)],
+        ((Clip(id="part-0", media="part", start=STEP, offset=STEP,
+               length=LENGTH),
+          Clip(id="part-1", media="part", start=5 * STEP, offset=5 * STEP,
+               length=LENGTH),
+          Clip(id="part-2", media="part", start=1000, offset=1000,
+               length=0)),
+         (Clip(id="other-0", media="other", start=0, offset=0,
+               length=LENGTH),)))
+    return [sole_witness, free_candidate, uncovered]
 
 
 def test_overview_matches_the_per_clip_answer():
