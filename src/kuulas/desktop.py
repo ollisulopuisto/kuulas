@@ -850,19 +850,31 @@ class Bridge:
         """The window's ``closing`` hook: False vetoes the close. While a transcription
         runs the page is asked what to do with it (``window.kuulasQuitAsk``), and its
         answer comes back through :meth:`quit_window`. A page that cannot be asked
-        closes as before."""
+        closes as before.
+
+        On the Mac, pywebview runs this hook on the Cocoa main thread, and
+        ``evaluate_js`` queues the script on that thread and waits for it: called here
+        it never returns and the app hangs (owner, 2026-12-16: Kuulas would not quit
+        while Colab transcribed). So the close is vetoed at once and the page is asked
+        from a thread of its own."""
         if self._quit_answered or self._window is None:
             return True
         jobs = self.running_transcriptions()
         if not jobs:
             return True
         info = {"count": len(jobs), "titles": [str(j["title"]) for j in jobs]}
-        try:
-            self._window.evaluate_js(
-                f"window.kuulasQuitAsk&&window.kuulasQuitAsk({json.dumps(info)})")
-        except Exception as e:  # noqa: BLE001 - no page to ask: close as before
-            log.debug("ask about the transcription: %s", e)
-            return True
+        window = self._window
+        script = f"window.kuulasQuitAsk&&window.kuulasQuitAsk({json.dumps(info)})"
+
+        def ask() -> None:
+            try:
+                window.evaluate_js(script)
+            except Exception as e:  # noqa: BLE001 - no page to ask: close after all
+                log.debug("ask about the transcription: %s", e)
+                self._quit_answered = True
+                window.destroy()
+
+        threading.Thread(target=ask, name="kuulas-quit-ask", daemon=True).start()
         return False
 
     def quit_window(self, cancel: bool) -> None:

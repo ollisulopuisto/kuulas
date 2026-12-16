@@ -6,6 +6,7 @@ through quit_window."""
 from __future__ import annotations
 
 import json
+import threading
 
 from kuulas import bgjobs, desktop
 
@@ -72,16 +73,50 @@ def test_another_computers_job_is_not_asked_about(tmp_path, monkeypatch):
 
 
 def test_a_running_job_vetoes_the_close_and_the_page_asks(tmp_path, monkeypatch):
-    bridge = _bridge(tmp_path, monkeypatch, [_job("running")])
+    window = _MainThreadWindow()
+    bridge = _bridge(tmp_path, monkeypatch, [_job("running")], window=window)
     assert bridge.closing() is False
+    assert window.asked.wait(2)
     (script,) = bridge._window.scripts
     assert script.startswith("window.kuulasQuitAsk&&window.kuulasQuitAsk(")
     info = json.loads(script.split("kuulasQuitAsk(")[1].rstrip(")"))
     assert info == {"count": 1, "titles": ["Take 1"]}
 
 
+class _MainThreadWindow(_Window):
+    """pywebview on the Mac: ``closing`` runs on the Cocoa main thread, and evaluate_js
+    queues the script on that same thread and waits for it. Called from the hook it can
+    never finish (owner, 2026-12-16: Kuulas would not quit while Colab transcribed)."""
+
+    def __init__(self, fail=False):
+        super().__init__(fail)
+        self.main = threading.get_ident()
+        self.asked = threading.Event()
+
+    def evaluate_js(self, script):
+        assert threading.get_ident() != self.main, "evaluate_js on the main thread hangs"
+        super().evaluate_js(script)
+        self.asked.set()
+
+
+def test_the_question_is_not_asked_on_the_closing_thread(tmp_path, monkeypatch):
+    window = _MainThreadWindow()
+    bridge = _bridge(tmp_path, monkeypatch, [_job("running")], window=window)
+    assert bridge.closing() is False  # returns at once; the page is asked meanwhile
+    assert window.asked.wait(2)
+    assert window.scripts[0].startswith("window.kuulasQuitAsk&&")
+
+
 def test_a_page_that_cannot_be_asked_closes_as_before(tmp_path, monkeypatch):
-    bridge = _bridge(tmp_path, monkeypatch, [_job("queued")], window=_Window(fail=True))
+    window = _MainThreadWindow(fail=True)
+    bridge = _bridge(tmp_path, monkeypatch, [_job("queued")], window=window)
+    bridge.closing()
+    deadline = threading.Event()
+    for _ in range(200):
+        if window.destroyed:
+            break
+        deadline.wait(0.01)
+    assert window.destroyed == 1  # nobody to ask: the window closes after all
     assert bridge.closing() is True
 
 
