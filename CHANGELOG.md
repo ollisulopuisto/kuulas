@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-- **Clip candidates and the sync overview are quicker in long projects.** Finding which tracks a group candidate covers, and which pieces of a sync group a clip is measured against in the drift overview, no longer scan every clip each time; the results are the same (#432, #433).
+- **Clip candidates and the sync overview are quicker in long projects.** Finding which tracks a group candidate covers, and which pieces of a sync group a clip is measured against in the drift overview, no longer scan every clip each time; the results are the same (#432, #433). Material search for a common word whose hits fall in muted or gated stretches is also many times faster (#436).
 
 - **A Colab transcript shows up sooner.** With the word-start correction on, Colab used to install the aligner, transcribe and align before anything came back. Now the words are added as soon as Whisper has them, with a notice that their times are provisional, and Colab corrects the starts in a second step in the same session. Meanwhile the transcript list says "Correcting the word times…". The corrected times replace the provisional ones by themselves, and words you corrected in between keep your text. If the correction fails, the transcript keeps Whisper's times. One undo step goes back to them. Not yet tried on a real Colab (podcast pin updated).
 
