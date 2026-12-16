@@ -2153,12 +2153,15 @@ input[type="text"] {
 }
 
 /* -- the sidebar's tabs and the Clipboard tab (WP46) --------------------------------------- */
+/* Two lines (owner, 2026-12-16): the open tab's name and the close button on top, the icons
+   under them joined to the panel. Beside the icons the name had room for "T.." only. */
 .side-tabs {
   --tab-size: 32px;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: flex-end;
-  gap: var(--space-1);
+  display: grid;
+  grid-template-columns: repeat(6, var(--tab-size)) minmax(0, 1fr) auto;
+  grid-auto-flow: row;
+  align-items: end;
+  gap: 0 var(--space-1);
   padding: var(--space-2) var(--pad-panel) 0;
   overflow: hidden;
   background: var(--surface-sunken);
@@ -2167,7 +2170,7 @@ input[type="text"] {
 /* One icon per tab, every tab the same size at every width (owner, 2026-12-15: the labels came
    and went inside the tabs, so the tabs changed width and the strip jumped). The open tab is a
    real tab: the panel's own surface, a border on three sides, and it covers the strip's bottom
-   line so it joins the panel under it. Its name and key show beside the icons (.side-title).
+   line so it joins the panel under it. Its name and key show above the icons (.side-title).
    GUI-DESIGN 3.6. */
 .side-tab {
   position: relative;
@@ -2199,17 +2202,17 @@ input[type="text"] {
 .side-tab .tab-icon {
   display: inline-block;
 }
-/* The open tab's name and key: the room left between the icons and the close button. It may
+/* The open tab's name and key: the line above the icons, beside the close button. It may
    shorten with an ellipsis, the tabs never do. */
 .side-title {
-  flex: 1 1 auto;
+  grid-row: 1;
+  grid-column: 1 / -2;
   min-width: 0;
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   height: var(--tab-size);
   line-height: var(--tab-size);
-  padding-left: var(--space-3);
   overflow: hidden;
   white-space: nowrap;
   font-size: var(--text-sm);
@@ -2231,7 +2234,9 @@ input[type="text"] {
 }
 
 .side-tabs .side-close {
-  flex: none;
+  grid-row: 1;
+  grid-column: -2 / -1;
+  align-self: center;
 }
 .sidebar[data-help-open] > .side-tabs {
   display: none;

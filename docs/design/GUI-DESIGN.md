@@ -282,8 +282,9 @@ measured itself, so the tabs changed width and the strip's bottom line jumped.
 - The open tab is drawn as a real tab: the panel's surface, a border on three
   sides, a 2 px accent edge on top, and it covers the strip's bottom line so it
   joins the panel under it. The strip itself is the sunken surface.
-- Its name and key ("Tarkastin ⌘1") stand beside the icons in the room left
-  before the x, and shorten with an ellipsis there; no tab ever does.
+- Its name and key ("Tarkastin ⌘1") have a line of their own above the icons,
+  beside the x, and shorten with an ellipsis there; no tab ever does. (Beside the
+  icons they had room for "T.." only, owner 2026-12-16.)
 - **The key is never a bare digit** (owner, 2026-10-22: "Tarkastin 1 2 3 4 5"
   meant nothing): it is the user's shown key with its modifier, "⌘1" on mac and
   "Ctrl+1" elsewhere (`formatCombo` on the live keymap).
