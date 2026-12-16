@@ -425,9 +425,9 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     const name = el("span", "tx-run-name", row.name);
     name.title = row.name;
     item.append(name);
-    if (row.status === "queued" || row.status === "running") {
+    if (row.status === "queued" || row.status === "running" || row.status === "aligning") {
       const detail = el("span", "tx-run-state", t(`ui.transcript.status.${row.status}`));
-      if (row.status === "running") {
+      if (row.status !== "queued") {
         const bar = el("progress");
         bar.max = 1;
         bar.value = row.progress;

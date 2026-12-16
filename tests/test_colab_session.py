@@ -95,10 +95,14 @@ def client(session, tmp_path):
 
 
 def wait_job(client, job_id, timeout=10):
+    """Wait for the job, and for the align job a fast Colab job queues (WP88): its
+    result would otherwise land in the middle of the next step of a test."""
     deadline = time.monotonic() + timeout
+    done = {"completed", "failed", "cancelled"}
     while time.monotonic() < deadline:
-        job = next(j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == job_id)
-        if job["state"] in {"completed", "failed", "cancelled"}:
+        jobs = client.get("/api/jobs").json()["jobs"]
+        job = next(j for j in jobs if j["id"] == job_id)
+        if job["state"] in done and all(j["state"] in done for j in jobs):
             return job
         time.sleep(0.02)
     raise AssertionError("job did not finish")
@@ -193,8 +197,12 @@ def test_ctc_timing_is_stored(session, client, tool, monkeypatch):
 
 def test_undo_takes_the_transcript_and_its_timing_back(session, client, tool):
     wait_job(client, start(client, session)[0])
-    session.undo()
-    session.undo()
+    # WP88: per media, the fast words and then their corrected times, each one step.
+    for _ in range(2):
+        session.undo()
+    assert len(session.transcripts()) == 2
+    for _ in range(2):
+        session.undo()
     assert session.transcripts() == {}
     assert {m.timing for m in session.state.media} == {""}
     assert "media_timing" not in session.history.material

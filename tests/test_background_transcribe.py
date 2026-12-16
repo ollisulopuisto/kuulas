@@ -703,3 +703,77 @@ def test_memory_override_is_one_job_not_restart_permission(session, monkeypatch)
     with pytest.raises(ops.EditError) as error:
         session.restart_background(job_id)
     assert error.value.key == "error.orukeet.memory"
+
+
+# -- fast transcript first, exact starts later (WP88) ----------------------------------
+
+
+FAST = [{"w": w, "s": (n + 1) * FLICKS, "e": (n + 1) * FLICKS + FLICKS // 2, "spk": ""}
+        for n, w in enumerate(["yksi", "kaksi", "kolme"])]
+
+
+def align_job(session, media, state="completed", aligned=True):
+    folder = session.package.path
+    job_id = bgjobs.create_job(
+        folder, backend="colab-align",
+        items=[{"id": media, "name": "Olli.wav", "path": "/x/Olli.wav"}],
+        previous={media: None}, names=["Olli.wav"], model=None, language="fi",
+        settings=None, after="0123456789abcdef")
+    bgjobs.write_json_atomic(bgjobs.fast_file(folder, job_id, media),
+                             bgjobs.words_to_file(FAST, timing="whisper", language="fi"))
+    if aligned:
+        moved = [{**w, "s": w["s"] - FLICKS // 10, "i": n} for n, w in enumerate(FAST)]
+        bgjobs.write_json_atomic(bgjobs.result_file(folder, job_id, media),
+                                 bgjobs.words_to_file(moved, timing="ctc-v1",
+                                                      language="fi"))
+    bgjobs.write_json_atomic(bgjobs.status_file(folder, job_id),
+                             {"state": state, "progress": 1.0})
+    return job_id
+
+
+def test_aligned_times_replace_the_fast_ones_and_keep_a_correction(session):
+    media = ids(session)[0]
+    session.set_transcript(media, FAST, "fast", timing="whisper")
+    session.correct_word(media, 1, "kakkonen")
+    job_id = align_job(session, media)
+    session.poll_background()
+    words = session.transcripts()[media]
+    assert [w["w"] for w in words] == ["yksi", "kakkonen", "kolme"]
+    assert [w["s"] for w in words] == [w["s"] - FLICKS // 10 for w in FAST]
+    assert all("i" not in w for w in words)
+    assert session.state.media_item(media).timing == "ctc-v1"
+    notices = session.drain_notices()
+    assert notices
+    assert notices[0]["kind"] == "ok"
+    assert not bgjobs.job_file(session.package.path, job_id).exists()
+    session.undo()  # one undo step brings the fast times back
+    assert session.transcripts()[media][0]["s"] == FAST[0]["s"]
+
+
+def test_a_transcript_replaced_meanwhile_keeps_its_words(session):
+    media = ids(session)[0]
+    other = [{"w": "aivan", "s": 0, "e": FLICKS, "spk": ""},
+             {"w": "muuta", "s": FLICKS, "e": 2 * FLICKS, "spk": ""}]
+    session.set_transcript(media, other, "another", timing="")
+    align_job(session, media)
+    session.poll_background()
+    assert session.transcripts()[media] == other
+    assert session.drain_notices()[0]["kind"] == "error"
+
+
+def test_a_failed_align_job_keeps_the_fast_words_and_says_so(session):
+    media = ids(session)[0]
+    session.set_transcript(media, FAST, "fast", timing="whisper")
+    align_job(session, media, state="failed", aligned=False)
+    session.poll_background()
+    assert session.transcripts()[media] == FAST
+    assert session.drain_notices()[0]["kind"] == "error"
+
+
+def test_an_align_job_is_listed_with_its_own_title(session):
+    media = ids(session)[0]
+    session.set_transcript(media, FAST, "fast", timing="whisper")
+    job_id = align_job(session, media, state="running", aligned=False)
+    listed = {j["id"]: j for j in session.background_jobs()}
+    assert listed[job_id]["backend"] == "colab-align"
+    assert listed[job_id]["title"].startswith("Correcting")
