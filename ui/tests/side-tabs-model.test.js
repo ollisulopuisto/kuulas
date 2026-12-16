@@ -72,7 +72,8 @@ test("every tab is one fixed-size icon at every width, nothing measured", () => 
     assert.ok(at >= 0, `no ${sel} rule`);
     return css.slice(at, css.indexOf("}", at));
   };
-  assert.match(rule(".side-tabs"), /flex-wrap:\s*nowrap/);
+  // six fixed columns, one per tab: never wraps or stretches
+  assert.match(rule(".side-tabs"), /repeat\(6,\s*var\(--tab-size\)\)/);
   assert.match(rule(".side-tab"), /width:\s*var\(--tab-size\)/);
   assert.match(rule(".side-tab"), /height:\s*var\(--tab-size\)/);
   assert.match(rule(".side-tab"), /flex:\s*none/);
@@ -97,6 +98,19 @@ test("the open tab's name and key sit beside the icons, not in a tab", () => {
   const css = read("../style.css");
   const at = css.indexOf("\n.side-title {");
   assert.match(css.slice(at, css.indexOf("}", at)), /min-width:\s*0/);
+});
+
+test("the open tab's name has a line of its own above the icons", () => {
+  // Owner, 2026-12-16: beside six icons and the close button only "T.." was left.
+  const css = read("../style.css");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  assert.match(rule(".side-tabs"), /display:\s*grid/);
+  assert.match(rule(".side-title"), /grid-row:\s*1/);
+  assert.match(rule(".side-title"), /grid-column:\s*1\s*\/\s*-2/);
+  assert.match(rule(".side-tabs .side-close"), /grid-row:\s*1/);
 });
 
 test("every tab keeps its name for screen readers and an aria-hidden icon", () => {

@@ -20,7 +20,7 @@ test("tabs never shrink, truncate or wrap", () => {
   const tab = rule(".side-tab");
   assert.doesNotMatch(tab, /text-overflow/);
   assert.match(tab, /flex:\s*none/);
-  assert.match(rule(".side-tabs"), /flex-wrap:\s*nowrap/);
+  assert.match(rule(".side-tabs"), /repeat\(6,\s*var\(--tab-size\)\)/);
 });
 
 test("tabs keep their roles and the selected tab has an accent edge", () => {

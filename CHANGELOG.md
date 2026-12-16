@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **The side panel names its open tab in full.** The name and key stood beside the six icons and the close button, where only "T.." fitted. They now have the line above the icons, with the close button at its end.
+
 - **Colab transcription with word alignment finishes again.** Correcting the word starts ran on the Colab machine's processor instead of its GPU, so with four one-hour tracks the run stopped at the 3-hour limit for one step ("code 124 in stage align"). The aligner now uses the GPU (podcast pin updated).
 
 - **Waveforms stay when you come back to Kuulas.** After switching to another app and back, the lanes could stay empty until a zoom. WebKit may throw away the waveform canvas while the window is hidden or covered, and Kuulas skipped the redraw because nothing it shows had changed. Coming back to the window (focus, or the window showing again) now always draws the waveforms again from the cached peaks.
