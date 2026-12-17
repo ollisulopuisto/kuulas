@@ -51,6 +51,11 @@ try {
 
   transcript.update(state, null);
   await new Promise((r) => setTimeout(r, 100));
+  // Owner 2026-12-17: "follow transcript button should be visible at all times".
+  const early = root.querySelector(".tx-follow");
+  const visibleAtStart = !early.hidden && early.getBoundingClientRect().width > 0;
+  const pressedAtStart = early.getAttribute("aria-pressed");
+  const inHeading = Boolean(early.closest(".tx-heading"));
 
   // Simulate manual scroll down to the bottom while playing at word 0.
   root.scrollTop = root.scrollHeight - root.clientHeight;
@@ -59,6 +64,7 @@ try {
 
   const button = root.querySelector(".tx-follow");
   const buttonHiddenBefore = button.hidden;
+  const pressedAfterScroll = button.getAttribute("aria-pressed");
   const box = button.getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   const scrollBeforeClick = root.scrollTop;
@@ -75,6 +81,12 @@ try {
     hitClass: hit?.className,
     scrollBeforeClick,
     scrollAfterClick: root.scrollTop,
+    visibleAtStart,
+    pressedAtStart,
+    inHeading,
+    pressedAfterScroll,
+    pressedAfterClick: button.getAttribute("aria-pressed"),
+    finnish: await setLanguage("fi").then(() => button.textContent),
   });
 } catch (error) {
   document.getElementById("result").textContent = JSON.stringify({
