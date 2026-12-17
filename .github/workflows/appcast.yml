@@ -1,0 +1,47 @@
+name: appcast
+
+# Sparkle's update feed (WP90, src/kuulas/updater.py): appcast.xml on the `appcast`
+# branch, read by every installed Kuulas once a day at
+# https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml.
+# Rewritten from the releases whenever one is published, edited, unpublished or deleted,
+# so a draft never reaches testers. A release is in the feed when it carries the
+# sparkle.json its build wrote (dmg.yml, draft-release: "Sign the update for Sparkle").
+
+on:
+  release:
+    types: [published, edited, unpublished, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # pushes the appcast branch; nothing else is written
+
+concurrency:
+  group: appcast
+  cancel-in-progress: false
+
+jobs:
+  appcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The checkout keeps the workflow token in git's own config, so the push below
+      # needs no token on its command line.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Write appcast.xml
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/make_appcast.py --repo "$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/appcast.xml"
+      - name: Push it to the appcast branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # One file, no history: each run replaces the branch.
+          git checkout --orphan appcast-new
+          git rm -rq --cached .
+          cp "$RUNNER_TEMP/appcast.xml" appcast.xml
+          git add appcast.xml
+          git commit -qm "appcast: $(grep -c '<item>' appcast.xml) releases"
+          git push --force origin HEAD:appcast

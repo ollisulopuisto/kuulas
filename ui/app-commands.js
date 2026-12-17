@@ -282,6 +282,8 @@ export function registerAppCommands(registry, { actions, app }) {
   def("app.close_project", () => app.closeProject(), hasProject);
   def("app.preferences", () => app.openPreferences());
   def("app.minimise", () => app.minimise());
+  // Help > Check for Updates… (WP90): Sparkle in the packaged Mac app; elsewhere a notice.
+  def("app.check_updates", () => app.checkUpdates());
   def(
     "app.clear_recent",
     () => app.clearRecent(),

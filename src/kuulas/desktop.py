@@ -26,7 +26,7 @@ from typing import Any
 
 import uvicorn
 
-from . import bgjobs, ctl_discovery, live_engine, memory, native_menu, offload
+from . import bgjobs, ctl_discovery, live_engine, memory, native_menu, offload, updater
 from .bgjobs import jobs_dir
 from .cli import HOST, bind_local, uvicorn_config
 from .messages import KuulasError, t
@@ -894,6 +894,11 @@ class Bridge:
         if self._window is not None:
             self._window.minimize()
 
+    def check_updates(self) -> bool:
+        """Help > Check for Updates… (WP90): Sparkle's own window answers. False when
+        this run has no updater (not the packaged Mac app, or no update key)."""
+        return updater.check_now()
+
     def close_project(self) -> dict:
         """File > Close project (Cmd+W): back to the start page. Every edit is already
         on disk and a transcription runs in its own process, so nothing is lost; but a
@@ -1112,6 +1117,8 @@ def run_window(folder: str | None = None) -> int:
 
     def start() -> None:
         set_dock_icon()
+        # Sparkle (WP90): only the packaged Mac app has the framework and the key.
+        updater.start()
         if folder is not None:
             bridge.open_project(folder)
         app.ready()

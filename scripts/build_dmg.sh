@@ -69,6 +69,8 @@ echo "== wheels"
 "$here/scripts/build_wheels.sh" "$work/wheels"
 echo "== ffmpeg"
 "$here/scripts/fetch_ffmpeg.sh" "$work/ffmpeg"
+echo "== sparkle"
+"$here/scripts/fetch_sparkle.sh" "$work/sparkle"
 
 echo "== stage"
 python3 "$here/scripts/stage_bundle.py" --src "$work/src" --out "$work/stage" \
@@ -98,6 +100,15 @@ mkdir -p "$app/Contents/Resources/licenses/uv"
 cp "$here/scripts/uv-licenses/LICENSE-MIT" "$here/scripts/uv-licenses/LICENSE-APACHE" \
   "$app/Contents/Resources/licenses/uv/"
 uv --version > "$app/Contents/Resources/licenses/uv/version.txt"
+# Sparkle, the updater (WP90, src/kuulas/updater.py). A Developer ID app outside the App
+# Sandbox needs none of its XPC services, and Briefcase signs frameworks, apps and Mach-O
+# files but not .xpc bundles, so they go: the rest is signed with the app below.
+mkdir -p "$app/Contents/Frameworks"
+ditto "$work/sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
+rm -rf "$app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" \
+  "$app/Contents/Frameworks/Sparkle.framework/XPCServices"
+mkdir -p "$app/Contents/Resources/licenses/sparkle"
+cp "$work/sparkle/LICENSE" "$app/Contents/Resources/licenses/sparkle/LICENSE"
 
 echo "== briefcase build"
 briefcase build macOS app

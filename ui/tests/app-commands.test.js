@@ -82,6 +82,7 @@ describe("the commands the app registers", () => {
       closeProject: () => calls.push(["closeProject"]),
       openPreferences: () => calls.push(["openPreferences"]),
       minimise: () => calls.push(["minimise"]),
+      checkUpdates: () => calls.push(["checkUpdates"]),
       openRecent: (path) => calls.push(["openRecent", path]),
       clearRecent: () => calls.push(["clearRecent"]),
       removeMissingRecents: () => calls.push(["removeMissingRecents"]),
@@ -214,6 +215,14 @@ describe("the commands the app registers", () => {
     registry.run("app.preferences", null, {});
     registry.run("app.minimise", null, {});
     assert.deepEqual(calls, [["closeProject"], ["openPreferences"], ["minimise"]]);
+  });
+
+  test("Help > Check for Updates… asks the app, with or without a project (WP90)", () => {
+    const { registry, calls } = setup();
+    assert.equal(registry.status("app.check_updates"), "ready");
+    assert.equal(registry.hintKey("app.check_updates"), "cmd.app.check_updates.hint");
+    registry.run("app.check_updates", null, {});
+    assert.deepEqual(calls, [["checkUpdates"]]);
   });
 
   test("Open Recent opens the path it is given; Clear menu empties the list", () => {

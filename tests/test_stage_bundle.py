@@ -15,7 +15,7 @@ if str(scripts_dir) not in sys.path:
 
 import stage_bundle  # noqa: E402
 
-from kuulas import macapp  # noqa: E402
+from kuulas import macapp, updater  # noqa: E402
 
 REPO = Path(__file__).parent.parent
 
@@ -294,3 +294,44 @@ def test_the_stage_pins_the_bundle_to_the_lock(tmp_path):
     app = tomllib.loads((out / "pyproject.toml").read_text(encoding="utf-8"))
     args = app["tool"]["briefcase"]["app"]["kuulas"]["requirement_installer_args"]
     assert f"--constraint={(out / 'constraints.txt').resolve()}" in args
+
+
+# -- Sparkle (WP90) --------------------------------------------------------------------
+
+KEY = "pGtPIgrJbz7d6dXyl4Wl6P2VS0mdXrQHxIX6Hj5Lw7c="
+
+
+def test_with_the_public_key_the_app_knows_the_feed_and_checks_by_itself(tmp_path):
+    text = stage_bundle.render_config("26.12.17.3", ["numpy"], tmp_path, sparkle_key=KEY)
+    info = tomllib.loads(text)["tool"]["briefcase"]["app"]["kuulas"]["macOS"]["info"]
+    assert info["SUFeedURL"] == updater.FEED_URL
+    assert info["SUPublicEDKey"] == KEY
+    # Testers are not asked on the second launch whether to check: they asked for it.
+    assert info["SUEnableAutomaticChecks"] is True
+    assert info["NSHighResolutionCapable"] is True
+
+
+def test_without_the_public_key_nothing_of_sparkle_is_in_info_plist(tmp_path):
+    info = config(tmp_path)["app"]["kuulas"]["macOS"]["info"]
+    assert not [k for k in info if k.startswith("SU")]
+
+
+def test_the_key_comes_from_the_committed_file(tmp_path):
+    src = tmp_path / "src"
+    (src / "packaging" / "sparkle").mkdir(parents=True)
+    assert stage_bundle.sparkle_public_key(src) is None
+    (src / "packaging" / "sparkle" / "public-key.txt").write_text(f"# comment\n{KEY}\n")
+    assert stage_bundle.sparkle_public_key(src) == KEY
+    (src / "packaging" / "sparkle" / "public-key.txt").write_text("not a key\n")
+    with pytest.raises(SystemExit):
+        stage_bundle.sparkle_public_key(src)
+
+
+def test_the_build_puts_sparkle_in_the_app_before_it_is_signed():
+    script = (REPO / "scripts" / "build_dmg.sh").read_text()
+    assert "fetch_sparkle.sh" in script
+    assert script.index("Contents/Frameworks/Sparkle.framework") < script.index(
+        "briefcase build macOS app")
+    # A Developer ID app outside the App Sandbox needs no XPC services; Briefcase signs
+    # frameworks, apps and binaries but not .xpc bundles, so they go.
+    assert "XPCServices" in script

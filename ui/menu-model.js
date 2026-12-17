@@ -620,6 +620,7 @@ export const MENU = [
       item("help.core_loop"),
       item("help.core_loop_restart"),
       item("help.whats_new"),
+      item("app.check_updates"),
       {
         kind: "submenu",
         labelKey: "menu.keymap",

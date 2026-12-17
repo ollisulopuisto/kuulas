@@ -3966,5 +3966,11 @@
   "cmd.bus.solo.hint": "Play only this bus. {key:track.solo} also acts on the focused bus.",
   "cmd.bus.solo_add.hint": "Add or remove the bus members from solo. {key:track.solo_add} also acts on the focused bus.",
   "ui.move.gap": "{value} s",
-  "ui.move.gap_equal": "= {value} s"
+  "ui.move.gap_equal": "= {value} s",
+  "log.updater.not_configured": "Updates: this build has no update key, so Sparkle does not start.",
+  "log.updater.failed": "Updates could not start: {error}",
+  "cmd.app.check_updates": "Check for Updates…",
+  "cmd.app.check_updates.hint": "Asks whether a newer Kuulas has been released, and offers to install it. Kuulas also checks by itself once a day.",
+  "ui.update.desktop_only": "Updates work in the Kuulas app for Mac only.",
+  "ui.update.unavailable": "This build cannot update itself (a development run, or a build without the update key). Download the newest .dmg from the Releases page."
 }

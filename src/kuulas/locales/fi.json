@@ -3966,5 +3966,11 @@
   "cmd.bus.solo.hint": "Soita vain tämä väylä. Myös {key:track.solo} toimii valitussa väylässä.",
   "cmd.bus.solo_add.hint": "Lisää tai poista väylän raidat sooloista. Myös {key:track.solo_add} toimii valitussa väylässä.",
   "ui.move.gap": "{value} s",
-  "ui.move.gap_equal": "= {value} s"
+  "ui.move.gap_equal": "= {value} s",
+  "log.updater.not_configured": "Päivitykset: tässä buildissa ei ole päivitysavainta, joten Sparkle ei käynnisty.",
+  "log.updater.failed": "Päivityksiä ei voitu käynnistää: {error}",
+  "cmd.app.check_updates": "Tarkista päivitykset…",
+  "cmd.app.check_updates.hint": "Kysyy, onko uudempi Kuulas julkaistu, ja tarjoutuu asentamaan sen. Kuulas tarkistaa myös itse kerran päivässä.",
+  "ui.update.desktop_only": "Päivitykset toimivat vain Kuulas-sovelluksessa Macilla.",
+  "ui.update.unavailable": "Tämä build ei osaa päivittää itseään (kehitysajo tai build ilman päivitysavainta). Lataa uusin .dmg Releases-sivulta."
 }

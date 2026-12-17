@@ -1505,6 +1505,12 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.app.minimise",
   },
   {
+    id: "app.check_updates",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.app.check_updates",
+  },
+  {
     id: "app.remove_missing_recents",
     keys: { mac: null, other: null },
     context: "global",

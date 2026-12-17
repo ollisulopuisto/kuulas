@@ -276,6 +276,29 @@ jobs:
         ls -la "$RUNNER_TEMP/dist"
         (cd "$RUNNER_TEMP/dist" && shasum -a 256 ./*.dmg | sed 's|  ./|  |' > SHA256.txt && shasum -a 256 -c SHA256.txt)
         cat "$RUNNER_TEMP/dist/SHA256.txt"
+    # Sparkle (WP90): the EdDSA signature that installed apps check before they replace
+    # themselves, in sparkle.json beside the dmg; the appcast workflow reads it once the
+    # release is published. Without the key the release simply is not in the feed.
+    - name: Sign the update for Sparkle
+      env:
+        SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      run: |
+        set -euo pipefail
+        if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
+          echo "::warning::No SPARKLE_PRIVATE_KEY secret: this release will not reach installed apps."
+          exit 0
+        fi
+        kuulas/scripts/fetch_sparkle.sh "$RUNNER_TEMP/sparkle"
+        keyfile="$RUNNER_TEMP/sparkle-key"
+        (umask 077 && printf '%s' "$SPARKLE_PRIVATE_KEY" > "$keyfile")
+        dmg=$(ls "$RUNNER_TEMP"/dist/*.dmg)
+        line=$("$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file "$keyfile" "$dmg")
+        rm -f "$keyfile"
+        VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("kuulas/pyproject.toml","rb"))["project"]["version"])')
+        BUILD=$(TZ=UTC git -C kuulas log -1 --format=%cd --date=format-local:%Y%m%d%H%M HEAD)
+        python3 kuulas/scripts/sparkle_item.py --dmg "$dmg" --version "$VERSION" \
+          --build "$BUILD" --signature "$line" --out "$RUNNER_TEMP/dist/sparkle.json"
+        cat "$RUNNER_TEMP/dist/sparkle.json"
     - name: Publish draft Release directly
       env:
         GH_TOKEN: ${{ github.token }}
@@ -303,4 +326,5 @@ jobs:
         gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$BUILD_SHA" \
           --draft --prerelease --title "Kuulas $VERSION arm64 TEST $GITHUB_RUN_ID" \
           --notes-file "$RUNNER_TEMP/release-notes.md" \
-          "$RUNNER_TEMP"/dist/*.dmg "$RUNNER_TEMP"/dist/SHA256.txt
+          "$RUNNER_TEMP"/dist/*.dmg "$RUNNER_TEMP"/dist/SHA256.txt \
+          $(ls "$RUNNER_TEMP"/dist/sparkle.json 2>/dev/null || true)

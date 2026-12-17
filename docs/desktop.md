@@ -224,6 +224,37 @@ double-click opens it (the `open -a` test sends the same Apple event but skips t
 type lookup), "Open with", the Dock-icon drop, the microphone prompt, a Mac that is not
 this one (a clean user, no Homebrew), macOS older than 15.
 
+## Updates (WP90, Sparkle)
+
+The packaged app updates itself with [Sparkle](https://sparkle-project.org) 2.6.4
+(MIT; `src/kuulas/updater.py`). Once a day, and on Help > Check for Updates…, it reads
+`https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml`. The
+`appcast` workflow rewrites that file whenever a release is published, edited or deleted;
+only published releases that carry `sparkle.json` are in it, newest build first. Sparkle
+downloads the .dmg, checks its EdDSA signature against `SUPublicEDKey` in Info.plist,
+replaces Kuulas.app and starts it again.
+
+**One-time setup (the owner, on a Mac).** Until both halves exist, builds carry the
+framework but update nothing:
+
+1. Download `Sparkle-2.6.4.tar.xz` from the Sparkle releases on GitHub and unpack it.
+2. `./bin/generate_keys` makes the key pair in the login keychain and prints the public
+   key, one base64 line.
+3. Put that line in `packaging/sparkle/public-key.txt` (commit it; it is public).
+4. `./bin/generate_keys -x sparkle-private.txt` exports the private key. Add its contents
+   as the repository secret `SPARKLE_PRIVATE_KEY` (Settings > Secrets and variables >
+   Actions), then delete the file. Keep the keychain item: a lost key means testers must
+   install the next release by hand.
+
+**Each release.** The draft-release build signs the notarised .dmg and uploads
+`sparkle.json` beside it (without the secret it warns and the release stays out of the
+feed). Publishing the draft updates the feed within a few minutes (raw.githubusercontent
+caches for about five).
+
+Not verified on a Mac yet: that Briefcase's signing of the framework (Autoupdate,
+Updater.app) passes notarisation and Sparkle's own checks, and a full update from one
+release to the next.
+
 ## Kuulas.app: double-click a `.kuulas` folder on macOS (WP72 step 1)
 
 A project is a folder. A small launcher app, `Kuulas.app`, makes Finder show a

@@ -19,6 +19,8 @@ is on main this file has its own copy of the identifiers; keep the two equal.)
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import json
 import re
 import shutil
@@ -34,6 +36,12 @@ UTI = "fi.sulopuisto.kuulas.project"
 UTI_CONFORMS_TO = ("com.apple.package", "public.composite-content")
 EXTENSION = "kuulas"
 MIN_MACOS = "13.0"
+#: Sparkle's feed (WP90); the same as ``kuulas.updater.FEED_URL`` (a test checks). This
+#: script runs on the build machine's own Python, without kuulas installed.
+SPARKLE_FEED = "https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml"
+#: The EdDSA public key of the release builds, one base64 line (``generate_keys`` prints
+#: it). Absent: the app is built without updates. docs/desktop.md "Updates" says how.
+SPARKLE_KEY_FILE = Path("packaging/sparkle/public-key.txt")
 
 #: Dependencies of the root project that the bundle gets as local wheels instead.
 LOCAL = ("speechmix", "nhsx", "silencelearn", "wordalign")
@@ -135,8 +143,39 @@ def write_constraints(src: Path, target: Path) -> Path | None:
     return target.resolve()
 
 
+def sparkle_info(key: str | None) -> str:
+    """The Info.plist lines that turn Sparkle on; none without a key, since Sparkle 2
+    refuses every update it cannot check against one."""
+    if key is None:
+        return ""
+    return (f'SUFeedURL = "{SPARKLE_FEED}"\n'
+            f'SUPublicEDKey = "{key}"\n'
+            # Testers asked for updates: no "check automatically?" question at launch.
+            "SUEnableAutomaticChecks = true\n")
+
+
+def sparkle_public_key(src: Path) -> str | None:
+    """The committed public key, or None when there is none yet. A line that is not
+    a 32-byte base64 key stops the build: a wrong key would refuse every update."""
+    path = src / SPARKLE_KEY_FILE
+    if not path.is_file():
+        return None
+    lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()]
+    keys = [ln for ln in lines if ln and not ln.startswith("#")]
+    if not keys:
+        return None
+    try:
+        raw = base64.b64decode(keys[0], validate=True)
+    except (binascii.Error, ValueError):
+        raw = b""
+    if len(keys) != 1 or len(raw) != 32:
+        raise SystemExit(f"{path}: expected one base64 Ed25519 public key (32 bytes)")
+    return keys[0]
+
+
 def render_config(version: str, requires: list[str], wheels_dir: Path,
-                  constraints: Path | None = None, build: str = "1") -> str:
+                  constraints: Path | None = None, build: str = "1",
+                  sparkle_key: str | None = None) -> str:
     """The Briefcase ``pyproject.toml`` of the stage folder.
 
     ``build`` becomes CFBundleVersion, the number in brackets in Finder's and the
@@ -190,7 +229,7 @@ microphone = "Kuulas records narration and takes from your microphone."
 
 [tool.briefcase.app.{APP_NAME}.macOS.info]
 NSHighResolutionCapable = true
-
+{sparkle_info(sparkle_key)}
 # A project is a folder; the exported type conforms to com.apple.package so Finder shows
 # it as one file and a double-click sends the app an open-files event (desktop.py).
 [tool.briefcase.app.{APP_NAME}.document_type.{APP_NAME}]
@@ -263,7 +302,7 @@ def stage(src: Path, out: Path, wheels: Path, label: str, build: str = "1") -> P
     constraints = write_constraints(src, out / "constraints.txt")
     (out / "pyproject.toml").write_text(
         render_config(version, bundle_requires(deps, wheel_files), wheels.resolve(),
-                      constraints, build),
+                      constraints, build, sparkle_public_key(src)),
         encoding="utf-8")
     return out
 

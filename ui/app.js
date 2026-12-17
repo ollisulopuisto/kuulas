@@ -1980,6 +1980,7 @@ const keyboard = setupKeyboard({
     closeProject: () => void closeProject(),
     openPreferences: () => openPreferences(),
     minimise: () => void minimise(),
+    checkUpdates: () => void checkUpdates(),
     openRecent: (path) => void openRecent(path),
     clearRecent: () => void clearRecent(),
     removeMissingRecents: () => void removeMissingRecents(),
@@ -3829,6 +3830,20 @@ async function minimise() {
   }
   try {
     await bridge.minimise();
+  } catch (error) {
+    showError(error);
+  }
+}
+
+/** Help > Check for Updates… (WP90): Sparkle's own window answers in the Mac app. */
+async function checkUpdates() {
+  const bridge = globalThis.pywebview?.api;
+  if (typeof bridge?.check_updates !== "function") {
+    showNotice(t("ui.update.desktop_only"));
+    return;
+  }
+  try {
+    if (!(await bridge.check_updates())) showNotice(t("ui.update.unavailable"), "warn");
   } catch (error) {
     showError(error);
   }
