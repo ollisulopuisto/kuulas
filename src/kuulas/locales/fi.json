@@ -1718,6 +1718,7 @@
   "ui.transcript.transcribe_anyway_title": "Litteroi {name} tällä tietokoneella, vaikka se on musiikkia. Mitään ei lähetetä.",
   "ui.transcript.retry": "Litterointi epäonnistui. Yritä uudelleen.",
   "ui.transcript.follow": "Seuraa toistoa",
+  "ui.transcript.echo_title": "Kuului myös mikrofoneihin: {names} (vuoto); näytetään vain tässä.",
   "ui.transcript.sum.none": "Mitään muuta ei poistu",
   "ui.transcript.sum.also": "Poistaa myös {list}",
   "ui.transcript.sum.words": {

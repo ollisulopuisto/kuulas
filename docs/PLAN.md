@@ -4092,6 +4092,33 @@ Build: the rail and its CSS (tokens, no literal text, English source and Finnish
 
 Budget: the rail renders with no layout thrash on a state change; an edit's round trip is unchanged (rule 14).
 
+### WP89 — Mic leak in the transcript: one word, not three (owner, 2026-12-17)
+
+Status: **built 2026-12-17** against synthetic words; not measured on a real episode.
+Owner: "mic leak = same transcript on several channels at almost same timestamp. ui problem,
+what do we do about it?" (screenshot: "tunne." on Tuija, Tuukka and Antto at 4:16,438 /
+4:16,463 / 4:16,478), then "kyllä rakenna".
+
+The transcript already leaves out words in closed Auto-Silence or gate stretches; these
+show because the leak keeps the track open. The fix is in the view, not the audio:
+
+- `src/kuulas/word_echo.py` (pure): two words on different tracks are copies when their
+  texts match (case and punctuation aside) and their starts are within 80 ms, or within
+  250 ms when the word before or after them on both tracks is a copy too. A group of
+  copies keeps the word on the track with the most words within 3 s (the speaker has the
+  sentence, the leak only its louder words); the earliest on a tie. The kept word lists
+  the others' tracks in `echoes`.
+- `Session.heard_words` folds, so `GET /api/words`, `cut_words` indices and the MCP tools
+  count the same list.
+- The panel shows a small "+2" after the word, its tooltip names the tracks
+  (`echoMark`, `ui.transcript.echo_title`).
+- Not done: a View toggle to show the leaked words, folding in the subtitle and text
+  exports (they read `timeline_words`), using the track levels instead of the word density
+  to pick the speaker, and a "close the leaks" command that gates those stretches (it
+  changes audio: its own step, owner to decide).
+- Tests: `tests/test_word_echo.py`, `test_words_fold_mic_leak_under_the_speaker` in
+  `tests/test_server.py`, `echoMark` in `ui/tests/transcript-model.test.js`.
+
 ### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)
 
 Status: **built 2026-12-16**, against a fake tool only; not yet run on a real Colab. Owner: show the transcript as

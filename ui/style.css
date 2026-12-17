@@ -3489,6 +3489,14 @@ input[type="text"] {
   background: var(--accent-subtle);
   outline: 2px solid var(--accent);
 }
+/* WP89: a word other mics also picked up (bleed), shown once: a small "+2" after it. */
+.tx-text .w[data-echo]::after {
+  content: attr(data-echo);
+  margin-left: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  vertical-align: super;
+}
 /* Follow playback sits in the heading row at all times (owner 2026-12-17); pressed = following. */
 .tx-follow {
   flex: none;

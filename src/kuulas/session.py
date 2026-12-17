@@ -83,6 +83,7 @@ from . import (
     transcribable,
     transcript,
     transcript_text,
+    word_echo,
     word_timing,
 )
 from . import automix as automix_module
@@ -3729,8 +3730,11 @@ class Session(SyncSession):
         """The words someone hears: ``timeline_words`` without the muted, soft-cut and
         gated ones (owner, 2026-10-21: the transcript shows only what is heard). The
         position in this list is a word's reference for ``cut_words``, and it is what
-        ``GET /api/words`` returns, so the panel and the command count the same words."""
-        return [w for w in self.timeline_words() if not w["muted"]]
+        ``GET /api/words`` returns, so the panel and the command count the same words.
+        A word one mic heard from another speaker is folded under the speaker's own
+        (WP89, ``word_echo``): the kept word lists the leaked tracks in ``echoes``."""
+        heard = [w for w in self.timeline_words() if not w["muted"]]
+        return word_echo.fold(heard, self.history.state.rate)
 
     def search_material(self, query: str) -> list[dict]:
         """The hits of ``query`` in every transcript that the edit does not play

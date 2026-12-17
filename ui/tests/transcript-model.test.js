@@ -12,6 +12,7 @@ import {
   deleteSpan,
   deleteWordsPlan,
   dragSelection,
+  echoMark,
   estimateHeight,
   extendTo,
   moveCursor,
@@ -611,5 +612,24 @@ describe("the pop-up over the selection", () => {
   test("is out of the way while the pointer is dragging the selection", () => {
     // It covers the words ahead of the drag, so it waits for the release (CodeQL aside, a UI fix).
     assert.equal(popShown({ picked: [4, 5, 6], editing: false, dragging: true }), false);
+  });
+});
+
+// WP89 (owner 2026-12-17): a word other mics also picked up (bleed) is shown once, on the
+// speaker's track, with a small "+2" and the other tracks named in its tooltip.
+describe("echoMark: the words other mics also heard", () => {
+  const nameOf = (id) => ({ tuija: "Tuija", tuukka: "Tuukka" })[id] ?? id;
+  const t = (key, values) => `${key}:${values.names}`;
+
+  test("a word nobody else picked up has no mark", () => {
+    assert.equal(echoMark({ w: "tunne." }, nameOf, t), null);
+    assert.equal(echoMark({ w: "tunne.", echoes: [] }, nameOf, t), null);
+  });
+
+  test("the count and the names of the tracks it leaked to", () => {
+    assert.deepEqual(echoMark({ w: "tunne.", echoes: ["tuija", "tuukka"] }, nameOf, t), {
+      badge: "+2",
+      title: "ui.transcript.echo_title:Tuija, Tuukka",
+    });
   });
 });
