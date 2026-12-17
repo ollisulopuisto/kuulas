@@ -89,20 +89,37 @@ export function snapEdges({ edges, delta, targets, zoom, radiusPx = SNAP_PX }) {
   return best === null ? { delta, at: null } : { delta: delta + best.shift, at: best.at };
 }
 
+/** At most this many guide lines at once (owner 2026-12-17: a dozen was too much). */
+export const MAX_GUIDES = 2;
+
 /**
- * The guide lines to draw: each edge within `nearPx` of a moved edge (frames after the move),
- * with a strength from 0.15 (far) to 1 (within the snap distance), and `snapped` when they meet.
+ * The guide lines to draw: for each moved edge (frames after the move) only the nearest speech
+ * edge within `nearPx`, the `MAX_GUIDES` nearest of those, with a strength from 0.15 (far) to 1
+ * (within the snap distance), and `snapped` when they meet.
  */
 export function guideLines({ moving, edges, zoom, nearPx = GUIDE_PX, snapPx = SNAP_PX }) {
-  const lines = [];
-  for (const edge of edges ?? []) {
-    let nearest = Number.POSITIVE_INFINITY;
-    for (const frame of moving ?? []) nearest = Math.min(nearest, Math.abs(edge - frame) / zoom);
-    if (nearest > nearPx) continue;
-    const strength = nearest <= snapPx ? 1 : 0.15 + (0.85 * (nearPx - nearest)) / (nearPx - snapPx);
-    lines.push({ frame: edge, strength, snapped: nearest < 0.5 });
+  const best = new Map(); // edge frame -> its distance in px to the nearest moved edge
+  for (const frame of moving ?? []) {
+    let nearest = null;
+    let px = Number.POSITIVE_INFINITY;
+    for (const edge of edges ?? []) {
+      const d = Math.abs(edge - frame) / zoom;
+      if (d < px) {
+        px = d;
+        nearest = edge;
+      }
+    }
+    if (nearest === null || px > nearPx) continue;
+    if (!best.has(nearest) || px < best.get(nearest)) best.set(nearest, px);
   }
-  return lines;
+  return [...best]
+    .sort((a, b) => a[1] - b[1])
+    .slice(0, MAX_GUIDES)
+    .map(([frame, px]) => ({
+      frame,
+      strength: px <= snapPx ? 1 : 0.15 + (0.85 * (nearPx - px)) / (nearPx - snapPx),
+      snapped: px < 0.5,
+    }));
 }
 
 const gap = (from, to, rate) => ({

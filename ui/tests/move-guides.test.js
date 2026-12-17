@@ -130,6 +130,28 @@ describe("guideLines: shown only near a moved edge, stronger as it nears", () =>
     assert.equal(guideLines({ moving: [0], edges: [400], zoom: 10 }).length, 1);
     assert.equal(guideLines({ moving: [0], edges: [401], zoom: 10 }).length, 0);
   });
+  // Owner 2026-12-17 ("vertical helper lines when moving clip are TOO MUCH"): with Auto-Silence
+  // every pause is a speech edge, so a dragged clip lit a dozen lines at once.
+  test("each moved edge shows only its nearest speech edge", () => {
+    const lines = guideLines({ moving: [0], edges: [-30, -12, 5, 20, 35], zoom: 1 });
+    assert.deepEqual(
+      lines.map((line) => line.frame),
+      [5],
+    );
+  });
+
+  test("never more than two lines, the nearest ones", () => {
+    const lines = guideLines({ moving: [0, 100, 200], edges: [3, 110, 220], zoom: 1 });
+    assert.deepEqual(
+      lines.map((line) => line.frame).sort((a, b) => a - b),
+      [3, 110],
+    );
+  });
+
+  test("two moved edges near the same speech edge give one line", () => {
+    const lines = guideLines({ moving: [0, 10], edges: [5], zoom: 1 });
+    assert.equal(lines.length, 1);
+  });
 });
 
 describe("gapBadge: the pause before the moved speech", () => {
