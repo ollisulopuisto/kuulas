@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **The Colab upload line counts what really goes up.** A 16- or 24-bit WAV is sent packed as FLAC, but the line counted the WAV ("241 / 610 MB"). It now says "Uploading Take 1-Tuija.wav as FLAC: 120 of 400 MB (WAV 610 MB)" (podcast pin updated). The line also stood on every file's row of a Colab run although it names one file; it is now on the run's first row only.
+
 ## [v26.12.17.1] - 2026-12-17
 
 - **Clip candidates and the sync overview are quicker in long projects.** Finding which tracks a group candidate covers, and which pieces of a sync group a clip is measured against in the drift overview, no longer scan every clip each time; the results are the same (#432, #433). Material search for a common word whose hits fall in muted or gated stretches is also many times faster (#436).

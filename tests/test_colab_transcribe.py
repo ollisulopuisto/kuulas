@@ -53,6 +53,8 @@ FAKE = textwrap.dedent('''
     if mode == "events_beat":
         ev(event="stage", stage="upload", state="start", name="Olli.wav", total=50000000)
         ev(event="transfer", name="Olli.wav", via="direct", done=20971520, total=52428800)
+        ev(event="transfer", name="Tuija.wav", via="direct", done=104857600,
+           total=419430400, packed="flac", original=639631360)
         ev(event="stage", stage="align", state="start", index=1, total=2, name="Olli.wav")
         ev(event="progress", percent=84, message="Aligning words")
         ev(event="heartbeat", elapsed=754, stage="align", index=1, total=2,
@@ -814,6 +816,9 @@ def test_heartbeat_and_transfer_events_show_in_the_toast(tmp_path, fake, temp_ro
     _result, reports = run(files(tmp_path, "Olli.wav"), fake)
     shown = [m for _f, m, _i in reports.items]
     assert any("20 of 50 MB" in m and "Olli.wav" in m for m in shown), shown
+    # Owner 2026-12-17: the line counts what goes up. A WAV packed as FLAC says so and
+    # gives the WAV's size beside the FLAC's, not "241 / 610 MB" of the WAV.
+    assert any("Tuija.wav as FLAC: 100 of 400 MB (WAV 610 MB)" in m for m in shown), shown
     alive = [m for m in shown if "12 min in" in m]
     assert alive
     assert all("Aligning words" in m and "Olli.wav" in m for m in alive)

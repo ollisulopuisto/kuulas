@@ -234,7 +234,9 @@ describe("one job, its recordings one at a time (owner 2026-12-11)", () => {
     );
   });
 
-  test("a job that names no current recording is shown as before", () => {
+  test("a job that names no current recording has the job's bar on every row, its line once", () => {
+    // Owner 2026-12-17: a Colab run (one run for all files) showed "Uploading Take 1-Tuija.wav"
+    // on the Olli and Antto rows too. The line is the job's: it goes on its first row only.
     const old = runRows({
       media,
       transcribed: [],
@@ -244,7 +246,7 @@ describe("one job, its recordings one at a time (owner 2026-12-11)", () => {
       old.slice(0, 2).map((row) => [row.status, row.progress, row.message]),
       [
         ["running", 0.4, "x"],
-        ["running", 0.4, "x"],
+        ["running", 0.4, ""],
       ],
     );
   });
