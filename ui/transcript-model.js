@@ -538,3 +538,16 @@ export function shouldLoadWords({ head, key, fetchedHead, fetchedKey, fetching, 
 export function transcribedMedia(state, words) {
   return [...new Set([...(state?.transcribed ?? []), ...words.map((word) => word.media)])];
 }
+
+/**
+ * WP89: the mark of a word that other mics also picked up (bleed), which the server folded
+ * under the speaker's (`echoes`: those tracks). -> { badge: "+2", title } or null.
+ */
+export function echoMark(word, nameOf, t) {
+  const echoes = word?.echoes ?? [];
+  if (echoes.length === 0) return null;
+  return {
+    badge: `+${echoes.length}`,
+    title: t("ui.transcript.echo_title", { names: echoes.map(nameOf).join(", ") }),
+  };
+}

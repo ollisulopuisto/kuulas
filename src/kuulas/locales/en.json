@@ -1722,6 +1722,7 @@
   "ui.transcript.transcribe_anyway_title": "Transcribe {name} on this computer although it is music. Nothing is uploaded.",
   "ui.transcript.retry": "The transcription failed. Try again.",
   "ui.transcript.follow": "Follow playback",
+  "ui.transcript.echo_title": "Also picked up by {names} (mic leak); shown once, here.",
   "ui.transcript.sum.none": "Nothing else is removed",
   "ui.transcript.sum.also": "Also removes {list}",
   "ui.transcript.sum.words": {

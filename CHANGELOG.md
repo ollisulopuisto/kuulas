@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A word that several mics picked up shows once in the transcript.** When one person talks, the other mics hear them too, and if the leak is loud enough the transcript showed the same word on two or three tracks a few milliseconds apart ("tunne." under Tuija, Tuukka and Antto). Now it is shown once, on the track of the person who has the sentence around it, with a small "+2" after it; hover it to see which tracks also picked it up. The audio is not changed. Untried on a real episode.
+
 - **"Seuraa toistoa" is always in the transcript's heading row.** The button appeared only after you scrolled the transcript away during playback. It now stands beside the search field at all times: lit while the transcript follows the playhead, unlit after you scroll away, and a click brings it back. Its word and "Job files" also followed the app's language only after a restart; both now show in Finnish in the Finnish app.
 
 - **Colab transcription uploads about a fifth as much.** Whisper and the word aligner turn the audio into 16 kHz mono on Colab anyway, so a 48 kHz 24-bit track sent several times the bytes they use. The audio now goes up as a 16 kHz mono FLAC; the upload line says "FLACina" and shows the real amount beside the WAV's size. Word times are unchanged. Float WAVs, which went up whole before, are made smaller too. Not yet tried on a real Colab (podcast pin updated).

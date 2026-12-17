@@ -35,6 +35,7 @@ import {
   collateralBand,
   correctableWordRange,
   dragSelection,
+  echoMark,
   estimateHeight,
   extendTo,
   LOW_CONFIDENCE,
@@ -683,6 +684,12 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     for (let i = p.first; i <= p.last; i++) {
       const span = el("span", wordClass(i), `${words[i].w} `);
       span.dataset.i = String(i);
+      // WP89: other mics heard this word too (bleed); it is shown once, here.
+      const echo = echoMark(words[i], nameOfTrack, t);
+      if (echo) {
+        span.dataset.echo = echo.badge;
+        span.title = echo.title;
+      }
       wordNodes.set(i, span);
       text.append(span);
     }

@@ -533,6 +533,29 @@ def test_words_show_only_what_is_heard(client, loaded, session):
     assert body["transcribed"] == [media]
 
 
+def test_words_fold_mic_leak_under_the_speaker(client, loaded, session, monkeypatch):
+    """WP89 (owner 2026-12-17): the same word on several tracks a few ms apart is one
+    word, shown on the speaker's track with the leaked tracks in ``echoes``;
+    ``cut_words`` counts positions in the same folded list."""
+    rate = session.state.rate
+    ms = rate // 1000
+
+    def word(text, track, at_ms, index):
+        return {"w": text, "spk": "", "person": "", "s": at_ms * ms,
+                "e": (at_ms + 200) * ms, "track": track, "clip": "c", "media": "m",
+                "index": index, "muted": False}
+
+    fake = [word("ja", "antto", 3000, 0), word("oli", "antto", 3600, 1),
+            word("tunne.", "tuija", 4438, 0), word("tunne.", "tuukka", 4463, 0),
+            word("tunne.", "antto", 4478, 2)]
+    monkeypatch.setattr(session, "timeline_words", lambda: fake)
+    words = client.get("/api/words").json()["words"]
+    assert [(w["w"], w["track"]) for w in words] == [
+        ("ja", "antto"), ("oli", "antto"), ("tunne.", "antto")]
+    assert words[2]["echoes"] == ["tuija", "tuukka"]
+    assert len(session.heard_words()) == 3
+
+
 def test_a_muted_track_leaves_no_words_but_stays_transcribed(client, loaded, session):
     media = media_id(loaded)
     client.post(f"/api/transcript/{media}", json=WORDS)
