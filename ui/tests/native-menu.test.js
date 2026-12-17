@@ -415,12 +415,15 @@ describe("syncWindowMenuHidden", () => {
 
   test("the workspaces read as a choice, not as more command buttons", () => {
     // Owner, 2026-12-11: "make sure the mode toggles aren't confused with cmd panel buttons".
+    // Owner, 2026-12-17: two rows, not four: three icons and the workspace's name as text.
     const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
     const rule = (sel) => css.match(new RegExp(`\\n${sel} \\{([^}]*)\\}`))?.[1] ?? "";
-    assert.match(rule("\\.workspace-switch::before"), /content:\s*attr\(aria-label\)/, "a caption");
+    const caption = rule("\\.workspace-switch::before");
+    assert.match(caption, /content:\s*attr\(aria-label\) ": " attr\(data-current\)/, "a caption");
+    assert.match(caption, /flex-basis:\s*100%/, "the caption is a row of its own");
+    assert.match(rule("\\.workspace-switch"), /flex-wrap:\s*wrap/, "the icons share one row");
     assert.match(rule("\\.workspace-switch"), /background:\s*var\(--surface-sunken\)/);
     assert.match(rule("\\.workspace-option"), /border:\s*0/, "no button border");
-    assert.match(rule("\\.workspace-option::before"), /border-radius:\s*50%/, "a radio dot");
     assert.doesNotMatch(
       rule('\\.workspace-option\\[aria-checked="true"\\]'),
       /background:\s*var\(--accent\)/,

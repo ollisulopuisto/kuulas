@@ -2058,17 +2058,17 @@ input[type="text"] {
     display: none;
   }
 }
-/* The workspace switch in the top bar (workspace-model.js): three joined buttons, the current one
-   filled. Text, not icons: the three names are the point. */
-/* Under Play and Record, as wide as the header column: one row per workspace. It is a choice of
-   mode, not a set of commands (owner, 2026-12-11: "make sure the mode toggles aren't confused
-   with the command buttons"), so it looks unlike the rail's buttons: a captioned, sunken group
-   with radio dots and no button borders, set apart from the rail by a rule. */
+/* The workspace switch under Play and Record (workspace-model.js), as wide as the header column.
+   It is a choice of mode, not a set of commands (owner, 2026-12-11: "make sure the mode toggles
+   aren't confused with the command buttons"), so it looks unlike the rail's buttons: a captioned,
+   sunken group of joined, borderless segments, set apart from the rail by a rule. Two rows
+   (owner, 2026-12-17): the caption names the current workspace ("Työtila: Editointi"), the three
+   icons under it share one row; each icon's name is its tooltip and accessible name. */
 .workspace-switch {
   flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  flex-wrap: wrap;
+  gap: 2px;
   margin: var(--space-2) var(--space-2) 0;
   padding: var(--space-1);
   padding-bottom: var(--space-2);
@@ -2077,36 +2077,28 @@ input[type="text"] {
   border-bottom: 1px solid var(--border-subtle);
 }
 .workspace-switch::before {
-  content: attr(aria-label);
+  content: attr(aria-label) ": " attr(data-current);
+  flex-basis: 100%;
   padding: 0 var(--space-2) var(--space-1);
   font-size: var(--text-xs);
   color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .workspace-option {
+  flex: 1 1 0;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-2);
-  min-height: 24px;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--text-md);
   cursor: pointer;
-}
-.workspace-option::before {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1.5px solid currentColor;
 }
 .workspace-option:hover {
   color: var(--text);
@@ -2115,11 +2107,7 @@ input[type="text"] {
 .workspace-option[aria-checked="true"] {
   color: var(--accent-text);
   background: var(--accent-subtle);
-  font-weight: var(--weight-strong);
-}
-.workspace-option[aria-checked="true"]::before {
-  background: var(--accent);
-  border-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .workspace-option:focus-visible {
   outline: var(--focus-width) solid var(--focus-ring);

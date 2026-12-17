@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **The workspace switch takes two rows instead of four.** Under Play, "Työtila" and the three names took a row each. Now the caption says which workspace you are in ("Työtila: Editointi") and the three are icons side by side under it: a folder for Materiaalit, scissors for Editointi, faders for Äänet. Hover an icon for its name. The palette's three workspace commands show the same icons.
+
 - **A word that several mics picked up shows once in the transcript.** When one person talks, the other mics hear them too, and if the leak is loud enough the transcript showed the same word on two or three tracks a few milliseconds apart ("tunne." under Tuija, Tuukka and Antto). Now it is shown once, on the track of the person who has the sentence around it, with a small "+2" after it; hover it to see which tracks also picked it up. The audio is not changed. Untried on a real episode.
 
 - **"Seuraa toistoa" is always in the transcript's heading row.** The button appeared only after you scrolled the transcript away during playback. It now stands beside the search field at all times: lit while the transcript follows the playhead, unlit after you scroll away, and a click brings it back. Its word and "Job files" also followed the app's language only after a restart; both now show in Finnish in the Finnish app.

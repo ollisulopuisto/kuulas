@@ -177,6 +177,13 @@ Above the workspaces, in the left column (principle 11):
 
 Rows in a group are 8 px apart, groups 12 px (the corner's padding is 12 px too).
 
+Under the corner, the **workspace switch** takes two rows (owner 2026-12-17): the
+caption names the current one ("Työtila: Editointi"), and under it three joined icon
+segments share a row: Materiaalit (folder), Editointi (scissors), Äänet (faders). The
+current segment is tinted with an accent underline, never filled like Play. Each
+icon's name is its tooltip and accessible name; the same icons stand on the three
+View commands in the palette. Mod+7 / 8 / 9 switch without the mouse.
+
 ### 3.2 Track headers and bus headers
 
 **At rest a track header shows four things:** the role icon, the name, M and
