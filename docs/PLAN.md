@@ -3547,6 +3547,8 @@ Trimming is not covered yet. Two parts, both for moving a clip (and later trimmi
    - A **vertical guide line** through every other track appears **only when an edge of the moved clip is
      close to an edge elsewhere** (within about 40 px; it fades in as the distance shrinks, so nothing
      clutters the screen while far away), and gets stronger when the edges are within the snap distance.
+     Only the nearest edge per moved edge, and at most two lines at once (owner 2026-12-17: with
+     Auto-Silence every pause is an edge, and a dozen lines was too much).
    - **Snapping** within 8 px (`ui/snap.js`, T44, is the pure logic) to those edges, clip borders, the
      playhead and the in/out marks; hold Cmd to disable snapping (as the spec says).
    - A **measurement badge** when the moved clip's start sits exactly between two edges (equal gaps), and the
