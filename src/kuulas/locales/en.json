@@ -1348,7 +1348,6 @@
   "ui.putback.cancel": "Cancel",
   "ui.speed.chip": "{speed}×",
   "ui.speed.chip_title": "Shuttle speed. Click to play normally.",
-  "ui.speed.fast_chip_title": "Fast listening. Drag left or right to change the speed; click to switch it off.",
   "ui.speed.slider": "Fast listening speed (1× to 2×, pitch kept)",
   "error.put_back.blocked": "This cannot be put back as it is ({reason}): it is unclear where it goes, or there is nothing to restore here.",
   "error.paste.missing_slot": "The clipboard entry has material for source track {slot}, but the paste has no target track for it.",

@@ -500,11 +500,13 @@ button.chip {
 .corner .play {
   position: relative;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   width: 100%;
   min-width: 0;
   height: var(--play-h);
-  padding: 0 var(--space-4);
+  /* Tight enough for the longer word, "Pysäytä", in the 152 px column (owner 2026-12-17:
+     "Pysä…" while playing); the button's size never changes between Play and Stop. */
+  padding: 0 var(--space-2);
 }
 .corner .play-icon {
   width: auto;
@@ -599,7 +601,8 @@ button.chip {
   height: 28px;
   flex: none;
 }
-/* Fast listening on: the chip takes the slider's place (the keys , and / still nudge). */
+/* A shuttle speed (J / L) while playing: the chip takes the slider's place. Fast listening
+   shows its speed on its own button, so it never brings the chip (owner 2026-12-17). */
 .corner #fast-speed,
 .corner #speed-chip {
   grid-column: 3;
@@ -697,6 +700,11 @@ button.chip {
   }
   .corner {
     --play-h: 36px;
+  }
+  /* "Pysäytä" fitted the 152 px column with no pixel to spare; a point smaller leaves a margin
+     for fonts wider than the one it was measured in. */
+  .corner .play .lbl {
+    font-size: var(--text-sm);
   }
   /* The names give way to the ruler's own glyphs and the double arrow; the words stay
      in the accessible names and tooltips (visually hidden, not removed). */

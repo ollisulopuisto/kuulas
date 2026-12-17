@@ -1344,7 +1344,6 @@
   "ui.putback.cancel": "Peruuta",
   "ui.speed.chip": "{speed}×",
   "ui.speed.chip_title": "Kelausnopeus. Napsauta, niin toisto palaa normaaliksi.",
-  "ui.speed.fast_chip_title": "Nopea kuuntelu. Vedä vasemmalle tai oikealle muuttaaksesi nopeutta; napsauta, niin se kytkeytyy pois.",
   "ui.speed.slider": "Nopean kuuntelun nopeus (1×–2×, sävelkorkeus säilyy)",
   "error.put_back.blocked": "Tätä ei voi palauttaa sellaisenaan ({reason}): ei ole selvää, mihin se kuuluu, tai tässä ei ole mitään palautettavaa.",
   "error.paste.missing_slot": "Leikepöydän merkinnässä on ainesta lähderaidalle {slot}, mutta liittämistä varten ei ole kohderaitaa.",

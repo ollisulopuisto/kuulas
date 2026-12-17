@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **The Play button says "Pysäytä" in full, and the speed shows once.** In the narrow left column the playing button read "Pysä…", and with fast listening on its speed stood twice: on its button ("» 1,65×") and again in a chip that spilled out of its pill and pushed the speed slider away. The button's word now fits (a point smaller in the narrow column), fast listening shows its speed only on its own button, and the slider stays put; the chip appears only for a J / L shuttle speed. The chip is no longer a drag handle: the slider sets the speed.
+
 - **Fewer guide lines while you drag a clip.** Every speech edge within reach of the moved clip drew a line through the lanes, and with Auto-Silence every pause is an edge, so a drag lit a dozen at once. Now each edge of the moved clip shows only its nearest speech edge, and never more than two lines at a time. Snapping is unchanged.
 
 - **The Colab upload line counts what really goes up.** A 16- or 24-bit WAV is sent packed as FLAC, but the line counted the WAV ("241 / 610 MB"). It now says "Uploading Take 1-Tuija.wav as FLAC: 120 of 400 MB (WAV 610 MB)" (podcast pin updated). The line also stood on every file's row of a Colab run although it names one file; it is now on the run's first row only.
