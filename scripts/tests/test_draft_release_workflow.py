@@ -113,6 +113,42 @@ class DraftReleaseTests(unittest.TestCase):
                 )
 
 
+class SparkleWorkflowTests(unittest.TestCase):
+    """WP90: the release build signs the update; publishing a release writes the feed."""
+
+    def test_the_release_build_signs_the_dmg_and_ships_the_record(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/dmg.yml").read_text())["jobs"]
+        steps = jobs["draft-release"]["steps"]
+        names = [s.get("name") for s in steps]
+        sign = steps[names.index("Sign the update for Sparkle")]
+        # After the dmg has its final name and before the release is made.
+        signing = names.index("Sign the update for Sparkle")
+        require(names.index("What was built") < signing)
+        require(signing < names.index("Publish draft Release directly"))
+        wanted = "${{ secrets.SPARKLE_PRIVATE_KEY }}"
+        require(sign["env"]["SPARKLE_PRIVATE_KEY"] == wanted)
+        # The key reaches sign_update as a private file, never as an argument.
+        require("--ed-key-file" in sign["run"])
+        require(sign["run"].count("$SPARKLE_PRIVATE_KEY") == 2)  # the test and the file
+        require("sparkle_item.py" in sign["run"])
+        publish = steps[names.index("Publish draft Release directly")]["run"]
+        require("sparkle.json" in publish)
+        subprocess.run(["/bin/bash", "-n"], input=sign["run"], text=True, check=True)
+
+    def test_the_feed_is_written_on_release_events_to_its_own_branch(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/appcast.yml").read_text())
+        triggers = workflow.get("on", workflow.get(True))
+        types = set(triggers["release"]["types"])
+        require({"published", "deleted", "edited"} <= types)
+        require("workflow_dispatch" in triggers)
+        runs = "\n".join(s.get("run", "") for s in workflow["jobs"]["appcast"]["steps"])
+        require("make_appcast.py" in runs)
+        require("HEAD:appcast" in runs)
+        # The token stays in the checkout's git config, never on a command line.
+        require("x-access-token" not in runs)
+        require(workflow["permissions"] == {"contents": "write"})
+
+
 class MacTestsWorkflowTests(unittest.TestCase):
     """The macOS Python tests live in one reusable workflow with several callers."""
 

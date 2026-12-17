@@ -282,7 +282,25 @@ def check_automixer() -> str:
 #: In the order they run; each is the function ``check_<name>`` in this module, looked
 #: up when it runs (so a test can replace one).
 CHECKS = ("build", "libraries", "ffmpeg", "ui", "server", "meter", "recorder", "worker",
-          "analysis_worker", "automixer", "tools", "model_tls")
+          "analysis_worker", "automixer", "tools", "model_tls", "updater")
+
+
+def check_updater() -> str:
+    """Sparkle.framework is in the app and loads with the app's signature (WP90): a
+    framework the build dropped, or one macOS refuses to load, would leave testers on
+    their version for good without anyone noticing."""
+    from . import updater  # noqa: PLC0415
+
+    if not _in_bundle():
+        return "not bundled (running from source: no updates)"
+    path = updater.framework_path()
+    if not path.is_dir():
+        problem = f"Sparkle.framework is not in the app ({path})"
+        raise SelftestError(problem)
+    updater.load_controller_class(path)
+    if updater.configured(updater._bundle_info()):
+        return "Sparkle loads; update key in Info.plist"
+    return "Sparkle loads; no update key (updates off)"
 
 
 def check_analysis_worker() -> str:

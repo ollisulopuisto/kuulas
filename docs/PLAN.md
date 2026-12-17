@@ -4092,6 +4092,40 @@ Build: the rail and its CSS (tokens, no literal text, English source and Finnish
 
 Budget: the rail renders with no layout thrash on a state change; an edit's round trip is unchanged (rule 14).
 
+### WP90 — Updates: Sparkle in the Mac app (owner, 2026-12-17)
+
+Status: **built 2026-12-17**; not yet run on a Mac. Needs the owner's key pair before it
+updates anything (docs/desktop.md "Updates"). Owner: "Does this app have auto update
+already?" (no; WP73 had left it for later), then "Let's do Sparkle."
+
+- **In the app.** `scripts/fetch_sparkle.sh` fetches Sparkle 2.6.4 (pinned checksum);
+  `scripts/build_dmg.sh` copies `Sparkle.framework` into `Contents/Library/Frameworks`
+  without its XPC services (a Developer ID app outside the App Sandbox needs none) and
+  signs it there itself, inside out, before Briefcase signs the app around it. Not in
+  `Contents/Frameworks`: Briefcase signs the files of one folder in parallel there, and
+  Sparkle's binary raced its Autoupdate (first dmg run, 50129477398). `scripts/stage_bundle.py`
+  writes `SUFeedURL`, `SUPublicEDKey` and `SUEnableAutomaticChecks` into Info.plist when
+  `packaging/sparkle/public-key.txt` holds a key; without it nothing of Sparkle is there.
+- **At run time.** `src/kuulas/updater.py` starts `SPUStandardUpdaterController` on the
+  main thread when the window starts: Sparkle checks once a day, shows the notes, downloads
+  the .dmg, checks the EdDSA signature, replaces the app and restarts it. Help > Check for
+  Updates… (`app.check_updates`, no key) asks at once; in a browser or a build without the
+  key the page says why. `--selftest` loads the framework inside the built app, so a
+  dropped or unloadable framework stops the build.
+- **At release.** The draft-release job signs the notarised .dmg with `sign_update` and the
+  `SPARKLE_PRIVATE_KEY` secret and uploads `sparkle.json` (`scripts/sparkle_item.py`)
+  with it. Publishing the release runs `.github/workflows/appcast.yml`:
+  `scripts/make_appcast.py` writes `appcast.xml` (published releases with a record, newest
+  ten builds, notes as simple HTML) to the `appcast` branch. Drafts never reach testers.
+  Sparkle compares the build number (CFBundleVersion, the commit time).
+- Tests: `tests/test_updater.py`, `tests/test_make_appcast.py`, Sparkle tests in
+  `tests/test_stage_bundle.py`, `SparkleWorkflowTests` in
+  `scripts/tests/test_draft_release_workflow.py`, the command in
+  `ui/tests/app-commands.test.js`.
+- Not done: the tag-push `dmg` job (not the draft route) signs nothing; delta updates;
+  a beta channel. The first update can only reach a Kuulas that already has Sparkle: the
+  release that adds it is installed by hand.
+
 ### WP89 — Mic leak in the transcript: one word, not three (owner, 2026-12-17)
 
 Status: **built 2026-12-17** against synthetic words; not measured on a real episode.

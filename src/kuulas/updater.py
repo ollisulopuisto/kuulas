@@ -1,0 +1,123 @@
+"""Sparkle auto-update for the packaged Mac app (WP90, docs/desktop.md "Updates").
+
+``scripts/build_dmg.sh`` puts Sparkle.framework in
+``Kuulas.app/Contents/Library/Frameworks`` and signs it there itself (Briefcase's
+parallel signing of Contents/Frameworks broke it), and ``scripts/stage_bundle.py``
+writes the feed and the public key into Info.plist.
+Sparkle does the rest: it checks the feed once a day, shows the release notes, downloads
+the signed .dmg, checks its EdDSA signature against the key, replaces the app and
+starts it again. Help > Check for Updates… asks at once.
+
+The feed (``appcast.xml`` on the repository's ``appcast`` branch) is written by the
+``appcast`` workflow whenever a release is published, so a draft never reaches testers.
+
+Off macOS, in a development run (no framework beside the executable) and in a build
+without a public key, nothing starts and the menu item says why. Nothing here may stop
+the window: every failure is logged.
+"""
+
+from __future__ import annotations
+
+import logging
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from .messages import t
+
+log = logging.getLogger("kuulas.updater")
+
+FEED_URL = "https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml"
+
+#: The running controller (``SPUStandardUpdaterController``); Sparkle keeps no
+#: reference of its own, so dropping it stops the updater.
+_state: dict[str, Any] = {}
+
+
+def framework_path(executable: str | Path | None = None) -> Path:
+    """Where build_dmg.sh puts Sparkle: Contents/MacOS/Kuulas ->
+    Contents/Library/Frameworks/Sparkle.framework."""
+    exe = Path(executable if executable is not None else sys.executable)
+    return exe.parent.parent / "Library" / "Frameworks" / "Sparkle.framework"
+
+
+def configured(info: dict) -> bool:
+    """Sparkle 2 refuses an update without an EdDSA key, so both must be there."""
+    return bool(info.get("SUFeedURL")) and bool(info.get("SUPublicEDKey"))
+
+
+def _bundle_info() -> dict:
+    from Foundation import NSBundle  # noqa: PLC0415
+
+    info = NSBundle.mainBundle().infoDictionary() or {}
+    return {str(k): info[k] for k in info}
+
+
+def load_controller_class(path: Path) -> Any:
+    """Load Sparkle.framework and return its SPUStandardUpdaterController class.
+    Raises when the framework does not load (a bad signature, a wrong architecture)."""
+    import objc  # noqa: PLC0415
+
+    names: dict[str, Any] = {}
+    objc.loadBundle("Sparkle", names, bundle_path=str(path))
+    return objc.lookUpClass("SPUStandardUpdaterController")
+
+
+def _main_thread() -> Callable[[Callable[[], None]], None]:
+    from PyObjCTools import AppHelper  # noqa: PLC0415
+
+    return AppHelper.callAfter
+
+
+def start(*, platform: str | None = None, executable: str | Path | None = None,
+          info: dict | None = None, load: Callable[[Path], Any] | None = None,
+          main_thread: Callable[[Callable[[], None]], None] | None = None) -> bool:
+    """Start Sparkle's standard updater (its own daily check and its own windows).
+    True once queued; False off macOS, outside the app bundle, without a key, or when
+    the framework does not load. Never raises."""
+    platform = sys.platform if platform is None else platform
+    if platform != "darwin":
+        return False
+    path = framework_path(executable)
+    if not path.is_dir():
+        return False
+    try:
+        info = _bundle_info() if info is None else info
+        if not configured(info):
+            log.info(t("log.updater.not_configured"))
+            return False
+        cls = (load or load_controller_class)(path)
+        main_thread = main_thread or _main_thread()
+    except Exception as e:  # noqa: BLE001 - the app runs without updates
+        log.warning(t("log.updater.failed", error=str(e)))
+        return False
+
+    def work() -> None:
+        try:
+            _state["controller"] = (
+                cls.alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(
+                    True, None, None))
+        except Exception as e:  # noqa: BLE001
+            log.warning(t("log.updater.failed", error=str(e)))
+
+    main_thread(work)
+    return True
+
+
+def available() -> bool:
+    return _state.get("controller") is not None
+
+
+def check_now(main_thread: Callable[[Callable[[], None]], None] | None = None) -> bool:
+    """Help > Check for Updates…: Sparkle's own window says what it found. False when
+    the updater is not running (the page says why)."""
+    controller = _state.get("controller")
+    if controller is None:
+        return False
+    try:
+        (main_thread or _main_thread())(lambda: controller.checkForUpdates_(None))
+    except Exception as e:  # noqa: BLE001
+        log.warning(t("log.updater.failed", error=str(e)))
+        return False
+    return True

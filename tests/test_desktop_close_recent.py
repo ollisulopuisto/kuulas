@@ -3,10 +3,11 @@ Clear menu and Minimise. Ground rule 17: closing never walks away from a take.""
 
 from __future__ import annotations
 
+import inspect
 import json
 from pathlib import Path
 
-from kuulas import desktop
+from kuulas import desktop, updater
 
 
 class _Webview:
@@ -174,3 +175,19 @@ def test_minimise_asks_the_window(tmp_path):
     bridge = _bridge(tmp_path)
     bridge.minimise()
     assert bridge._window.minimised == 1
+
+
+def test_check_updates_asks_sparkle_and_reports_whether_it_could(tmp_path, monkeypatch):
+    """Help > Check for Updates… (WP90): False makes the page say why (not a Mac app)."""
+    asked = []
+    monkeypatch.setattr(updater, "check_now", lambda: asked.append(1) or True)
+    bridge = desktop.Bridge(_Webview, tmp_path / "recents.json")
+    assert bridge.check_updates() is True
+    monkeypatch.setattr(updater, "check_now", lambda: False)
+    assert bridge.check_updates() is False
+    assert asked == [1]
+
+
+def test_the_window_starts_the_updater():
+    source = inspect.getsource(desktop.run_window)
+    assert "updater.start()" in source

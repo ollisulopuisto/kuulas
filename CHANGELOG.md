@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Kuulas updates itself.** Once a day the Mac app looks for a newer published release; when there is one it shows what changed and installs it at a click, then starts again. Help > Check for Updates… asks at once. Each update is signed, and Kuulas refuses one whose signature does not match. Draft releases never reach anyone. The release that brings this has to be installed by hand once; from then on it is automatic. Not yet tried on a Mac, and updates start only once the release key is set up (docs/desktop.md "Updates").
+
 ## [v26.12.17.2] - 2026-12-17
 
 - **The workspace switch takes two rows instead of four.** Under Play, "Työtila" and the three names took a row each. Now the caption says which workspace you are in ("Työtila: Editointi") and the three are icons side by side under it: a folder for Materiaalit, scissors for Editointi, faders for Äänet. Hover an icon for its name. The palette's three workspace commands show the same icons.
