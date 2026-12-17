@@ -68,6 +68,7 @@ def fold(words: list[dict], rate: float) -> list[dict]:
 
     # Union-find over the pairs that are copies.
     parent = list(range(n))
+    grouped_tracks: dict[int, set[object]] = {}
 
     def root(i: int) -> int:
         while parent[i] != i:
@@ -88,8 +89,15 @@ def fold(words: list[dict], rate: float) -> list[dict]:
                 if close or linked:
                     a, b = root(i), root(j)
                     if a != b:
-                        parent[b] = a
-                        joined = True
+                        a_tracks = grouped_tracks.get(a) or {tracks[a]}
+                        b_tracks = grouped_tracks.get(b) or {tracks[b]}
+                        # One word per track in a group: an intermediate leak
+                        # must not join two distinct repeats by the same speaker.
+                        if a_tracks.isdisjoint(b_tracks):
+                            parent[b] = a
+                            grouped_tracks[a] = a_tracks | b_tracks
+                            grouped_tracks.pop(b, None)
+                            joined = True
             j += 1
     if not joined:
         return list(words)
