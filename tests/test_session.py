@@ -469,7 +469,7 @@ def spoken(session, tmp_path):
 
 def test_cut_words_ripples_every_track(session, tmp_path):
     spoken(session, tmp_path)
-    # cut_words counts the words the panel shows: one copy of a word every track heard (WP89).
+    # cut_words counts the words the panel shows (WP89): one copy of a word all tracks heard.
     ws = session.heard_words()
     index = next(i for i, w in enumerate(ws) if w["w"] == "two")
     a, b = transcript.cut_range(ws, [index])
