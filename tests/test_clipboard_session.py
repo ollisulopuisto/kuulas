@@ -558,7 +558,7 @@ def test_copying_a_words_stretch_then_cut_words_is_one_entry_and_one_undo_step(s
             {"w": "one", "s": 0, "e": round(0.4 * 705_600_000), "spk": ""},
             {"w": "two", "s": round(0.5 * 705_600_000), "e": round(0.9 * 705_600_000),
              "spk": ""}], "t")
-    # cut_words counts the words the panel shows (WP89): one copy of a word all tracks heard.
+    # cut_words counts the words the panel shows (WP89): a word all tracks heard once.
     words = session.heard_words()
     index = next(i for i, w in enumerate(words) if w["w"] == "two")
     start, end = transcript.cut_range(words, [index])
