@@ -251,9 +251,10 @@ framework but update nothing:
 feed). Publishing the draft updates the feed within a few minutes (raw.githubusercontent
 caches for about five).
 
-Not verified on a Mac yet: that Briefcase's signing of the framework (Autoupdate,
-Updater.app) passes notarisation and Sparkle's own checks, and a full update from one
-release to the next.
+The framework is in `Contents/Library/Frameworks`, signed by `build_dmg.sh` itself
+(Autoupdate, Updater.app, then the framework; hardened runtime and timestamp), because
+Briefcase's parallel signing of `Contents/Frameworks` broke it. Not verified yet: a full
+update from one release to the next.
 
 ## Kuulas.app: double-click a `.kuulas` folder on macOS (WP72 step 1)
 

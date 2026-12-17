@@ -1,6 +1,7 @@
 """Sparkle auto-update for the packaged Mac app (WP90, docs/desktop.md "Updates").
 
-``scripts/build_dmg.sh`` puts Sparkle.framework in ``Kuulas.app/Contents/Frameworks``
+``scripts/build_dmg.sh`` puts Sparkle.framework in ``Kuulas.app/Contents/Library/Frameworks``
+(signed there itself: Briefcase's parallel signing of Contents/Frameworks broke it)
 and ``scripts/stage_bundle.py`` writes the feed and the public key into Info.plist.
 Sparkle does the rest: it checks the feed once a day, shows the release notes, downloads
 the signed .dmg, checks its EdDSA signature against the key, replaces the app and
@@ -34,10 +35,10 @@ _state: dict[str, Any] = {}
 
 
 def framework_path(executable: str | Path | None = None) -> Path:
-    """Where Briefcase's app keeps its frameworks: Contents/MacOS/Kuulas ->
-    Contents/Frameworks/Sparkle.framework."""
+    """Where build_dmg.sh puts Sparkle: Contents/MacOS/Kuulas ->
+    Contents/Library/Frameworks/Sparkle.framework."""
     exe = Path(executable if executable is not None else sys.executable)
-    return exe.parent.parent / "Frameworks" / "Sparkle.framework"
+    return exe.parent.parent / "Library" / "Frameworks" / "Sparkle.framework"
 
 
 def configured(info: dict) -> bool:

@@ -4099,9 +4099,11 @@ updates anything (docs/desktop.md "Updates"). Owner: "Does this app have auto up
 already?" (no; WP73 had left it for later), then "Let's do Sparkle."
 
 - **In the app.** `scripts/fetch_sparkle.sh` fetches Sparkle 2.6.4 (pinned checksum);
-  `scripts/build_dmg.sh` copies `Sparkle.framework` into `Contents/Frameworks` before
-  Briefcase signs the app, without its XPC services (a Developer ID app outside the App
-  Sandbox needs none, and Briefcase does not sign `.xpc` bundles). `scripts/stage_bundle.py`
+  `scripts/build_dmg.sh` copies `Sparkle.framework` into `Contents/Library/Frameworks`
+  without its XPC services (a Developer ID app outside the App Sandbox needs none) and
+  signs it there itself, inside out, before Briefcase signs the app around it. Not in
+  `Contents/Frameworks`: Briefcase signs the files of one folder in parallel there, and
+  Sparkle's binary raced its Autoupdate (first dmg run, 50129477398). `scripts/stage_bundle.py`
   writes `SUFeedURL`, `SUPublicEDKey` and `SUEnableAutomaticChecks` into Info.plist when
   `packaging/sparkle/public-key.txt` holds a key; without it nothing of Sparkle is there.
 - **At run time.** `src/kuulas/updater.py` starts `SPUStandardUpdaterController` on the

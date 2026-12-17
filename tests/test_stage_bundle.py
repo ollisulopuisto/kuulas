@@ -330,8 +330,19 @@ def test_the_key_comes_from_the_committed_file(tmp_path):
 def test_the_build_puts_sparkle_in_the_app_before_it_is_signed():
     script = (REPO / "scripts" / "build_dmg.sh").read_text()
     assert "fetch_sparkle.sh" in script
-    assert script.index("Contents/Frameworks/Sparkle.framework") < script.index(
+    assert script.index("Contents/Library/Frameworks/Sparkle.framework") < script.index(
         "briefcase build macOS app")
+    # Briefcase signs everything in Contents/Frameworks and Resources, files of one folder
+    # in parallel: Sparkle's own binary and Autoupdate raced ("cannot find code object on
+    # disk ... Autoupdate.cstemp", dmg run 50129477398). So Sparkle lives where Briefcase
+    # does not look, and is signed here, inside out, before the app around it.
+    assert "/Contents/Frameworks/Sparkle" not in script
+    order = [script.index(part) for part in (
+        'sign_nested "$sparkle/Versions/B/Autoupdate"',
+        'sign_nested "$sparkle/Versions/B/Updater.app"',
+        'sign_nested "$sparkle"')]
+    assert order == sorted(order)
+    assert "--options runtime --timestamp" in script
     # A Developer ID app outside the App Sandbox needs no XPC services; Briefcase signs
     # frameworks, apps and binaries but not .xpc bundles, so they go.
     assert "XPCServices" in script

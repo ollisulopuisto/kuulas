@@ -101,12 +101,28 @@ cp "$here/scripts/uv-licenses/LICENSE-MIT" "$here/scripts/uv-licenses/LICENSE-AP
   "$app/Contents/Resources/licenses/uv/"
 uv --version > "$app/Contents/Resources/licenses/uv/version.txt"
 # Sparkle, the updater (WP90, src/kuulas/updater.py). A Developer ID app outside the App
-# Sandbox needs none of its XPC services, and Briefcase signs frameworks, apps and Mach-O
-# files but not .xpc bundles, so they go: the rest is signed with the app below.
-mkdir -p "$app/Contents/Frameworks"
-ditto "$work/sparkle/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
-rm -rf "$app/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" \
-  "$app/Contents/Frameworks/Sparkle.framework/XPCServices"
+# Sandbox needs none of its XPC services, so they go. Briefcase signs every file of
+# Contents/Frameworks and Resources, the files of one folder in parallel, and Sparkle's
+# own binary raced its Autoupdate ("cannot find code object on disk", dmg run
+# 50129477398). So Sparkle lives in Contents/Library/Frameworks, where Briefcase does not
+# look, and is signed here, inside out as Sparkle's documentation orders it, with the
+# release identity (hardened runtime and timestamp, for notarisation) or ad hoc. The
+# app's own signature then seals it as it is.
+sparkle="$app/Contents/Library/Frameworks/Sparkle.framework"
+mkdir -p "$(dirname "$sparkle")"
+ditto "$work/sparkle/Sparkle.framework" "$sparkle"
+rm -rf "$sparkle/Versions/B/XPCServices" "$sparkle/XPCServices"
+sign_nested() {
+  if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+    codesign --force --options runtime --timestamp --sign "$APPLE_SIGNING_IDENTITY" "$1"
+  else
+    codesign --force --sign - "$1"
+  fi
+}
+sign_nested "$sparkle/Versions/B/Autoupdate"
+sign_nested "$sparkle/Versions/B/Updater.app"
+sign_nested "$sparkle"
+codesign --verify --deep --strict "$sparkle"
 mkdir -p "$app/Contents/Resources/licenses/sparkle"
 cp "$work/sparkle/LICENSE" "$app/Contents/Resources/licenses/sparkle/LICENSE"
 

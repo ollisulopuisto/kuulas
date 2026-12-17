@@ -18,12 +18,12 @@ def _no_controller():
 
 
 def bundle(tmp_path: Path) -> Path:
-    """A fake Kuulas.app with Sparkle.framework where Briefcase puts frameworks."""
+    """A fake Kuulas.app with Sparkle.framework where build_dmg.sh puts it."""
     exe = tmp_path / "Kuulas.app" / "Contents" / "MacOS" / "Kuulas"
     exe.parent.mkdir(parents=True)
     exe.write_text("")
-    (tmp_path / "Kuulas.app" / "Contents" / "Frameworks" / "Sparkle.framework").mkdir(
-        parents=True)
+    (tmp_path / "Kuulas.app" / "Contents" / "Library" / "Frameworks"
+     / "Sparkle.framework").mkdir(parents=True)
     return exe
 
 
@@ -54,10 +54,11 @@ def now(fn):
     fn()
 
 
-def test_the_framework_is_found_where_briefcase_puts_frameworks(tmp_path):
+def test_the_framework_is_found_outside_the_folders_briefcase_signs(tmp_path):
     exe = bundle(tmp_path)
     assert updater.framework_path(exe) == (
-        tmp_path / "Kuulas.app" / "Contents" / "Frameworks" / "Sparkle.framework")
+        tmp_path / "Kuulas.app" / "Contents" / "Library" / "Frameworks"
+        / "Sparkle.framework")
 
 
 def test_the_feed_is_the_appcast_branch_of_the_public_repository():
