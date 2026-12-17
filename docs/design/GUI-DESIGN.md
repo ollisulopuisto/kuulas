@@ -164,10 +164,13 @@ Above the workspaces, in the left column (principle 11):
 1. **Play** is the primary action: it takes the row's width, 40 px tall, filled.
    **Record** is a 40 px square beside it, outlined, a red dot; its word is in the
    tooltip and accessible name. While a take records, Record becomes the red Stop
-   and takes the whole row, with its words.
+   and takes the whole row, with its words. Play's padding is tight (4 px) and, in the
+   152 px column, its word a point smaller, so "Pysäytä" fits whole (owner 2026-12-17:
+   "Pysä…").
 2. **Playback options**, one row of 28 px controls: loop (icon), fast listening
-   ("» 1,5×") and the speed slider, which the speed chip replaces while fast
-   listening is on.
+   ("» 1,5×", which is where its speed shows) and the speed slider. The speed chip
+   takes the slider's place only for a shuttle speed (J / L) while it plays; fast
+   listening never brings it (owner 2026-12-17: the speed showed twice).
 3. **Listen to** (only while the project remembers an automixer render): its own
    group under a divider, headed "Kuuntele", with the segmented Edit | Rendered mix.
    It is added below; nothing above it moves or hides when it appears.

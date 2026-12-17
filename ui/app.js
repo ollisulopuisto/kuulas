@@ -65,8 +65,6 @@ import {
   selectionNotice,
 } from "./export-selection-model.js";
 import {
-  chipFast,
-  dragSpeed,
   STEP as FAST_STEP,
   stepDown as fastDown,
   stepUp as fastUp,
@@ -2036,35 +2034,12 @@ $("waveform-mode").addEventListener("change", (event) =>
   setState({ waveformMode: event.target.value }),
 );
 $("waveform-gain").addEventListener("click", () => setState({ waveformGain: 1 }));
-// The chip: fast listening on -> a click switches it off; a shuttle speed -> plays normally.
-// With fast listening on, the chip is also a handle: drag it left or right to change the speed
-// (owner, 2026-10-18); a press that does not travel is the click that switches it off.
+// The chip shows a shuttle speed while it plays; a click plays at normal speed. Fast listening
+// shows its speed on its own button and is set with the slider (owner 2026-12-17: the speed
+// was shown twice, and the chip spilled out of its pill in the 152 px column).
 const speedChip = $("speed-chip");
-let chipDrag = null;
-speedChip.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0 || !getState().fast.active) return;
-  chipDrag = { x: event.clientX, start: getState().fast.fast, moved: false };
-  speedChip.setPointerCapture?.(event.pointerId);
-});
-speedChip.addEventListener("pointermove", (event) => {
-  if (!chipDrag) return;
-  const dx = event.clientX - chipDrag.x;
-  if (!chipDrag.moved && Math.abs(dx) < 4) return;
-  chipDrag.moved = true;
-  actions.fastSet(dragSpeed(chipDrag.start, dx));
-});
-speedChip.addEventListener("pointerup", () => {
-  // The click that follows a drag must not switch fast listening off.
-  if (chipDrag?.moved) speedChip.dataset.dragged = "1";
-  chipDrag = null;
-});
 speedChip.addEventListener("click", () => {
-  if (speedChip.dataset.dragged) {
-    delete speedChip.dataset.dragged;
-    return;
-  }
-  if (getState().fast.active) actions.fastListening();
-  else void transport.play(getState().playhead);
+  void transport.play(getState().playhead);
 });
 $("fast-listen").addEventListener("click", () =>
   keyboard.registry.run("transport.speed", null, getState()),
@@ -5049,15 +5024,12 @@ function render(state, patch, previous = null) {
     fastButton.classList.toggle("on", state.fast.active);
     fastButton.disabled = !keyboard.registry.can("transport.speed", state);
     const chip = $("speed-chip");
-    // Fast listening on shows its exact speed even while stopped (nobody should edit at
-    // 1.35x by mistake); otherwise a shuttle speed while it plays.
-    const fastLabel = chipFast(state.fast, formatNumber);
-    const label = fastLabel ?? chipSpeed(state.speed, state.playing, formatNumber);
+    // Fast listening plays at its speed too: its button already says so.
+    const label = state.fast.active ? null : chipSpeed(state.speed, state.playing, formatNumber);
     chip.hidden = label === null;
     if (label !== null) chip.textContent = t("ui.speed.chip", { speed: label });
-    chip.title = t(fastLabel === null ? "ui.speed.chip_title" : "ui.speed.fast_chip_title");
+    chip.title = t("ui.speed.chip_title");
     chip.setAttribute("aria-label", chip.title);
-    chip.classList.toggle("draggable", fastLabel !== null);
     const slider = $("fast-speed");
     if (Number(slider.value) !== state.fast.fast) slider.value = String(state.fast.fast);
     slider.setAttribute(

@@ -67,3 +67,22 @@ test("the Listen-to choice is its own labelled group that moves nothing above it
   // the speed slider used to vanish when the render appeared, so the rows above jumped
   assert.doesNotMatch(css, /:has\(#render-ab:not\(\[hidden\]\)\)/);
 });
+
+// Owner 2026-12-17 (screenshot, 152 px header column): "Pysä…" while playing, the speed twice
+// ("» 1,65×" and a "1,65×" chip spilling out of its pill).
+test("Play's padding leaves room for the longer word, Pysäytä, at 152 px", () => {
+  const play = rulesFor(".corner .play").join(" ");
+  assert.match(play, /padding:\s*0 var\(--space-2\);/);
+  assert.match(play, /gap:\s*var\(--space-2\);/);
+});
+
+test("fast listening shows its speed once, on its button: the chip is for shuttle speeds", () => {
+  const code = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const block = code.slice(code.indexOf('const chip = $("speed-chip");'));
+  const end = block.indexOf('const slider = $("fast-speed");');
+  assert.ok(end > 0);
+  assert.doesNotMatch(block.slice(0, end), /chipFast/);
+  // fast listening plays at its speed, so the shuttle chip must not repeat it while it plays
+  assert.match(block.slice(0, end), /state\.fast\.active \? null : chipSpeed\(/);
+  assert.doesNotMatch(code, /chipDrag/, "the chip is no longer a drag handle: the slider is");
+});
