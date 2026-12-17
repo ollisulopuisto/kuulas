@@ -266,6 +266,7 @@ import {
   DEFAULT_WORKSPACE,
   readLayouts,
   WORKSPACE_COMMANDS,
+  WORKSPACE_ICONS,
   WORKSPACE_LAYOUTS_KEY,
   WORKSPACES,
   withLayout,
@@ -853,7 +854,8 @@ const panelSplitters = createPanelSplitters({
 });
 onLanguageChange(() => panelSplitters.translate());
 
-// The workspace switch in the top bar: one button per workspace, named by its command.
+// The workspace switch under Play: one icon per workspace, the current one named in the caption
+// above them ("Työtila: Editointi"; owner 2026-12-17: two rows, not one per workspace).
 const workspaceSwitch = $("workspace-switch");
 function renderWorkspaceSwitch() {
   workspaceSwitch.setAttribute("aria-label", t("ui.workspace.label"));
@@ -865,7 +867,11 @@ function renderWorkspaceSwitch() {
       button.className = "workspace-option";
       button.dataset.workspace = name;
       button.setAttribute("role", "radio");
-      button.textContent = t(`cmd.${id}.short`);
+      button.setAttribute("aria-label", t(`cmd.${id}.short`));
+      const icon = document.createElement("span");
+      icon.className = "tab-icon";
+      icon.dataset.icon = WORKSPACE_ICONS[name];
+      button.append(icon);
       button.title = t(`cmd.${id}.hint`);
       button.addEventListener("click", () => keyboard.registry.run(id));
       return button;
@@ -874,6 +880,7 @@ function renderWorkspaceSwitch() {
   markWorkspaceSwitch();
 }
 function markWorkspaceSwitch() {
+  workspaceSwitch.dataset.current = t(`cmd.${WORKSPACE_COMMANDS[currentWorkspace()]}.short`);
   for (const button of workspaceSwitch.querySelectorAll(".workspace-option")) {
     const on = button.dataset.workspace === currentWorkspace();
     button.setAttribute("aria-checked", String(on));

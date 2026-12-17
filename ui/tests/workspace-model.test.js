@@ -1,12 +1,15 @@
 // Workspaces: Materiaalit, Editointi, Äänet (owner 2026-12-11).
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { COMMAND_ICONS } from "../command-icons.js";
+import { ICONS } from "../icons.js";
 import {
   DEFAULT_LAYOUTS,
   DEFAULT_WORKSPACE,
   readLayouts,
   resetLayout,
   WORKSPACE_COMMANDS,
+  WORKSPACE_ICONS,
   WORKSPACES,
   withLayout,
   workspaceOf,
@@ -26,6 +29,16 @@ describe("the workspaces", () => {
     assert.equal(layouts.material.sidebarTab, "material");
     assert.ok(layouts.edit.dockHeight > layouts.material.dockHeight, "editing reads");
     assert.equal(layouts.sound.dockShown, false, "sound needs no words");
+  });
+
+  test("each has an icon of its own, the same in the switch and the palette", () => {
+    // Owner 2026-12-17: the switch is three icons with the current name as text.
+    assert.deepEqual(Object.keys(WORKSPACE_ICONS), WORKSPACES);
+    for (const name of WORKSPACES) {
+      assert.ok(WORKSPACE_ICONS[name] in ICONS, name);
+      assert.equal(COMMAND_ICONS[WORKSPACE_COMMANDS[name]], WORKSPACE_ICONS[name], name);
+    }
+    assert.equal(new Set(Object.values(WORKSPACE_ICONS)).size, 3);
   });
 });
 

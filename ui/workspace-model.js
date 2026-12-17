@@ -23,6 +23,17 @@ export const WORKSPACE_COMMANDS = Object.freeze({
 });
 
 /**
+ * Each workspace's icon in the switch under Play (owner 2026-12-17: three icons, the current
+ * one named in text) and on its command (command-icons.js): the material's folder, the
+ * editor's scissors, the mixer's faders.
+ */
+export const WORKSPACE_ICONS = Object.freeze({
+  material: "folder",
+  edit: "cut",
+  sound: "automix",
+});
+
+/**
  * What each workspace shows before the user changes it. `dockHeight` and `sidebarWidth` are
  * shares of the window (null: the stylesheet's size, panel-sizes.js).
  */
