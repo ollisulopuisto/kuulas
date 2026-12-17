@@ -3489,11 +3489,14 @@ input[type="text"] {
   background: var(--accent-subtle);
   outline: 2px solid var(--accent);
 }
+/* Follow playback sits in the heading row at all times (owner 2026-12-17); pressed = following. */
 .tx-follow {
-  position: sticky;
-  top: calc(var(--control-h) + var(--space-5));
-  float: right;
-  z-index: 2;
+  flex: none;
+}
+.tx-follow[aria-pressed="true"] {
+  color: var(--accent-text);
+  border-color: var(--accent);
+  background: var(--accent-subtle);
 }
 .tx-pop {
   position: absolute;

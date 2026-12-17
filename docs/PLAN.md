@@ -2999,7 +2999,9 @@ materialized clips leave their parent group and stay exempt from later
 Auto-Silence runs. Double-click remains reserved for envelope and other
 specialized actions, with no clip-body mute binding.
 Legacy `Track.gate` remains readable. Transcript follow unlocks on manual
-scroll during playback and stays unlocked until Follow is pressed. Clip borders
+scroll during playback and stays unlocked until Follow is pressed. The Follow
+button stands in the transcript's heading row at all times, pressed while it
+follows (owner 2026-12-17). Clip borders
 use a neutral token independent of waveform color.
 
 **Problem.** `analysis.auto_silence` calls `ops.mute_ranges` for every closed

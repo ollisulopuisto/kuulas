@@ -7,7 +7,7 @@
 // listens, once), and following the playback moves two classes, never re-renders.
 import { wordState } from "./focus-words.js";
 import { frameToTime } from "./format.js";
-import { formatNumber, getLanguage, t } from "./i18n.js";
+import { formatNumber, getLanguage, onLanguageChange, t } from "./i18n.js";
 import { setIcon } from "./icons.js";
 import { implicitMarkPlan } from "./marks.js";
 import { canShow, removedSummary, statusKey } from "./material-hits.js";
@@ -97,9 +97,11 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   list.append(top, rows, bottom);
   const empty = el("div", "tx-empty");
   empty.hidden = true;
-  const follow = el("button", "button tx-follow");
+  // Follow playback: always in the heading row (owner 2026-12-17), pressed while the list
+  // follows the playhead, released by a manual scroll; a click follows again.
+  const follow = el("button", "button tx-follow", t("ui.transcript.follow"));
   follow.type = "button";
-  follow.hidden = true;
+  follow.setAttribute("aria-pressed", "true");
   const pop = el("div", "tx-pop");
   pop.setAttribute("role", "toolbar");
   pop.hidden = true;
@@ -146,8 +148,21 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     openJobs.dataset.act = "open-transcription-jobs";
     headingRow.append(openJobs);
   }
-  headingRow.append(findBar);
-  root.append(headingRow, removed, follow, empty, list, pop);
+  headingRow.append(follow, findBar);
+  // The heading's words are made before the catalogs load and stay when the language changes
+  // ("Job files" stood in English in the Finnish app): name them again on every change.
+  function labelHeading() {
+    follow.textContent = t("ui.transcript.follow");
+    follow.title = t("ui.transcript.follow");
+    if (openJobs) {
+      openJobs.textContent = t("ui.transcript.job_files");
+      openJobs.title = t("ui.transcript.job_files_title");
+      openJobs.setAttribute("aria-label", openJobs.title);
+    }
+  }
+  labelHeading();
+  onLanguageChange(labelHeading);
+  root.append(headingRow, removed, empty, list, pop);
   list.setAttribute("role", "document");
 
   // -- derived from the words (rebuilt only when they change) -----------------------------
@@ -860,8 +875,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
 
   function setPaused(value) {
     paused = value;
-    follow.hidden = !(paused && getState().playing);
-    follow.textContent = t("ui.transcript.follow");
+    follow.setAttribute("aria-pressed", String(!paused));
   }
 
   root.addEventListener("scroll", () => {
@@ -1568,7 +1582,6 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       )
         void refreshJobs();
       if (touched("playhead", "playing")) {
-        if (touched("playing") && !state.playing) follow.hidden = true;
         markNow();
         followPlayback();
       }
