@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Colab transcription uploads about a fifth as much.** Whisper and the word aligner turn the audio into 16 kHz mono on Colab anyway, so a 48 kHz 24-bit track sent several times the bytes they use. The audio now goes up as a 16 kHz mono FLAC; the upload line says "FLACina" and shows the real amount beside the WAV's size. Word times are unchanged. Float WAVs, which went up whole before, are made smaller too. Not yet tried on a real Colab (podcast pin updated).
+
 - **The Play button says "Pysäytä" in full, and the speed shows once.** In the narrow left column the playing button read "Pysä…", and with fast listening on its speed stood twice: on its button ("» 1,65×") and again in a chip that spilled out of its pill and pushed the speed slider away. The button's word now fits (a point smaller in the narrow column), fast listening shows its speed only on its own button, and the slider stays put; the chip appears only for a J / L shuttle speed. The chip is no longer a drag handle: the slider sets the speed.
 
 - **Fewer guide lines while you drag a clip.** Every speech edge within reach of the moved clip drew a line through the lanes, and with Auto-Silence every pause is an edge, so a drag lit a dozen at once. Now each edge of the moved clip shows only its nearest speech edge, and never more than two lines at a time. Snapping is unchanged.
