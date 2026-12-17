@@ -2,7 +2,8 @@
 
 ``scripts/build_dmg.sh`` puts Sparkle.framework in
 ``Kuulas.app/Contents/Library/Frameworks`` and signs it there itself (Briefcase's
-parallel signing of Contents/Frameworks broke it), and ``scripts/stage_bundle.py`` writes the feed and the public key into Info.plist.
+parallel signing of Contents/Frameworks broke it), and ``scripts/stage_bundle.py``
+writes the feed and the public key into Info.plist.
 Sparkle does the rest: it checks the feed once a day, shows the release notes, downloads
 the signed .dmg, checks its EdDSA signature against the key, replaces the app and
 starts it again. Help > Check for Updates… asks at once.
