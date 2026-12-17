@@ -55,7 +55,7 @@ from .processes import kill_process_group
 log = logging.getLogger("kuulas.colab_transcribe")
 
 _REMOTE_SOURCE = (
-    "git+https://github.com/ollisulopuisto/podcast@e9f1e21f39d0b83f8359e1fd95c2412454183caa"
+    "git+https://github.com/ollisulopuisto/podcast@484f265c85206208c405ff93ae7765ed5bacd1db"
     "#subdirectory=colab-transcribe"
 )
 #: Earlier pinned sources a stored command may still carry; all are upgraded
@@ -74,6 +74,8 @@ _STALE_REMOTE_SOURCES = (
     "git+https://github.com/ollisulopuisto/podcast@8fc053937b0e25e2f7707ada6d1d416d2be4ec52"
     "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@0414d9fd421de5004e0bd97bf467160757604129"
+    "#subdirectory=colab-transcribe",
+    "git+https://github.com/ollisulopuisto/podcast@e9f1e21f39d0b83f8359e1fd95c2412454183caa"
     "#subdirectory=colab-transcribe",
 )
 _REMOTE_COMMAND = [
@@ -488,9 +490,20 @@ def run(items: list[dict], params: dict, settings: dict, report: Report,
                 done, total = event.get("done"), event.get("total")
                 if (isinstance(done, int | float) and isinstance(total, int | float)
                         and not isinstance(done, bool) and total > 0):
-                    say(t("ui.colab.transfer", name=str(event.get("name") or ""),
-                          done=round(done / 1048576), total=round(total / 1048576)),
-                        indeterminate=reached[0] == 0.0)
+                    # The bytes are the ones that go up; a WAV packed as FLAC also
+                    # names the WAV's size (podcast#343).
+                    original = event.get("original")
+                    sizes = {"name": str(event.get("name") or ""),
+                             "done": round(done / 1048576),
+                             "total": round(total / 1048576)}
+                    if (event.get("packed") == "flac"
+                            and isinstance(original, int | float)
+                            and not isinstance(original, bool)):
+                        text = t("ui.colab.transfer_packed", **sizes,
+                                 original=round(original / 1048576))
+                    else:
+                        text = t("ui.colab.transfer", **sizes)
+                    say(text, indeterminate=reached[0] == 0.0)
             elif kind == "session" and event.get("state") in ("new", "reuse", "reset"):
                 report(reached[0], t(f"ui.colab.session.{event['state']}"),
                        indeterminate=reached[0] == 0.0)

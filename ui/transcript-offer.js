@@ -131,6 +131,14 @@ export function runRows({ media, transcribed, jobs, transcriptInfo = {} }) {
       cancelled: found?.job.state === "cancelled",
     };
   });
+  // A job's line is the job's, not each recording's: a run for several files at once (Colab)
+  // names one of them, so it goes on the job's first row only.
+  const lined = new Set();
+  for (const row of rows) {
+    if (!row.jobId || !row.message) continue;
+    if (lined.has(row.jobId)) row.message = "";
+    else lined.add(row.jobId);
+  }
   const startable = rows
     .filter((row) => row.status === "none" || row.status === "failed")
     .map((row) => row.id);
