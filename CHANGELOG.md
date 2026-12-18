@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## [v26.12.18.2] - 2026-12-18
+
+- **Opening a project no longer deletes a saved version.** 26.12.18.1 moved a version saved right after opening onto the step below, and where that step already had a version it deleted the moved one, a sent copy's record with it. A send right after opening could also replace the step's own version. Now a version moves only to a free step and nothing is deleted. A version 26.12.18.1 already deleted is still in the project's automatic backups from before that opening (`kuulas restore-backup`).
+
 ## [v26.12.18.1] - 2026-12-18
 
 - **A repeated word stays in the transcript when another mic heard it.** Folding mic leak could join a speaker's two "no"s into one when a second mic's copy lay between them, and the second one vanished. A folded group now holds at most one word per track, so both stay (#446).
