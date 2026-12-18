@@ -2,6 +2,10 @@
 
 ## [v26.12.18.1] - 2026-12-18
 
+- **A repeated word stays in the transcript when another mic heard it.** Folding mic leak could join a speaker's two "no"s into one when a second mic's copy lay between them, and the second one vanished. A folded group now holds at most one word per track, so both stay (#446).
+
+- **An agent can propose cuts for you to check.** `candidate_mark` (also through `kuulas ctl`) takes a `note` (why) and an `author` (who); the Cut candidates panel shows "Claude: Pilot-fish tangent", and you preview and accept or reject it as any candidate. Marking the same range again with a new note revises it in one undo step. No UI change (#451, docs/SCRIPTING.md).
+
 - **A version saved right after opening a project shows in History.** Saved before the first edit, a named version went on the "opened" line at the top of History, which the Saved versions filter hides, so the toast said it was saved but the list stayed empty. It now goes on the step the project was opened at, and opening the project moves any version saved this way to its step, so the lost ones reappear.
 
 - **Kuulas updates itself.** Once a day the Mac app looks for a newer published release; when there is one it shows what changed and installs it at a click, then starts again. Help > Check for Updates… asks at once. Each update is signed, and Kuulas refuses one whose signature does not match. Draft releases never reach anyone. The release that brings this has to be installed by hand once; from then on it is automatic. The release key is set up and the built app loads the updater; an update from one release to the next has not been tried yet (docs/desktop.md "Updates").
