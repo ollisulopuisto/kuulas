@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A version saved right after opening a project shows in History.** Saved before the first edit, a named version went on the "opened" line at the top of History, which the Saved versions filter hides, so the toast said it was saved but the list stayed empty. It now goes on the step the project was opened at, and opening the project moves any version saved this way to its step, so the lost ones reappear.
+
 - **Kuulas updates itself.** Once a day the Mac app looks for a newer published release; when there is one it shows what changed and installs it at a click, then starts again. Help > Check for Updates… asks at once. Each update is signed, and Kuulas refuses one whose signature does not match. Draft releases never reach anyone. The release that brings this has to be installed by hand once; from then on it is automatic. Not yet tried on a Mac, and updates start only once the release key is set up (docs/desktop.md "Updates").
 
 ## [v26.12.17.2] - 2026-12-17
