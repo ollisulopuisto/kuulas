@@ -197,6 +197,10 @@ SESSION: dict[str, tuple[str, bool, list[dict]]] = {
         "Mark a stretch as a cut candidate by hand.", False, [
             _arg("start", "int", required=True), _arg("end", "int", required=True),
             _arg("track_id", "str"),
+            _arg("note", "str", default="",
+                 note="why the cut is proposed, shown in the Cut candidates panel"),
+            _arg("author", "str", default="",
+                 note="who proposes it, shown before the note"),
         ]),
     "match_loudness": (
         "Match the loudness of the given clips to a target.", True, [

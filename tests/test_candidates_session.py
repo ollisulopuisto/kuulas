@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from kuulas import analysis
 from kuulas import candidates as cm
 from kuulas.clock import FLICKS
+from kuulas.command_catalog import catalog
 from kuulas.server import create_app
 from kuulas.session import Session
 
@@ -342,3 +343,111 @@ def test_api_errors_are_translated(client, session):
     assert r.json()["error"]["text"].startswith("”maybe” ei ole ehdokkaan tila")
     r = client.get("/api/candidates/knope/preview")
     assert r.status_code == 404
+
+
+# -- notes: who proposed a mark and why (an agent's edit to review) -------------------
+
+
+def test_a_mark_can_carry_a_note_and_an_author(session):
+    a = session.state.tracks[0]
+    cid = session.candidate_mark(fr(9), fr(10), a.id, note="Tangent, 1 s",
+                                 author="Claude")
+    rec = store(session)[cid]
+    assert rec["kind"] == "marked"
+    assert rec["reason"] == {"key": "candidate.reason.note",
+                             "params": {"note": "Tangent, 1 s", "author": "Claude"}}
+
+
+def test_marking_a_range_again_with_a_new_note_updates_it_in_one_undo_step(session):
+    a = session.state.tracks[0]
+    cid = session.candidate_mark(fr(9), fr(10), a.id, note="first", author="Claude")
+    before = steps(session)
+    assert session.candidate_mark(fr(9), fr(10), a.id, note="second",
+                                  author="Claude") == cid
+    assert steps(session) == before + 1
+    assert store(session)[cid]["reason"]["params"]["note"] == "second"
+    session.undo()
+    assert store(session)[cid]["reason"]["params"]["note"] == "first"
+
+
+def test_marking_a_range_again_with_the_same_note_commits_nothing(session):
+    a = session.state.tracks[0]
+    session.candidate_mark(fr(9), fr(10), a.id, note="same", author="Claude")
+    before = steps(session)
+    session.candidate_mark(fr(9), fr(10), a.id, note="same", author="Claude")
+    assert steps(session) == before
+
+
+def test_marking_a_noted_range_again_without_a_note_keeps_the_note(session):
+    a = session.state.tracks[0]
+    cid = session.candidate_mark(fr(9), fr(10), a.id, note="why", author="Claude")
+    session.candidate_mark(fr(9), fr(10), a.id)
+    assert store(session)[cid]["reason"]["params"]["note"] == "why"
+
+
+def test_a_note_survives_a_decision_and_detection(session):
+    a = session.state.tracks[0]
+    cid = session.candidate_mark(fr(9), fr(10), a.id, note="why", author="Claude")
+    session.candidate_set_state(cid, "kept")
+    session.candidates_detect()
+    rec = store(session)[cid]
+    assert (rec["state"], rec["reason"]["params"]["note"]) == ("kept", "why")
+
+
+def test_notes_are_trimmed_and_control_characters_dropped(session):
+    a = session.state.tracks[0]
+    cid = session.candidate_mark(fr(9), fr(10), a.id, note="  two\x00\nlines  ",
+                                 author=" Claude\t")
+    params = store(session)[cid]["reason"]["params"]
+    assert params == {"note": "two lines", "author": "Claude"}
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"note": "x" * (cm.MAX_NOTE + 1)},
+    {"note": "ok", "author": "y" * (cm.MAX_AUTHOR + 1)},
+    {"note": 5},
+])
+def test_a_bad_note_is_refused_and_nothing_changes(session, kwargs):
+    a = session.state.tracks[0]
+    before = steps(session)
+    with pytest.raises(cm.CandidateError):
+        session.candidate_mark(fr(9), fr(10), a.id, **kwargs)
+    assert steps(session) == before
+    assert store(session) == {}
+
+
+def test_the_reason_names_the_author_and_the_note():
+    c = cm.Candidate(id="k1", kind="marked", media="m", start=0, end=1,
+                     reason={"key": "candidate.reason.note",
+                             "params": {"note": "Tangent", "author": "Claude"}})
+    assert cm.reason_text(c) == "Claude: Tangent"
+    anon = cm.Candidate(id="k2", kind="marked", media="m", start=0, end=1,
+                        reason={"key": "candidate.reason.note",
+                                "params": {"note": "Tangent", "author": ""}})
+    assert cm.reason_text(anon) == "Tangent"
+
+
+def test_the_api_marks_with_a_note_and_lists_it(client, session):
+    track = session.state.tracks[0].id
+    r = client.post("/api/command", json={"name": "candidate_mark", "args": {
+        "start": fr(9), "end": fr(10), "track_id": track,
+        "note": "Pilot-fish tangent", "author": "Claude"}})
+    assert r.status_code == 200
+    row = next(c for c in client.get("/api/candidates").json()["candidates"]
+               if c["kind"] == "marked")
+    assert row["reason"] == "Claude: Pilot-fish tangent"
+    assert (row["note"], row["author"]) == ("Pilot-fish tangent", "Claude")
+
+
+def test_the_api_refuses_a_bad_note_with_a_message(client, session):
+    track = session.state.tracks[0].id
+    r = client.post("/api/command", json={"name": "candidate_mark", "args": {
+        "start": fr(9), "end": fr(10), "track_id": track, "note": ["not", "text"]}})
+    assert r.status_code == 400
+    assert store(session) == {}
+
+
+def test_the_catalogue_offers_note_and_author_on_candidate_mark():
+    entry = next(e for e in catalog() if e["name"] == "candidate_mark")
+    names = {a["name"] for a in entry["args"]}
+    assert {"note", "author"} <= names

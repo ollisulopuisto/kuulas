@@ -94,6 +94,14 @@ FILLERS: dict[str, dict[str, Any]] = {
 SCORE_HESITATION = 0.9
 SCORE_DISCOURSE = 0.5
 SCORE_MARKED = 1.0
+#: A mark's note says why the cut is proposed, for whoever reviews it (an agent's
+#: proposal, a co-host's). One line in the panel: long enough for a reason and a
+#: quote, short enough that a runaway caller cannot bloat the project file.
+MAX_NOTE = 500
+#: Who proposed it ("Claude", "Tuija"), shown before the note.
+MAX_AUTHOR = 40
+NOTE_KEY = "candidate.reason.note"
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 #: When two candidates overlap, the merged one takes the kind first in this list.
 _PRIORITY = ("marked", "retake", "filler", "silence", "breath")
@@ -654,10 +662,44 @@ def bound(store: dict[str, dict]) -> dict[str, dict]:
 
 
 def add(store: dict[str, dict], c: Candidate) -> dict[str, dict]:
-    """The store with ``c`` in it (a mark). One already there stays as it is."""
-    if c.id in store:
+    """The store with ``c`` in it (a mark). One already there stays as it is,
+    except that a mark with a note replaces the note it had: marking the same
+    range again is how a reviewer or an agent revises why it is proposed."""
+    if c.id not in store:
+        return bound({**store, c.id: c.record()})
+    if not _note_params(c.reason) or store[c.id].get("reason") == c.reason:
         return store
-    return bound({**store, c.id: c.record()})
+    return {**store, c.id: {**store[c.id], "reason": dict(c.reason)}}
+
+
+def _note_params(reason: dict) -> dict | None:
+    """A note reason's ``{"note", "author"}``, or None for any other reason."""
+    if reason.get("key") != NOTE_KEY:
+        return None
+    return reason.get("params") or {}
+
+
+def _one_line(value: Any, limit: int, error: str) -> str:
+    """``value`` as one trimmed line: control characters and runs of
+    whitespace become one space. Not text, or longer than ``limit``
+    afterwards, is a CandidateError, so nothing is stored half-cleaned."""
+    if not isinstance(value, str):
+        raise CandidateError("error.candidates.bad_note")
+    text = " ".join(_CONTROL.sub(" ", value).split())
+    if len(text) > limit:
+        raise CandidateError(error, limit=limit)
+    return text
+
+
+def note_reason(note: Any, author: Any = "") -> dict | None:
+    """The reason for a mark that says who proposed it and why, or None when
+    ``note`` is empty (a plain mark). Raises CandidateError for a note or an
+    author that is not text or is too long."""
+    note = _one_line(note, MAX_NOTE, "error.candidates.note_too_long")
+    author = _one_line(author, MAX_AUTHOR, "error.candidates.author_too_long")
+    if not note:
+        return None
+    return {"key": NOTE_KEY, "params": {"note": note, "author": author}}
 
 
 def set_state(store: dict[str, dict], cid: str, state: str) -> dict[str, dict]:
@@ -686,13 +728,19 @@ def summary(store: dict[str, dict]) -> dict[str, int]:
 # -- marking and applying ------------------------------------------------------------
 
 
-def mark(p: Project, start: int, end: int, track_id: str | None = None) -> Candidate:
+def mark(p: Project, start: int, end: int, track_id: str | None = None, *,
+         note: Any = "", author: Any = "") -> Candidate:
     """A user's candidate (D, Alt+D) over timeline ``[start, end)``, anchored
     through the clip playing ``start`` on ``track_id`` (or the first track
     that plays it). Over a clip in a sync group it anchors to the group's
     clock and covers every track of the group. The range is clamped to that
-    clip: past its end the timeline plays other audio."""
+    clip: past its end the timeline plays other audio.
+
+    ``note`` and ``author`` say why and by whom (an agent proposing edits for
+    the user to check); they change the reason shown, never the id, so the
+    same range is one candidate however often it is marked."""
     start, end = int(start), int(end)
+    reason = note_reason(note, author) or {"key": "candidate.reason.marked", "params": {}}
     if end <= start:
         raise ops.EditError("error.edit.empty_range")
     tracks = [p.track(track_id)] if track_id else list(p.tracks)
@@ -713,7 +761,7 @@ def mark(p: Project, start: int, end: int, track_id: str | None = None) -> Candi
             a, b = a + origin - main[1], b + origin - main[1]
     return Candidate(id=candidate_id(_sha(p, anchor), "marked", a, b), kind="marked",
                      media=anchor, start=a, end=b, scope=scope, score=SCORE_MARKED,
-                     reason={"key": "candidate.reason.marked", "params": {}})
+                     reason=reason)
 
 
 def _scope(p: Project, c: Candidate, base: list[str], a: int, b: int, *,
@@ -760,7 +808,15 @@ def view(p: Project, c: Candidate, index: ClipIndex | None = None) -> dict:
             "start": cut[0][0] if cut else None, "end": cut[-1][1] if cut else None,
             "tracks": default_tracks(p, c, pieces=pieces, index=index) if cut else [],
             "heard": round(heard(p, c, pieces=pieces), 3), "score": c.score,
-            "reason": reason_text(c), "text": c.text}
+            "reason": reason_text(c), "text": c.text,
+            **_note_fields(c)}
+
+
+def _note_fields(c: Candidate) -> dict:
+    """``note`` and ``author`` as they were given, for a caller that shows or
+    edits them apart from the translated reason; empty for other reasons."""
+    params = _note_params(c.reason) or {}
+    return {"note": str(params.get("note", "")), "author": str(params.get("author", ""))}
 
 
 def apply_plan(p: Project, c: Candidate, tracks: Iterable[str] | None = None,
@@ -800,6 +856,21 @@ def apply_plan(p: Project, c: Candidate, tracks: Iterable[str] | None = None,
 
 def reason_text(c: Candidate) -> str:
     """The reason in the current language ("Pause 3,0 s")."""
+    noted = _note_params(c.reason)
+    return _kind_reason(c) if noted is None else _note_text(noted)
+
+
+def _note_text(noted: dict) -> str:
+    """"Claude: Tangent". The note is the proposer's own words, shown as
+    written and never translated; only the frame around it is a message."""
+    note, author = str(noted.get("note", "")), str(noted.get("author", ""))
+    if author:
+        return t("candidate.reason.note_by", author=author, note=note)
+    return t("candidate.reason.note", note=note)
+
+
+def _kind_reason(c: Candidate) -> str:
+    """The reason a detector gave, by the candidate's kind."""
     params = c.reason.get("params") or {}
     if c.kind == "silence":
         seconds = f"{float(params.get('seconds', 0)):.1f}"
