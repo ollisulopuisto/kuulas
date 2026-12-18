@@ -237,3 +237,51 @@ def test_a_version_left_on_a_marker_moves_to_its_step_when_opened(tmp_path):
         assert not page[0]["is_marker"]
     finally:
         s.close()
+
+
+def _put(s: Session, node: str, name: str, kind: str = "manual",
+         copy: str | None = None) -> None:
+    with dbm.tx(s.history.db):  # as an older kuulas stored it
+        s.history.db.execute(
+            "insert into checkpoints(node, name, kind, copy, created_utc)"
+            " values (?, ?, ?, ?, '2026-12-18T10:00:00Z')", (node, name, kind, copy))
+
+
+def _versions(s: Session) -> set[tuple]:
+    return {(c["name"], c["kind"], c["copy"]) for c in s.history.checkpoints()}
+
+
+def test_opening_never_drops_a_version_left_on_a_marker_above_a_saved_step(tmp_path):
+    # 26.12.18.1 deleted the marker's version when its step already had one,
+    # a sent copy's id with it. Both must survive every open.
+    s = Session(tmp_path / "One.kuulas")
+    s.history.checkpoint("On the step")
+    s.close()
+    s = _reopened_existing(tmp_path)
+    _put(s, s.history.head, "v1 sent to Ville", "sent", "copy-123")
+    s.close()
+    s = Session(tmp_path / "One.kuulas")
+    try:
+        assert _versions(s) == {("On the step", "manual", None),
+                                ("v1 sent to Ville", "sent", "copy-123")}
+    finally:
+        s.close()
+
+
+def test_a_version_made_right_after_opening_never_replaces_the_steps_own(tmp_path):
+    s = Session(tmp_path / "One.kuulas")
+    s.history.checkpoint("On the step")
+    s.close()
+    s = _reopened_existing(tmp_path)
+    try:
+        s.history.checkpoint("v2 sent", "sent", copy="copy-456")
+        assert _versions(s) == {("On the step", "manual", None),
+                                ("v2 sent", "sent", "copy-456")}
+    finally:
+        s.close()
+
+
+def _reopened_existing(tmp_path) -> Session:
+    s = Session(tmp_path / "One.kuulas")
+    assert s.history.is_marker(s.history.head)
+    return s

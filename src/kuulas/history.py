@@ -1024,18 +1024,30 @@ class History:
     def checkpoint(self, name: str, kind: str = "manual", copy: str | None = None,
                    node: str | None = None) -> None:
         """Name a step ("v1 sent to Ville"). ``kind``: manual | sent | received.
-        Kept on ``version_step``, never on a session marker."""
+        Kept on ``version_step`` when that step has no version of its own; else on
+        the marker itself, so it never replaces one (26.12.18.1 did: a send right
+        after opening overwrote the step's saved version)."""
         self._check_writable()
+        at = node or self.head
+        step = self.version_step(at)
+        if step != at and self._has_checkpoint(step):
+            step = at
         with dbm.tx(self.db):
             self.db.execute(
                 "insert or replace into checkpoints(node, name, kind, copy, created_utc)"
                 " values (?,?,?,?,?)",
-                (self.version_step(node), name, kind, copy, dbm.utc_now()))
+                (step, name, kind, copy, dbm.utc_now()))
         self._written()
+
+    def _has_checkpoint(self, node: str) -> bool:
+        return self.db.execute(
+            "select 1 from checkpoints where node=?", (node,)).fetchone() is not None
 
     def settle_marker_checkpoints(self) -> None:
         """Move versions an older kuulas kept on session markers to their step, where
-        History lists them; one the step already has stays and the marker's goes."""
+        History lists them. A step that already has a version keeps it, and the
+        marker keeps its own: nothing is ever deleted (26.12.18.1 deleted it, with a
+        sent copy's id)."""
         self._check_writable()
         rows = self.db.execute(
             "select c.node from checkpoints c join nodes n on n.id = c.node"
@@ -1046,12 +1058,10 @@ class History:
         with dbm.tx(self.db):
             for (marker,) in rows:
                 step = self.version_step(marker)
-                if step == marker:
+                if step == marker or self._has_checkpoint(step):
                     continue
-                self.db.execute(
-                    "update or ignore checkpoints set node=? where node=?",
-                    (step, marker))
-                self.db.execute("delete from checkpoints where node=?", (marker,))
+                self.db.execute("update checkpoints set node=? where node=?",
+                                (step, marker))
         self._written()
 
     def rename_checkpoint(self, node: str, name: str) -> None:
