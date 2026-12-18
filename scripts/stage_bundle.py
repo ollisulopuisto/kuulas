@@ -22,6 +22,7 @@ import argparse
 import base64
 import binascii
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -155,13 +156,19 @@ def sparkle_info(key: str | None) -> str:
 
 
 def sparkle_public_key(src: Path) -> str | None:
-    """The committed public key, or None when there is none yet. A line that is not
-    a 32-byte base64 key stops the build: a wrong key would refuse every update."""
+    """The public key: ``SPARKLE_PUBLIC_KEY`` (the release builds derive it from the
+    private key in the repository secret, scripts/sparkle_public_key.py), else the
+    committed file, else None. Anything but a 32-byte base64 key stops the build: a
+    wrong key would refuse every update."""
     path = src / SPARKLE_KEY_FILE
-    if not path.is_file():
+    env = os.environ.get("SPARKLE_PUBLIC_KEY", "").strip()
+    if env:
+        keys = [env]
+    elif path.is_file():
+        lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()]
+        keys = [ln for ln in lines if ln and not ln.startswith("#")]
+    else:
         return None
-    lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()]
-    keys = [ln for ln in lines if ln and not ln.startswith("#")]
     if not keys:
         return None
     try:

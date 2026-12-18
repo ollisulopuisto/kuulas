@@ -234,17 +234,16 @@ only published releases that carry `sparkle.json` are in it, newest build first.
 downloads the .dmg, checks its EdDSA signature against `SUPublicEDKey` in Info.plist,
 replaces Kuulas.app and starts it again.
 
-**One-time setup (the owner, on a Mac).** Until both halves exist, builds carry the
-framework but update nothing:
-
-1. Download `Sparkle-2.6.4.tar.xz` from the Sparkle releases on GitHub and unpack it.
-2. `./bin/generate_keys` makes the key pair in the login keychain and prints the public
-   key, one base64 line.
-3. Put that line in `packaging/sparkle/public-key.txt` (commit it; it is public).
-4. `./bin/generate_keys -x sparkle-private.txt` exports the private key. Add its contents
-   as the repository secret `SPARKLE_PRIVATE_KEY` (Settings > Secrets and variables >
-   Actions), then delete the file. Keep the keychain item: a lost key means testers must
-   install the next release by hand.
+**The key.** One secret, `SPARKLE_ED_PRIVATE_KEY` (the name Headphoner, Solmu and
+Postilaatikko use; `SPARKLE_PRIVATE_KEY` also works), the base64 private key that
+Sparkle's `bin/generate_keys -x <file>` exports. Nothing else is needed: before each
+build `scripts/sparkle_env.sh` derives the public half (`scripts/sparkle_public_key.py`)
+and `stage_bundle.py` writes it into Info.plist, then drops the private key, so the key
+that signs and the key that checks cannot drift apart. The build log says "Sparkle:
+updates on, public key …"; without the secret it warns and the app updates nothing.
+`packaging/sparkle/public-key.txt` is only for a local build without the secret. Keep a
+backup of the private key outside GitHub: a lost key means testers must install the
+next release by hand.
 
 **Each release.** The draft-release build signs the notarised .dmg and uploads
 `sparkle.json` beside it (without the secret it warns and the release stays out of the
