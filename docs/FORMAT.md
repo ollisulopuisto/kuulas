@@ -299,7 +299,7 @@ checkpoints(node TEXT PRIMARY KEY REFERENCES nodes(id),
 **Saved versions in the History answer.** `GET /api/history` puts each step's checkpoint on the
 step as `checkpoint: {name, kind, copy, created}` (`null` for an ordinary step), in the paged
 and the whole-list shape alike. `saved=1` (paged shape) pages only the steps that have one; the
-server filters so a sparse hit never runs the page dry. `save_checkpoint {name, rename?}`
+server filters so a sparse hit never runs the page dry. A checkpoint is never kept on a session marker (opened / closed, which change no state and the filter hides): saved there, it goes on the nearest real step below the marker, and opening a project moves any an older kuulas left on a marker the same way (one that step already has wins). `save_checkpoint {name, rename?}`
 (Mod+S, Shift+Mod+S) saves the head as a version unless the head already is one (a step is at
 most one saved version): the answer's `saved` is `{node, name, created, result}` with `result`
 `made`, `already` (the existing version is kept, whatever its kind) or `renamed` (only with

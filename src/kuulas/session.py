@@ -466,6 +466,7 @@ class Session(SyncSession):
         self.resume = ResumeWriter(self.package.path, enabled=not self.read_only)
         if not is_new and not self.read_only:
             self.history.session_opened()
+            self.history.settle_marker_checkpoints()
         # Background transcription (WP79): finished results are taken in at open and
         # then as they arrive; ``_finished_jobs`` keeps what this run added, to list.
         self._notices: list[dict] = []
@@ -4386,7 +4387,7 @@ def _save_checkpoint(s: Session, args: dict) -> Project:
     renames that version instead. ``made`` otherwise."""
     _check_writable(s)
     name = str(args.get("name") or "").strip() or t("history.checkpoint_default")
-    head = s.history.head
+    head = s.history.version_step()  # below the "opened" marker: the step it stands on
     held = s.history.checkpoint_map().get(head)
     if held is None:
         s.checkpoint(name)

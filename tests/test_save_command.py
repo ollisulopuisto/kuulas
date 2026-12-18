@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from kuulas import db as dbm
 from kuulas import package
 from kuulas.server import create_app
 from kuulas.session import Session
@@ -187,5 +188,52 @@ def test_read_only_project_says_so_and_writes_nothing(tmp_path):
             assert "windows-pc" in json.dumps(r.json()), name
         assert _autos(s) == []
         assert s.history.checkpoints() == []
+    finally:
+        s.close()
+
+
+def _reopened(tmp_path) -> Session:
+    """A project opened a second time: its head is the "opened" session marker."""
+    Session(tmp_path / "One.kuulas").close()
+    s = Session(tmp_path / "One.kuulas")
+    assert s.history.is_marker(s.history.head)
+    return s
+
+
+def _saved_page(client) -> list[dict]:
+    return client.get("/api/history?limit=50&saved=1").json()["nodes"]
+
+
+def test_saving_right_after_opening_lists_the_version_under_saved_versions(tmp_path):
+    # Owner, 2026-12-18: a named version saved before the first edit was not in
+    # History > Saved versions. The head was the "opened" marker, which the filter
+    # hides; the version belongs to the step the marker stands on.
+    s = _reopened(tmp_path)
+    try:
+        client = _client(s)
+        saved = _save(client, "Before edits", rename=True)
+        assert saved["result"] == "made"
+        page = _saved_page(client)
+        assert [n["checkpoint"]["name"] for n in page] == ["Before edits"]
+        assert not page[0]["is_marker"]
+        assert page[0]["id"] == saved["node"]
+        assert _save(client, "Again")["result"] == "already"
+    finally:
+        s.close()
+
+
+def test_a_version_left_on_a_marker_moves_to_its_step_when_opened(tmp_path):
+    s = _reopened(tmp_path)
+    marker = s.history.head
+    with dbm.tx(s.history.db):  # as an older kuulas stored it
+        s.history.db.execute(
+            "insert into checkpoints(node, name, kind, copy, created_utc)"
+            " values (?, 'Lost', 'manual', null, '2026-12-18T10:00:00Z')", (marker,))
+    s.close()
+    s = Session(tmp_path / "One.kuulas")
+    try:
+        page = _saved_page(_client(s))
+        assert [n["checkpoint"]["name"] for n in page] == ["Lost"]
+        assert not page[0]["is_marker"]
     finally:
         s.close()
