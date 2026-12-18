@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+<channel>
+<title>Kuulas</title>
+<item>
+<title>Kuulas 26.12.18.2</title>
+<pubDate>Fri, 18 Dec 2026 21:04:03 +0000</pubDate>
+<sparkle:version>202612182003</sparkle:version>
+<sparkle:shortVersionString>26.12.18.2</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+<link>https://github.com/ollisulopuisto/kuulas/releases/tag/v26.12.18.2-test.50377840158.1</link>
+<description>&lt;ul&gt;&lt;li&gt;&lt;b&gt;Opening a project no longer deletes a saved version.&lt;/b&gt; 26.12.18.1 moved a version saved right after opening onto the step below, and where that step already had a version it deleted the moved one, a sent copy's record with it. A send right after opening could also replace the step's own version. Now a version moves only to a free step and nothing is deleted. A version 26.12.18.1 already deleted is still in the project's automatic backups from before that opening (`kuulas restore-backup`).&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Apple-silicon test build from merged main a39e3883af3b6472b32fe691c60942cbe167ef97. App version: 26.12.18.2. Test build: v26.12.18.2-test.50377840158.1. Developer ID signed and notarized; packaged app selftest passed. Native feature/UI acceptance is still pending. This is a draft test release.&lt;/p&gt;</description>
+<enclosure url="https://github.com/ollisulopuisto/kuulas/releases/download/v26.12.18.2-test.50377840158.1/Kuulas.26.12.18.2-a39e388.dmg" length="339823146" type="application/octet-stream" sparkle:edSignature="aR8AIeCUOTMd/rIeR8GwSBVnySzbP4iIxBn6AgF1BbINHhoHAeu+EN7qyojzqCACr43cxs9fn0G6RB8ysQt3AA=="/>
+</item>
+</channel>
+</rss>
