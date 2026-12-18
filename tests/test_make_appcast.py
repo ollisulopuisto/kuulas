@@ -140,3 +140,48 @@ def test_the_record_json_round_trips(tmp_path):
                        "202612171830", "--signature",
                        f'sparkle:edSignature="{SIG}" length="1"', "--out", str(out)])
     assert json.loads(out.read_text())["edSignature"] == SIG
+
+
+# -- the public key, derived from the release secret ------------------------------------
+
+import base64  # noqa: E402
+
+import sparkle_public_key  # noqa: E402
+
+# RFC 8032, 7.1, test 1.
+SEED = bytes.fromhex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60")
+PUBLIC = bytes.fromhex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+
+
+def b64(raw: bytes) -> str:
+    return base64.b64encode(raw).decode()
+
+
+def test_the_public_key_comes_from_the_32_byte_seed_generate_keys_exports():
+    assert sparkle_public_key.public_key(b64(SEED)) == b64(PUBLIC)
+
+
+def test_the_longer_key_formats_carry_their_public_key_at_the_end():
+    # libsodium's 64-byte secret key (seed + public), Sparkle's old 96-byte export
+    # (expanded private key + public).
+    assert sparkle_public_key.public_key(b64(SEED + PUBLIC)) == b64(PUBLIC)
+    assert sparkle_public_key.public_key(b64(b"\1" * 64 + PUBLIC)) == b64(PUBLIC)
+
+
+def test_a_key_of_another_shape_is_refused():
+    with pytest.raises(SystemExit):
+        sparkle_public_key.public_key(b64(b"x" * 31))
+    with pytest.raises(SystemExit):
+        sparkle_public_key.public_key("not base64!")
+
+
+def test_the_env_key_wins_over_the_file_and_is_checked(tmp_path, monkeypatch):
+    src = tmp_path / "src"
+    (src / "packaging" / "sparkle").mkdir(parents=True)
+    monkeypatch.setenv("SPARKLE_PUBLIC_KEY", b64(PUBLIC))
+    assert stage_bundle.sparkle_public_key(src) == b64(PUBLIC)
+    monkeypatch.setenv("SPARKLE_PUBLIC_KEY", "short")
+    with pytest.raises(SystemExit):
+        stage_bundle.sparkle_public_key(src)
+    monkeypatch.setenv("SPARKLE_PUBLIC_KEY", "")
+    assert stage_bundle.sparkle_public_key(src) is None

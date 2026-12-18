@@ -99,8 +99,11 @@ jobs:
           PODCAST_SRC: ${{ github.workspace }}/podcast
           KUULAS_FFMPEG_CACHE: ${{ runner.temp }}/ffmpeg-cache
           APPLE_SIGNING_IDENTITY: "Developer ID Application: Olli Sulopuisto (LWSR8T5392)"
+          # Sparkle (WP90): only the public half reaches the build (Info.plist).
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY || secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           rm -f "$KUULAS_FFMPEG_CACHE/.fresh"
+          source scripts/sparkle_env.sh
           scripts/build_dmg.sh --out "$RUNNER_TEMP/dist"
       # Before the checksums: stapling rewrites the .dmg.
       - name: Notarise and staple the .dmg
@@ -235,8 +238,11 @@ jobs:
         PODCAST_SRC: ${{ github.workspace }}/podcast
         KUULAS_FFMPEG_CACHE: ${{ runner.temp }}/ffmpeg-cache
         APPLE_SIGNING_IDENTITY: 'Developer ID Application: Olli Sulopuisto (LWSR8T5392)'
+        # Sparkle (WP90): only the public half reaches the build (Info.plist).
+        SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY || secrets.SPARKLE_PRIVATE_KEY }}
       run: |
         rm -f "$KUULAS_FFMPEG_CACHE/.fresh"
+        source scripts/sparkle_env.sh
         scripts/build_dmg.sh --out "$RUNNER_TEMP/dist"
     - name: Notarise and staple the .dmg
       env:
@@ -281,16 +287,16 @@ jobs:
     # release is published. Without the key the release simply is not in the feed.
     - name: Sign the update for Sparkle
       env:
-        SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY || secrets.SPARKLE_PRIVATE_KEY }}
       run: |
         set -euo pipefail
-        if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
-          echo "::warning::No SPARKLE_PRIVATE_KEY secret: this release will not reach installed apps."
+        if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then
+          echo "::warning::No SPARKLE_ED_PRIVATE_KEY secret: this release will not reach installed apps."
           exit 0
         fi
         kuulas/scripts/fetch_sparkle.sh "$RUNNER_TEMP/sparkle"
         keyfile="$RUNNER_TEMP/sparkle-key"
-        (umask 077 && printf '%s' "$SPARKLE_PRIVATE_KEY" > "$keyfile")
+        (umask 077 && printf '%s' "$SPARKLE_ED_PRIVATE_KEY" > "$keyfile")
         dmg=$(ls "$RUNNER_TEMP"/dist/*.dmg)
         line=$("$RUNNER_TEMP/sparkle/bin/sign_update" --ed-key-file "$keyfile" "$dmg")
         rm -f "$keyfile"

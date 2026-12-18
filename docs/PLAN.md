@@ -4094,8 +4094,8 @@ Budget: the rail renders with no layout thrash on a state change; an edit's roun
 
 ### WP90 — Updates: Sparkle in the Mac app (owner, 2026-12-17)
 
-Status: **built 2026-12-17**; not yet run on a Mac. Needs the owner's key pair before it
-updates anything (docs/desktop.md "Updates"). Owner: "Does this app have auto update
+Status: **built 2026-12-17**; not yet run on a Mac. Needs the `SPARKLE_ED_PRIVATE_KEY` secret
+before it updates anything (docs/desktop.md "Updates"). Owner: "Does this app have auto update
 already?" (no; WP73 had left it for later), then "Let's do Sparkle."
 
 - **In the app.** `scripts/fetch_sparkle.sh` fetches Sparkle 2.6.4 (pinned checksum);
@@ -4105,7 +4105,10 @@ already?" (no; WP73 had left it for later), then "Let's do Sparkle."
   `Contents/Frameworks`: Briefcase signs the files of one folder in parallel there, and
   Sparkle's binary raced its Autoupdate (first dmg run, 50129477398). `scripts/stage_bundle.py`
   writes `SUFeedURL`, `SUPublicEDKey` and `SUEnableAutomaticChecks` into Info.plist when
-  `packaging/sparkle/public-key.txt` holds a key; without it nothing of Sparkle is there.
+  it has a public key: `SPARKLE_PUBLIC_KEY`, which `scripts/sparkle_env.sh` derives in the
+  workflow from the `SPARKLE_ED_PRIVATE_KEY` secret (owner 2026-12-18: Headphoner got
+  updates without a hand-made key file), else `packaging/sparkle/public-key.txt`; without
+  either nothing of Sparkle is there.
 - **At run time.** `src/kuulas/updater.py` starts `SPUStandardUpdaterController` on the
   main thread when the window starts: Sparkle checks once a day, shows the notes, downloads
   the .dmg, checks the EdDSA signature, replaces the app and restarts it. Help > Check for
@@ -4113,7 +4116,7 @@ already?" (no; WP73 had left it for later), then "Let's do Sparkle."
   key the page says why. `--selftest` loads the framework inside the built app, so a
   dropped or unloadable framework stops the build.
 - **At release.** The draft-release job signs the notarised .dmg with `sign_update` and the
-  `SPARKLE_PRIVATE_KEY` secret and uploads `sparkle.json` (`scripts/sparkle_item.py`)
+  `SPARKLE_ED_PRIVATE_KEY` secret and uploads `sparkle.json` (`scripts/sparkle_item.py`)
   with it. Publishing the release runs `.github/workflows/appcast.yml`:
   `scripts/make_appcast.py` writes `appcast.xml` (published releases with a record, newest
   ten builds, notes as simple HTML) to the `appcast` branch. Drafts never reach testers.

@@ -113,6 +113,11 @@ class DraftReleaseTests(unittest.TestCase):
                 )
 
 
+# A reference to the secret, not a secret.
+KEY_SECRET = (
+    "${{ secrets.SPARKLE_ED_PRIVATE_KEY || secrets.SPARKLE_PRIVATE_KEY }}")  # noqa: S105
+
+
 class SparkleWorkflowTests(unittest.TestCase):
     """WP90: the release build signs the update; publishing a release writes the feed."""
 
@@ -125,15 +130,30 @@ class SparkleWorkflowTests(unittest.TestCase):
         signing = names.index("Sign the update for Sparkle")
         require(names.index("What was built") < signing)
         require(signing < names.index("Publish draft Release directly"))
-        wanted = "${{ secrets.SPARKLE_PRIVATE_KEY }}"
-        require(sign["env"]["SPARKLE_PRIVATE_KEY"] == wanted)
+        # The name Headphoner, Solmu and Postilaatikko use; the first name still works.
+        require(sign["env"]["SPARKLE_ED_PRIVATE_KEY"] == KEY_SECRET)
         # The key reaches sign_update as a private file, never as an argument.
         require("--ed-key-file" in sign["run"])
-        require(sign["run"].count("$SPARKLE_PRIVATE_KEY") == 2)  # the test and the file
+        # Twice: the emptiness test and the private file.
+        require(sign["run"].count("$SPARKLE_ED_PRIVATE_KEY") == 2)
         require("sparkle_item.py" in sign["run"])
         publish = steps[names.index("Publish draft Release directly")]["run"]
         require("sparkle.json" in publish)
         subprocess.run(["/bin/bash", "-n"], input=sign["run"], text=True, check=True)
+
+    def test_both_builds_embed_the_public_half_of_the_secret_key(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/dmg.yml").read_text())["jobs"]
+        for name in ("dmg", "draft-release"):
+            step = next(s for s in jobs[name]["steps"]
+                        if s.get("name") == "Build the .dmg")
+            require(step["env"]["SPARKLE_ED_PRIVATE_KEY"] == KEY_SECRET)
+            run = step["run"]
+            sourced = run.index("source scripts/sparkle_env.sh")
+            require(sourced < run.index("build_dmg.sh"))
+        env = (ROOT / "scripts/sparkle_env.sh").read_text()
+        # The private key goes no further than the line that derives the public one.
+        require("unset SPARKLE_ED_PRIVATE_KEY" in env)
+        require("sparkle_public_key.py" in env)
 
     def test_the_feed_is_written_on_release_events_to_its_own_branch(self):
         workflow = yaml.safe_load((ROOT / ".github/workflows/appcast.yml").read_text())
