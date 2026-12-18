@@ -101,6 +101,13 @@ def test_same_track_repeats_are_not_echoes():
     assert len(word_echo.fold(words, RATE)) == 2
 
 
+def test_leak_cannot_join_two_real_repeats_on_the_same_track():
+    words = [w("no", "a", 1000, 80), w("no", "b", 1050, 80), w("no", "a", 1100, 80)]
+    out = word_echo.fold(words, RATE)
+    assert [(x["track"], x["s"]) for x in out] == [("a", 1000), ("a", 1100)]
+    assert out[0]["echoes"] == ["b"]
+
+
 def test_long_input_is_quick():
     words = [w(f"w{i % 97}", "abcd"[i % 4], i * 90) for i in range(30000)]
     start = time.perf_counter()
