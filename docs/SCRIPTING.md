@@ -166,6 +166,28 @@ Two things it shows that are easy to get wrong:
 `tests/test_example_remove_fillers.py` runs it on a small synthetic project, so the example
 cannot stop working without a test failing.
 
+## Proposing edits for a person to check
+
+An agent should usually **propose** cuts rather than make them. Mark each one as a cut
+candidate with a note that says why; the person then goes through the Cut candidates panel,
+previews each one and accepts or rejects it there. Nothing is cut until they do.
+
+```sh
+uv run kuulas ctl Episode.kuulas candidate_mark \
+  '{"start":111823680,"end":115262400,"note":"Pilot-fish tangent, 72 s; resumes at mä tarkoitan","author":"Claude"}'
+```
+
+- `start` and `end` are timeline frames. Take them from the words (`kuulas ctl … words`): start just
+  after the last word kept and end just before the first word kept again, so the seam falls
+  in a pause.
+- Leave out `track_id` to mark every track that plays there; that is what a cut across
+  speakers needs.
+- The panel shows "Claude: Pilot-fish tangent, 72 s"; `/api/candidates` also gives `note` and
+  `author` separately. Marking the same range again with a new note revises it (one undo
+  step). A note is one line of at most 500 characters, an author at most 40.
+- A mark is pinned to the recording, not the timeline, so it still points at the right
+  audio after the person makes other edits first.
+
 ## For an agent
 
 1. Read the catalogue to see what exists.
@@ -173,8 +195,9 @@ cannot stop working without a test failing.
    catalogue's argument names and types.
 3. Recorded material is never to be lost (PLAN.md ground rule 17): a script must not delete a
    recording or an imported file, and undoing an edit never touches the files.
-4. Say what you did. The person opens the session, sees the steps in History, and undoes or
-   adjusts what they do not want.
+4. Prefer proposing to doing: mark cuts as candidates with a note (above) and let the person
+   decide. When you do edit, say what you did. The person opens the session, sees the steps in
+   History, and undoes or adjusts what they do not want.
 
 ## Not built yet
 

@@ -2555,14 +2555,18 @@ class Session(SyncSession):
         plan = candidates.apply_plan(project, candidates.get(stored, cid), tracks, mode)
         return {**plan.preview, "tracks": list(plan.tracks)}
 
-    def candidate_mark(self, start: int, end: int, track_id: str | None = None) -> str:
+    def candidate_mark(self, start: int, end: int, track_id: str | None = None, *,
+                       note: Any = "", author: Any = "") -> str:
         """A user's candidate (D) over timeline ``[start, end)`` on ``track_id``;
-        one undo step. Returns its id (the same range marked twice is one)."""
+        one undo step. Returns its id (the same range marked twice is one).
+        ``note``/``author``: why and by whom, for the person who reviews it;
+        marking again with a different note revises it, as one more step."""
         with self.lock:
             project = self.history.state
             if track_id is not None:
                 ops._find_track(project, track_id)  # an unknown track is an EditError
-            c = candidates.mark(project, int(start), int(end), track_id)
+            c = candidates.mark(project, int(start), int(end), track_id,
+                                note=note, author=author)
             root, stored = self._candidates_store()
             new = candidates.add(stored, c)
             if new != stored:
@@ -2570,7 +2574,8 @@ class Session(SyncSession):
                 self._material_step(t("history.candidate_marked"), root,
                                     "candidate_mark", {"start": int(start),
                                                        "end": int(end),
-                                                       "track_id": track_id})
+                                                       "track_id": track_id,
+                                                       **_note_args(c)})
             return c.id
 
     # -- import ------------------------------------------------------------
@@ -4305,8 +4310,16 @@ def _candidate_mark(s: Session, args: dict) -> Project:
     except (KeyError, TypeError, ValueError):
         raise ops.EditError("error.edit.bad_arguments", name="candidate_mark",
                             detail="start, end") from None
-    s.candidate_mark(start, end, args.get("track_id"))
+    s.candidate_mark(start, end, args.get("track_id"), note=args.get("note") or "",
+                     author=args.get("author") or "")
     return s.history.state
+
+
+def _note_args(c: candidates.Candidate) -> dict:
+    """A mark's note and author for the history step's arguments, cleaned as
+    stored; nothing for a plain mark, so its step reads as before."""
+    params = candidates._note_params(c.reason)
+    return {"note": params["note"], "author": params["author"]} if params else {}
 
 
 def _against(value: float | None) -> str:
