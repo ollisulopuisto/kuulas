@@ -534,6 +534,13 @@ describe("when the words are fetched again (muted flags come from the server)", 
     assert.equal(shouldLoadWords({ ...idle, key: "K1", fetching: false }), true);
   });
 
+  test("a mic-leak change during a fetch is retried at the same edit head", () => {
+    const toggled = { ...idle, leaks: true, fetchedLeaks: false };
+    assert.equal(shouldLoadWords({ ...toggled, fetching: true }), false);
+    assert.equal(shouldLoadWords(toggled), true);
+    assert.equal(shouldLoadWords({ ...toggled, fetchedLeaks: true }), false);
+  });
+
   test("no head yet: nothing to fetch; force always fetches", () => {
     assert.equal(shouldLoadWords({ ...idle, head: null, key: "K1" }), false);
     assert.equal(shouldLoadWords({ ...idle, force: true }), true);
