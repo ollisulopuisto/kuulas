@@ -202,6 +202,9 @@ function legacyMatches(binding, event) {
 
 const EVERYWHERE = new Set(["global", "text-field"]);
 
+/** The panels of the side column: they hold names, notes and lists, not the edit. */
+const SIDE_PANELS = new Set(["side", "markers", "candidates", "clipboard"]);
+
 /**
  * The "not-..." contexts: every panel's keys except these panels' own (a panel that gives the key a
  * meaning of its own, like X and Backspace in the transcript). keymap-config.js reads the same table.
@@ -221,7 +224,9 @@ export const EXCLUDING = {
  * handled: its default is prevented, so the browser never beeps, and `onIdle(reason, event)` shows
  * why (not for a held key's repeats). Edit keys are left alone while `isModal()` (a modal dialog
  * is open). `onEdited(id, context)` is called after an edit key ran from a panel other than the
- * timeline, so the shell can hand the focus back to it.
+ * timeline, so the shell can hand the focus back to it. `changesProject(id)` names the edit keys
+ * that change the project: from a side panel those do nothing and say so (owner, 2026-12-20: a
+ * misclick beside a name field must not turn typing into cuts); a panel's own keys still work.
  * setEntries(resolved) takes the output of resolveKeymap.
  */
 export function createKeymap({
@@ -233,6 +238,7 @@ export function createKeymap({
   onEdited = null,
   onRun = null,
   isModal = () => false,
+  changesProject = null,
 } = {}) {
   const bindings = [];
   let entries = [];
@@ -259,7 +265,13 @@ export function createKeymap({
         return true;
       }
       if (!registry) return false;
-      const context = getContext();
+      const panelContext = getContext();
+      // Sidebar tabs and docked overlays can have focus without a dedicated key context.
+      // Do not let a stale or fallback timeline context turn their key presses into edits.
+      const context =
+        event.target?.closest?.(".sidebar") && !SIDE_PANELS.has(panelContext)
+          ? "side"
+          : panelContext;
       let idle = null;
       for (const entry of entries) {
         if (typing && entry.context !== "text-field") continue;
@@ -279,6 +291,11 @@ export function createKeymap({
         const edit = registry.explains?.(entry.id) ?? false;
         // Behind a modal dialog the editing keys must not touch the project.
         if (edit && isModal()) continue;
+        const shared = entry.context === "global" || EXCLUDING[entry.context] !== undefined;
+        if (edit && shared && SIDE_PANELS.has(context) && changesProject?.(entry.id)) {
+          idle = { reason: { key: "ui.edit.idle.side" } };
+          continue;
+        }
         const state = getState ? getState() : undefined;
         if (state !== undefined && !registry.can(entry.id, state)) {
           // Another entry on this key may still take it; if none does, this one says why.
@@ -297,7 +314,7 @@ export function createKeymap({
       if (idle) {
         // Handled anyway: an unhandled key is the browser's, which beeps.
         event.preventDefault();
-        if (!event.repeat) onIdle?.(registry.why(idle.id, idle.state), event);
+        if (!event.repeat) onIdle?.(idle.reason ?? registry.why(idle.id, idle.state), event);
         return true;
       }
       return false;

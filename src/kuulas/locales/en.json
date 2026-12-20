@@ -3637,6 +3637,7 @@
   "ui.music_report.copied": "Music report copied as a table.",
   "ui.edit.idle.no_project": "No project is open.",
   "ui.edit.idle.generic": "Nothing to do here.",
+  "ui.edit.idle.side": "Keys don't edit from the side panel. Click the timeline or press {key:nav.home} first.",
   "ui.edit.idle.remove": "Nothing to remove: select clips, or set a range. In: {key:mark.in}; out: {key:mark.out}.",
   "ui.edit.idle.cut": "Nothing to cut: select clips, or set a range. In: {key:mark.in}; out: {key:mark.out}.",
   "ui.edit.idle.close_gap": "No gap to close: select clips, or set a range. In: {key:mark.in}; out: {key:mark.out}.",

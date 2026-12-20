@@ -3637,6 +3637,7 @@
   "ui.music_report.copied": "Musiikkiraportti kopioitu taulukkona.",
   "ui.edit.idle.no_project": "Mikään projekti ei ole auki.",
   "ui.edit.idle.generic": "Tässä ei ole mitään tehtävää.",
+  "ui.edit.idle.side": "Sivupaneelista näppäimet eivät muokkaa. Klikkaa ensin aikajanaa tai paina {key:nav.home}.",
   "ui.edit.idle.remove": "Ei mitään poistettavaa: valitse leikkeitä tai merkitse alue. Alku: {key:mark.in}; loppu: {key:mark.out}.",
   "ui.edit.idle.cut": "Ei mitään leikattavaa: valitse leikkeitä tai merkitse alue. Alku: {key:mark.in}; loppu: {key:mark.out}.",
   "ui.edit.idle.close_gap": "Ei suljettavaa aukkoa: valitse leikkeitä tai merkitse alue. Alku: {key:mark.in}; loppu: {key:mark.out}.",

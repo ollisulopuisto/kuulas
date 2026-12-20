@@ -181,7 +181,7 @@ describe("open items from the 2026-10-21 audit", () => {
     const items = openItems(root);
     assert.equal(items.length, 5);
     for (const item of items) {
-      assert.match(item.status, /^(done|not done|partly done)/, item.title);
+      assert.match(item.status, /^(done|not done|partly done|decided otherwise)/, item.title);
       assert.ok(item.evidence.length > 0, item.title);
       for (const line of item.evidence) assert.match(line, /^`[\w./-]+:\d+`/, item.title);
     }

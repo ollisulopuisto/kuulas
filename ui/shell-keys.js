@@ -145,6 +145,8 @@ export function setupKeyboard({
     },
     // Behind a modal dialog the editing keys stay off the project.
     isModal: modalOpen,
+    // From the side panel only copying and selecting: the rest says to click the timeline.
+    changesProject: (id) => !KEEPS_FOCUS.has(id),
     // The menu that holds the command flashes, as macOS does for a key equivalent.
     onRun: (id, event) => menubar?.flash(id, event),
   });

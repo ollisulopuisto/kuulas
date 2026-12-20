@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Editing keys no longer act from the side panel.** With the focus in the inspector, History, Markers, Candidates or the clipboard, X, B, M, Backspace and the other keys that change the project do nothing and say: click the timeline or press Esc first. A misclick beside a name field no longer turns typing into cuts. Copy and select still work there; the Candidates tab keeps its own keys. The timeline and the transcript are unchanged.
+
 - **A shortcut audit table to mark up.** `docs/KEYS-AUDIT.md` lists every command with its key, its menu, the Hindenburg PRO key where one is written down, a suggested how-often class and computed warnings: clashing keys, keys awkward on a Finnish keyboard, editing commands that need Cmd, commands with no key and no menu. It also says which of the October audit's open items are done. No key has changed; mark the changes you want in the table's last column (`node scripts/make_keys_audit.mjs` regenerates it).
 
 - **View > Show Mic Leak.** Off by default. Switched on, the transcript shows the words one mic picked up from another speaker, dimmed and in italics on their own track, instead of folding them under the speaker's word with "+2"; hover one to see whose word it is. Cutting words with it on cuts the words you see. Subtitles and the transcript text always fold the leak.

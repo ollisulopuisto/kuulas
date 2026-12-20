@@ -65,7 +65,7 @@ The export options and the automixer dialog show the selection and a box, "Only 
 In the transcript a selected word range goes first; in the Clipboard filter the typed text goes first. A drag in progress, a menu or a dialog is closed before any of this. {key:nav.home} never stops playback ({key:transport.play} does) and never cancels an export or automix: use the Cancel button on its notice.
 
 ## Keys that cannot act
-An editing key (cut, delete, split, mute, copy and the rest) that has nothing to work on says why in a one-line notice and never beeps. The editing keys work from every panel except while you type or a dialog is open; after one works from a side panel, the keyboard returns to the timeline.
+An editing key (cut, delete, split, mute, copy and the rest) that has nothing to work on says why in a one-line notice and never beeps. The editing keys work from the timeline and the transcript, not while you type or a dialog is open. From the side panel (inspector, History, Markers, Candidates, clipboard) only copy and select work: the other editing keys do nothing there and say so, so a misclick beside a name field cannot cut. Click the timeline or press {key:nav.home} first.
 
 ## Help
 {key:help.open} opens help for what you are looking at; {key:help.keys} lists every key.
