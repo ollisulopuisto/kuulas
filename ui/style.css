@@ -3482,6 +3482,11 @@ input[type="text"] {
   outline: 2px solid var(--accent);
 }
 /* WP89: a word other mics also picked up (bleed), shown once: a small "+2" after it. */
+/* View > Show mic leak: a copy another mic picked up, kept in place but clearly not the speech. */
+.tx-text .w.leak {
+  opacity: 0.45;
+  font-style: italic;
+}
 .tx-text .w[data-echo]::after {
   content: attr(data-echo);
   margin-left: 2px;

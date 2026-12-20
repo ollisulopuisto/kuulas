@@ -113,3 +113,17 @@ def test_long_input_is_quick():
     start = time.perf_counter()
     word_echo.fold(words, RATE)
     assert time.perf_counter() - start < 1.0
+
+
+def test_keep_leaks_keeps_the_copies_marked_with_the_speakers_track():
+    words = [w("tunne.", "tuija", 1000), w("tunne.", "tuukka", 1025),
+             w("tunne.", "antto", 1040), w("ja", "antto", 400), w("oli", "antto", 700)]
+    words.sort(key=lambda x: x["s"])
+    folded = word_echo.fold(words, RATE)
+    kept = word_echo.fold(words, RATE, keep_leaks=True)
+    assert len(kept) == len(words)
+    leaks = [x for x in kept if x.get("leak_of")]
+    assert sorted(x["track"] for x in leaks) == ["tuija", "tuukka"]
+    assert {x["leak_of"] for x in leaks} == {"antto"}
+    speaker = next(x for x in kept if x["track"] == "antto" and x["w"] == "tunne.")
+    assert speaker["echoes"] == next(x for x in folded if x["w"] == "tunne.")["echoes"]

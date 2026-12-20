@@ -110,6 +110,8 @@ SESSION: dict[str, tuple[str, bool, list[dict]]] = {
         True, [
             _arg("indices", "list[int]", required=True, note="transcript word indices"),
             _arg("track_ids", IDS, note="default: all tracks"),
+            _arg("leaks", "bool", default=False,
+                 note="indices count the mic-leak copies too (GET /api/words?leaks=1)"),
         ]),
     "put_back": (
         "Put a removed stretch back as a ripple insert; only clips are added.", True, [

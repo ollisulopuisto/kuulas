@@ -13,6 +13,7 @@ import {
   deleteWordsPlan,
   dragSelection,
   echoMark,
+  leakMark,
   estimateHeight,
   extendTo,
   moveCursor,
@@ -630,6 +631,21 @@ describe("echoMark: the words other mics also heard", () => {
     assert.deepEqual(echoMark({ w: "tunne.", echoes: ["tuija", "tuukka"] }, nameOf, t), {
       badge: "+2",
       title: "ui.transcript.echo_title:Tuija, Tuukka",
+    });
+  });
+});
+
+describe("leakMark: a copy shown with View > Show mic leak", () => {
+  const nameOf = (id) => ({ antto: "Antto" })[id] ?? id;
+  const t = (key, values) => `${key}:${values.name}`;
+
+  test("an ordinary word has no mark", () => {
+    assert.equal(leakMark({ w: "tunne." }, nameOf, t), null);
+  });
+
+  test("a leaked copy names the speaker it came from", () => {
+    assert.deepEqual(leakMark({ w: "tunne.", leak_of: "antto" }, nameOf, t), {
+      title: "ui.transcript.leak_title:Antto",
     });
   });
 });

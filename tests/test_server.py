@@ -573,6 +573,33 @@ def test_exports_fold_mic_leak_like_the_panel(loaded, session, monkeypatch):
         assert text.count("tunne.") == 1, text
 
 
+def test_words_with_leaks_keep_the_copies_and_cut_words_counts_the_same(
+        client, loaded, session, monkeypatch):
+    """View > Show mic leak: ``/api/words?leaks=1`` keeps the leaked copies, marked with
+    ``leak_of``, and ``cut_words`` with ``leaks`` counts positions in that same list."""
+    ms = session.state.rate // 1000
+
+    def word(text, track, at_ms, index):
+        return {"w": text, "spk": "", "person": "", "s": at_ms * ms,
+                "e": (at_ms + 200) * ms, "track": track, "clip": "c", "media": "m",
+                "index": index, "muted": False}
+
+    fake = [word("ja", "antto", 300, 0), word("tunne.", "tuija", 438, 0),
+            word("tunne.", "antto", 478, 1), word("loppu", "antto", 900, 2)]
+    monkeypatch.setattr(session, "timeline_words", lambda: fake)
+    words = client.get("/api/words?leaks=1").json()["words"]
+    assert [(w["w"], w["track"], w.get("leak_of")) for w in words] == [
+        ("ja", "antto", None), ("tunne.", "tuija", "antto"),
+        ("tunne.", "antto", None), ("loppu", "antto", None)]
+    assert len(client.get("/api/words").json()["words"]) == 3
+    # Position 3 is "loppu" only in the list with the leaks.
+    r = client.post("/api/command", json={"name": "cut_words",
+                                          "args": {"indices": [3], "leaks": True}})
+    assert r.status_code == 200, r.text
+    step = session.history.nodes()[-1]
+    assert "loppu" in step["label"]
+
+
 def test_a_muted_track_leaves_no_words_but_stays_transcribed(client, loaded, session):
     media = media_id(loaded)
     client.post(f"/api/transcript/{media}", json=WORDS)

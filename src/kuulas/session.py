@@ -3731,15 +3731,17 @@ class Session(SyncSession):
 
             return list(self._memo("timeline_words", key, compute, 300))
 
-    def heard_words(self) -> list[dict]:
+    def heard_words(self, leaks: bool = False) -> list[dict]:
         """The words someone hears: ``timeline_words`` without the muted, soft-cut and
         gated ones (owner, 2026-10-21: the transcript shows only what is heard). The
         position in this list is a word's reference for ``cut_words``, and it is what
         ``GET /api/words`` returns, so the panel and the command count the same words.
         A word one mic heard from another speaker is folded under the speaker's own
-        (WP89, ``word_echo``): the kept word lists the leaked tracks in ``echoes``."""
+        (WP89, ``word_echo``): the kept word lists the leaked tracks in ``echoes``.
+        ``leaks`` (View > Show mic leak) keeps the copies, each with ``leak_of``; the
+        panel and ``cut_words`` then count positions in that longer list."""
         heard = [w for w in self.timeline_words() if not w["muted"]]
-        return word_echo.fold(heard, self.history.state.rate)
+        return word_echo.fold(heard, self.history.state.rate, keep_leaks=leaks)
 
     def search_material(self, query: str) -> list[dict]:
         """The hits of ``query`` in every transcript that the edit does not play
@@ -3924,7 +3926,7 @@ def _duck_music(s: Session, args: dict) -> Project:
 def _cut_words(s: Session, args: dict) -> Project:
     """Delete words from the audio: the stretch they cover is ripple-deleted
     on every track, so the speakers stay together."""
-    words = s.heard_words()
+    words = s.heard_words(leaks=bool(args.get("leaks")))
     chosen = sorted({int(i) for i in args.get("indices", ())})
     if not chosen:
         raise ops.EditError("error.edit.no_selection")
