@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+- **The clock shows in the transcript dock again.** The playhead time beside the transcript was hidden at every window width: it sat in the narrow strip left of the speaker names, which is too narrow for it. It now uses the whole left column in the dock's heading row, so "59:51,908" and "1:02:19,065" show in full. Alku, Loppu and Pituus under it still show only when that strip is wide enough.
+
+- **Subtitles and transcript text say a leaked word once.** The transcript panel already showed a word that several mics picked up once, with "+2"; the SRT, WebVTT, text and Markdown exports still repeated it on every track. They now fold it the same way.
+
 ## [v26.12.18.2] - 2026-12-18
 
 - **Opening a project no longer deletes a saved version.** 26.12.18.1 moved a version saved right after opening onto the step below, and where that step already had a version it deleted the moved one, a sent copy's record with it. A send right after opening could also replace the step's own version. Now a version moves only to a free step and nothing is deleted. A version 26.12.18.1 already deleted is still in the project's automatic backups from before that opening (`kuulas restore-backup`).
