@@ -811,7 +811,7 @@ waveforms, play with Space, see the playhead move.
 
 ### WP5 — Keyboard: the Hindenburg keymap
 
-Status: infrastructure done in v26.10.18.6 (data-driven keymap in `ui/keymap-default.js`, user overrides with collision reports, dispatcher with physical keys and AltGr, cheat sheet, docked palette, in-window menu bar with enabled state and modifier alternates). Editing keys wired in v26.10.18.8 (split, soft delete, cut, mute, solo, group editing, trim, nudge, select all, clip gain); still planned: copy and paste, fade at cursor, lift-cut, close gap on all tracks, Compare, move to track. Needs WP4. This is the most important UI WP (R10).
+Status: infrastructure done in v26.10.18.6 (data-driven keymap in `ui/keymap-default.js`, user overrides with collision reports, dispatcher with physical keys and AltGr, cheat sheet, docked palette, in-window menu bar with enabled state and modifier alternates). Editing keys wired in v26.10.18.8 (split, soft delete, cut, mute, solo, group editing, trim, nudge, select all, clip gain); still planned: copy and paste, fade at cursor, lift-cut, close gap on all tracks, Compare, move to track. Shortcut audit table generated 2026-12-20 (`docs/KEYS-AUDIT.md` from `scripts/make_keys_audit.mjs`, kept current by `ui/tests/keys-audit.test.js`); waiting for the owner's marks, then one change set. Needs WP4. This is the most important UI WP (R10).
 
 New files `ui/keymap.js` (the table), `ui/commands.js` (one function per
 command, each taking the store and returning nothing). `Mod` is Cmd on Mac and
