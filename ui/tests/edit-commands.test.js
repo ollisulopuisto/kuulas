@@ -183,10 +183,10 @@ describe("the editing commands", () => {
     assert.match(h.toasts[0][0], /^ui\.edit\.toast\.track_kind\.speech/);
   });
 
-  test("Alt+X is lift-cut and Alt+Mod+X closes the gap on all tracks", () => {
+  test("Alt+X is lift-cut and Shift+Alt+X closes the gap on all tracks", () => {
     const keysOf = (id) => DEFAULT_KEYMAP.find((e) => e.id === id).keys;
     assert.deepEqual(keysOf("edit.lift_cut"), { mac: "Alt+X", other: "Alt+X" });
-    assert.deepEqual(keysOf("edit.close_gap_all"), { mac: "Alt+Mod+X", other: "Alt+Mod+X" });
+    assert.deepEqual(keysOf("edit.close_gap_all"), { mac: "Shift+Alt+X", other: "Shift+Alt+X" });
   });
 
   test("lift-cut sends one clipboard_lift_cut edit and refreshes the list; Backspace stays off the clipboard", () => {

@@ -811,7 +811,7 @@ waveforms, play with Space, see the playhead move.
 
 ### WP5 — Keyboard: the Hindenburg keymap
 
-Status: infrastructure done in v26.10.18.6 (data-driven keymap in `ui/keymap-default.js`, user overrides with collision reports, dispatcher with physical keys and AltGr, cheat sheet, docked palette, in-window menu bar with enabled state and modifier alternates). Editing keys wired in v26.10.18.8 (split, soft delete, cut, mute, solo, group editing, trim, nudge, select all, clip gain); still planned: copy and paste, fade at cursor, lift-cut, close gap on all tracks, Compare, move to track. Shortcut audit table generated 2026-12-20 (`docs/KEYS-AUDIT.md` from `scripts/make_keys_audit.mjs`, kept current by `ui/tests/keys-audit.test.js`); waiting for the owner's marks, then one change set. Decided 2026-12-20: the editing keys that change the project do nothing from the side panel and say why (`ui/keys.js` SIDE_PANELS); the X family is not timeline-only. Needs WP4. This is the most important UI WP (R10).
+Status: infrastructure done in v26.10.18.6 (data-driven keymap in `ui/keymap-default.js`, user overrides with collision reports, dispatcher with physical keys and AltGr, cheat sheet, docked palette, in-window menu bar with enabled state and modifier alternates). Editing keys wired in v26.10.18.8 (split, soft delete, cut, mute, solo, group editing, trim, nudge, select all, clip gain); still planned: copy and paste, fade at cursor, lift-cut, close gap on all tracks, Compare, move to track. Shortcut audit table generated 2026-12-20 (`docs/KEYS-AUDIT.md` from `scripts/make_keys_audit.mjs`, kept current by `ui/tests/keys-audit.test.js`); waiting for the owner's marks, then one change set. Decided 2026-12-20: the editing keys that change the project do nothing from the side panel and say why (`ui/keys.js` SIDE_PANELS); the X family is not timeline-only. Free from sync moved from U to Alt+U (owner 2026-12-20). Modifier rule (owner 2026-12-20): Shift = bigger, Alt = finer or alternative, Shift+Alt = all tracks; split all moved from Shift+B to Shift+Alt+B and close gap on all tracks from Alt+Mod+X to Shift+Alt+X (that also ends the Windows Ctrl+Alt = AltGr clash on it). Needs WP4. This is the most important UI WP (R10).
 
 New files `ui/keymap.js` (the table), `ui/commands.js` (one function per
 command, each taking the store and returning nothing). `Mod` is Cmd on Mac and
@@ -834,7 +834,7 @@ record mode (only the log keys). Changes to the table below, which the
 collision test must accept:
 
 - split **B** (alias Mod+B); cut and close gap **X** (Mod+X); cut this
-  track only **Shift+X**; lift-cut (copy, soft delete, gap kept) **Alt+X**; close gap on all tracks **Alt+Mod+X**
+  track only **Shift+X**; lift-cut (copy, soft delete, gap kept) **Alt+X**; close gap on all tracks **Shift+Alt+X** (was Alt+Mod+X; Shift+Alt = all tracks, owner 2026-12-20)
 - mute clips **N** (Alt+Mod+M); fade **G** (Mod+F); clip gain **+ / -** on a
   selection (Shift+Mod+↑/↓), with time zoom on = / - only when nothing is
   selected; group editing **E** (Mod+G)

@@ -252,20 +252,24 @@ describe("resolving a menu", () => {
 });
 
 describe("held modifiers", () => {
-  test("holding Shift swaps Edit's Split item for its Shift alternate, and back", () => {
+  test("holding Shift+Alt swaps Edit's Split item for its all-tracks alternate, and back", () => {
     const base = find(make(), "edit.split");
     assert.equal(base.keys, "B");
-    const held = find(make({ held: { shift: true } }), "edit.split");
+    assert.equal(find(make({ held: { shift: true } }), "edit.split").id, "edit.split");
+    const held = find(make({ held: { shift: true, alt: true } }), "edit.split");
     assert.equal(held.id, "edit.split_all");
     assert.equal(held.baseId, "edit.split");
     assert.equal(held.alternate, true);
-    assert.equal(held.keys, "Shift+B");
+    assert.equal(held.keys, "Alt+Shift+B");
     assert.equal(held.enabled, true);
     assert.equal(find(make({ held: {} }), "edit.split").keys, "B");
   });
 
   test("the alternate's own enabled state counts", () => {
-    const held = find(make({ held: { shift: true }, planned: ["edit.split_all"] }), "edit.split");
+    const held = find(
+      make({ held: { shift: true, alt: true }, planned: ["edit.split_all"] }),
+      "edit.split",
+    );
     assert.equal(held.id, "edit.split_all");
     assert.equal(held.enabled, false); // planned in this fixture
   });
