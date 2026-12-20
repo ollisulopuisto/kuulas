@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **One rule for the modifiers.** Shift is the bigger version, Alt the finer or alternative one, Shift+Alt the all-tracks one. So split on all tracks is now Shift+Alt+B (was Shift+B) and close the gap on all tracks is Shift+Alt+X (was Alt+Cmd+X, which on a Finnish Windows keyboard is AltGr+X).
+
 - **Free from sync is Alt+U.** It was U; plain U is now unbound, so a stray U no longer frees clips from sync.
 
 - **Editing keys no longer act from the side panel.** With the focus in the inspector, History, Markers, Candidates or the clipboard, X, B, M, Backspace and the other keys that change the project do nothing and say: click the timeline or press Esc first. A misclick beside a name field no longer turns typing into cuts. Copy and select still work there; the Candidates tab keeps its own keys. The timeline and the transcript are unchanged.

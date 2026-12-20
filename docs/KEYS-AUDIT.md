@@ -25,7 +25,7 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | (b) Finnish: needs AltGr | 0 |
 | (b) Finnish: needs Shift+digit | 1 |
 | (b) Windows Finnish: Ctrl+Alt+key is AltGr there (check on a PC) | 2 |
-| (c) Editing command with only a Mod key (single keys first) | 16 |
+| (c) Editing command with only a Mod key (single keys first) | 15 |
 | (d) No key and in no menu (every command in a menu) | 0 |
 | Use suggestion: frequent, but no plain key (plain key?) | 7 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
@@ -40,35 +40,35 @@ The P1 items still open in ROADMAP "Shortcut audit decisions", checked against t
 
 Status: decided otherwise (owner 2026-12-20): not timeline-only. The editing keys (the X family with them) work from the timeline and the transcript; from the side panel the ones that change the project do nothing and say why, so a misclick beside a name field cannot cut.
 
-- `ui/keymap-default.js:843` edit.remove: X, context not-transcript
-- `ui/keymap-default.js:850` edit.remove_track: no key, context not-transcript
-- `ui/keymap-default.js:856` edit.cut: Mod+X, context not-transcript
-- `ui/keymap-default.js:862` edit.cut_track: Shift+Mod+X, context global
-- `ui/keymap-default.js:868` edit.lift_cut: Alt+X, context global
-- `ui/keymap-default.js:874` edit.close_gap_all: Alt+Mod+X, context global
-- `ui/keymap-default.js:7` the keymap's note: the editing keys are global
+- `ui/keymap-default.js:847` edit.remove: X, context not-transcript
+- `ui/keymap-default.js:854` edit.remove_track: no key, context not-transcript
+- `ui/keymap-default.js:860` edit.cut: Mod+X, context not-transcript
+- `ui/keymap-default.js:866` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:872` edit.lift_cut: Alt+X, context global
+- `ui/keymap-default.js:878` edit.close_gap_all: Shift+Alt+X, context global
+- `ui/keymap-default.js:11` the keymap's note: the editing keys are global
 - `ui/keys.js:206` the side panels, where they say why instead
 
 ### Shift+X unbound
 
 Status: done: no command has Shift+X (owner 2026-10-22: keep it free); cut this track only is Shift+Mod+X, remove on this track has no key.
 
-- `ui/keymap-default.js:849` edit.remove_track has no key
-- `ui/keymap-default.js:862` edit.cut_track: Shift+Mod+X, context global
-- `ui/tests/keymap-default.test.js:230` the test that keeps it free
+- `ui/keymap-default.js:853` edit.remove_track has no key
+- `ui/keymap-default.js:866` edit.cut_track: Shift+Mod+X, context global
+- `ui/tests/keymap-default.test.js:239` the test that keeps it free
 
 ### Alt+U for free from sync
 
 Status: done
 
-- `ui/keymap-default.js:1304` sync.free: Alt+U, context timeline
+- `ui/keymap-default.js:1308` sync.free: Alt+U, context timeline
 
 ### Alt+B for split-all
 
-Status: not done: split on all tracks is Shift+B; Alt+B is free.
+Status: not done: split on all tracks is Shift+Alt+B; Alt+B is free.
 
-- `ui/keymap-default.js:831` edit.split_all: Shift+B, context global
-- `ui/keymap-default.js:807` edit.split: B or Mod+B, context global
+- `ui/keymap-default.js:835` edit.split_all: Shift+Alt+B, context global
+- `ui/keymap-default.js:811` edit.split: B or Mod+B, context global
 
 ### Escape per mode
 
@@ -153,7 +153,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `edit.remove_track` | Delete and close the gap on this track only | Edit > Delete and cut |  | not-transcript |  | rare |  |  |
 | `edit.cut_track` | Cut to the clipboard, this track only | Edit > Delete and cut | Shift+Mod+X | global | Shift+Mod+X | occasional | editing, Mod key only |  |
 | `edit.lift_cut` | Lift-cut: copy and leave the gap | Edit > Delete and cut | Alt+X | global |  | frequent: plain key? |  |  |
-| `edit.close_gap_all` | Close the gap on all tracks | Edit > Delete and cut | Alt+Mod+X | global |  | occasional | editing, Mod key only |  |
+| `edit.close_gap_all` | Close the gap on all tracks | Edit > Delete and cut | Shift+Alt+X | global |  | occasional |  |  |
 | `range.scope_toggle` | Range operations: all tracks / selected tracks only | Edit | A | timeline | Mod+G (group editing) | frequent |  |  |
 | `panel.show_clipboard` | Show Clipboard | Edit > Clipboard; View > Side panel | Mod+4 | global |  | occasional |  |  |
 | `edit.preview_clipboard` | Play clipboard entry | Edit > Clipboard |  | global |  | rare |  |  |
@@ -255,7 +255,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | Command | Name | Menu | Key | Where | Hindenburg PRO | Use (suggested) | Flags | Change to |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `edit.split` | Split at the playhead | Clip; Help > Getting started | B or Mod+B | global | Mod+B | frequent |  |  |
-| `edit.split_all` | Split on all tracks | Clip | Shift+B | global |  | occasional |  |  |
+| `edit.split_all` | Split on all tracks | Clip | Shift+Alt+B | global |  | occasional |  |  |
 | `edit.merge` | Merge clips | Clip | Shift+Mod+M | global | Shift+Mod+M (R) | occasional | editing, Mod key only |  |
 | `edit.trim_start` | Trim start to the playhead | Clip > Trim, nudge and move | Q | global | Q | frequent |  |  |
 | `edit.trim_end` | Trim end to the playhead | Clip > Trim, nudge and move | W | global | W | frequent |  |  |

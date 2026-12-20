@@ -108,12 +108,12 @@ describe("a key that cannot act says why instead of beeping", () => {
     );
   });
 
-  test("the same for Backspace, Mod+X, Alt+X, Alt+Mod+X, Mod+C, B, H and G", () => {
+  test("the same for Backspace, Mod+X, Alt+X, Shift+Alt+X, Mod+C, B, H and G", () => {
     const keys = [
       [{ key: "Backspace", code: "Backspace" }, "edit.delete"],
       [{ key: "x", code: "KeyX", ctrlKey: true }, "edit.cut"],
       [{ key: "x", code: "KeyX", altKey: true }, "edit.lift_cut"],
-      [{ key: "x", code: "KeyX", altKey: true, ctrlKey: true }, "edit.close_gap_all"],
+      [{ key: "x", code: "KeyX", altKey: true, shiftKey: true }, "edit.close_gap_all"],
       [{ key: "c", code: "KeyC", ctrlKey: true }, "edit.copy"],
       [{ key: "b", code: "KeyB" }, "edit.split"],
       [{ key: "h", code: "KeyH" }, "clip.quick_mute"],
@@ -176,7 +176,7 @@ describe("the editing keys work from the timeline and transcript, not from the s
     [{ key: "x", code: "KeyX" }, "edit.remove"],
     [{ key: "x", code: "KeyX", altKey: true }, "edit.lift_cut"],
     [{ key: "x", code: "KeyX", ctrlKey: true, shiftKey: true }, "edit.cut_track"],
-    [{ key: "x", code: "KeyX", ctrlKey: true, altKey: true }, "edit.close_gap_all"],
+    [{ key: "x", code: "KeyX", shiftKey: true, altKey: true }, "edit.close_gap_all"],
     [{ key: "q", code: "KeyQ" }, "edit.trim_start"],
     [{ key: "m", code: "KeyM" }, "clip.mute"],
     [{ key: "Backspace", code: "Backspace" }, "edit.delete"],

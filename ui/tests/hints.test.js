@@ -58,15 +58,15 @@ describe("status-bar hints", () => {
     assert.equal(rows[0].keys, "<P>");
   });
 
-  test("with Shift held the hints show the shifted commands", () => {
+  test("with Shift+Alt held the hints show the all-tracks commands", () => {
     const rows = hints("timeline", {
-      held: { shift: true },
+      held: { shift: true, alt: true },
       ready: ["transport.play", "edit.split", "edit.split_all", "panel.next", "panel.previous"],
     });
     const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
     assert.ok(byId["edit.split_all"]);
     assert.equal(byId["edit.split_all"].alternate, true);
-    assert.equal(byId["edit.split_all"].keys, "<Shift+B>");
+    assert.equal(byId["edit.split_all"].keys, "<Shift+Alt+B>");
   });
 
   test("an unknown panel has no hints", () => {

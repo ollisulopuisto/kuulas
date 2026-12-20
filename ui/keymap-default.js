@@ -1,4 +1,8 @@
 // The default keymap, as data. One entry per command id:
+// Modifier rule (owner, 2026-12-20): Shift is the bigger version (a longer step, the whole track,
+// the reverse), Alt the finer or alternative one (10 ms, lift-cut that keeps the gap, loop, free
+// from sync), Shift+Alt the all-tracks one (split all B, close gap X, select to the end). Mod is
+// for app and file commands and aliases.
 //   keys     the combos per platform (a string, a list of aliases, or null for no key).
 //            "Mod" is Cmd on a Mac and Ctrl elsewhere; see keys.js for the grammar.
 //   context  where it works: "global" (any panel, not while typing), "timeline",
@@ -26,7 +30,7 @@
 // No default is on [ or ] (owner, 2026-10-19: they need AltGr/Option+8/9 on a Finnish keyboard):
 // Alt+Down/Up step candidates, Alt+Mod+Shift+Left/Right the views (Alt+Shift+Arrow is pan),
 // F7 / Shift+F7 the drift list (not N: it sits between B split and M mute, owner 2026-10-19). keys.js still parses "[" and "]" so a user's own override works. F2 renames. Alt+X is lift-cut
-// (copy, then soft delete, gap kept), Alt+Mod+X closes the gap on all tracks (ripple, no
+// (copy, then soft delete, gap kept), Shift+Alt+X closes the gap on all tracks (ripple, no
 // clipboard). Parked and so not bound: Clean up cuts, Compare. The clipboard (WP46): X cuts to it,
 // Mod+C copies only, Backspace never touches it; Mod+V pastes (insert), Alt+Mod+V
 // overwrites, Shift+Mod+V inserts on the current track.
@@ -829,7 +833,7 @@ export const DEFAULT_KEYMAP = [
   },
   {
     id: "edit.split_all",
-    keys: { mac: "Shift+B", other: "Shift+B" },
+    keys: { mac: "Shift+Alt+B", other: "Shift+Alt+B" },
     context: "global",
     labelKey: "cmd.edit.split_all",
   },
@@ -872,7 +876,7 @@ export const DEFAULT_KEYMAP = [
   },
   {
     id: "edit.close_gap_all",
-    keys: { mac: "Alt+Mod+X", other: "Alt+Mod+X" },
+    keys: { mac: "Shift+Alt+X", other: "Shift+Alt+X" },
     context: "global",
     labelKey: "cmd.edit.close_gap_all",
   },
