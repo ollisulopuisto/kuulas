@@ -1800,9 +1800,10 @@ def create_app(session, engine, *, language: str | None = None,
     # -- words ---------------------------------------------------------------
 
     @app.get("/api/words")
-    def get_words():
+    def get_words(leaks: int = 0):
         # Only what is heard: muted, soft-cut and gated words are not in the transcript.
-        words = session.heard_words()
+        # ``leaks=1`` (View > Show mic leak) keeps the copies other mics picked up.
+        words = session.heard_words(leaks=bool(leaks))
         body: dict[str, Any] = {"words": words}
         transcribed = session.transcribed_media()
         if transcribed:

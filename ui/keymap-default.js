@@ -102,6 +102,12 @@ export const DEFAULT_KEYMAP = [
     context: "global",
     labelKey: "cmd.view.clip_words",
   },
+  {
+    id: "view.show_mic_leak",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.view.show_mic_leak",
+  },
   ...["both", "desaturate", "dim"].map((style) => ({
     id: `view.inactive_${style}`,
     keys: { mac: null, other: null },

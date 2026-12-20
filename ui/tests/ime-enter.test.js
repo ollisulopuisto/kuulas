@@ -135,7 +135,7 @@ const GUARDED = {
   "timeline.js": [2111],
   "tracks.js": [128, 169, 1118],
 
-  "transcript.js": [1234, 1499],
+  "transcript.js": [1241, 1506],
 };
 
 describe("every flagged Enter handler guards IME composition", () => {

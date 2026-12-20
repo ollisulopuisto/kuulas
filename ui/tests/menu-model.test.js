@@ -42,6 +42,7 @@ function make({ platform = "other", overrides = {}, state = {}, planned = [], he
   registry.register("edit.split", () => {});
   registry.register("edit.split_all", () => {});
   registry.register("view.clip_words", () => {});
+  registry.register("view.show_mic_leak", () => {});
   for (const id of ["auto", "fi", "en"]) registry.register(`view.language_${id}`, () => {});
   for (const id of ["both", "desaturate", "dim"])
     registry.register(`view.inactive_${id}`, () => {});
@@ -90,6 +91,14 @@ describe("the menu data", () => {
     assert.equal(find2({ showClipWords: false }).checked, false);
     assert.equal(find2({}).checked, true);
     assert.equal(find(make(), "edit.undo").checked, undefined);
+  });
+
+  test("View has Show mic leak, unchecked unless switched on", () => {
+    const view = MENU.find((top) => top.id === "view");
+    assert.ok(menuTargets([view]).includes("view.show_mic_leak"));
+    const at = (state) => find(make({ state }), "view.show_mic_leak");
+    assert.equal(at({}).checked, false);
+    assert.equal(at({ showMicLeak: true }).checked, true);
   });
 
   test("View > Language shows the stored choice checked, Automatic when none", () => {

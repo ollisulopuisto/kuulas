@@ -110,6 +110,7 @@ export function registerAppCommands(registry, { actions, app }) {
   def("view.toolbar_reset", () => actions.resetToolbar());
   def("view.toolbar_add", () => actions.addToolbarButton());
   def("view.clip_words", () => actions.toggleClipWords());
+  def("view.show_mic_leak", () => actions.toggleMicLeak());
   def("view.follow", () => actions.toggleFollow(), hasProject);
   def("view.show_playhead", () => actions.showPlayhead(), hasProject);
   // Focus mode (WP28): what you see; Alt+Shift+F also solos. The two switches are preferences.

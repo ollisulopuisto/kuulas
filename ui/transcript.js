@@ -39,6 +39,7 @@ import {
   estimateHeight,
   extendTo,
   LOW_CONFIDENCE,
+  leakMark,
   moveCursor,
   noSelection,
   offsetsOf,
@@ -689,6 +690,12 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       if (echo) {
         span.dataset.echo = echo.badge;
         span.title = echo.title;
+      }
+      // View > Show mic leak: a copy another mic picked up, dimmed, naming the speaker.
+      const leak = leakMark(words[i], nameOfTrack, t);
+      if (leak) {
+        span.classList.add("leak");
+        span.title = leak.title;
       }
       wordNodes.set(i, span);
       text.append(span);
@@ -1576,6 +1583,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       wasPlaying = playback.wasPlaying;
       if (playback.paused !== paused) setPaused(playback.paused);
       if (touched("head", "serverMutedKey")) void loadWords();
+      else if (touched("showMicLeak")) void loadWords(true);
       if (touched("focusMode", "focusHideOthers")) refocus(state);
       const key = `${state.wordsHead}|${state.words?.length}|${state.project?.rate}|${state.project?.tracks?.map((x) => x.id + x.speaker + x.name).join()}|${JSON.stringify(state.people ?? {})}|${JSON.stringify(state.project?.placeholders ?? [])}|${state.pauseBreak}`;
       if (state.words !== words || key !== lastKey) {

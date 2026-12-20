@@ -811,7 +811,7 @@ waveforms, play with Space, see the playhead move.
 
 ### WP5 — Keyboard: the Hindenburg keymap
 
-Status: infrastructure done in v26.10.18.6 (data-driven keymap in `ui/keymap-default.js`, user overrides with collision reports, dispatcher with physical keys and AltGr, cheat sheet, docked palette, in-window menu bar with enabled state and modifier alternates). Editing keys wired in v26.10.18.8 (split, soft delete, cut, mute, solo, group editing, trim, nudge, select all, clip gain); still planned: copy and paste, fade at cursor, lift-cut, close gap on all tracks, Compare, move to track. Needs WP4. This is the most important UI WP (R10).
+Status: infrastructure done in v26.10.18.6 (data-driven keymap in `ui/keymap-default.js`, user overrides with collision reports, dispatcher with physical keys and AltGr, cheat sheet, docked palette, in-window menu bar with enabled state and modifier alternates). Editing keys wired in v26.10.18.8 (split, soft delete, cut, mute, solo, group editing, trim, nudge, select all, clip gain); still planned: copy and paste, fade at cursor, lift-cut, close gap on all tracks, Compare, move to track. Shortcut audit table generated 2026-12-20 (`docs/KEYS-AUDIT.md` from `scripts/make_keys_audit.mjs`, kept current by `ui/tests/keys-audit.test.js`); waiting for the owner's marks, then one change set. Needs WP4. This is the most important UI WP (R10).
 
 New files `ui/keymap.js` (the table), `ui/commands.js` (one function per
 command, each taking the store and returning nothing). `Mod` is Cmd on Mac and
@@ -4149,12 +4149,20 @@ show because the leak keeps the track open. The fix is in the view, not the audi
   count the same list.
 - The panel shows a small "+2" after the word, its tooltip names the tracks
   (`echoMark`, `ui.transcript.echo_title`).
-- Not done: a View toggle to show the leaked words, folding in the subtitle and text
-  exports (they read `timeline_words`), using the track levels instead of the word density
-  to pick the speaker, and a "close the leaks" command that gates those stretches (it
-  changes audio: its own step, owner to decide).
-- Tests: `tests/test_word_echo.py`, `test_words_fold_mic_leak_under_the_speaker` in
-  `tests/test_server.py`, `echoMark` in `ui/tests/transcript-model.test.js`.
+- Built 2026-12-20: View > Show Mic Leak (`view.show_mic_leak`, off by default,
+  remembered per user). `fold(keep_leaks=True)` keeps the copies in place, each with
+  `leak_of` (the speaker's track); `GET /api/words?leaks=1` and `cut_words {leaks: true}`
+  count positions in that longer list, and the UI sends the flag with both (`api.js`
+  `setWordLeaks`). The panel dims a copy and names the speaker (`leakMark`). The subtitle
+  and text exports read `heard_words`, so they always fold.
+- Not done: using the track levels instead of the word density to pick the speaker, and a
+  "close the leaks" command that gates those stretches (it changes audio: its own step,
+  owner to decide).
+- Tests: `tests/test_word_echo.py`, `test_words_fold_mic_leak_under_the_speaker`,
+  `test_words_with_leaks_keep_the_copies_and_cut_words_counts_the_same` and
+  `test_exports_fold_mic_leak_like_the_panel` in `tests/test_server.py`, `echoMark` and
+  `leakMark` in `ui/tests/transcript-model.test.js`, the menu item in
+  `ui/tests/menu-model.test.js`, the request in `ui/tests/api.test.js`.
 
 ### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)
 

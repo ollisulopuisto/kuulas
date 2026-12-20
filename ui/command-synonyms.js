@@ -440,6 +440,7 @@ export const SYNONYMS = {
   "view.follow": ["follow", "autoscroll", "scroll with playback", "seuraa", "seuranta"],
   "view.show_playhead": ["find playhead", "where am i", "back to cursor", "toistokohta", "kursori"],
   "view.clip_words": ["captions in clips", "text in clips", "sanat", "teksti"],
+  "view.show_mic_leak": ["bleed", "echo", "leaked words", "vuoto", "kaiku", "mikkivuoto"],
   "view.focus": [
     "focus mode",
     "enlarge track",

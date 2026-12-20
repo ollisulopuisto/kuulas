@@ -84,6 +84,7 @@ jobs:
               - 'ui/**'
               - 'src/kuulas/locales/**'
               - 'docs/KEYS.md'
+              - 'docs/KEYS-AUDIT.md'
               - 'docs/design/**'
               - 'scripts/**/*.mjs'
               - '.github/workflows/**'

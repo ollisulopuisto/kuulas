@@ -37,10 +37,11 @@ def _norm(text: str) -> str:
     return _PUNCT.sub("", text.casefold())
 
 
-def fold(words: list[dict], rate: float) -> list[dict]:
+def fold(words: list[dict], rate: float, *, keep_leaks: bool = False) -> list[dict]:
     """``words`` (time order, each ``{"w", "track", "s", ...}`` in frames at ``rate``)
     without the leaked copies; a kept word that had copies is a new dict with ``echoes``
-    (their tracks in time order)."""
+    (their tracks in time order). ``keep_leaks`` (View > Show mic leak) keeps the copies
+    in place instead, each a new dict with ``leak_of``: the speaker's track."""
     n = len(words)
     if n < 2 or rate <= 0:
         return list(words)
@@ -113,20 +114,22 @@ def fold(words: list[dict], rate: float) -> list[dict]:
         lo, hi = starts[i] - around, starts[i] + around
         return bisect_right(at, hi) - bisect_left(at, lo)
 
-    drop: set[int] = set()
+    drop: dict[int, object] = {}  # a leaked copy -> the speaker's track
     echoes_of: dict[int, list] = {}
     for members in groups.values():
         if len(members) < 2:
             continue
         keep = max(members, key=lambda i: (speech_around(i), -starts[i], -i))
         others = [i for i in members if i != keep]
-        drop.update(others)
+        drop.update(dict.fromkeys(others, tracks[keep]))
         others.sort(key=lambda i: (starts[i], i))
         echoes_of[keep] = [tracks[i] for i in others]
 
     out = []
     for i, word in enumerate(words):
         if i in drop:
+            if keep_leaks:
+                out.append({**word, "leak_of": drop[i]})
             continue
         out.append({**word, "echoes": echoes_of[i]} if i in echoes_of else word)
     return out

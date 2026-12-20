@@ -768,6 +768,19 @@ function toggleClipWords() {
   showNotice(t(on ? "ui.clip_words.on" : "ui.clip_words.off"), "ok");
 }
 
+// View > Show mic leak (WP89): the words other mics picked up stay in the transcript, dimmed.
+// Off by default, remembered per user; the words are fetched again when it changes.
+const MIC_LEAK_KEY = "showMicLeak";
+setState({ showMicLeak: prefs.get(MIC_LEAK_KEY) === "on" });
+api.setWordLeaks(getState().showMicLeak === true);
+function toggleMicLeak() {
+  const on = getState().showMicLeak !== true;
+  api.setWordLeaks(on);
+  setState({ showMicLeak: on });
+  prefs.set(MIC_LEAK_KEY, on ? "on" : "off");
+  showNotice(t(on ? "ui.mic_leak.on" : "ui.mic_leak.off"), "ok");
+}
+
 // Workspaces (workspace-model.js): Materiaalit, Editointi, Äänet. Each remembers its own layout
 // per user: the side panel shown or hidden and its tab and width, the transcript shown or hidden
 // and its height. The workspace a project was left in comes back with its view memory. Before
@@ -1172,6 +1185,7 @@ const actions = {
   toggleDragMode: () => toggleDragMode(),
   toggleWheelMode: () => toggleWheelMode(),
   toggleClipWords: () => toggleClipWords(),
+  toggleMicLeak: () => toggleMicLeak(),
   toggleFollow: () => followEvent({ type: "toggle" }),
   showPlayhead: () => followEvent({ type: "show" }),
   toggleFocus: (options) => toggleFocus(options),
@@ -1862,8 +1876,10 @@ const keyboard = setupKeyboard({
         showNotice(t("ui.scope.none_selected"), "warn");
         return Promise.resolve(false);
       }
+      // The positions count the mic-leak copies while they are shown.
+      const leaks = api.wordLeaksShown();
       return api
-        .command("cut_words", { indices, track_ids: scope.tracks })
+        .command("cut_words", { indices, track_ids: scope.tracks, leaks })
         .then((response) => {
           apply(response);
           return true;

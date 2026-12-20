@@ -2,7 +2,7 @@
 // ("The string did not match the expected pattern." in Safari): now it names the request.
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
-import { ApiError, getClipboard } from "../api.js";
+import { ApiError, getClipboard, getWords, setWordLeaks } from "../api.js";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -44,5 +44,21 @@ describe("a server answer that is not JSON", () => {
       assert.equal(error.message, "Internal Server Error");
       return true;
     });
+  });
+});
+
+describe("the words with or without the mic-leak copies", () => {
+  test("asks for the copies only while View > Show mic leak is on", async () => {
+    const asked = [];
+    globalThis.fetch = (path) => {
+      asked.push(path);
+      return Promise.resolve(new Response(JSON.stringify({ words: [] }), { status: 200 }));
+    };
+    await getWords();
+    setWordLeaks(true);
+    await getWords();
+    setWordLeaks(false);
+    await getWords();
+    assert.deepEqual(asked, ["/api/words", "/api/words?leaks=1", "/api/words"]);
   });
 });

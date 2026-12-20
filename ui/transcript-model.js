@@ -540,6 +540,15 @@ export function transcribedMedia(state, words) {
 }
 
 /**
+ * View > Show mic leak: a copy of `leak_of`'s word that this track's mic picked up (bleed).
+ * -> { title } or null. Shown dimmed; the speaker's word keeps its "+N".
+ */
+export function leakMark(word, nameOf, t) {
+  if (!word?.leak_of) return null;
+  return { title: t("ui.transcript.leak_title", { name: nameOf(word.leak_of) }) };
+}
+
+/**
  * WP89: the mark of a word that other mics also picked up (bleed), which the server folded
  * under the speaker's (`echoes`: those tracks). -> { badge: "+2", title } or null.
  */
