@@ -55,13 +55,13 @@ Status: done: no command has Shift+X (owner 2026-10-22: keep it free); cut this 
 
 - `ui/keymap-default.js:849` edit.remove_track has no key
 - `ui/keymap-default.js:862` edit.cut_track: Shift+Mod+X, context global
-- `ui/tests/keymap-default.test.js:228` the test that keeps it free
+- `ui/tests/keymap-default.test.js:230` the test that keeps it free
 
 ### Alt+U for free from sync
 
-Status: not done: free from sync is U; Alt+U is free.
+Status: done
 
-- `ui/keymap-default.js:1304` sync.free: U, context timeline
+- `ui/keymap-default.js:1304` sync.free: Alt+U, context timeline
 
 ### Alt+B for split-all
 
@@ -135,7 +135,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `sync.resync` | Sync selected clips to the anchor | Edit > Sync back | R or Alt+Mod+R | timeline | Alt+Mod+R | frequent |  |  |
 | `sync.resync_all` | Resync all drifting clips | Edit > Sync back |  | global |  | rare |  |  |
 | `sync.resync_range` | Resync the range | Edit > Sync back |  | global |  | rare |  |  |
-| `sync.free` | Free from sync / link again | Edit > Sync back | U | timeline |  | occasional |  |  |
+| `sync.free` | Free from sync / link again | Edit > Sync back | Alt+U | timeline |  | occasional |  |  |
 | `sync.free_all` | Free all drifting clips | Edit > Sync back |  | global |  | rare |  |  |
 | `sync.accept_range` | Accept the offsets in the range | Edit > Sync back |  | global |  | rare |  |  |
 | `sync.send_home` | Put back on its original track | Edit > Sync back | Shift+U | timeline |  | occasional |  |  |

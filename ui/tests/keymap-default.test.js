@@ -166,9 +166,11 @@ describe("the owner's decisions", () => {
     assert.deepEqual(keysOf("nav.tab_target_cycle"), ["Shift+T"]);
   });
 
-  test("sync: U frees, F7 and Shift+F7 step the drift list in the Markers tab, the rest has no key", () => {
+  test("sync: Alt+U frees (owner 2026-12-20; plain U stays free), F7 and Shift+F7 step the drift list in the Markers tab, the rest has no key", () => {
     const contextOf = (id) => DEFAULT_KEYMAP.find((entry) => entry.id === id).context;
-    assert.deepEqual(keysOf("sync.free"), ["U"]);
+    assert.deepEqual(keysOf("sync.free"), ["Alt+U"]);
+    assert.deepEqual(keysOf("sync.free", "mac"), ["Alt+U"]);
+    assert.ok(!DEFAULT_KEYMAP.some((e) => asList(e.keys.other).includes("U")), "U is unbound");
     assert.equal(contextOf("sync.free"), "timeline");
     assert.deepEqual(keysOf("sync.drift_next"), ["F7"]);
     assert.deepEqual(keysOf("sync.drift_previous"), ["Shift+F7"]);

@@ -1302,7 +1302,8 @@ export const DEFAULT_KEYMAP = [
   },
   {
     id: "sync.free",
-    keys: { mac: "U", other: "U" },
+    // Alt+U, not U (owner 2026-12-20): Alt is the "let go" variant; plain U stays free.
+    keys: { mac: "Alt+U", other: "Alt+U" },
     context: "timeline",
     labelKey: "cmd.sync.free",
   },
