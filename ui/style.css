@@ -733,6 +733,10 @@ button.chip {
   display: grid;
   grid-template-rows: repeat(3, 24px);
   margin-left: var(--space-5);
+}
+/* The frame is the rows', not the column's: with the rows hidden (too narrow, below) nothing of
+   them shows, not even an empty box under the clock. */
+.rcol > .mrow {
   border-left: 1px solid var(--border-subtle);
   background: var(--surface-sunken);
 }
@@ -5384,15 +5388,21 @@ legend.form-heading {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: calc(var(--heads-col) - var(--tx-speaker-w) - var(--space-7));
+  /* The clock sits in the heading row, where the whole heads column is free: it takes that
+     width (it was the sliver below and so hidden at every window width, 2026-12-20). */
+  width: var(--heads-col);
   max-height: 100%;
   overflow: hidden;
-  /* Its width is what the heads column leaves beside the speaker names, often a sliver:
-     below the clock's own width it shows nothing rather than a clipped "0:". */
+}
+/* Alku / Loppu / Pituus sit under the heading, beside the speaker names: their width is what
+   the heads column leaves there, often a sliver, and below their own width they show nothing
+   rather than a clipped "0:". */
+.tx-numbers .rcol {
+  width: calc(var(--heads-col) - var(--tx-speaker-w) - var(--space-7));
   container-type: inline-size;
 }
 @container (max-width: 96px) {
-  .tx-numbers > * {
+  .tx-numbers .rcol > * {
     visibility: hidden;
   }
 }
@@ -5428,6 +5438,8 @@ legend.form-heading {
   }
   .tx-numbers .rcol {
     margin-left: var(--space-3);
+    width: auto;
+    container-type: normal; /* a sized container would measure 0 wide in this row */
   }
   .tx-para,
   .tx-empty {

@@ -556,6 +556,23 @@ def test_words_fold_mic_leak_under_the_speaker(client, loaded, session, monkeypa
     assert len(session.heard_words()) == 3
 
 
+def test_exports_fold_mic_leak_like_the_panel(loaded, session, monkeypatch):
+    """Subtitles and the transcript text say a leaked word once, as the panel does
+    (owner 2026-12-20: the folding did not reach the exports)."""
+    ms = session.state.rate // 1000
+
+    def word(track, at_ms, index):
+        return {"w": "tunne.", "spk": "", "person": "", "s": at_ms * ms,
+                "e": (at_ms + 200) * ms, "track": track, "clip": "c", "media": "m",
+                "index": index, "muted": False}
+
+    fake = [word("tuija", 4438, 0), word("tuukka", 4463, 0), word("antto", 4478, 0)]
+    monkeypatch.setattr(session, "timeline_words", lambda: fake)
+    for text in (session.subtitles("srt"), session.subtitles("vtt"),
+                 session.transcript_text("txt"), session.transcript_text("md")):
+        assert text.count("tunne.") == 1, text
+
+
 def test_a_muted_track_leaves_no_words_but_stays_transcribed(client, loaded, session):
     media = media_id(loaded)
     client.post(f"/api/transcript/{media}", json=WORDS)

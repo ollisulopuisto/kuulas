@@ -2345,8 +2345,8 @@ class Session(SyncSession):
             raise SubtitlesError("error.subtitles.bad_format", format=format)
         with self.lock:
             state = self.history.state
-            words_by_media = self.transcripts()
-        words = transcript.timeline_words(state, words_by_media)
+        # The heard words, mic leak folded (WP89): a leaked word once, as in the panel.
+        words = self.heard_words()
         cue_list = subtitles.cues(words, rate=state.rate)
         if format == "srt":
             return subtitles.to_srt(cue_list)
@@ -2361,8 +2361,7 @@ class Session(SyncSession):
             raise TranscriptTextError("error.transcript_text.bad_format", format=format)
         with self.lock:
             state = self.history.state
-            words_by_media = self.transcripts()
-        words = transcript.timeline_words(state, words_by_media)
+        words = self.heard_words()  # mic leak folded, as in the panel (WP89)
         paras = transcript_text.paragraphs(words, rate=state.rate)
         if format == "txt":
             return transcript_text.to_text(paras)

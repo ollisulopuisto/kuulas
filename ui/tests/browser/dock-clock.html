@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="editor">
+      <section id="panel-transcript" class="panel dock"><h2>Transcript</h2></section>
+      <div class="tx-numbers" role="group">
+        <output id="timecode" class="timecode">59:51,908</output>
+        <div class="rcol" role="group">
+          <button id="mark-in" type="button" class="mrow">In 0:01</button>
+          <button id="mark-out" type="button" class="mrow">Out 0:02</button>
+          <button id="mark-length" type="button" class="mrow">Length 0:01</button>
+        </div>
+      </div>
+    </div>
+    <pre id="result"></pre>
+    <script type="module" src="./dock-clock.js"></script>
+  </body>
+</html>
