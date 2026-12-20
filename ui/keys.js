@@ -265,7 +265,13 @@ export function createKeymap({
         return true;
       }
       if (!registry) return false;
-      const context = getContext();
+      const panelContext = getContext();
+      // Sidebar tabs and docked overlays can have focus without a dedicated key context.
+      // Do not let a stale or fallback timeline context turn their key presses into edits.
+      const context =
+        event.target?.closest?.(".sidebar") && !SIDE_PANELS.has(panelContext)
+          ? "side"
+          : panelContext;
       let idle = null;
       for (const entry of entries) {
         if (typing && entry.context !== "text-field") continue;

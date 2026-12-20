@@ -287,6 +287,10 @@ test("sidebar chrome and overlays block edits even when the panel context fell b
     assert.equal(keymap.handle(event), true, id);
     assert.equal(event.prevented, true, id);
     assert.deepEqual(calls, [], id);
-    assert.deepEqual(idle.map(([reason]) => reason), [{ key: "ui.edit.idle.side" }], id);
+    assert.deepEqual(
+      idle.map(([reason]) => reason),
+      [{ key: "ui.edit.idle.side" }],
+      id,
+    );
   }
 });
