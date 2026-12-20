@@ -5,6 +5,7 @@
 
 import { autoName, clipsInRange, describeClips } from "./clipboard.js";
 import { clipboardReveal } from "./sidebar-model.js";
+import { wordsAreCurrent } from "./tab-stops.js";
 import {
   correctableWordRange,
   cutRange,
@@ -18,7 +19,7 @@ import {
 
 /** The selected words, but only while they are the words the server has now. */
 export function chosenWords(state) {
-  if (!state?.words || state.wordsHead !== state.head) return [];
+  if (!wordsAreCurrent(state)) return [];
   const sel = state.transcriptSelection ?? noSelection();
   return selectedIndices(sel).filter((i) => i < state.words.length);
 }
@@ -99,6 +100,7 @@ export function registerTranscriptCommands(registry, { app, t }) {
       const tracks = (state.project?.tracks ?? []).map((track) => track.id);
       const parts = range ? clipsInRange(state.project, tracks, range.start, range.end) : [];
       const name = autoName(describeClips(parts, state.project?.rate ?? 1), t);
+      const { words, head, showMicLeak } = state;
       const copying =
         range && tracks.length > 0
           ? app.copy({ ...range, track_ids: tracks, name })
@@ -111,6 +113,16 @@ export function registerTranscriptCommands(registry, { app, t }) {
             clipboardFilter: "",
             clipboardSelected: null,
           });
+        // A clipboard round trip can outlast a word-list or mode change. The saved
+        // positions then no longer name the audio the user saw and copied.
+        const current = app.getState();
+        if (
+          current.words !== words ||
+          current.head !== head ||
+          current.showMicLeak !== showMicLeak ||
+          !wordsAreCurrent(current)
+        )
+          return;
         if (!(await app.cutWords(plan.args.indices))) return;
         if (range) app.seek?.(range.start);
         const key = copied ? "ui.transcript.toast.cut" : "ui.transcript.toast.cut_uncopied";
