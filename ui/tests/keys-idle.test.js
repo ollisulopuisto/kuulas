@@ -275,3 +275,18 @@ describe("after a key from a side panel the shell hears of it", () => {
     assert.deepEqual(idle.edited, []);
   });
 });
+
+test("sidebar chrome and overlays block edits even when the panel context fell back to timeline", () => {
+  for (const id of ["tab-inspector", "silence-apply", "block-level-close"]) {
+    const { keymap, calls, idle } = setup({ context: "timeline", canRun: ["edit.split"] });
+    const target = {
+      tagName: "BUTTON",
+      closest: (selector) => (selector === ".sidebar" ? {} : null),
+    };
+    const event = press({ key: "b", code: "KeyB", target });
+    assert.equal(keymap.handle(event), true, id);
+    assert.equal(event.prevented, true, id);
+    assert.deepEqual(calls, [], id);
+    assert.deepEqual(idle.map(([reason]) => reason), [{ key: "ui.edit.idle.side" }], id);
+  }
+});
