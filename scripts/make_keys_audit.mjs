@@ -515,13 +515,20 @@ export function openItems(root = ROOT, keymap = DEFAULT_KEYMAP) {
 			status:
 				offTimeline.length === 0
 					? "done"
-					: `not done: ${offTimeline.length} of ${X_FAMILY.length} X commands also work outside the timeline. The later rule "Edit keys never fail silently" (ROADMAP, 2026-10-22: editing keys are global) chose the opposite; the owner picks one.`,
+					: lineOf(root, "ui/keys.js", "const SIDE_PANELS") > 0
+						? "decided otherwise (owner 2026-12-20): not timeline-only. The editing keys (the X family with them) work from the timeline and the transcript; from the side panel the ones that change the project do nothing and say why, so a misclick beside a name field cannot cut."
+						: `not done: ${offTimeline.length} of ${X_FAMILY.length} X commands also work outside the timeline. The later rule "Edit keys never fail silently" (ROADMAP, 2026-10-22: editing keys are global) chose the opposite; the owner picks one.`,
 			evidence: [
 				...X_FAMILY.map(keyLine),
 				at(
 					KEYMAP_FILE,
 					"The editing keys (B, X",
 					"the keymap's note: the editing keys are global",
+				),
+				at(
+					"ui/keys.js",
+					"const SIDE_PANELS",
+					"the side panels, where they say why instead",
 				),
 			],
 		},

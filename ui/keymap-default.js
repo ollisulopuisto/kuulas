@@ -5,7 +5,8 @@
 //            "transcript", "side" (inspector and history), or "text-field" (also
 //            while typing: Esc, F6, the palette).
 //            The editing keys (B, X, Backspace, H, M, Alt+X, Mod+C, Q, W ...) are "global": they work
-//            from every panel, not in text fields or behind a modal dialog (keys.js), and a key that
+//            from the timeline and the transcript, not in text fields or behind a modal dialog, and
+//            from the side panel only copy and select (owner 2026-12-20; keys.js), and a key that
 //            cannot act says why (edit-reasons.js). Only a key a panel owns leaves that panel out:
 //            X and Mod+X ("not-transcript": words there), Backspace ("not-transcript-candidates":
 //            words, and the candidate's apply). G fades but is History's go-to-restore-point: timeline.

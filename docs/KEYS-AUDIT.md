@@ -38,36 +38,37 @@ The P1 items still open in ROADMAP "Shortcut audit decisions", checked against t
 
 ### X family only on the timeline
 
-Status: not done: 6 of 6 X commands also work outside the timeline. The later rule "Edit keys never fail silently" (ROADMAP, 2026-10-22: editing keys are global) chose the opposite; the owner picks one.
+Status: decided otherwise (owner 2026-12-20): not timeline-only. The editing keys (the X family with them) work from the timeline and the transcript; from the side panel the ones that change the project do nothing and say why, so a misclick beside a name field cannot cut.
 
-- `ui/keymap-default.js:842` edit.remove: X, context not-transcript
-- `ui/keymap-default.js:849` edit.remove_track: no key, context not-transcript
-- `ui/keymap-default.js:855` edit.cut: Mod+X, context not-transcript
-- `ui/keymap-default.js:861` edit.cut_track: Shift+Mod+X, context global
-- `ui/keymap-default.js:867` edit.lift_cut: Alt+X, context global
-- `ui/keymap-default.js:873` edit.close_gap_all: Alt+Mod+X, context global
+- `ui/keymap-default.js:843` edit.remove: X, context not-transcript
+- `ui/keymap-default.js:850` edit.remove_track: no key, context not-transcript
+- `ui/keymap-default.js:856` edit.cut: Mod+X, context not-transcript
+- `ui/keymap-default.js:862` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:868` edit.lift_cut: Alt+X, context global
+- `ui/keymap-default.js:874` edit.close_gap_all: Alt+Mod+X, context global
 - `ui/keymap-default.js:7` the keymap's note: the editing keys are global
+- `ui/keys.js:206` the side panels, where they say why instead
 
 ### Shift+X unbound
 
 Status: done: no command has Shift+X (owner 2026-10-22: keep it free); cut this track only is Shift+Mod+X, remove on this track has no key.
 
-- `ui/keymap-default.js:848` edit.remove_track has no key
-- `ui/keymap-default.js:861` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:849` edit.remove_track has no key
+- `ui/keymap-default.js:862` edit.cut_track: Shift+Mod+X, context global
 - `ui/tests/keymap-default.test.js:228` the test that keeps it free
 
 ### Alt+U for free from sync
 
 Status: not done: free from sync is U; Alt+U is free.
 
-- `ui/keymap-default.js:1303` sync.free: U, context timeline
+- `ui/keymap-default.js:1304` sync.free: U, context timeline
 
 ### Alt+B for split-all
 
 Status: not done: split on all tracks is Shift+B; Alt+B is free.
 
-- `ui/keymap-default.js:830` edit.split_all: Shift+B, context global
-- `ui/keymap-default.js:806` edit.split: B or Mod+B, context global
+- `ui/keymap-default.js:831` edit.split_all: Shift+B, context global
+- `ui/keymap-default.js:807` edit.split: B or Mod+B, context global
 
 ### Escape per mode
 

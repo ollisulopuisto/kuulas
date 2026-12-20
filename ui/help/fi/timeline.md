@@ -65,7 +65,7 @@ Vientiasetukset ja automiksausikkuna näyttävät valinnan ja ruudun "Vie vain v
 Tekstityksessä valittu sanaväli menee ensin; leikepöydän suodattimessa kirjoitettu teksti menee ensin. Käynnissä oleva veto, valikko tai ikkuna suljetaan ennen näitä. {key:nav.home} ei koskaan pysäytä toistoa (sen tekee {key:transport.play}) eikä peru vientiä tai automix-ajoa: käytä ilmoituksen Peruuta-painiketta.
 
 ## Näppäimet, jotka eivät voi toimia
-Muokkausnäppäin (leikkaus, poisto, jako, mykistys, kopiointi ja muut), jolla ei ole kohdetta, kertoo syyn yhdellä rivillä eikä piippaa. Muokkausnäppäimet toimivat kaikissa paneeleissa paitsi kirjoittaessa tai ikkunan ollessa auki; kun sellainen toimii sivupaneelista, näppäimistö palaa aikajanalle.
+Muokkausnäppäin (leikkaus, poisto, jako, mykistys, kopiointi ja muut), jolla ei ole kohdetta, kertoo syyn yhdellä rivillä eikä piippaa. Muokkausnäppäimet toimivat aikajanalla ja transcriptissa, eivät kirjoittaessa tai ikkunan ollessa auki. Sivupaneelissa (inspector, historia, merkit, ehdokkaat, leikepöytä) toimivat vain kopiointi ja valinta: muut muokkausnäppäimet eivät tee siellä mitään ja kertovat sen, joten ohi osunut klikkaus nimikentän vieressä ei voi leikata. Klikkaa ensin aikajanaa tai paina {key:nav.home}.
 
 ## Ohje
 {key:help.open} avaa ohjeen siihen, mitä katsot; {key:help.keys} listaa kaikki näppäimet.

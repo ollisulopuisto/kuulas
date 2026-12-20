@@ -1,6 +1,6 @@
 // Edit keys never fail silently (owner, 2026-10-21/22): a key that cannot act says why, the
-// browser's beep never sounds for it, the keys work from every panel but text fields and modal
-// dialogs, and after an edit from a side panel the timeline has the focus again.
+// browser's beep never sounds for it, the keys work from the timeline and the transcript but not
+// in text fields, modal dialogs or the side panel (owner, 2026-12-20), where one says why.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRegistry } from "../commands.js";
@@ -70,6 +70,7 @@ function setup({ context = "timeline", canRun = [], modal = false, platform = "o
     onIdle: (reason, event) => idle.push([reason, event]),
     onEdited: (id, ctx) => edited.push([id, ctx]),
     isModal: () => modal,
+    changesProject: (id) => !["edit.copy", "edit.select_all", "edit.select_all_track"].includes(id),
   });
   keymap.setEntries(resolveKeymap(DEFAULT_KEYMAP, {}, platform));
   return { keymap, calls, idle, edited };
@@ -168,38 +169,76 @@ describe("a key that cannot act says why instead of beeping", () => {
   });
 });
 
-describe("the editing keys work from every panel but text fields and dialogs", () => {
-  test("from the side panels, the Markers tab and the Candidates tab", () => {
-    for (const context of ["side", "markers", "candidates", "timeline"]) {
-      for (const [over, id] of [
-        [{ key: "b", code: "KeyB" }, "edit.split"],
-        [{ key: "h", code: "KeyH" }, "clip.quick_mute"],
-        [{ key: "x", code: "KeyX" }, "edit.remove"],
-        [{ key: "x", code: "KeyX", altKey: true }, "edit.lift_cut"],
-        [{ key: "c", code: "KeyC", ctrlKey: true }, "edit.copy"],
-        [{ key: "q", code: "KeyQ" }, "edit.trim_start"],
-        [{ key: "m", code: "KeyM" }, "clip.mute"],
-      ]) {
-        const { keymap, calls } = setup({ context, canRun: [id] });
-        assert.equal(keymap.handle(press(over)), true, `${id} in ${context}`);
-        assert.deepEqual(calls, [id], `${id} in ${context}`);
+describe("the editing keys work from the timeline and transcript, not from the side panel", () => {
+  const EDITS = [
+    [{ key: "b", code: "KeyB" }, "edit.split"],
+    [{ key: "h", code: "KeyH" }, "clip.quick_mute"],
+    [{ key: "x", code: "KeyX" }, "edit.remove"],
+    [{ key: "x", code: "KeyX", altKey: true }, "edit.lift_cut"],
+    [{ key: "x", code: "KeyX", ctrlKey: true, shiftKey: true }, "edit.cut_track"],
+    [{ key: "x", code: "KeyX", ctrlKey: true, altKey: true }, "edit.close_gap_all"],
+    [{ key: "q", code: "KeyQ" }, "edit.trim_start"],
+    [{ key: "m", code: "KeyM" }, "clip.mute"],
+    [{ key: "Backspace", code: "Backspace" }, "edit.delete"],
+  ];
+
+  test("from the timeline they run", () => {
+    for (const [over, id] of EDITS) {
+      const { keymap, calls } = setup({ canRun: [id] });
+      assert.equal(keymap.handle(press(over)), true, id);
+      assert.deepEqual(calls, [id], id);
+    }
+  });
+
+  test("from the side panels a key that would change the project does nothing and says why", () => {
+    // Owner, 2026-12-20: a misclick beside a name field must not turn typing into cuts.
+    for (const context of ["side", "markers", "candidates", "clipboard"]) {
+      for (const [over, id] of EDITS) {
+        if (context === "candidates" && id === "edit.delete") continue;
+        const { keymap, calls, idle } = setup({ context, canRun: [id] });
+        const event = press(over);
+        assert.equal(keymap.handle(event), true, `${id} in ${context}`);
+        assert.equal(event.prevented, true, `${id} in ${context}`);
+        assert.deepEqual(calls, [], `${id} in ${context}`);
+        assert.deepEqual(
+          idle.map(([reason]) => reason),
+          [{ key: "ui.edit.idle.side" }],
+          `${id} in ${context}`,
+        );
       }
     }
   });
 
-  test("Backspace deletes from the side panels; the Candidates tab and the transcript keep it", () => {
-    const side = setup({ context: "side", canRun: ["edit.delete"] });
-    side.keymap.handle(press({ key: "Backspace", code: "Backspace" }));
-    assert.deepEqual(side.calls, ["edit.delete"]);
-    const markers = setup({ context: "markers", canRun: ["edit.delete"] });
-    markers.keymap.handle(press({ key: "Backspace", code: "Backspace" }));
-    assert.deepEqual(markers.calls, ["edit.delete"]);
+  test("copying and selecting still work from the side panels: they change nothing", () => {
+    const copy = setup({ context: "side", canRun: ["edit.copy"] });
+    copy.keymap.handle(press({ key: "c", code: "KeyC", ctrlKey: true }));
+    assert.deepEqual(copy.calls, ["edit.copy"]);
+  });
+
+  test("a panel's own keys keep working: Backspace applies in the Candidates tab", () => {
     const candidates = setup({ context: "candidates", canRun: ["edit.delete"] });
     candidates.keymap.handle(press({ key: "Backspace", code: "Backspace" }));
     assert.deepEqual(candidates.calls, ["candidate.apply"]);
+  });
+
+  test("Backspace deletes from the timeline; the transcript keeps it", () => {
+    const timeline = setup({ canRun: ["edit.delete"] });
+    timeline.keymap.handle(press({ key: "Backspace", code: "Backspace" }));
+    assert.deepEqual(timeline.calls, ["edit.delete"]);
     const transcript = setup({ context: "transcript", canRun: ["edit.delete"] });
     transcript.keymap.handle(press({ key: "Backspace", code: "Backspace" }));
     assert.deepEqual(transcript.calls, ["transcript.delete_words"]);
+  });
+
+  test("Alt+X and Shift+Mod+X work from the transcript too", () => {
+    for (const [over, id] of [
+      [{ key: "x", code: "KeyX", altKey: true }, "edit.lift_cut"],
+      [{ key: "x", code: "KeyX", ctrlKey: true, shiftKey: true }, "edit.cut_track"],
+    ]) {
+      const { keymap, calls } = setup({ context: "transcript", canRun: [id] });
+      keymap.handle(press(over));
+      assert.deepEqual(calls, [id], id);
+    }
   });
 
   test("in the transcript X and Mod+X keep their word meaning", () => {
@@ -218,12 +257,12 @@ describe("the editing keys work from every panel but text fields and dialogs", (
   });
 });
 
-describe("after an edit key from a side panel the timeline gets the focus", () => {
-  test("from the side panels, Markers and Candidates, once the key ran", () => {
+describe("after a key from a side panel the shell hears of it", () => {
+  test("copy from the side panels, Markers and Candidates, once it ran", () => {
     for (const context of ["side", "markers", "candidates"]) {
-      const { keymap, edited } = setup({ context, canRun: ["edit.split"] });
-      keymap.handle(press({ key: "b", code: "KeyB" }));
-      assert.deepEqual(edited, [["edit.split", context]], context);
+      const { keymap, edited } = setup({ context, canRun: ["edit.copy"] });
+      keymap.handle(press({ key: "c", code: "KeyC", ctrlKey: true }));
+      assert.deepEqual(edited, [["edit.copy", context]], context);
     }
   });
 
