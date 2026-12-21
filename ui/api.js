@@ -80,8 +80,7 @@ let wordLeaks = false;
 export function setWordLeaks(on) {
   wordLeaks = on === true;
 }
-export const wordLeaksShown = () => wordLeaks;
-export const getWords = () => json(wordLeaks ? "/api/words?leaks=1" : "/api/words");
+export const getWords = (leaks = wordLeaks) => json(leaks ? "/api/words?leaks=1" : "/api/words");
 /** Words matching `q` that the edit does not play: { hits: [{ media, first, last, start, end, status, partly, before, match, after, spk, at?, track? }] }. */
 /** What putting a removed stretch back would do: { media, first, last | start, end, track_ids?, at? } -> the plan (src/kuulas/put_back.py). */
 export const putBackPlan = (body) => post("/api/put-back/plan", body);

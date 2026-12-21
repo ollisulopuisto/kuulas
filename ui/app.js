@@ -291,7 +291,7 @@ const booting = {
   language: api.getLanguage().catch(() => null),
   logLevel: api.getLogLevel().catch(() => null),
   state: started(api.getState()),
-  words: started(api.getWords()),
+  words: started(api.getWords(false)),
   view: started(api.getViewMemory()),
   clipboard: started(api.getClipboard()),
 };
@@ -776,7 +776,12 @@ api.setWordLeaks(getState().showMicLeak === true);
 function toggleMicLeak() {
   const on = getState().showMicLeak !== true;
   api.setWordLeaks(on);
-  setState({ showMicLeak: on });
+  setState({
+    showMicLeak: on,
+    transcriptSelection: { cursor: -1, anchor: null },
+    cutPreview: null,
+    collateral: null,
+  });
   prefs.set(MIC_LEAK_KEY, on ? "on" : "off");
   showNotice(t(on ? "ui.mic_leak.on" : "ui.mic_leak.off"), "ok");
 }
@@ -1877,7 +1882,7 @@ const keyboard = setupKeyboard({
         return Promise.resolve(false);
       }
       // The positions count the mic-leak copies while they are shown.
-      const leaks = api.wordLeaksShown();
+      const leaks = getState().wordsShowMicLeak === true;
       return api
         .command("cut_words", { indices, track_ids: scope.tracks, leaks })
         .then((response) => {
@@ -2177,13 +2182,14 @@ function serverStops(mode, track) {
 // The words are derived from the edit. The transcript panel reloads them on a head change,
 // but not before Tab can be pressed (or at all while it is not built): make sure the words
 // in the state are the ones of the head now. One request at a time.
-let wordsAsked = null; // { head, promise }
+let wordsAsked = null; // { head, leaks, promise }
 async function ensureWords() {
   while (!wordsAreCurrent(getState())) {
-    const { head } = getState();
+    const { head, showMicLeak } = getState();
     if (head === null || head === undefined) return;
-    if (wordsAsked?.head !== head) {
-      const asked = { head, promise: api.getWords() };
+    const leaks = showMicLeak === true;
+    if (wordsAsked?.head !== head || wordsAsked.leaks !== leaks) {
+      const asked = { head, leaks, promise: api.getWords(leaks) };
       wordsAsked = asked;
       const clear = () => {
         if (wordsAsked === asked) wordsAsked = null;
@@ -2192,12 +2198,13 @@ async function ensureWords() {
     }
     const body = await wordsAsked.promise;
     // Only if the edit did not move on while it was in flight, else ask again.
-    if (getState().head === head) {
+    if (getState().head === head && (getState().showMicLeak === true) === leaks) {
       setState({
         words: body.words ?? [],
         transcribed: body.transcribed ?? [],
         people: body.people ?? {},
         wordsHead: head,
+        wordsShowMicLeak: leaks,
       });
     }
   }
@@ -5653,11 +5660,15 @@ try {
   const [state, words] = await Promise.all([booting.state, booting.words]);
   apply(state);
   offerToLocate(state.missing);
-  setState({
-    words: words.words ?? [],
-    transcribed: words.transcribed ?? [],
-    wordsHead: getState().head,
-  });
+  // The early parallel request is always folded. Do not overwrite an expanded list.
+  if (!getState().showMicLeak) {
+    setState({
+      words: words.words ?? [],
+      transcribed: words.transcribed ?? [],
+      wordsHead: getState().head,
+      wordsShowMicLeak: false,
+    });
+  }
   await restoreView(booting.view);
   await refreshClipboard(booting.clipboard);
   void refreshSeries();

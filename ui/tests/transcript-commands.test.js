@@ -191,3 +191,21 @@ describe("transcript.find (Mod+F)", () => {
     assert.equal(calls.finds, 1);
   });
 });
+
+test("a mic-leak toggle blocks positional cuts until matching words arrive", () => {
+  const state = stateWith(selectWord(1), { showMicLeak: true, wordsShowMicLeak: false });
+  const { registry } = setup(state);
+  assert.deepEqual(chosenWords(state), []);
+  assert.equal(registry.can("transcript.cut_words", state), false);
+  assert.equal(registry.can("transcript.remove_words", state), false);
+});
+
+test("a toggle while copying prevents cutting positions from the old list", async () => {
+  const state = stateWith(selectWord(1), { showMicLeak: false, wordsShowMicLeak: false });
+  const { registry, calls } = setup(state);
+  registry.run("transcript.cut_words", null, state);
+  assert.equal(calls.copies.length, 1);
+  state.showMicLeak = true;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(calls.cuts, []);
+});

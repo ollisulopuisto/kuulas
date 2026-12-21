@@ -179,6 +179,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   let listWidth = 0;
   let fetchedHead = null;
   let fetchedKey = null; // the muted inputs the last fetch was started for
+  let fetchedLeaks = false;
   let fetching = false;
   let lastKey = "";
   // Focus mode (WP28): other speakers' paragraphs are dimmed, or hidden with Alt+F.
@@ -1529,15 +1530,27 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   // -- loading the words ---------------------------------------------------------------------------------
   /** The words are derived from the edit: after any change of head, ask again. */
   async function loadWords(force = false) {
-    const { head, serverMutedKey: key } = getState();
-    if (!shouldLoadWords({ head, key, fetchedHead, fetchedKey, fetching, force })) return;
+    const { head, serverMutedKey: key, showMicLeak } = getState();
+    const leaks = showMicLeak === true;
+    if (
+      !shouldLoadWords({ head, key, leaks, fetchedHead, fetchedKey, fetchedLeaks, fetching, force })
+    )
+      return;
     fetching = true;
     let ok = false;
     try {
-      const body = await api.getWords();
+      const body = await api.getWords(leaks);
       fetchedHead = head;
       fetchedKey = key;
+      fetchedLeaks = leaks;
       ok = true;
+      const current = getState();
+      if (
+        current.head !== head ||
+        current.serverMutedKey !== key ||
+        (current.showMicLeak === true) !== leaks
+      )
+        return;
       const sel = selection();
       setState({
         words: body.words ?? [],
@@ -1545,6 +1558,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
         transcriptInfo: body.transcript_info ?? {},
         people: body.people ?? {},
         wordsHead: head,
+        wordsShowMicLeak: leaks,
         // The old indices mean other words now: keep the place, drop the selection.
         transcriptSelection: placeCursor(Math.min(sel.cursor, (body.words?.length ?? 0) - 1)),
         cutPreview: null,
@@ -1554,8 +1568,8 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       actions.showError(error);
     } finally {
       fetching = false;
-      // The edit moved on while this was in flight (head, or the mute/solo inputs under
-      // the same head): ask again. Not after a failure, or a dead server loops.
+      // The head, mute/solo inputs or leak mode may have changed in flight. Do not
+      // retry a failed request here, or a dead server loops.
       if (ok) void loadWords();
     }
   }

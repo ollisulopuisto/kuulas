@@ -29,6 +29,7 @@ export const initialState = () => ({
   // were fetched at: a command on the words waits until it equals `head`.
   people: {},
   wordsHead: null,
+  wordsShowMicLeak: false,
   // mutedInputsKey of the last server answer's project: when it changes under the same head
   // (the server merges mute clicks into one step) the words are fetched again.
   serverMutedKey: null,

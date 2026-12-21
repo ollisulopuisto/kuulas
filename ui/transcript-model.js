@@ -524,9 +524,18 @@ export function mutedInputsKey(project) {
  * that decide the flags is compared too, against what the last fetch was started for.
  * Called again when a fetch ends, so a change that came in flight is repeated.
  */
-export function shouldLoadWords({ head, key, fetchedHead, fetchedKey, fetching, force = false }) {
+export function shouldLoadWords({
+  head,
+  key,
+  leaks = false,
+  fetchedHead,
+  fetchedKey,
+  fetchedLeaks = false,
+  fetching,
+  force = false,
+}) {
   if (fetching || head === null) return false;
-  return force || head !== fetchedHead || key !== fetchedKey;
+  return force || head !== fetchedHead || key !== fetchedKey || leaks !== fetchedLeaks;
 }
 
 /**

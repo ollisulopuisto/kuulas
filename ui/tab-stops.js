@@ -40,7 +40,10 @@ export const scopeIndicatorKey = (scope) => `ui.tab_scope.indicator.${scope}`;
  * from the edit, so after any change of head they are stale until fetched again.
  */
 export const wordsAreCurrent = (state) =>
-  state?.head != null && state.wordsHead === state.head && Array.isArray(state.words);
+  state?.head != null &&
+  state.wordsHead === state.head &&
+  (state.wordsShowMicLeak === true) === (state.showMicLeak === true) &&
+  Array.isArray(state.words);
 
 /** The first stop strictly after `frame` in the sorted `stops`; null at the end. */
 export function nextStop(stops, frame) {
