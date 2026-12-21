@@ -3487,6 +3487,14 @@ class Session(SyncSession):
                 bgjobs.write_json_atomic(bgjobs.marker_file(folder, job_id),
                                          {"media": {}, "reported": True})
             return
+        follows = job.get("after")
+        if isinstance(follows, str) and bgjobs.job_file(folder, follows).is_file() \
+                and not (bgjobs.read_json(bgjobs.marker_file(folder, follows))
+                         or {}).get("reported"):
+            # An align job (WP88) corrects the fast words: it waits until they are in.
+            # Both can be done before the editor looks, and the list order cannot
+            # tell which came first (the same second, a random id).
+            return
         mine = bgjobs.job_is_mine(job)
         names = {i["id"]: i["name"] for i in job.get("items", [])}
         new: dict[str, str] = {}

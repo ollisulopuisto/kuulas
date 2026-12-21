@@ -1,3 +1,7 @@
+## [Unreleased]
+
+- **Exact word starts no longer get lost on Colab.** When the fast transcript and the correction both finished while Kuulas was not looking (for example in the background), the correction could be taken in first, find no transcript and be dropped as "changed meanwhile". It now waits for the fast words.
+
 ## [v26.12.21.1] - 2026-12-21
 
 - **One rule for the modifiers.** Shift is the bigger version, Alt the finer or alternative one, Shift+Alt the all-tracks one. So split on all tracks is now Shift+Alt+B (was Shift+B) and close the gap on all tracks is Shift+Alt+X (was Alt+Cmd+X, which on a Finnish Windows keyboard is AltGr+X).
