@@ -1,6 +1,6 @@
-## [Unreleased]
+## [v26.12.21.2] - 2026-12-21
 
-- **Exact word starts no longer get lost on Colab.** When the fast transcript and the correction both finished while Kuulas was not looking (for example in the background), the correction could be taken in first, find no transcript and be dropped as "changed meanwhile". It now waits for the fast words.
+- **Exact word starts no longer get lost on Colab.** When the fast transcript and the correction both finished while Kuulas was not looking (for example in the background), the correction could be taken in first, find no transcript and be dropped as "changed meanwhile". It now waits for the fast words, recording by recording, also when the results come from another computer over a synced project.
 
 ## [v26.12.21.1] - 2026-12-21
 
