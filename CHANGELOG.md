@@ -1,4 +1,4 @@
-## [Unreleased]
+## [v26.12.21.1] - 2026-12-21
 
 - **One rule for the modifiers.** Shift is the bigger version, Alt the finer or alternative one, Shift+Alt the all-tracks one. So split on all tracks is now Shift+Alt+B (was Shift+B) and close the gap on all tracks is Shift+Alt+X (was Alt+Cmd+X, which on a Finnish Windows keyboard is AltGr+X).
 
