@@ -12,7 +12,8 @@ import pytest
 import soundfile as sf
 from fastapi.testclient import TestClient
 
-from kuulas import colab_transcribe, messages
+from kuulas import bgjobs, colab_transcribe, messages, transcribe_worker
+from kuulas.clock import FLICKS
 from kuulas.model import Media
 from kuulas.server import create_app
 from kuulas.session import Session
@@ -335,3 +336,42 @@ def test_read_only_project_refuses(session, client, tool, monkeypatch):
     r = client.post("/api/transcribe", json=body)
     assert r.status_code == 400
     assert r.json()["error"]["key"] == "error.history.read_only"
+
+
+def test_an_align_job_waits_for_the_fast_job_it_follows(session):
+    """WP88: both jobs can finish before the editor looks (the app was in the
+    background), and the align job can come first in the list (the same second, a
+    random id). It must not be taken in before the fast words are: it would find no
+    transcript, call it a conflict, and the exact times would be lost."""
+    folder = session.package.path
+    items = [{"id": m.id, "name": m.name, "path": m.name} for m in session.state.media]
+    fast = bgjobs.create_job(folder, backend="colab", items=items,
+                             previous={i["id"]: None for i in items},
+                             names=[i["name"] for i in items], model=None,
+                             language="fi", settings={"align": True})
+    for i in items:
+        transcribe_worker._write_result(folder, fast, i["id"], {
+            "words": [{"w": i["name"], "s": 0, "e": FLICKS // 2, "spk": ""}],
+            "timing": "whisper"}, "fi")
+    align = transcribe_worker._queue_align(
+        bgjobs.read_json(bgjobs.job_file(folder, fast)), folder)
+    for i in items:
+        transcribe_worker._write_result(folder, align, i["id"], {
+            "words": [{"w": i["name"], "s": FLICKS // 4, "e": FLICKS // 2, "spk": ""}],
+            "timing": "ctc-v1"}, "fi")
+    for job_id in (fast, align):
+        bgjobs.write_json_atomic(bgjobs.status_file(folder, job_id),
+                                 {"state": "completed", "progress": 1.0})
+    job = bgjobs.read_json(bgjobs.job_file(folder, align))
+    bgjobs.write_json_atomic(bgjobs.job_file(folder, align),
+                             {**job, "created": "2000-01-01T00:00:00Z"})
+    assert bgjobs.job_ids(folder)[0] == align
+
+    for _ in range(2):  # the editor polls again and again
+        session.poll_background()
+
+    assert {m.timing for m in session.state.media} == {"ctc-v1"}
+    for _ in range(2):
+        session.undo()
+    assert len(session.transcripts()) == 2  # the fast words, each one step
+    assert {m.timing for m in session.state.media} == {"whisper"}

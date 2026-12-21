@@ -4166,7 +4166,7 @@ show because the leak keeps the track open. The fix is in the view, not the audi
 
 ### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)
 
-Status: **built 2026-12-16**, against a fake tool only; not yet run on a real Colab. Owner: show the transcript as
+Status: **built 2026-12-16**, against a fake tool only; not yet run on a real Colab. Fixed 2026-12-21: an align job waits until the fast job it follows is taken in (`after` in `Session._ingest`); before, when both were done before a poll, the align job could come first in the list and be dropped as a conflict (a flaky Mac CI test showed it). Owner: show the transcript as
 soon as possible and correct the word timing afterwards. The podcast side is `colab-transcribe --align-only`
 (podcast PR #342, `docs/KUULAS-COLAB.md` "Fast transcript first, exact starts later"); the pin is e9f1e21.
 
