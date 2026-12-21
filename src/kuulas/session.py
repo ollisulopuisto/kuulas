@@ -3488,18 +3488,24 @@ class Session(SyncSession):
                                          {"media": {}, "reported": True})
             return
         follows = job.get("after")
-        if isinstance(follows, str) and bgjobs.job_file(folder, follows).is_file() \
-                and not (bgjobs.read_json(bgjobs.marker_file(folder, follows))
-                         or {}).get("reported"):
-            # An align job (WP88) corrects the fast words: it waits until they are in.
-            # Both can be done before the editor looks, and the list order cannot
-            # tell which came first (the same second, a random id).
-            return
+        fast_outcomes = None
+        if isinstance(follows, str) and bgjobs.job_file(folder, follows).is_file():
+            fast_marker = bgjobs.read_json(bgjobs.marker_file(folder, follows)) or {}
+            if not fast_marker.get("reported"):
+                # Both jobs can finish before the editor looks. Their sorted ids
+                # do not tell which result to ingest first.
+                return
+            # A foreign fast job can be reported after only some result files
+            # arrive. A later recording must still wait for its own fast result.
+            if isinstance(fast_marker.get("media"), dict) and fast_marker["media"]:
+                fast_outcomes = fast_marker["media"]
         mine = bgjobs.job_is_mine(job)
         names = {i["id"]: i["name"] for i in job.get("items", [])}
         new: dict[str, str] = {}
         for media_id in names:
             if media_id in done:
+                continue
+            if fast_outcomes is not None and media_id not in fast_outcomes:
                 continue
             outcome = self._ingest_one(job, job_id, media_id, mine)
             if outcome:

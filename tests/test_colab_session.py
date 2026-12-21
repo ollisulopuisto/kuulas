@@ -375,3 +375,47 @@ def test_an_align_job_waits_for_the_fast_job_it_follows(session):
         session.undo()
     assert len(session.transcripts()) == 2  # the fast words, each one step
     assert {m.timing for m in session.state.media} == {"whisper"}
+
+
+def test_foreign_alignment_waits_for_each_fast_result(session):
+    """A report for one synced recording must not unlock another recording."""
+    folder = session.package.path
+    items = [{"id": m.id, "name": m.name, "path": m.name} for m in session.state.media]
+    first, second = (i["id"] for i in items)
+    fast = bgjobs.create_job(folder, backend="colab", items=items,
+                             previous={i["id"]: None for i in items},
+                             names=[i["name"] for i in items], model=None,
+                             language="fi", settings={"align": True})
+    for i in items:
+        transcribe_worker._write_result(folder, fast, i["id"], {
+            "words": [{"w": i["name"], "s": 0, "e": FLICKS // 2, "spk": ""}],
+            "timing": "whisper"}, "fi")
+    fast_path = bgjobs.job_file(folder, fast)
+    fast_job = bgjobs.read_json(fast_path)
+    align = transcribe_worker._queue_align(fast_job, folder)
+    bgjobs.write_json_atomic(fast_path, {**fast_job, "machine": "another-test-machine"})
+    align_path = bgjobs.job_file(folder, align)
+    align_job = bgjobs.read_json(align_path)
+    bgjobs.write_json_atomic(align_path, {**align_job, "machine": "another-test-machine"})
+    for i in items:
+        transcribe_worker._write_result(folder, align, i["id"], {
+            "words": [{"w": i["name"], "s": FLICKS // 4, "e": FLICKS // 2, "spk": ""}],
+            "timing": "ctc-v1"}, "fi")
+    for job_id in (fast, align):
+        bgjobs.write_json_atomic(bgjobs.status_file(folder, job_id),
+                                 {"state": "completed", "progress": 1.0})
+    late = bgjobs.result_file(folder, fast, second)
+    payload = late.read_bytes()
+    late.unlink()
+
+    for _ in range(2):
+        session.poll_background()
+    assert session.state.media_item(first).timing == "ctc-v1"
+    assert second not in session.transcripts()
+    assert second not in (bgjobs.read_json(bgjobs.marker_file(folder, align)) or {}
+                          ).get("media", {})
+
+    late.write_bytes(payload)
+    for _ in range(2):
+        session.poll_background()
+    assert {m.timing for m in session.state.media} == {"ctc-v1"}
