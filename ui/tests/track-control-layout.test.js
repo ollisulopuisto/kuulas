@@ -15,7 +15,7 @@ test("loudness numbers are anchored without consuming a rail", () => {
     /\.track-header:not\(\.compact\) \.th-controls \.loudness-readout \{([^}]+)\}/,
   )[1];
   assert.match(rule, /position: absolute/);
-  assert.match(rule, /font-size: 9px/);
+  assert.match(rule, /font-size: var\(--text-xs\)/);
   assert.match(rule, /top: 32px/);
 });
 test("merged headers keep the bus caption and existing hidden-pan policy", () => {

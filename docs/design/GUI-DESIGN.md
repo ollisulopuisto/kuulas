@@ -491,7 +491,7 @@ the body, the closed-gate veil equal to the lane colour. Dark is unchanged.
 | `--text-tertiary` | `#35414a` | `#8f9aa0` | still >= 4.5:1: body text, never decoration |
 | `--text-disabled` | `#7d878d` | `#566066` | disabled only (exempt from contrast) |
 | `--text-on-accent-fill` | `#ffffff` | `#04211d` | black or white on the system accent |
-| `--text-on-danger` | `#ffffff` | `#04211d` | the record buttons |
+| `--text-on-danger` | `#ffffff` | `#2a0a06` | the record buttons |
 | `--accent` | `#07705f` | `#3dc9b3` | focus, range edges, the overview box |
 | `--accent-fill` | `#07705f` | `#3dc9b3` | primary buttons: the system accent itself |
 | `--accent-fill-hover` | `#05604f` | `#5ad6c2` |  |

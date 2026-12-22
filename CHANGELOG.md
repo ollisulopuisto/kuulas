@@ -2,6 +2,8 @@
 
 - **Settings… is in the Kuulas menu on a Mac,** right under Check for Updates…, where every Mac app has it. It was in File. The key is the same: ⌘ and comma. In English it is now called Settings, not Preferences.
 
+- **Small text is easier to read.** Number badges, the track controls and the loudness reading were 9 or 10 pixels; now nothing is under 12 (11 in the compact view). Group headings in the search are no longer in capitals.
+
 ## [v26.12.22.4] - 2026-12-22
 
 - **Play the mix is a button of its own.** The switch between the edit and the mix is gone from under Play. When the automixer is done, the message offers Play the mix, and the Sound workspace has the same button. It leads back to the edit while the mix plays, and says Mix again when the edit has changed.

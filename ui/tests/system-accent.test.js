@@ -138,7 +138,7 @@ test("without the wrapper the button fill is the teal it always was", () => {
   assert.equal(teal("--p-accent-fill-dark"), teal("--p-accent-76"));
   assert.equal(teal("--p-accent-fill-hover-dark"), teal("--p-accent-80"));
   assert.equal(teal("--p-accent-fill-text-light"), teal("--p-gray-100"));
-  assert.equal(teal("--p-accent-fill-text-dark"), teal("--p-gray-22-b"));
+  assert.equal(teal("--p-accent-fill-text-dark"), "#04211d");
 });
 
 test("a button fill is the system accent itself, with black or white text that reads", () => {

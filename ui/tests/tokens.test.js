@@ -340,3 +340,19 @@ test("the prototype's help panel shows the real help topics", () => {
         `${lang}/${id}: run node docs/design/sync-tokens.mjs`,
       );
 });
+
+// Selkeä (Type, Voice): the smallest text is --text-xs, 12 px (11 in compact), and headings are
+// never in capitals (the track card's Level and Pan captions are: owner, 2026-11-20). Badges and track controls had 9 and 10 px, whatever the density.
+test("no text is smaller than --text-xs and no heading is in capitals", () => {
+  for (const file of ["../style.css", "../sync-review.css"]) {
+    const css = read(file);
+    const small = [...css.matchAll(/font-size:\s*([\d.]+)px/g)].filter((m) => Number(m[1]) < 12);
+    assert.deepEqual(
+      small.map((m) => m[0]),
+      [],
+      file,
+    );
+    const capitals = [...css.matchAll(/([^{}]+)\{[^{}]*text-transform:\s*uppercase/g)];
+    for (const m of capitals) assert.match(m[1], /\.slider-caption\s*$/, file);
+  }
+});
