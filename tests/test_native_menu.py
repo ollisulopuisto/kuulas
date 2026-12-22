@@ -378,6 +378,52 @@ def test_the_app_menu_gets_an_item_after_about_once():
     assert "Tarkista päivitykset…" in titles(main.items[0].submenu())
 
 
+APP = {"id": "app", "label": "Kuulas", "items": [item("app.preferences", "Asetukset…")]}
+
+
+@pytest.mark.parametrize("updates_first", [True, False])
+def test_settings_is_in_the_app_menu_after_check_for_updates(updates_first):
+    """Selkeä, MAC.md: a Mac keeps Settings… in the app menu; ours was in File."""
+    main = pywebview_menu()
+
+    def updates():
+        native_menu.add_app_item("Päivitykset…", "checkForUpdates:", None,
+                                 appkit=FakeAppKit(main))
+
+    if updates_first:
+        updates()
+    _ok, target, runs = run_install(main, spec=[APP, *SPEC])
+    if not updates_first:
+        updates()
+    app = main.items[0].submenu()
+    assert titles(app) == ["About Kuulas", "Päivitykset…", "", "Asetukset…", "Quit"]
+    assert app.items[2].isSeparatorItem()
+    assert titles(main) == ["Kuulas", "Tiedosto", "Muokkaa", "Näytä"]
+    native_menu.dispatch(target, app.items[3])
+    assert runs == [{"id": "app.preferences"}]
+
+
+def test_settings_in_the_app_menu_is_redrawn_not_doubled_and_follows_its_state():
+    main = pywebview_menu()
+    run_install(main, spec=[APP, *SPEC])
+    run_install(main, spec=_with([APP, *SPEC], (0, 0), enabled=False))
+    settings = main.items[0].submenu().items[2]
+    assert settings.enabled is False
+    run_install(main, spec=_with([APP, *SPEC], (0, 0), label="Settings…"))
+    assert titles(main.items[0].submenu()) == ["About Kuulas", "", "Settings…", "Quit"]
+
+
+def test_a_failed_draw_takes_settings_out_of_the_app_menu_again(monkeypatch):
+    main = pywebview_menu()
+
+    def broken(*_a, **_k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(native_menu, "_fill", broken)
+    run_install(main, spec=[APP, *SPEC])
+    assert titles(main.items[0].submenu()) == ["About kuulas", "Quit"]
+
+
 def test_the_app_menu_item_waits_for_a_menu():
     assert not native_menu.add_app_item("x", "y:", None, appkit=FakeAppKit(None))
 

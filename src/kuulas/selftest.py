@@ -339,7 +339,8 @@ def check_mac_menus() -> str:
 
     spec = [{"id": "edit", "label": "E", "items": [item(i) for i in
                                                     native_menu.NATIVE_EDITS]},
-            {"id": "view", "label": "V", "items": [item("view.x")]}]
+            {"id": "view", "label": "V", "items": [item("view.x")]},
+            {"id": native_menu.APP_MENU_ID, "label": "K", "items": [item("Settings")]}]
     failed: list[bool] = []
     native_menu.install(spec, lambda _choice: None, main_thread=lambda fn: fn(),
                         on_done=lambda ok: failed.append(not ok))
@@ -347,10 +348,11 @@ def check_mac_menus() -> str:
     bar = [str(i.title()) for i in main.itemArray()][1:]
     hidden = [native_menu._action(i) for i in main.itemArray()[1].submenu().itemArray()
               if i.isHidden() and i.allowsKeyEquivalentWhenHidden()]
-    second = str(main.itemArray()[0].submenu().itemArray()[1].title())
-    if (failed != [False] or bar != ["E", "V"] or second != "Update"
+    app_menu = [str(i.title()) for i in main.itemArray()[0].submenu().itemArray()]
+    if (failed != [False] or bar != ["E", "V"]
+            or app_menu[1:4] != ["Update", "", "Settings"]
             or hidden != list(native_menu.NATIVE_EDITS.values())):
-        problem = f"menu bar {bar}, hidden {hidden}, app menu {second!r}, {failed}"
+        problem = f"menu bar {bar}, hidden {hidden}, app menu {app_menu}, {failed}"
         raise SelftestError(problem)
     return f"one Edit and one View (untitled bar item reads {untitled!r})"
 

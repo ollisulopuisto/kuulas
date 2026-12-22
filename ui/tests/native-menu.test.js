@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { MENU } from "../menu-model.js";
 import {
   createNativeMenuSync,
   isolateMenusForModal,
   MAX_NATIVE_ITEMS,
+  macMenus,
   nativeMenuSpec,
   runNativeChoice,
   syncWindowMenuHidden,
@@ -19,6 +21,23 @@ const item = (id, extra = {}) => ({
   ...extra,
 });
 const SEP = { kind: "separator" };
+
+describe("macMenus", () => {
+  test("Settings leaves File for the app menu; the window's own menu keeps it", () => {
+    const [app, file] = macMenus(MENU);
+    assert.deepEqual([app.id, app.items.map((i) => i.id)], ["app", ["app.preferences"]]);
+    assert.equal(file.id, "file");
+    assert.ok(!file.items.some((i) => i.id === "app.preferences"));
+    assert.ok(MENU[0].items.some((i) => i.id === "app.preferences"));
+    const spec = nativeMenuSpec([file]);
+    assert.notEqual(spec[0].items.at(-1).kind, "separator", "no line left hanging under File");
+  });
+
+  test("nothing to move: the menus as they are", () => {
+    const menus = [{ id: "file", label: "File", items: [item("app.save")] }];
+    assert.deepEqual(macMenus(menus), menus);
+  });
+});
 
 describe("nativeMenuSpec", () => {
   test("keeps id, label, keys, enabled and checked, and the arg of a recent project", () => {

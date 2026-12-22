@@ -123,7 +123,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `series.music_place` | Place series music on the timeline | File > Series |  | global |  | rare |  |  |
 | `series.music_clipboard` | Put series music on the clipboard | File > Series |  | global |  | rare |  |  |
 | `app.statistics` | Statistics… | File |  | global |  | rare |  |  |
-| `app.preferences` | Preferences… | File | Mod+Comma | global |  | occasional |  |  |
+| `app.preferences` | Settings… | File | Mod+Comma | global |  | occasional |  |  |
 
 ## Edit
 

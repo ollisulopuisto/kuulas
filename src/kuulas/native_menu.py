@@ -35,6 +35,8 @@ MAX_LABEL = 120
 MENU_TAG = 0x4B4D
 #: Marks the item ``add_app_item`` put in the app menu.
 APP_ITEM_TAG = 0x4B4E
+#: The spec's menu whose items go in the app menu itself (Settings…), not in the bar.
+APP_MENU_ID = "app"
 
 #: Our commands that have a native twin, and its action (a text field needs that one).
 NATIVE_EDITS = {
@@ -512,8 +514,7 @@ def _build(
     if main is None:
         return False
     target = target_factory(run) if target_factory else _make_target(appkit, run)
-    for old in [i for i in main.itemArray() if i.tag() == MENU_TAG]:
-        main.removeItem_(old)
+    _remove_ours(main)
     taken: list = []
     _take_pywebview_menus(main, taken)
     leaves: dict = {}
@@ -573,10 +574,44 @@ def _apply_states(spec: list[dict]) -> None:
         walk(menu["items"], (number,))
 
 
+def _remove_ours(main: Any) -> None:
+    """Take out what an earlier draw added: the menus, and our items in the app menu."""
+    tops = main.itemArray()
+    app_menu = tops[0].submenu() if len(tops) else None
+    for menu in (main, app_menu):
+        for old in [i for i in (menu.itemArray() if menu is not None else [])
+                    if i.tag() == MENU_TAG]:
+            menu.removeItem_(old)
+
+
+def _draw_app_items(entries: list[dict], main: Any, appkit: Any, target: Any,
+                    leaves: dict | None, number: int) -> None:
+    """Settings… in the app menu, where a Mac app has it: in a group of its own after
+    About and Check for Updates…."""
+    tops = main.itemArray()
+    sub = tops[0].submenu() if len(tops) else None
+    if sub is None:
+        problem = "no app menu"
+        raise RuntimeError(problem)
+    there = sub.itemArray()
+    at = 2 if len(there) > 1 and there[1].tag() == APP_ITEM_TAG else 1
+    nodes = [appkit.NSMenuItem.separatorItem()]
+    tab = _menu_tab(appkit, entries)
+    for index, entry in enumerate(entries):
+        if entry["kind"] != "item":
+            continue
+        node = _leaf(appkit, entry, target, tab)
+        if leaves is not None:
+            leaves[(number, index)] = node
+        nodes.append(node)
+    for offset, node in enumerate(nodes):
+        node.setTag_(MENU_TAG)
+        sub.insertItem_atIndex_(node, min(at + offset, len(sub.itemArray())))
+
+
 def _restore(main: Any, taken: list) -> None:
     """Put pywebview's own Edit and View back after a failed draw."""
-    for old in [i for i in main.itemArray() if i.tag() == MENU_TAG]:
-        main.removeItem_(old)
+    _remove_ours(main)
     for top, sub, items, position in sorted(taken, key=lambda t_: t_[3]):
         for node in items:
             _detach(node)
@@ -591,6 +626,9 @@ def _draw(spec: list[dict], main: Any, appkit: Any, target: Any,
           leaves: dict | None = None) -> None:
     position = 1  # after the app menu
     for number, menu in enumerate(spec):
+        if menu["id"] == APP_MENU_ID:
+            _draw_app_items(menu["items"], main, appkit, target, leaves, number)
+            continue
         top = appkit.NSMenuItem.alloc().init()
         top.setTitle_(menu["label"])
         top.setTag_(MENU_TAG)

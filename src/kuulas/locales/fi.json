@@ -1044,6 +1044,7 @@
   "cmd.nav.start.hint": "Siirtää toistokohdan alkuun",
   "cmd.nav.end.hint": "Siirtää toistokohdan loppuun",
   "cmd.nav.to_resume.hint": "Siirtää toistokohdan siihen, mihin projekti viimeksi tallennettiin tai suljettiin",
+  "menu.app": "Kuulas",
   "menu.file": "Tiedosto",
   "menu.edit": "Muokkaa",
   "menu.clip": "Leike",

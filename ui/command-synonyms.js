@@ -417,6 +417,7 @@ export const SYNONYMS = {
     "silmukka",
     "soita silmukkana",
   ],
+  "app.preferences": ["preferences", "settings", "options", "asetukset", "valinnat"],
   "transport.render_listen": [
     "a/b",
     "compare",
