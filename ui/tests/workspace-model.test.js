@@ -29,6 +29,11 @@ describe("the workspaces", () => {
     assert.equal(layouts.material.sidebarTab, "material");
     assert.ok(layouts.edit.dockHeight > layouts.material.dockHeight, "editing reads");
     assert.equal(layouts.sound.dockShown, false, "sound needs no words");
+    // Owner 2026-12-22: Editointi starts calm; the other two open their panel as before.
+    assert.deepEqual(
+      WORKSPACES.map((name) => layouts[name].sidebarShown),
+      [true, false, true],
+    );
   });
 
   test("each has an icon of its own, the same in the switch and the palette", () => {
@@ -67,7 +72,7 @@ describe("the remembered layouts", () => {
     assert.deepEqual(layouts.sound, readLayouts(null).sound);
     assert.equal(layouts.edit.sidebarTab, DEFAULT_LAYOUTS.edit.sidebarTab);
     assert.equal(layouts.edit.dockHeight, null, "a stored odd value is the stylesheet's size");
-    assert.equal(layouts.edit.sidebarShown, true);
+    assert.equal(layouts.edit.sidebarShown, DEFAULT_LAYOUTS.edit.sidebarShown);
     assert.equal(layouts.edit.dockShown, true);
     assert.deepEqual(Object.keys(layouts), WORKSPACES);
   });

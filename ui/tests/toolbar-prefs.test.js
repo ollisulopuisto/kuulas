@@ -28,8 +28,8 @@ describe("the layout", () => {
 
   test("what the user arranged comes back in that order", () => {
     const prefs = createPrefs(memoryStorage());
-    writeLayout(prefs, ["app.export", "edit.undo"]);
-    assert.deepEqual(readLayout(prefs, known), ["app.export", "edit.undo"]);
+    writeLayout(prefs, ["app.automix", "edit.split"]);
+    assert.deepEqual(readLayout(prefs, known), ["app.automix", "edit.split"]);
   });
 
   test("an empty arrangement is kept: the user removed every button", () => {
@@ -60,20 +60,20 @@ describe("each workspace's own layout (owner 2026-12-11)", () => {
 
   test("an arrangement in one workspace leaves the others alone", () => {
     const prefs = createPrefs(memoryStorage());
-    writeLayout(prefs, ["app.export"], "sound");
-    assert.deepEqual(readLayout(prefs, known, "sound"), ["app.export"]);
+    writeLayout(prefs, ["app.automix"], "sound");
+    assert.deepEqual(readLayout(prefs, known, "sound"), ["app.automix"]);
     assert.deepEqual(readLayout(prefs, known, "edit"), DEFAULT_LAYOUT);
     assert.deepEqual(readLayout(prefs, known, "material"), WORKSPACE_TOOLBARS.material);
   });
 
   test("the layout from before workspaces becomes Editointi's, only Editointi's", () => {
     const storage = memoryStorage();
-    storage.setItem("kuulas.toolbar.layout", JSON.stringify(["clip.mute", "edit.undo"]));
+    storage.setItem("kuulas.toolbar.layout", JSON.stringify(["clip.mute", "edit.split"]));
     const prefs = createPrefs(storage);
-    assert.deepEqual(readLayout(prefs, known, "edit"), ["clip.mute", "edit.undo"]);
+    assert.deepEqual(readLayout(prefs, known, "edit"), ["clip.mute", "edit.split"]);
     assert.deepEqual(readLayout(prefs, known, "sound"), WORKSPACE_TOOLBARS.sound);
-    writeLayout(prefs, ["edit.redo"], "edit");
-    assert.deepEqual(readLayout(prefs, known, "edit"), ["edit.redo"], "its own wins once saved");
+    writeLayout(prefs, ["edit.remove"], "edit");
+    assert.deepEqual(readLayout(prefs, known, "edit"), ["edit.remove"], "its own wins once saved");
   });
 });
 

@@ -8,6 +8,7 @@ import { COMMAND_ICONS, commandIcon } from "./command-icons.js";
 const SHORT = Object.freeze([
   "edit.undo",
   "edit.redo",
+  "edit.remove",
   "app.import",
   "app.transcribe",
   "app.transcribe_all",
@@ -40,7 +41,7 @@ export const SHORT_LABELS = Object.freeze(
 );
 
 /**
- * The search button at the top of the rail: it opens the command search (WP75), so not every
+ * The search button, the first of the always-there buttons (always-bar.js): it opens the command search (WP75), so not every
  * command has to be a button. It is fixed: not part of the layout, never moved, never removed.
  */
 export const RAIL_SEARCH = Object.freeze({

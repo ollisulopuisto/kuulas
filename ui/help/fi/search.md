@@ -14,4 +14,6 @@ Kirjoita, mitä haluat tehdä, niin kuulas näyttää komennon, sen paikan valik
 - Osuvat ohjeaiheet näkyvät komentojen alla; avaa aihe napsauttamalla.
 - Työpöytäsovelluksessa ikkunan valikkorivin Ohje-valikossa on "Hae komentoja…", joka avaa saman haun paneelina ikkunan päälle.
 
+Haku, Kumoa, Tee uudelleen, Tuo ja Vie ovat aina työtilavalitsimen yläpuolella. Valitsimen alla olevat painikkeet kuuluvat työtilaan (Materiaalit, Editointi tai Äänet), ja niitä voit muuttaa.
+
 Lisää painike työkalupalkin lopun **+ Lisää…** -kohdasta hakemalla komentoa. Sama valitsin löytyy kohdasta Näytä > Työkalupalkki > Lisää komento työkalupalkkiin. Järjestä painikkeet vetämällä palkin sisällä. Poista vetämällä selvästi palkin ulkopuolelle ja vapauttamalla tai painikkeen hiiren oikealla painikkeella. {key:nav.home} peruu vedon ja Kumoa palauttaa poistetun painikkeen.

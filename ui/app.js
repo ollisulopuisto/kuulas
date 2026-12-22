@@ -2,6 +2,7 @@
 // canvases and the keyboard together. The decisions live in small pure modules
 // (view.js, lanes.js, keys.js, ...); this file only applies their answers.
 
+import { createAlwaysBar } from "./always-bar.js";
 import * as api from "./api.js";
 import { SIDE_TAB_COMMANDS } from "./app-commands.js";
 import { createAutomixDialog } from "./automix-dialog.js";
@@ -130,6 +131,7 @@ import {
   withLaneHeight,
 } from "./lane-sizing.js";
 import { clampLaneHeight, layoutFor, pointerIntent, projectEnd, RULER_HEIGHT } from "./lanes.js";
+import { legacyLayout, settleDefaults } from "./layout-defaults.js";
 import { leftOffHere, leftOffOf, leftOffText } from "./left-off.js";
 import { createLevelMeter } from "./level-meter.js";
 import { connectLive } from "./live.js";
@@ -157,7 +159,7 @@ import { nhsxMarkPatch, nhsxResult } from "./nhsx-import.js";
 import { chipText, createNoticeHold, toastStaysOpen } from "./notice-hold.js";
 import { createOrukeetDialog } from "./orukeet-dialog.js";
 import { createOverview } from "./overview.js";
-import { DOCK_HEIGHT_KEY, panelStyle, SIDEBAR_WIDTH_KEY, shareOf } from "./panel-sizes.js";
+import { panelStyle, shareOf } from "./panel-sizes.js";
 import { createPanelSplitters } from "./panel-splitters.js";
 import { createPartVersionsDialog } from "./part-versions-dialog.js";
 import { partRange } from "./part-versions-model.js";
@@ -202,7 +204,7 @@ import { adoptRequest, createSeriesShelf } from "./series-shelf.js";
 import { setupKeyboard } from "./shell-keys.js";
 import { chipSpeed } from "./shuttle.js";
 import { tabAccessibleName, tabHint, tabTitle } from "./side-tabs-model.js";
-import { SIDEBAR_KEY, sidebarShown, toggleSidebar } from "./sidebar-model.js";
+import { toggleSidebar } from "./sidebar-model.js";
 import { normaliseSilence } from "./silence-model.js";
 import { createSilencePanel } from "./silence-panel.js";
 import { inactiveStyleChoice } from "./silence-visuals.js";
@@ -232,6 +234,7 @@ import { densityAttribute, nextTheme, themeAttribute } from "./theme.js";
 import { createTimeline } from "./timeline.js";
 import { contextPress, menuFromSections, timelineMenuItems } from "./timeline-menu.js";
 import {
+  ALWAYS_BUTTONS,
   applyToolbarMenu,
   moveButton,
   pinButton,
@@ -301,6 +304,7 @@ const booting = {
 void ensureCatalog("en");
 void ensureCatalog(detectLanguage());
 const prefs = await loadPrefs(); // server-side store, read once before the first prefs.get
+let alwaysBar; // the buttons of every workspace (always-bar.js); declared here like the rail
 let toolbarRail; // the toolbar rail (WP86); declared here because the keymap refresh can run first
 const WAVEFORM_GAIN = { min: 1 / 8, max: 32, snap: 0.04 };
 const LANE_STEP = 8;
@@ -791,11 +795,8 @@ function toggleMicLeak() {
 // and its height. The workspace a project was left in comes back with its view memory. Before
 // workspaces the side panel and the dragged sizes were remembered on their own: they become
 // Editointi's start.
-let workspaceLayouts = readLayouts(prefs.getJson(WORKSPACE_LAYOUTS_KEY, null), {
-  sidebarShown: sidebarShown(prefs.get(SIDEBAR_KEY)),
-  dockHeight: prefs.get(DOCK_HEIGHT_KEY),
-  sidebarWidth: prefs.get(SIDEBAR_WIDTH_KEY),
-});
+settleDefaults(prefs); // new defaults are for new users (layout-defaults.js)
+let workspaceLayouts = readLayouts(prefs.getJson(WORKSPACE_LAYOUTS_KEY, null), legacyLayout(prefs));
 const currentWorkspace = () => getState().workspace ?? DEFAULT_WORKSPACE;
 const currentLayout = () => workspaceLayouts[currentWorkspace()];
 function rememberLayout(patch) {
@@ -1677,6 +1678,7 @@ document.addEventListener("focusin", (event) => {
 });
 
 $("side-close").addEventListener("click", () => actions.toggleSidebar());
+$("side-toggle").addEventListener("click", () => actions.toggleSidebar());
 for (const tab of document.querySelectorAll(".side-tab")) {
   tab.addEventListener("click", () => focusPanel(tab.dataset.tab));
   tab.addEventListener("keydown", (event) => {
@@ -1774,6 +1776,7 @@ const keyboard = setupKeyboard({
   },
   // The Help button shows the key help has now, F1 or the user's own.
   onRefresh(entries) {
+    alwaysBar?.update();
     toolbarRail?.update();
     const button = $("help-button");
     const platform = detectPlatform();
@@ -5233,6 +5236,7 @@ function render(state, patch, previous = null) {
   if (touched("sidebarShown")) {
     document.querySelector(".editor").dataset.sidebar =
       state.sidebarShown === false ? "hidden" : "shown";
+    $("side-toggle").setAttribute("aria-pressed", String(state.sidebarShown !== false));
   }
   if (touched("sidebarTab")) {
     for (const name of SIDEBAR_TABS) {
@@ -5272,6 +5276,7 @@ function render(state, patch, previous = null) {
   }
   if (touched("playhead", "playing", "zoom", "scroll", "followPaused", "project"))
     updateFollowChip(current);
+  alwaysBar?.update();
   toolbarRail?.update();
   transcript.update(current, patch);
 }
@@ -5431,7 +5436,7 @@ const toolbarPicker = createToolbarPicker({
   choices: (query) =>
     toolbarChoices({
       entries: keyboard.entries(),
-      layout: toolbarRail.layout(),
+      layout: [...ALWAYS_BUTTONS, ...toolbarRail.layout()],
       registry: keyboard.registry,
       label: t,
       query,
@@ -5443,6 +5448,17 @@ const toolbarPicker = createToolbarPicker({
     showNotice(t("ui.toolbar.added", { name: t(`cmd.${id}`) }), "ok");
   },
 });
+
+// What is there in every workspace, above the switch (always-bar.js).
+alwaysBar = createAlwaysBar({
+  root: $("always-bar"),
+  registry: keyboard.registry,
+  getState,
+  t,
+  keyOf: (id) => keyboard.format(shortcutsFor(id, keyboard.entries())[0] ?? ""),
+  run: (id) => keyboard.registry.run(id, null, getState()),
+});
+alwaysBar.update();
 
 // The toolbar rail (WP86): the user's own layout, drawn left of the track headers.
 toolbarRail = createToolbarRail({
