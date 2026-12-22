@@ -6,7 +6,7 @@ parallel signing of Contents/Frameworks broke it), and ``scripts/stage_bundle.py
 writes the feed and the public key into Info.plist.
 Sparkle does the rest: it checks the feed once a day, shows the release notes, downloads
 the signed .dmg, checks its EdDSA signature against the key, replaces the app and
-starts it again. Help > Check for Updates… asks at once.
+starts it again. Check for Updates… in the Kuulas menu and in Help asks at once.
 
 The feed (``appcast.xml`` on the repository's ``appcast`` branch) is written by the
 ``appcast`` workflow whenever a release is published, so a draft never reaches testers.
@@ -24,7 +24,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .messages import t
+from . import native_menu
+from .messages import AUTO, t
 
 log = logging.getLogger("kuulas.updater")
 
@@ -33,6 +34,9 @@ FEED_URL = "https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appc
 #: The running controller (``SPUStandardUpdaterController``); Sparkle keeps no
 #: reference of its own, so dropping it stops the updater.
 _state: dict[str, Any] = {}
+
+#: Set beside ``AppleLanguages`` when the value there is ours (``match_language``).
+_OUR_LANGUAGE = "KuulasSetAppleLanguages"
 
 
 def framework_path(executable: str | Path | None = None) -> Path:
@@ -98,10 +102,42 @@ def start(*, platform: str | None = None, executable: str | Path | None = None,
             _state["controller"] = (
                 cls.alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(
                     True, None, None))
+            native_menu.add_app_item(
+                t("cmd.app.check_updates"), "checkForUpdates:", _state["controller"])
         except Exception as e:  # noqa: BLE001
             log.warning(t("log.updater.failed", error=str(e)))
 
     main_thread(work)
+    return True
+
+
+def match_language(setting: str, *, platform: str | None = None,
+                   executable: str | Path | None = None, defaults: Any = None) -> bool:
+    """Give macOS the language chosen in View > Language, so Sparkle's windows and the
+    system's own menu items use it too. System Settings keeps a per-app language in the
+    same place (``AppleLanguages`` in the app's own preferences), so with ``"auto"`` only
+    a value we wrote ourselves is removed. Call before the window is made; what macOS has
+    already read by then follows at the next start. Packaged app only. True when it
+    changed something. Never raises."""
+    platform = sys.platform if platform is None else platform
+    if platform != "darwin" or not framework_path(executable).is_dir():
+        return False
+    try:
+        if defaults is None:
+            from Foundation import NSUserDefaults  # noqa: PLC0415
+
+            defaults = NSUserDefaults.standardUserDefaults()
+        if setting != AUTO:
+            defaults.setObject_forKey_([setting], "AppleLanguages")
+            defaults.setObject_forKey_(True, _OUR_LANGUAGE)
+            return True
+        if not defaults.objectForKey_(_OUR_LANGUAGE):
+            return False
+        defaults.removeObjectForKey_("AppleLanguages")
+        defaults.removeObjectForKey_(_OUR_LANGUAGE)
+    except Exception as e:  # noqa: BLE001 - the app runs in either language
+        log.warning(t("log.updater.failed", error=str(e)))
+        return False
     return True
 
 

@@ -345,6 +345,24 @@ describe("native commands behind a modal", () => {
     assert.deepEqual(ran, ["app.preferences", "edit.cut"]);
   });
 
+  test("the clipboard items act on the text field that has the focus, in a dialog too", () => {
+    const ran = [];
+    const text = [];
+    const ctx = (typing) => ({
+      registry: { run: (id) => ran.push(id), explains: () => true },
+      getState: () => ({}),
+      isModal: () => typing,
+      typing: () => typing,
+      nativeEdit: (id) => text.push(id),
+    });
+    assert.equal(runNativeChoice({ id: "edit.copy" }, ctx(true)), true);
+    assert.equal(runNativeChoice({ id: "edit.select_all" }, ctx(true)), true);
+    assert.equal(runNativeChoice({ id: "edit.split" }, ctx(true)), false);
+    assert.equal(runNativeChoice({ id: "edit.copy" }, ctx(false)), true);
+    assert.deepEqual(text, ["edit.copy", "edit.select_all"]);
+    assert.deepEqual(ran, ["edit.copy"]);
+  });
+
   test("the menus switch the editing items off while a dialog is open", () => {
     const menus = [
       {

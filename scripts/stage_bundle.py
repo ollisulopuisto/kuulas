@@ -37,6 +37,9 @@ UTI = "fi.sulopuisto.kuulas.project"
 UTI_CONFORMS_TO = ("com.apple.package", "public.composite-content")
 EXTENSION = "kuulas"
 MIN_MACOS = "13.0"
+#: The languages of ``kuulas.messages`` (a test checks). macOS shows a framework's windows
+#: (Sparkle's) and its own menu items only in a language the app declares.
+LANGUAGES = ("en", "fi")
 #: Sparkle's feed (WP90); the same as ``kuulas.updater.FEED_URL`` (a test checks). This
 #: script runs on the build machine's own Python, without kuulas installed.
 SPARKLE_FEED = "https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml"
@@ -236,6 +239,7 @@ microphone = "Kuulas records narration and takes from your microphone."
 
 [tool.briefcase.app.{APP_NAME}.macOS.info]
 NSHighResolutionCapable = true
+CFBundleLocalizations = {toml_list(list(LANGUAGES))}
 {sparkle_info(sparkle_key)}
 # A project is a folder; the exported type conforms to com.apple.package so Finder shows
 # it as one file and a double-click sends the app an open-files event (desktop.py).

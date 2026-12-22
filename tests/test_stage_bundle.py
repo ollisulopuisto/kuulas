@@ -15,7 +15,7 @@ if str(scripts_dir) not in sys.path:
 
 import stage_bundle  # noqa: E402
 
-from kuulas import macapp, updater  # noqa: E402
+from kuulas import macapp, messages, updater  # noqa: E402
 
 REPO = Path(__file__).parent.parent
 
@@ -309,6 +309,13 @@ def test_with_the_public_key_the_app_knows_the_feed_and_checks_by_itself(tmp_pat
     # Testers are not asked on the second launch whether to check: they asked for it.
     assert info["SUEnableAutomaticChecks"] is True
     assert info["NSHighResolutionCapable"] is True
+
+
+def test_the_app_declares_its_languages_so_sparkle_speaks_finnish(tmp_path):
+    """macOS shows a framework's windows in a language the app itself declares; without
+    the list Sparkle's window was in English (owner 2026-12-21)."""
+    info = config(tmp_path)["app"]["kuulas"]["macOS"]["info"]
+    assert info["CFBundleLocalizations"] == list(messages.LANGUAGES)
 
 
 def test_without_the_public_key_nothing_of_sparkle_is_in_info_plist(tmp_path):

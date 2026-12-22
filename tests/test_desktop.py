@@ -245,6 +245,23 @@ def test_webview_start_options_persist_and_only_what_is_accepted(tmp_path, monke
     assert desktop.webview_start_options(old) == {}
 
 
+def test_pywebviews_own_menus_are_in_the_apps_language():
+    """The start page has only them: "Edit" and "View" in a Finnish app (2026-12-21)."""
+    def new(func=None, localization=None): ...
+
+    before = messages.language()
+    try:
+        messages.set_language("fi")
+        words = desktop.webview_start_options(new)["localization"]
+        assert words["cocoa.menu.edit"] == "Muokkaa"
+        assert words["cocoa.menu.view"] == "Näytä"
+        messages.set_language("en")
+        words = desktop.webview_start_options(new)["localization"]
+        assert words["cocoa.menu.edit"] == "Edit"
+    finally:
+        messages.set_language(before)
+
+
 def test_web_inspector_only_with_the_environment_switch(tmp_path, monkeypatch):
     """KUULAS_WEB_INSPECTOR=1 turns on pywebview's debug mode, so Safari's Web Inspector
     (right-click > Inspect Element, Timelines) can measure the page; off by default."""

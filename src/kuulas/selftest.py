@@ -18,6 +18,7 @@ import sys
 import tempfile
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 
 #: Imported to prove the compiled libraries and their bundled dylibs load.
 LIBRARIES = ("numpy", "scipy", "numba", "pedalboard", "soundfile", "soxr", "lxml",
@@ -282,7 +283,7 @@ def check_automixer() -> str:
 #: In the order they run; each is the function ``check_<name>`` in this module, looked
 #: up when it runs (so a test can replace one).
 CHECKS = ("build", "libraries", "ffmpeg", "ui", "server", "meter", "recorder", "worker",
-          "analysis_worker", "automixer", "tools", "model_tls", "updater")
+          "analysis_worker", "automixer", "tools", "model_tls", "updater", "mac_menus")
 
 
 def check_updater() -> str:
@@ -301,6 +302,57 @@ def check_updater() -> str:
     if updater.configured(updater._bundle_info()):
         return "Sparkle loads; update key in Info.plist"
     return "Sparkle loads; no update key (updates off)"
+
+
+def check_mac_menus() -> str:
+    """The menu bar with the real AppKit and pywebview's own menus, which no Linux test
+    has: "Edit" and "View" in English stayed in the bar twice (2026-12-12, 2026-12-21).
+    Also the app's languages, which decide what language Sparkle's window is in."""
+    if not _in_bundle():
+        return "not bundled (running from source)"
+    import AppKit  # noqa: PLC0415
+    from webview.platforms.cocoa import BrowserView  # noqa: PLC0415
+
+    from . import desktop, messages, native_menu, updater  # noqa: PLC0415
+
+    for bundle in (AppKit.NSBundle.mainBundle(),
+                   AppKit.NSBundle.bundleWithPath_(str(updater.framework_path()))):
+        have = {str(x) for x in bundle.localizations()}
+        if not set(messages.LANGUAGES) <= have:
+            problem = f"{bundle.bundlePath()} lacks a language: {sorted(have)}"
+            raise SelftestError(problem)
+
+    app = AppKit.NSApplication.sharedApplication()
+    main = AppKit.NSMenu.alloc().init()
+    top = AppKit.NSMenuItem.alloc().init()
+    top.setSubmenu_(AppKit.NSMenu.alloc().init())
+    top.submenu().addItemWithTitle_action_keyEquivalent_("About", None, "")
+    main.addItem_(top)
+    view = SimpleNamespace(localization=desktop.pywebview_words())
+    BrowserView._add_view_menu(view, main)
+    BrowserView._add_edit_menu(view, main)
+    app.setMainMenu_(main)
+    untitled = str(main.itemArray()[1].title())
+
+    def item(ident: str) -> dict:
+        return {"kind": "item", "id": ident, "label": ident, "keys": "", "enabled": True}
+
+    spec = [{"id": "edit", "label": "E", "items": [item(i) for i in
+                                                    native_menu.NATIVE_EDITS]},
+            {"id": "view", "label": "V", "items": [item("view.x")]}]
+    failed: list[bool] = []
+    native_menu.install(spec, lambda _choice: None, main_thread=lambda fn: fn(),
+                        on_done=lambda ok: failed.append(not ok))
+    native_menu.add_app_item("Update", "checkForUpdates:", None)
+    bar = [str(i.title()) for i in main.itemArray()][1:]
+    hidden = [native_menu._action(i) for i in main.itemArray()[1].submenu().itemArray()
+              if i.isHidden() and i.allowsKeyEquivalentWhenHidden()]
+    second = str(main.itemArray()[0].submenu().itemArray()[1].title())
+    if (failed != [False] or bar != ["E", "V"] or second != "Update"
+            or hidden != list(native_menu.NATIVE_EDITS.values())):
+        problem = f"menu bar {bar}, hidden {hidden}, app menu {second!r}, {failed}"
+        raise SelftestError(problem)
+    return f"one Edit and one View (untitled bar item reads {untitled!r})"
 
 
 def check_analysis_worker() -> str:

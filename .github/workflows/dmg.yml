@@ -322,8 +322,9 @@ jobs:
         section = text[heading.end():].split("\n## ", 1)[0].strip()
         print(section)
         PYNOTES
-        cat >> "$RUNNER_TEMP/release-notes.md" <<EOFNOTES
-
+        # The release text is the changelog alone: Sparkle shows it to every user. The
+        # build facts go to this run's summary.
+        cat >> "$GITHUB_STEP_SUMMARY" <<EOFNOTES
         Apple-silicon test build from merged main $BUILD_SHA.
         App version: $VERSION. Test build: $TAG.
         Developer ID signed and notarized; packaged app selftest passed.

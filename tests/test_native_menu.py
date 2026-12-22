@@ -31,6 +31,8 @@ class FakeItem:
         self.state = 0
         self.tag_value = 0
         self.key_mask = None
+        self.hidden = False
+        self.key_when_hidden = False
 
     @classmethod
     def alloc(cls):
@@ -91,6 +93,12 @@ class FakeItem:
 
     def setKeyEquivalentModifierMask_(self, mask):  # noqa: N802
         self.key_mask = mask
+
+    def setHidden_(self, flag):  # noqa: N802
+        self.hidden = flag
+
+    def setAllowsKeyEquivalentWhenHidden_(self, flag):  # noqa: N802
+        self.key_when_hidden = flag
 
 
 class FakeMenu:
@@ -315,23 +323,77 @@ def test_the_menus_follow_the_app_menu_and_replace_pywebviews_edit_and_view():
     assert titles(main) == ["Kuulas", "Tiedosto", "Muokkaa", "Näytä"]
 
 
-def test_the_native_clipboard_items_stay_pywebviews_and_ours_for_them_are_dropped():
+def test_the_native_clipboard_items_hold_the_keys_hidden_and_ours_take_the_clicks():
+    """Cmd+C in a text field needs pywebview's responder-chain item; a click on Edit >
+    Copy must copy the chosen clips and be in the app's language. So the native four stay
+    in our Edit menu hidden, with their keys, and ours show the key as text only."""
     main = pywebview_menu()
-    run_install(main)
+    spec = _with(SPEC, (1, 3), combo={"mod": True, "key": "C"}, enabled=False)
+    _ok, target, _runs = run_install(main, spec=spec)
     edit = main.items[2].submenu()
-    assert [i.title() for i in edit.items if not i.isSeparatorItem()] == [
-        "Kumoa" + native_menu.hint_suffix("⌘Z"),
-        "Cut",
-        "Copy",
-        "Paste",
-        "Select All",
-        "Jaa" + native_menu.hint_suffix("B"),
-    ]
-    assert [
-        i.action()
-        for i in edit.items
-        if i.title() in ("Cut", "Copy", "Paste", "Select All")
-    ] == ["cut:", "copy:", "paste:", "selectAll:"]
+    shown = [i for i in edit.items if not i.isSeparatorItem() and not i.hidden]
+    assert [i.title().split("  ")[0] for i in shown] == [
+        "Kumoa", "Leikkaa", "Kopioi", "Liitä", "Valitse kaikki", "Jaa"]
+    copy = shown[2]
+    assert (copy.target, copy._key) == (target, "")
+    # Always on: the page's own state does not know what a text field can copy.
+    assert copy.enabled is True
+    hidden = [i for i in edit.items if i.hidden]
+    assert [i.action() for i in hidden] == ["cut:", "copy:", "paste:", "selectAll:"]
+    assert all(i.key_when_hidden for i in hidden)
+    run_install(main, spec=spec)  # the same shape: states only
+    assert copy.enabled is True
+
+
+@pytest.mark.parametrize("default_title", ["", "NSMenuItem"])
+@pytest.mark.parametrize("names", [("Edit", "View"), ("Muokkaa", "Näytä")])
+@pytest.mark.parametrize("as_bytes", [False, True])
+def test_pywebviews_menus_are_known_by_what_they_do(default_title, names, as_bytes):
+    """Owner's screenshots, 2026-12-21: "Edit" and "View" after the Finnish menus again. A
+    bar item nobody titled need not have an empty title, and the submenu's title depends
+    on the language, so neither may decide."""
+    main = pywebview_menu()
+    for top, name in zip(main.items[1:], names, strict=True):
+        top.setTitle_(default_title)
+        top.submenu().setTitle_(name)
+        for node in top.submenu().items:
+            if as_bytes:
+                node._action = node._action.encode()
+    run_install(main)
+    assert titles(main) == ["Kuulas", "Tiedosto", "Muokkaa", "Näytä"]
+    assert sum(i.hidden for i in main.items[2].submenu().items) == 4
+
+
+def test_the_app_menu_gets_an_item_after_about_once():
+    main = pywebview_menu()
+    sparkle = object()
+    for _ in range(2):
+        assert native_menu.add_app_item(
+            "Tarkista päivitykset…", "checkForUpdates:", sparkle, appkit=FakeAppKit(main))
+    app = main.items[0].submenu()
+    assert titles(app) == ["About kuulas", "Tarkista päivitykset…", "Quit"]
+    assert app.items[1].action() == "checkForUpdates:"
+    assert app.items[1].target is sparkle
+    run_install(main)  # a project's menus leave it in place
+    assert "Tarkista päivitykset…" in titles(main.items[0].submenu())
+
+
+def test_the_app_menu_item_waits_for_a_menu():
+    assert not native_menu.add_app_item("x", "y:", None, appkit=FakeAppKit(None))
+
+
+def test_native_edit_sends_only_the_four_text_actions_to_the_focused_field():
+    sent = []
+    appkit = FakeAppKit(None)
+    appkit._app.sendAction_to_from_ = lambda *args: sent.append(args)
+    kw = {"platform": "darwin", "appkit": appkit, "main_thread": lambda fn: fn()}
+    assert native_menu.native_edit("edit.copy", **kw)
+    assert native_menu.native_edit("edit.select_all", **kw)
+    assert sent == [("copy:", None, None), ("selectAll:", None, None)]
+    assert not native_menu.native_edit("terminate:", **kw)
+    assert not native_menu.native_edit(None, **kw)
+    assert not native_menu.native_edit("edit.copy", platform="linux")
+    assert len(sent) == 2
 
 
 def test_pywebviews_view_items_close_our_view_menu():
@@ -402,8 +464,7 @@ def test_an_appkit_error_leaves_the_menu_and_returns_false():
         target_factory=lambda run: object(),
     )
     assert ok is False
-    bar = [native_menu._bar_title(i) for i in main.items]
-    assert bar == ["kuulas", "Edit", "View"]
+    assert [i.submenu().title() for i in main.items] == ["kuulas", "Edit", "View"]
     edit = main.items[1].submenu()
     assert [i.title() for i in edit.items] == ["Cut", "Copy", "Paste", "Select All"]
     assert [i.title() for i in main.items[2].submenu().items] == ["Enter Full Screen"]

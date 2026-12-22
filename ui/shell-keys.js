@@ -428,7 +428,13 @@ export function setupKeyboard({
       : null;
   if (nativeSync) {
     window.__kuulasNativeRun = (choice) =>
-      runNativeChoice(choice, { registry, getState: app.getState, isModal: modalOpen });
+      runNativeChoice(choice, {
+        registry,
+        getState: app.getState,
+        isModal: modalOpen,
+        typing: () => isTextField(document.activeElement),
+        nativeEdit: (id) => window.pywebview?.api?.native_edit?.(id),
+      });
     // The window's menu copy hides once the wrapper confirms the native draw
     // (owner, 2026-11-19), and returns if it fails (Devin review on #239).
     window.__kuulasNativeMenuResult = (ok) => syncWindowMenuHidden(document, ok);

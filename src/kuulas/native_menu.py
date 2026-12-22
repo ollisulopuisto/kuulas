@@ -7,11 +7,12 @@ the in-window item. Keys travel as combos and are bound as real key equivalents,
 draws them aligned with the submenu arrows (#330). A key activation is swallowed
 (``_key_triggered``): the keymap stays the one owner of keys and nothing fires twice.
 
-pywebview's own Edit and View menus are taken apart: their Cut, Copy, Paste and Select All
-(the responder-chain items a text field needs) take the place of ours, and Enter
-Full Screen
-closes our View menu. Nothing here may stop the window: every failure is logged and the
-default menus stay.
+pywebview's own Edit and View menus are taken apart. Their Cut, Copy, Paste and Select
+All (the responder-chain items a text field needs) stay in our Edit menu, hidden, and
+hold the keys. Ours are the ones shown: a click runs our command, or, when a text field
+has the focus, comes back from the page as ``native_edit``. Enter Full Screen closes our
+View menu.
+Nothing here may stop the window: every failure is logged and the default menus stay.
 """
 
 from __future__ import annotations
@@ -32,10 +33,18 @@ MAX_LABEL = 120
 
 #: Marks the top-level items this module added, so a later install can remove them.
 MENU_TAG = 0x4B4D
+#: Marks the item ``add_app_item`` put in the app menu.
+APP_ITEM_TAG = 0x4B4E
 
-#: Our commands that pywebview's native items replace (a text field needs them).
-NATIVE_EDIT_IDS = frozenset({"edit.cut", "edit.copy", "edit.paste", "edit.select_all"})
-_NATIVE_EDIT_ACTIONS = ("cut:", "copy:", "paste:", "selectAll:")
+#: Our commands that have a native twin, and its action (a text field needs that one).
+NATIVE_EDITS = {
+    "edit.cut": "cut:",
+    "edit.copy": "copy:",
+    "edit.paste": "paste:",
+    "edit.select_all": "selectAll:",
+}
+_NATIVE_EDIT_ACTIONS = frozenset(NATIVE_EDITS.values())
+_FULL_SCREEN_ACTION = "toggleFullScreen:"
 
 #: Narrowest right edge of the key hint inside a menu, in points. A menu with longer
 #: titles pushes it out (``hint_tab``), so a long title never wraps its key.
@@ -352,7 +361,7 @@ def _fill(
     leaves: dict | None = None,
     path: tuple = (),
 ) -> None:
-    """``swap``: pywebview's clipboard items stand in for ours (if it had any).
+    """``swap``: pywebview's clipboard items hold the keys of ours (if it had any).
     ``leaves`` collects our items by their path (``_installed``)."""
     tab = _menu_tab(appkit, entries)
     for index, entry in enumerate(entries):
@@ -368,12 +377,18 @@ def _fill(
                   path=(*path, index))
             node.setSubmenu_(sub)
             menu.addItem_(node)
-        elif swap and entry["id"] in NATIVE_EDIT_IDS:
-            if native:
-                for kept in native:
-                    _detach(kept)
-                    menu.addItem_(kept)
-                native.clear()
+        elif swap and entry["id"] in NATIVE_EDITS:
+            # Cmd+C with a text field focused must reach the native item, so ours shows
+            # its key as text only. Always enabled, and so not among ``leaves``: the
+            # page's state does not know what a text field can copy.
+            for kept in native:
+                _detach(kept)
+                kept.setHidden_(True)
+                kept.setAllowsKeyEquivalentWhenHidden_(True)
+                menu.addItem_(kept)
+            native.clear()
+            shown = {k: v for k, v in entry.items() if k != "combo"}
+            menu.addItem_(_leaf(appkit, {**shown, "enabled": True}, target, tab))
         else:
             node = _leaf(appkit, entry, target, tab)
             if leaves is not None:
@@ -387,13 +402,24 @@ def _detach(node: Any) -> None:
         parent.removeItem_(node)
 
 
-def _bar_title(item: Any) -> str:
-    """The name the bar shows for ``item``. pywebview titles only the submenu and
-    leaves the bar item untitled (cocoa.py ``_add_edit_menu``), so reading the item's
-    own title found nothing and its English Edit and View stayed after ours (owner's
-    screenshot of 26.12.5.1, 2026-12-12)."""
+def _action(item: Any) -> str:
+    """The item's action as text (PyObjC may hand a selector over as bytes)."""
+    action = item.action()
+    return action.decode() if isinstance(action, bytes) else str(action or "")
+
+
+def _pywebview_menu(item: Any) -> str | None:
+    """``"edit"`` or ``"view"`` when ``item`` is pywebview's own menu, else None. Known
+    by what is in it: pywebview leaves the bar item untitled, whose title AppKit then
+    makes up, and the submenu's title depends on the language. Going by titles left "Edit"
+    and "View" after ours (owner's screenshots, 2026-12-12 and 2026-12-21)."""
     sub = item.submenu()
-    return str(item.title()) or (str(sub.title()) if sub is not None else "")
+    if sub is None or item.tag() == MENU_TAG:
+        return None
+    actions = {_action(i) for i in sub.itemArray()}
+    if actions & _NATIVE_EDIT_ACTIONS:
+        return "edit"
+    return "view" if _FULL_SCREEN_ACTION in actions else None
 
 
 def _take_pywebview_menus(main: Any, taken: list | None = None) -> None:
@@ -401,20 +427,17 @@ def _take_pywebview_menus(main: Any, taken: list | None = None) -> None:
     collects ``(top item, submenu, its items, position)`` to put them back on failure."""
     original = list(main.itemArray())
     for item in original:
-        sub = item.submenu()
-        if sub is None or item.tag() == MENU_TAG:
+        kind = _pywebview_menu(item)
+        if kind is None:
             continue
-        name = _bar_title(item)
-        if taken is not None and name in ("Edit", "View"):
+        sub = item.submenu()
+        if taken is not None:
             taken.append((item, sub, list(sub.itemArray()), original.index(item)))
-        if name == "Edit":
-            _kept["edit"] = [
-                i for i in sub.itemArray() if str(i.action()) in _NATIVE_EDIT_ACTIONS
-            ]
-            main.removeItem_(item)
-        elif name == "View":
-            _kept["view"] = list(sub.itemArray())
-            main.removeItem_(item)
+        _kept[kind] = [
+            i for i in sub.itemArray()
+            if kind == "view" or _action(i) in _NATIVE_EDIT_ACTIONS
+        ]
+        main.removeItem_(item)
 
 
 #: pywebview names the app menu after the process ("kuulas"); the bundle's name is this.
@@ -433,6 +456,50 @@ def _name_app_menu(main: Any) -> None:
     for node in [app_item, sub, *(sub.itemArray() if sub is not None else [])]:
         if node is not None and "kuulas" in str(node.title()):
             node.setTitle_(str(node.title()).replace("kuulas", _APP_NAME))
+
+
+def add_app_item(label: str, action: str, target: Any, *, appkit: Any = None) -> bool:
+    """Put one item right after About in the app menu, where a Mac app has Check for
+    Updates…, so it is there before any project is open. Main thread only. False when
+    there is no menu yet. A second call replaces the item."""
+    if appkit is None:
+        import AppKit as appkit  # noqa: PLC0415, N813
+    main = appkit.NSApplication.sharedApplication().mainMenu()
+    items = main.itemArray() if main is not None else []
+    sub = items[0].submenu() if len(items) else None
+    if sub is None:
+        return False
+    for old in [i for i in sub.itemArray() if i.tag() == APP_ITEM_TAG]:
+        sub.removeItem_(old)
+    node = appkit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+        label, action, "")
+    node.setTarget_(target)
+    node.setTag_(APP_ITEM_TAG)
+    sub.insertItem_atIndex_(node, min(1, len(sub.itemArray())))
+    return True
+
+
+def native_edit(command: Any, *, platform: str | None = None, appkit: Any = None,
+                main_thread: Callable[[Callable[[], None]], None] | None = None) -> bool:
+    """Edit > Cut, Copy, Paste or Select All chosen while a text field has the focus: send
+    the native action to it. Only those four; True once queued. Never raises."""
+    platform = sys.platform if platform is None else platform
+    action = NATIVE_EDITS.get(command) if isinstance(command, str) else None
+    if platform != "darwin" or action is None:
+        return False
+    try:
+        if appkit is None:
+            import AppKit as appkit  # noqa: PLC0415, N813
+        if main_thread is None:
+            from PyObjCTools import AppHelper  # noqa: PLC0415
+
+            main_thread = AppHelper.callAfter
+        app = appkit.NSApplication.sharedApplication()
+        main_thread(lambda: app.sendAction_to_from_(action, None, None))
+    except Exception as e:  # noqa: BLE001 - a missing hook must not stop the window
+        log.warning(t("log.desktop.native_menu_failed", error=str(e)))
+        return False
+    return True
 
 
 def _build(
@@ -485,8 +552,7 @@ def _stray_menus(main: Any) -> bool:
     """pywebview's own Edit or View is in the bar again (it may add them after the
     first draw): the next install must draw in full, which takes them (owner's
     screenshot, 2026-12-12: English "Edit" and "View" after "Ohje")."""
-    return any(item.submenu() is not None and item.tag() != MENU_TAG
-               and _bar_title(item) in ("Edit", "View") for item in main.itemArray())
+    return any(_pywebview_menu(item) for item in main.itemArray())
 
 
 def _apply_states(spec: list[dict]) -> None:
@@ -514,6 +580,8 @@ def _restore(main: Any, taken: list) -> None:
     for top, sub, items, position in sorted(taken, key=lambda t_: t_[3]):
         for node in items:
             _detach(node)
+            if _action(node) in _NATIVE_EDIT_ACTIONS:
+                node.setHidden_(False)
             sub.addItem_(node)
         _detach(top)
         main.insertItem_atIndex_(top, min(position, len(main.itemArray())))
