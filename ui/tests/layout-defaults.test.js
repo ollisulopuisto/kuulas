@@ -1,7 +1,12 @@
 // New defaults are for new users; whoever used Kuulas before keeps the screen (owner 2026-12-22).
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { DEFAULTS_KEY, legacyLayout, settleDefaults } from "../layout-defaults.js";
+import {
+  DEFAULTS_KEY,
+  legacyLayout,
+  SELECTION_BAR_KEY,
+  settleDefaults,
+} from "../layout-defaults.js";
 import { createPrefs, loadPrefs } from "../prefs.js";
 import { CLASSIC_TOOLBARS, WORKSPACE_TOOLBARS } from "../toolbar-model.js";
 import { readLayout, writeLayout } from "../toolbar-prefs.js";
@@ -33,6 +38,7 @@ describe("a new user", () => {
       for (const name of WORKSPACES)
         assert.deepEqual(readLayout(prefs, known, name), WORKSPACE_TOOLBARS[name], name);
       assert.equal(layoutsOf(prefs).edit.sidebarShown, false);
+      assert.equal(prefs.get(SELECTION_BAR_KEY), "on");
     }
   });
 
@@ -54,6 +60,7 @@ describe("someone who used Kuulas before", () => {
     for (const name of WORKSPACES)
       assert.deepEqual(readLayout(prefs, known, name), CLASSIC_TOOLBARS[name], name);
     assert.equal(layoutsOf(prefs).edit.sidebarShown, true);
+    assert.equal(prefs.get(SELECTION_BAR_KEY), "off");
   });
 
   test("keeps what they arranged, and a panel they had hidden", () => {

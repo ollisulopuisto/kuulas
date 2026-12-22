@@ -45,6 +45,7 @@ export const COMMAND_ICONS = Object.freeze({
   "view.fit_selection": "fit",
   "view.follow": "follow",
   "view.toggle_sidebar": "panel",
+  "view.selection_bar": "cut",
   "view.toggle_transcript": "transcribe",
   "view.workspace_material": "folder",
   "view.workspace_edit": "cut",

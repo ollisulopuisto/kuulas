@@ -30,7 +30,7 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | Use suggestion: frequent, but no plain key (plain key?) | 7 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
 
-Commands: 364, with a default key: 188.
+Commands: 365, with a default key: 188.
 
 ## Open from the 2026-10-21 audit
 
@@ -40,12 +40,12 @@ The P1 items still open in ROADMAP "Shortcut audit decisions", checked against t
 
 Status: decided otherwise (owner 2026-12-20): not timeline-only. The editing keys (the X family with them) work from the timeline and the transcript; from the side panel the ones that change the project do nothing and say why, so a misclick beside a name field cannot cut.
 
-- `ui/keymap-default.js:847` edit.remove: X, context not-transcript
-- `ui/keymap-default.js:854` edit.remove_track: no key, context not-transcript
-- `ui/keymap-default.js:860` edit.cut: Mod+X, context not-transcript
-- `ui/keymap-default.js:866` edit.cut_track: Shift+Mod+X, context global
-- `ui/keymap-default.js:872` edit.lift_cut: Alt+X, context global
-- `ui/keymap-default.js:878` edit.close_gap_all: Shift+Alt+X, context global
+- `ui/keymap-default.js:853` edit.remove: X, context not-transcript
+- `ui/keymap-default.js:860` edit.remove_track: no key, context not-transcript
+- `ui/keymap-default.js:866` edit.cut: Mod+X, context not-transcript
+- `ui/keymap-default.js:872` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:878` edit.lift_cut: Alt+X, context global
+- `ui/keymap-default.js:884` edit.close_gap_all: Shift+Alt+X, context global
 - `ui/keymap-default.js:11` the keymap's note: the editing keys are global
 - `ui/keys.js:206` the side panels, where they say why instead
 
@@ -53,22 +53,22 @@ Status: decided otherwise (owner 2026-12-20): not timeline-only. The editing key
 
 Status: done: no command has Shift+X (owner 2026-10-22: keep it free); cut this track only is Shift+Mod+X, remove on this track has no key.
 
-- `ui/keymap-default.js:853` edit.remove_track has no key
-- `ui/keymap-default.js:866` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:859` edit.remove_track has no key
+- `ui/keymap-default.js:872` edit.cut_track: Shift+Mod+X, context global
 - `ui/tests/keymap-default.test.js:239` the test that keeps it free
 
 ### Alt+U for free from sync
 
 Status: done
 
-- `ui/keymap-default.js:1308` sync.free: Alt+U, context timeline
+- `ui/keymap-default.js:1314` sync.free: Alt+U, context timeline
 
 ### Alt+B for split-all
 
 Status: not done: split on all tracks is Shift+Alt+B; Alt+B is free.
 
-- `ui/keymap-default.js:835` edit.split_all: Shift+Alt+B, context global
-- `ui/keymap-default.js:811` edit.split: B or Mod+B, context global
+- `ui/keymap-default.js:841` edit.split_all: Shift+Alt+B, context global
+- `ui/keymap-default.js:817` edit.split: B or Mod+B, context global
 
 ### Escape per mode
 
@@ -210,6 +210,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `panel.show_material` | Materials | View > Side panel | Mod+5 | global |  | occasional |  |  |
 | `panel.show_candidates` | Show Candidates | View > Side panel | Mod+6 | global |  | occasional |  |  |
 | `view.toggle_sidebar` | Show side panel | View |  | global |  | rare |  |  |
+| `view.selection_bar` | Show commands beside the selection | View |  | global |  | rare |  |  |
 | `view.toolbar` | Show toolbar | View > Toolbar |  | global |  | rare |  |  |
 | `view.toolbar_labels` | Show text on toolbar buttons | View > Toolbar |  | global |  | rare |  |  |
 | `view.toolbar_add` | Add a command to the toolbar… | View > Toolbar |  | global |  | rare |  |  |

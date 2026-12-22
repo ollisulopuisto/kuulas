@@ -47,7 +47,18 @@ that is visible and can be hit. Before: 55. A new user's Editointi now: 39 witho
 titles, which are in the system's bar on a Mac (47 with them). The budget in `GUI-DESIGN.md`
 section 16 is 25, so the transcript's heading and the track headers are the next to look at.
 
-## Next
+## The bar beside a selection
 
-The commands that fit the selection, beside it (WP91 part B): rehearse the cut, delete and close
-the gap, mute, and the command search.
+`ui/selection-bar-model.js` and `ui/selection-bar.js`, in Editointi only. It offers what acts on exactly
+the chosen thing:
+
+- a range: Rehearse the edit, Delete and close the gap, Delete, keep the gap;
+- clips: Delete and close the gap, Mute;
+- both: More, which opens the same menu as a right-click.
+
+Mute is not offered for a range, because it acts on clips. It stands in the free space under the
+lanes, else under the lowest chosen lane, else over the highest, else beside the selection, never over the track headers. It never takes the focus, is
+away while the pointer is down on the timeline, and goes when the selection does (Escape). The
+transcript already had such a bar over chosen words, so nothing was added there.
+
+On for a new user, off for the others; View > Show commands beside the selection switches it.

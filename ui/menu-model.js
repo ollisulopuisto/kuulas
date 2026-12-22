@@ -64,6 +64,7 @@ export const CHECKED = {
   "view.focus_hide_others": (state) => state?.focusHideOthers === true,
   "view.clipboard_limit": (state) => state?.clipboardLimit !== false,
   "view.toggle_sidebar": (state) => state?.sidebarShown !== false,
+  "view.selection_bar": (state) => state?.selectionBar !== false,
   "view.toggle_transcript": (state) => state?.transcriptShown !== false,
   "view.workspace_material": (state) => state?.workspace === "material",
   "view.workspace_edit": (state) => (state?.workspace ?? "edit") === "edit",
@@ -388,6 +389,7 @@ export const MENU = [
         item("panel.show_candidates"),
       ]),
       item("view.toggle_sidebar"),
+      item("view.selection_bar"),
       // The toolbar rail (WP86, docs/design/TOOLBAR.md).
       submenu("menu.toolbar", [
         item("view.toolbar"),

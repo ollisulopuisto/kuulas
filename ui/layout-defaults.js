@@ -9,6 +9,8 @@ import { hasLayout, writeLayout } from "./toolbar-prefs.js";
 import { readLayouts, WORKSPACE_LAYOUTS_KEY } from "./workspace-model.js";
 
 export const DEFAULTS_KEY = "layout.defaults";
+/** The bar beside a selection (selection-bar.js): on for a new user, off for the others. */
+export const SELECTION_BAR_KEY = "selectionBar";
 const CURRENT = "calm";
 
 /** What was remembered before workspaces, for readLayouts; a missing value stays the default. */
@@ -22,8 +24,10 @@ export function legacyLayout(prefs) {
 }
 
 export function settleDefaults(prefs) {
+  const used = prefs.used(); // before the first write below
+  if (prefs.get(SELECTION_BAR_KEY) === null) prefs.set(SELECTION_BAR_KEY, used ? "off" : "on");
   if (prefs.get(DEFAULTS_KEY) !== null) return;
-  if (prefs.used()) {
+  if (used) {
     for (const [workspace, layout] of Object.entries(CLASSIC_TOOLBARS))
       if (!hasLayout(prefs, workspace)) writeLayout(prefs, layout, workspace);
     if (prefs.getJson(WORKSPACE_LAYOUTS_KEY, null) === null) {
