@@ -562,7 +562,7 @@ wheels = [
 
 [[package]]
 name = "kuulas"
-version = "26.12.21.2"
+version = "26.12.22.1"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },
