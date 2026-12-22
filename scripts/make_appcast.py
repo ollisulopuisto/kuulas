@@ -27,6 +27,9 @@ from xml.sax.saxutils import escape, quoteattr
 KEEP = 10
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 RECORD = "sparkle.json"
+#: The first words of the paragraph the release build added to its text up to 26.12.21.2:
+#: build facts for the owner, not for the update window.
+BUILD_PARAGRAPH = "Apple-silicon test build from merged main"
 
 
 def _inline(text: str) -> str:
@@ -50,7 +53,8 @@ def notes_html(body: str) -> str:
                          + "</ul>")
             bullets.clear()
         if paragraph:
-            parts.append(f"<p>{_inline(' '.join(paragraph))}</p>")
+            if not paragraph[0].startswith(BUILD_PARAGRAPH):
+                parts.append(f"<p>{_inline(' '.join(paragraph))}</p>")
             paragraph.clear()
 
     for raw in (body or "").splitlines():

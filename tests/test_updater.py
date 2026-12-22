@@ -81,6 +81,60 @@ def test_start_runs_the_updater_on_the_main_thread(tmp_path):
     assert FakeController.instances[-1].started is True
 
 
+def test_a_running_updater_is_in_the_app_menu_before_any_project_is_open(
+        tmp_path, monkeypatch):
+    added = []
+    monkeypatch.setattr(updater.native_menu, "add_app_item",
+                        lambda *args: added.append(args) or True)
+    updater.start(platform="darwin", executable=bundle(tmp_path), info=INFO,
+                  load=lambda path: FakeController, main_thread=now)
+    assert added == [(updater.t("cmd.app.check_updates"), "checkForUpdates:",
+                      FakeController.instances[-1])]
+
+
+def test_a_menu_failure_leaves_the_updater_running(tmp_path, monkeypatch):
+    def broken(*args):
+        raise RuntimeError("no menu")
+
+    monkeypatch.setattr(updater.native_menu, "add_app_item", broken)
+    updater.start(platform="darwin", executable=bundle(tmp_path), info=INFO,
+                  load=lambda path: FakeController, main_thread=now)
+    assert updater.available()
+
+
+class FakeDefaults(dict):
+    def objectForKey_(self, key):  # noqa: N802
+        return self.get(key)
+
+    def setObject_forKey_(self, value, key):  # noqa: N802
+        self[key] = value
+
+    def removeObjectForKey_(self, key):  # noqa: N802
+        self.pop(key, None)
+
+
+def test_the_language_chosen_in_kuulas_is_also_sparkles(tmp_path):
+    exe = bundle(tmp_path)
+    defaults = FakeDefaults()
+
+    def match(setting, **kw):
+        return updater.match_language(
+            setting, **{"platform": "darwin", "executable": exe,
+                        "defaults": defaults, **kw})
+
+    assert match("fi")
+    assert defaults["AppleLanguages"] == ["fi"]
+    assert match("auto")  # back to the system: our own choice goes
+    assert defaults == {}
+    # A language chosen for Kuulas in System Settings uses the same key and stays.
+    defaults["AppleLanguages"] = ["sv"]
+    assert not match("auto")
+    assert defaults == {"AppleLanguages": ["sv"]}
+    assert not match("fi", platform="linux")
+    assert not match("fi", executable=tmp_path / "python")  # not python's own settings
+    assert defaults == {"AppleLanguages": ["sv"]}
+
+
 def test_start_does_nothing_off_mac_without_the_framework_or_without_a_key(tmp_path):
     exe = bundle(tmp_path)
     load = lambda path: FakeController  # noqa: E731

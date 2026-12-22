@@ -19,6 +19,7 @@ import stage_bundle  # noqa: E402
 
 SPARKLE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 SIG = "x" * 86 + "=="
+ROOT = Path(__file__).parent.parent
 
 
 # -- sparkle.json: written by the release build -----------------------------------------
@@ -124,6 +125,24 @@ def test_the_release_notes_become_simple_html():
                     "<p>Plain paragraph.</p>")
     xml = feed(release("v1", "26.12.17.2", "202612171700", body=body))
     assert "&lt;quick&gt;" in items(xml)[0].find("description").text
+
+
+def test_the_build_paragraph_never_reaches_the_update_window():
+    """Releases up to 26.12.21.2 carry it in their text (owner 2026-12-21)."""
+    body = ("- **Better.** Words.\r\n\r\n"
+            "Apple-silicon test build from merged main d5cc104.\r\n"
+            "App version: 26.12.21.2. Test build: v26.12.21.2-test.1.1.\r\n"
+            "Native feature/UI acceptance is still pending."
+            "\r\n\r\nThanks to Tuija.")
+    assert make_appcast.notes_html(body) == (
+        "<ul><li><b>Better.</b> Words.</li></ul><p>Thanks to Tuija.</p>")
+
+
+def test_the_release_text_is_the_changelog_alone():
+    text = (ROOT / ".github/workflows/dmg.yml").read_text(encoding="utf-8")
+    assert '>> "$RUNNER_TEMP/release-notes.md"' not in text
+    summary = text.split('>> "$GITHUB_STEP_SUMMARY" <<EOFNOTES')[1]
+    assert "acceptance is still pending" in summary
 
 
 def test_an_empty_feed_is_still_a_valid_feed():

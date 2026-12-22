@@ -46,15 +46,21 @@ Filled buttons get that colour unchanged, with black or white text; every other 
 the accent keeps the teal's lightness (`ui/system-accent.js`).
 
 - pywebview 6.2.1 (cocoa `_recreate_menus`) still builds the app menu, Edit and View.
-  Its Edit items (Cut, Copy, Paste, Select All) replace ours, because WKWebView needs
-  the responder-chain items for text fields. Its Enter Full Screen closes our View.
-  Where pywebview has no such menu, ours stays whole.
+  They are recognised by their actions (`copy:`, `toggleFullScreen:`), never by title:
+  the bar item is untitled and the submenu's title depends on the language. Its Edit
+  items (Cut, Copy, Paste, Select All) stay in our Edit menu hidden and hold the keys,
+  because WKWebView needs the responder-chain items for text fields. Ours are shown, with
+  the key as text; a click runs our command, or `Bridge.native_edit` when a text field
+  has the focus. Its Enter Full Screen closes our View. Where pywebview has no such menu,
+  ours stays whole. `pywebview_words` gives pywebview's menus the app's language.
 - Keys are real key equivalents, so AppKit draws them in its own column, aligned with
   the submenu arrows (#330). A key activation is swallowed (`_key_triggered`): the
   keymap keeps owning keys and nothing fires twice. A combo AppKit cannot draw (the
   position-matched `[ ] ` \` group) keeps the text hint in the title.
-- The launcher page pushes no native menu; its window keeps the previous bar.
-- Not verifiable in CI: the AppKit path needs a check in a built DMG.
+- The launcher page pushes no native menu; its window keeps the previous bar. At the
+  first start that is pywebview's Edit and View, and Check for Updates… in the app menu.
+- The `mac_menus` check of the packaged `--selftest` builds the bar with the real AppKit
+  in every DMG build. How it looks still needs a person at a Mac.
 
 ## pywebview limits we design around
 
@@ -227,7 +233,8 @@ this one (a clean user, no Homebrew), macOS older than 15.
 ## Updates (WP90, Sparkle)
 
 The packaged app updates itself with [Sparkle](https://sparkle-project.org) 2.6.4
-(MIT; `src/kuulas/updater.py`). Once a day, and on Help > Check for Updates…, it reads
+(MIT; `src/kuulas/updater.py`). Once a day, and on Check for Updates… (in the Kuulas menu
+as soon as the app is up, and in Help), it reads
 `https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml`. The
 `appcast` workflow rewrites that file whenever a release is published, edited or deleted;
 only published releases that carry `sparkle.json` are in it, newest build first. Sparkle
@@ -249,6 +256,12 @@ next release by hand.
 `sparkle.json` beside it (without the secret it warns and the release stays out of the
 feed). Publishing the draft updates the feed within a few minutes (raw.githubusercontent
 caches for about five).
+
+**What users see.** The window shows the release's text, which is the changelog section
+alone; the build facts are in the workflow run's summary. (`make_appcast.py` also drops
+the build paragraph that releases up to 26.12.21.2 carry.) Its language is one the app
+declares in `CFBundleLocalizations`: the Mac's, or the one from View > Language
+(`updater.match_language`).
 
 The framework is in `Contents/Library/Frameworks`, signed by `build_dmg.sh` itself
 (Autoupdate, Updater.app, then the framework; hardened runtime and timestamp), because

@@ -97,7 +97,7 @@ def set_dock_icon(platform: str | None = None, appkit: Any = ...) -> bool:
 
 # The per-user folder lives in messages.py (a leaf module): the language setting is read
 # while the first import of the app runs, long before this module can be loaded.
-from .messages import config_dir  # noqa: E402
+from .messages import config_dir, language_setting  # noqa: E402
 
 
 def recents_file() -> Path:
@@ -107,6 +107,27 @@ def recents_file() -> Path:
     return Path(override) if override else config_dir() / "recent.json"
 
 
+def pywebview_words() -> dict[str, str]:
+    """pywebview's own macOS menus in the app's language: the app menu, and Edit and View,
+    which are all the start page has. pywebview adds the app's name after About, Hide and
+    Quit."""
+    return {
+        "cocoa.menu.about": t("desktop.menu.about"),
+        "cocoa.menu.services": t("desktop.menu.services"),
+        "cocoa.menu.view": t("menu.view"),
+        "cocoa.menu.edit": t("menu.edit"),
+        "cocoa.menu.hide": t("desktop.menu.hide"),
+        "cocoa.menu.hideOthers": t("desktop.menu.hide_others"),
+        "cocoa.menu.showAll": t("desktop.menu.show_all"),
+        "cocoa.menu.quit": t("desktop.menu.quit"),
+        "cocoa.menu.fullscreen": t("desktop.menu.full_screen"),
+        "cocoa.menu.cut": t("desktop.menu.cut"),
+        "cocoa.menu.copy": t("desktop.menu.copy"),
+        "cocoa.menu.paste": t("desktop.menu.paste"),
+        "cocoa.menu.selectAll": t("desktop.menu.select_all"),
+    }
+
+
 def webview_start_options(start_fn) -> dict:
     """Keyword arguments for ``webview.start``: a persistent web-storage folder instead
     of pywebview 5's private mode (belt and braces; the UI's settings themselves live
@@ -114,7 +135,8 @@ def webview_start_options(start_fn) -> dict:
     ``KUULAS_WEB_INSPECTOR=1`` adds pywebview's debug mode: Safari's Web Inspector
     (right-click > Inspect Element) can then measure the page (docs/TESTERS.md)."""
     import inspect  # noqa: PLC0415
-    wanted = {"private_mode": False, "storage_path": str(config_dir() / "webview")}
+    wanted = {"private_mode": False, "storage_path": str(config_dir() / "webview"),
+              "localization": pywebview_words()}
     if os.environ.get("KUULAS_WEB_INSPECTOR", "").strip() == "1":
         wanted["debug"] = True
     try:
@@ -467,6 +489,11 @@ class Bridge:
             threading.Thread(target=go, daemon=True).start()
 
         return native_menu.install(spec, self._run_native_command, on_done=report)
+
+    def native_edit(self, command) -> bool:
+        """Edit > Cut, Copy, Paste or Select All chosen while a text field has the focus:
+        the field gets the native action, not our clips."""
+        return native_menu.native_edit(command)
 
     def _run_native_command(self, choice: dict) -> None:
         """A native menu item was chosen: run its command in this window's page. Off the
@@ -1104,6 +1131,8 @@ class WindowApp:
 def run_window(folder: str | None = None) -> int:
     """Open the window (the launcher, or ``folder`` straight away) and block until
     the last window closes. 1 with a message when the ``desktop`` extra is missing."""
+    # Before anything of AppKit is loaded: it reads the language once.
+    updater.match_language(language_setting())
     webview = load_webview()
     if webview is None:
         print(t("desktop.missing_extra"), file=sys.stderr)

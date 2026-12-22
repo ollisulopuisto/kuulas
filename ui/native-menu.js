@@ -157,14 +157,25 @@ export function createNativeMenuSync({
   };
 }
 
+/** Cut, Copy, Paste and Select All also belong to text fields (native_menu.py). */
+const TEXT_EDITS = new Set(["edit.cut", "edit.copy", "edit.paste", "edit.select_all"]);
+
 /**
  * A chosen native item, run like its key: an editing command (`registry.explains`) is
  * refused while a modal dialog is open, so a native Cut or Undo cannot change the project
  * behind Preferences. Anything else (and the dialog's own controls, which are not menu
- * items) works as before. Returns true when the command ran.
+ * items) works as before. With the focus in a text field (`typing()`) the clipboard items
+ * act on its text through `nativeEdit`, never on clips. Returns true when the command ran.
  */
-export function runNativeChoice(choice, { registry, getState, isModal }) {
+export function runNativeChoice(
+  choice,
+  { registry, getState, isModal, typing = () => false, nativeEdit = null },
+) {
   if (!choice || typeof choice.id !== "string") return false;
+  if (nativeEdit && TEXT_EDITS.has(choice.id) && typing()) {
+    nativeEdit(choice.id);
+    return true;
+  }
   if (isModal() && (registry.explains?.(choice.id) ?? false)) return false;
   registry.run(choice.id, choice.arg ?? null, getState());
   return true;

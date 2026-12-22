@@ -4125,6 +4125,13 @@ already?" (no; WP73 had left it for later), then "Let's do Sparkle."
   `tests/test_stage_bundle.py`, `SparkleWorkflowTests` in
   `scripts/tests/test_draft_release_workflow.py`, the command in
   `ui/tests/app-commands.test.js`.
+- 2026-12-22, after the owner's first look at a real update (26.12.21.1 was offered
+  26.12.21.2): the window was in English and showed the build paragraph, and Check for
+  Updates… could not be reached before a project was open. Now `CFBundleLocalizations`
+  and `updater.match_language` set the language, the release text is the changelog alone,
+  and `native_menu.add_app_item` puts the item in the Kuulas menu. pywebview's English
+  Edit and View are found by their actions (docs/desktop.md "The native menu bar").
+  Checked with the real AppKit by the packaged selftest (`mac_menus`).
 - Not done: the tag-push `dmg` job (not the draft route) signs nothing; delta updates;
   a beta channel. The first update can only reach a Kuulas that already has Sparkle: the
   release that adds it is installed by hand.

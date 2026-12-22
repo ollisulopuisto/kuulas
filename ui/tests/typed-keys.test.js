@@ -55,7 +55,7 @@ for (const lang of ["en", "fi"]) {
       // Enter at the start of an instruction can be the English verb.
       const text = JSON.stringify(value)
         .replace(/\{key:[^}]+\}/g, "")
-        .replace(/Enter (?:a |plain |when )/g, "");
+        .replace(/Enter (?:a |plain |when |Full Screen)/g, "");
       return typedKey.test(text);
     });
     assert.deepEqual(offenders, []);

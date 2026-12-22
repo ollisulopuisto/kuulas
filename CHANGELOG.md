@@ -1,3 +1,11 @@
+## [Unreleased]
+
+- **Check for Updates… is in the Kuulas menu.** It is there right after About, also before a project is open. Help has it as before.
+
+- **No more English "Edit" and "View" menus on a Mac.** They stayed after the Finnish menus when a project was open, and were the only menus on the start page. With a project open there is now one Edit and one View menu, and the start page has them in Kuulas's language. Edit > Copy, Cut, Paste and Select All act on the text when you are typing in a field, and on the clips otherwise.
+
+- **The update window speaks Finnish.** It follows the language of your Mac, or the one chosen in View > Language, and shows only what changed, not notes about the build. A language changed in View > Language may reach the update window only at the next start.
+
 ## [v26.12.21.2] - 2026-12-21
 
 - **Exact word starts no longer get lost on Colab.** When the fast transcript and the correction both finished while Kuulas was not looking (for example in the background), the correction could be taken in first, find no transcript and be dropped as "changed meanwhile". It now waits for the fast words, recording by recording, also when the results come from another computer over a synced project.
