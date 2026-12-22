@@ -1,7 +1,7 @@
 // Listening to the rendered mix (owner, 2026-10-21): the pure parts. The server says what
 // render the project remembers (state.render: available, current, missing, reason,
 // listening, name, range, set_at; src/kuulas/render_listen.py); these functions say what
-// the Edit | Rendered mix switch, the banner and the automix dialog's range box show.
+// the mix's button, the banner and the automix dialog's range box show.
 // app.js draws them.
 
 /** A range shorter than this is not worth an automixer run (and the UI says so). */
@@ -32,37 +32,39 @@ export function renderWhen(iso, timeText) {
 }
 
 /**
- * The switch in the transport corner: { visible, editPressed, mixPressed, mixDisabled,
- * editTitle, mixTitle }. Only while the project remembers a render; its "Rendered mix"
- * side is disabled, saying why, while the render no longer matches the edit.
+ * The mix's one button, last in the Sound workspace's toolbar (owner, 2026-12-22: the Edit | Mix
+ * switch in the corner changed what Play played, in every workspace, and nobody saw why). It is
+ * a toolbar item (toolbar-items.js) whose words follow the mix: play it, back to the edit, or
+ * mix again when the file no longer matches the edit. Null while there is no mix.
  */
-export function renderSwitch(render, t) {
-  if (!render?.available) {
-    return {
-      visible: false,
-      editPressed: true,
-      mixPressed: false,
-      mixDisabled: true,
-      editTitle: "",
-      mixTitle: "",
-    };
+export function mixButton(render, t, layout = []) {
+  // Someone who pinned "Listen to the rendered mix" has the button already.
+  if (!render?.available || layout.includes("transport.render_listen")) return null;
+  const item = (id, name, icon, tip) => ({
+    id,
+    label: t(`ui.render.${name}`),
+    tip,
+    icon,
+    enabled: true,
+    busy: false,
+    badge: null,
+  });
+  const name = render.name ?? "";
+  if (render.listening) {
+    return item("transport.render_listen", "to_edit", "stop", t("ui.render.back"));
   }
-  const listening = render.listening === true;
-  let mixTitle = t("ui.render.mix_title", { name: render.name ?? "" });
-  if (!render.current) {
-    mixTitle =
-      render.reason === "edited"
-        ? t("ui.render.stale_title")
-        : t("ui.render.missing_title", { name: render.name ?? "" });
+  if (render.current) {
+    return item("transport.render_listen", "play", "play", t("ui.render.mix_title", { name }));
   }
-  return {
-    visible: true,
-    editPressed: !listening,
-    mixPressed: listening,
-    mixDisabled: !render.current,
-    editTitle: t("ui.render.edit_title"),
-    mixTitle,
-  };
+  const why = render.reason === "edited" ? "ui.render.stale_title" : "ui.render.missing_title";
+  return item("export.automix", "again", "automix", t(why, { name }));
+}
+
+/** Where the mix starts to play: at the playhead, or at the mixed range when that is elsewhere. */
+export function mixStart(render, playhead) {
+  const range = render?.range;
+  if (!Array.isArray(range) || (playhead >= range[0] && playhead < range[1])) return playhead;
+  return range[0];
 }
 
 /**

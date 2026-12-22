@@ -188,7 +188,7 @@ import { readOnlyBanner } from "./read-only-model.js";
 import { recentMenuItems } from "./recent-menu-model.js";
 import { createRecordView } from "./record-view.js";
 import { createRelinkConfirm, relinkPlan } from "./relink-media.js";
-import { renderWhen, selectionChoice } from "./render-listen-model.js";
+import { mixButton, mixStart, renderWhen, selectionChoice } from "./render-listen-model.js";
 import { createRenderListenView } from "./render-listen-view.js";
 import { createSelectionBar } from "./selection-bar.js";
 import {
@@ -1200,7 +1200,8 @@ const actions = {
     setState({ loop: true });
     void transport.play(range.start);
   },
-  toggleRenderListen: () => void setRenderListen(getState().render?.listening !== true),
+  toggleRenderListen: () =>
+    void (getState().render?.listening === true ? setRenderListen(false) : playMix()),
   toggleDragMode: () => toggleDragMode(),
   toggleWheelMode: () => toggleWheelMode(),
   toggleClipWords: () => toggleClipWords(),
@@ -2867,6 +2868,11 @@ async function followExportJob(id, what) {
       action ??= action2;
       if (action === action2) action2 = null;
     }
+    // The mix is done: hear it is the first thing to offer, the folder the second.
+    if (what === "automix" && job.state === "completed") {
+      action2 = action;
+      action = { label: t("ui.render.play"), run: () => void playMix() };
+    }
     // Done stays up (the owner reads the folder); failures and cancels time out as usual.
     showNotice(notice.text, notice.kind, { sticky: notice.sticky, action, action2, rich });
     if (job.state === "completed" || job.state === "failed" || job.state === "cancelled") {
@@ -2960,7 +2966,16 @@ async function openAutomix() {
   });
 }
 
-// Edit | Rendered mix: the server swaps what the engine plays; the answer is the state.
+/** "Play the mix": the finished file instead of the edit, and it plays at once. */
+async function playMix() {
+  await setRenderListen(true);
+  const { render, playing, playhead } = getState();
+  if (!render?.listening) return; // refused, and the notice says why
+  const at = mixStart(render, playhead);
+  if (!playing || at !== playhead) await transport.play(at);
+}
+
+// The mix or the edit: the server swaps what the engine plays; the answer is the state.
 async function setRenderListen(on) {
   try {
     apply(await api.renderListen(on));
@@ -4898,7 +4913,7 @@ overview = createOverview({
   },
 });
 
-// Edit | Rendered mix, its banner and the dimmed track controls (render-listen-view.js).
+// The rendered mix's banner and the dimmed track controls (render-listen-view.js).
 const renderListenView = createRenderListenView({
   t,
   listen: (on) => setRenderListen(on),
@@ -5518,6 +5533,8 @@ toolbarRail = createToolbarRail({
   t,
   keyOf: (id) => keyboard.format(shortcutsFor(id, keyboard.entries())[0] ?? ""),
   run: (id) => keyboard.registry.run(id, null, getState()),
+  extra: (layout) =>
+    currentWorkspace() === "sound" ? mixButton(getState().render, t, layout) : null,
   onContext: openToolbarMenu,
   onRemove: removeToolbarButton,
   onMove: (id, to) => {

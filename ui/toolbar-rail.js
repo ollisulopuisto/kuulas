@@ -7,6 +7,11 @@ import { setIcon } from "./icons.js";
 import { toolbarItems } from "./toolbar-items.js";
 import { dropIndex, outsideRail, stepButton } from "./toolbar-model.js";
 
+/** The extra button's place in the map; no command has this id. */
+const EXTRA = "extra";
+/** The user's own buttons: the ones that move and can be removed. */
+const OWN = ".rail-btn:not(.rail-extra)";
+
 export function createToolbarRail({
   root,
   editor,
@@ -18,6 +23,7 @@ export function createToolbarRail({
   onContext = null,
   onMove = null,
   onRemove = null,
+  extra = () => null,
   layout,
   mode,
   visible,
@@ -39,13 +45,16 @@ export function createToolbarRail({
   add.append(addLabel);
   add.addEventListener("click", () => run("view.toolbar_add"));
 
-  function build() {
+  const keyFor = (withExtra) => [...current.layout, withExtra ? EXTRA : ""].join("\n");
+  // `extra(layout)`: one more item after the user's own, or null. It is not theirs to move or remove.
+  function build(withExtra) {
     buttons.clear();
-    const nodes = current.layout.map((id) => {
+    const nodes = [...current.layout, ...(withExtra ? [EXTRA] : [])].map((id) => {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "button ghost rail-btn";
       button.dataset.id = id;
+      if (id === EXTRA) button.classList.add("rail-extra");
       const label = document.createElement("span");
       label.className = "rail-label";
       const badge = document.createElement("span");
@@ -55,7 +64,7 @@ export function createToolbarRail({
       return button;
     });
     root.replaceChildren(...nodes, add);
-    builtFor = current.layout.join("\n");
+    builtFor = keyFor(withExtra);
   }
 
   function refresh() {
@@ -63,6 +72,8 @@ export function createToolbarRail({
     root.hidden = !current.visible;
     if (!current.visible) return;
     const items = toolbarItems({ layout: current.layout, registry, state: getState(), t, keyOf });
+    const shown = extra(current.layout);
+    if (shown) items.push(shown);
     const signature = JSON.stringify([
       current.mode,
       items.map((item) => [
@@ -81,13 +92,14 @@ export function createToolbarRail({
     add.setAttribute("aria-label", t("cmd.view.toolbar_add"));
     addLabel.classList.toggle("visually-hidden", current.mode !== "labels");
     drawn = signature;
-    if (current.layout.join("\n") !== builtFor) {
-      build();
+    if (keyFor(shown !== null) !== builtFor) {
+      build(shown !== null);
       if (refocus) buttons.get(refocus)?.focus();
       refocus = null;
     }
     for (const item of items) {
-      const button = buttons.get(item.id);
+      const button = buttons.get(item === shown ? EXTRA : item.id);
+      button.dataset.id = item.id; // the extra button's command changes with its state
       button.querySelector(".rail-label").textContent = item.label;
       button.dataset.tip = item.tip;
       const badge = button.querySelector(".rail-badge");
@@ -128,7 +140,7 @@ export function createToolbarRail({
   // Drag to reorder: the user's own hand is the only thing that moves a button. A press that
   // moves less than DRAG_PX is a click; Escape or a drop outside the rail changes nothing.
   root.addEventListener("pointerdown", (event) => {
-    const button = event.target.closest?.(".rail-btn");
+    const button = event.target.closest?.(OWN);
     if (!button || !onMove || event.button !== 0) return;
     const id = button.dataset.id;
     const startY = event.clientY;
@@ -145,7 +157,7 @@ export function createToolbarRail({
     const from = current.layout.indexOf(id);
 
     function place(y) {
-      const nodes = [...root.querySelectorAll(".rail-btn")];
+      const nodes = [...root.querySelectorAll(OWN)];
       const mids = nodes.map((node) => {
         const box = node.getBoundingClientRect();
         return box.top + box.height / 2;
@@ -227,7 +239,7 @@ export function createToolbarRail({
 
   // Alt+Up / Alt+Down on a focused button moves it one place.
   root.addEventListener("keydown", (event) => {
-    const button = event.target.closest?.(".rail-btn");
+    const button = event.target.closest?.(OWN);
     if (!button || !onMove || !event.altKey) return;
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
@@ -241,7 +253,7 @@ export function createToolbarRail({
   // Right-click on a button: the owner of the menu (Remove from toolbar) is app.js.
   root.addEventListener("contextmenu", (event) => {
     if (!onContext) return;
-    const button = event.target.closest?.(".rail-btn");
+    const button = event.target.closest?.(OWN);
     event.preventDefault();
     onContext(button?.dataset.id ?? null, event); // null: the empty part of the rail
   });

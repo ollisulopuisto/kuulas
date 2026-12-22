@@ -171,9 +171,9 @@ Above the workspaces, in the left column (principle 11):
    ("» 1,5×", which is where its speed shows) and the speed slider. The speed chip
    takes the slider's place only for a shuttle speed (J / L) while it plays; fast
    listening never brings it (owner 2026-12-17: the speed showed twice).
-3. **Listen to** (only while the project remembers an automixer render): its own
-   group under a divider, headed "Kuuntele", with the segmented Edit | Rendered mix.
-   It is added below; nothing above it moves or hides when it appears.
+3. No switch for what Play plays (owner 2026-12-22). A finished automixer mix is
+   played with one button, in the message when it is done and last in the Sound
+   workspace's toolbar.
 
 Rows in a group are 8 px apart, groups 12 px (the corner's padding is 12 px too).
 

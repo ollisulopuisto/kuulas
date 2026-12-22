@@ -157,7 +157,7 @@ export function registerAppCommands(registry, { actions, app }) {
     () => actions.toggleLoop(),
     (state) => Boolean(state?.project) && (state.loop === true || rangeAvailable(state) !== null),
   );
-  // Edit | Rendered mix: on while the render still matches the edit; off is always possible.
+  // Play the mix, or back to the edit: on while the render still matches the edit; off is always possible.
   def(
     "transport.render_listen",
     () => actions.toggleRenderListen(),
