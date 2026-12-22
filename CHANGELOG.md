@@ -4,6 +4,8 @@
 
 - **Settings… is in the Kuulas menu on a Mac,** right under Check for Updates…, where every Mac app has it. It was in File. The key is the same: ⌘ and comma. In English it is now called Settings, not Preferences.
 
+- **Simpler keys for six editing commands.** Merge clips is Shift+B, the reverse of B. Clip gain is Shift and the up or down arrow. Resync to the end on all tracks is Shift+Alt+R (Shift+Option on a Mac), automatic sync Alt+R, and the first sync point Alt+Y. The old keys still work. In the transcript, Shift and the arrows select text as before.
+
 - **Small text is easier to read.** Number badges, the track controls and the loudness reading were 9 or 10 pixels; now nothing is under 12 (11 in the compact view). Group headings in the search are no longer in capitals.
 
 ## [v26.12.22.4] - 2026-12-22

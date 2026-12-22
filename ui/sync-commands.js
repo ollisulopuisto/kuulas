@@ -1,5 +1,5 @@
 // The sync commands (R51, WP19a): U frees the selected clips from sync (or links them again),
-// R / Alt+Mod+R resyncs the selection, Shift+Alt+Mod+R resyncs from the play cursor on, and the
+// R / Alt+Mod+R resyncs the selection, Shift+Alt+R resyncs from the play cursor on, and the
 // Markers tab's list of drifting clips has Resync all, Free all and ] / [ to step through it.
 // Nothing here resyncs by itself: every command is something the user asked for. Keys are in
 // keymap-default.js, the list is the Markers tab.
@@ -73,7 +73,7 @@ export function registerSyncCommands(registry, { app, t }) {
   def("sync.confirm", () => app.toggleConfirmSync());
   def("sync.show_drift", () => app.toggleShowSyncDrift());
 
-  // Alt+Mod+1: capture a sound on the focused clip, then capture the same sound
+  // Alt+Y: capture a sound on the focused clip, then capture the same sound
   // in another recording. The second capture moves that clip and records the
   // sync group in one undo step.
   def(
