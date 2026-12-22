@@ -4188,6 +4188,8 @@ Status: parts A and B built 2026-12-22, tried in Chrome, not yet seen on a Mac.
   for the others.
 - Tests: `ui/tests/layout-defaults.test.js`, `selection-bar-model.test.js`, `toolbar-model.test.js`, `toolbar-view.test.js`,
   `workspace-model.test.js`.
+- **The tips card (owner, 2026-12-22):** six pages in the order of the work, with the transcript's words, sound,
+  fades and muting added. Its content alone is `ui/core-loop-rows.js` (and `ui.coreloop.*` in the locales).
 - **Open:** watch a new user import, cut and export one episode without help, and correct the lists.
 
 ### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)

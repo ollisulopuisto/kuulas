@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **The tips card teaches more of the work.** New pages for cutting from the transcript's words and for sound: which track is music, Auto-Silence, ducking and matching loudness. The page on clips now has fades and both ways to mute, M and Alt+click.
+
 - **The speed slider opens when you point at the fast listening button.** It is now as wide as the column, so the speed is easy to set. The keys work as before.
 
 - **The transcript shows each speaker in the colour of their track.** The colours were one step off, so one speaker had the next one's colour.

@@ -6,8 +6,10 @@
 // A non-modal section, never a dialog: the loop is tried by editing, and a modal would be in
 // the way of exactly that.
 
+import { commandIcon } from "./command-icons.js";
 import { CORE_LOOP, PAGE_COUNT, TOTAL, triedCount } from "./core-loop-model.js";
 import { keyName } from "./i18n.js";
+import { setIcon } from "./icons.js";
 import { parseCombo } from "./keys.js";
 
 // Modifier names inside literal gesture chips get the platform's glyph like any combo.
@@ -164,7 +166,16 @@ export function createCoreLoopPanel({
       keys.append(arrow, kbdChip(entry.example.key));
       return keys;
     }
-    for (const part of comboParts(comboOf(entry), platform)) keys.append(kbdChip(part));
+    const parts = comboParts(comboOf(entry), platform);
+    if (parts.length === 0 && entry.icon) {
+      // No key: the toolbar button's icon, so the row says what to look for.
+      const icon = document.createElement("span");
+      icon.className = "cmd-icon";
+      icon.setAttribute("aria-hidden", "true");
+      setIcon(icon, commandIcon(entry.command).icon);
+      keys.append(icon);
+    }
+    for (const part of parts) keys.append(kbdChip(part));
     for (const extra of entry.extraKeys ?? []) keys.append(kbdChip(keyName(extra, platform)));
     return keys;
   }
