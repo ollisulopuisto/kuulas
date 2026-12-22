@@ -1,4 +1,4 @@
-## [Unreleased]
+## [v26.12.22.1] - 2026-12-22
 
 - **Check for Updates… is in the Kuulas menu.** It is there right after About, also before a project is open. Help has it as before.
 
