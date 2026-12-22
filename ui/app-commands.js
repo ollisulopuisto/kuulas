@@ -104,6 +104,7 @@ export function registerAppCommands(registry, { actions, app }) {
   def("view.workspace_edit", () => actions.switchWorkspace("edit"));
   def("view.workspace_sound", () => actions.switchWorkspace("sound"));
   def("view.toggle_transcript", () => actions.toggleTranscript());
+  def("view.selection_bar", () => actions.toggleSelectionBar());
   // The toolbar rail (WP86): shown or hidden, with or without text, back to its default buttons.
   def("view.toolbar", () => actions.toggleToolbar());
   def("view.toolbar_labels", () => actions.toggleToolbarLabels());

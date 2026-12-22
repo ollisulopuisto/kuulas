@@ -4,6 +4,8 @@
 
 - **A calmer Edit workspace for new users.** It starts with four buttons (Delete, Split, Mute and Auto-Silence) and the side panel closed. If you have used Kuulas before, your own buttons and side panel stay as they are; View > Toolbar > Reset toolbar gives you the new buttons.
 
+- **Commands beside the selection.** In the Edit workspace a small bar beside a selected range or clip offers what fits it: rehearse, delete, mute, and More for the rest. New users have it on. If you have used Kuulas before, turn it on with View > Show commands beside the selection.
+
 - **A Side panel button** at the bottom of the window opens and closes the side panel.
 
 ## [v26.12.22.1] - 2026-12-22

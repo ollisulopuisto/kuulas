@@ -131,7 +131,7 @@ import {
   withLaneHeight,
 } from "./lane-sizing.js";
 import { clampLaneHeight, layoutFor, pointerIntent, projectEnd, RULER_HEIGHT } from "./lanes.js";
-import { legacyLayout, settleDefaults } from "./layout-defaults.js";
+import { legacyLayout, SELECTION_BAR_KEY, settleDefaults } from "./layout-defaults.js";
 import { leftOffHere, leftOffOf, leftOffText } from "./left-off.js";
 import { createLevelMeter } from "./level-meter.js";
 import { connectLive } from "./live.js";
@@ -189,6 +189,7 @@ import { createRecordView } from "./record-view.js";
 import { createRelinkConfirm, relinkPlan } from "./relink-media.js";
 import { renderWhen, selectionChoice } from "./render-listen-model.js";
 import { createRenderListenView } from "./render-listen-view.js";
+import { createSelectionBar } from "./selection-bar.js";
 import {
   clipsCrossing,
   forwardFromClip,
@@ -304,6 +305,7 @@ const booting = {
 void ensureCatalog("en");
 void ensureCatalog(detectLanguage());
 const prefs = await loadPrefs(); // server-side store, read once before the first prefs.get
+let selectionBar; // the bar beside a selection (selection-bar.js)
 let alwaysBar; // the buttons of every workspace (always-bar.js); declared here like the rail
 let toolbarRail; // the toolbar rail (WP86); declared here because the keymap refresh can run first
 const WAVEFORM_GAIN = { min: 1 / 8, max: 32, snap: 0.04 };
@@ -1076,6 +1078,7 @@ const CART_TRIM_KEY = "cartTrim";
 setState({ cartTrim: cartTrim(prefs.get(CART_TRIM_KEY) ?? 0) });
 const CLIPBOARD_LIMIT_KEY = "clipboardLimit";
 setState({ clipboardLimit: prefs.get(CLIPBOARD_LIMIT_KEY) !== "off" });
+setState({ selectionBar: prefs.get(SELECTION_BAR_KEY) !== "off" });
 function toggleClipboardLimit() {
   const on = getState().clipboardLimit === false;
   setState({ clipboardLimit: on });
@@ -1209,6 +1212,12 @@ const actions = {
     showNotice(t(on ? "ui.focus.hide_on" : "ui.focus.hide_off"), "ok");
   },
   switchWorkspace: (name) => switchWorkspace(name),
+  toggleSelectionBar() {
+    const on = getState().selectionBar === false;
+    prefs.set(SELECTION_BAR_KEY, on ? "on" : "off");
+    setState({ selectionBar: on });
+    showNotice(t(on ? "ui.selbar.on" : "ui.selbar.off"), "ok");
+  },
   toggleTranscript() {
     const shown = getState().transcriptShown === false;
     setTranscriptShown(shown);
@@ -1777,6 +1786,7 @@ const keyboard = setupKeyboard({
   // The Help button shows the key help has now, F1 or the user's own.
   onRefresh(entries) {
     alwaysBar?.update();
+    selectionBar?.update();
     toolbarRail?.update();
     const button = $("help-button");
     const platform = detectPlatform();
@@ -5277,6 +5287,7 @@ function render(state, patch, previous = null) {
   if (touched("playhead", "playing", "zoom", "scroll", "followPaused", "project"))
     updateFollowChip(current);
   alwaysBar?.update();
+  selectionBar?.update();
   toolbarRail?.update();
   transcript.update(current, patch);
 }
@@ -5459,6 +5470,33 @@ alwaysBar = createAlwaysBar({
   run: (id) => keyboard.registry.run(id, null, getState()),
 });
 alwaysBar.update();
+
+// The commands that fit what is chosen on the timeline, beside it (selection-bar.js).
+selectionBar = createSelectionBar({
+  root: $("selection-bar"),
+  stage: $("timeline-stack"),
+  registry: keyboard.registry,
+  getState,
+  box: () => ({
+    layout: timeline.layout(),
+    size: timeline.size(),
+  }),
+  t,
+  keyOf: (id) => keyboard.format(shortcutsFor(id, keyboard.entries())[0] ?? ""),
+  onMore: (kind, at) => {
+    const sections = timelineMenuItems(getState(), { kind, gate: false }, (id, state) =>
+      keyboard.registry.can(id, state),
+    );
+    const ids = sections.flatMap((section) => section.items.map((item) => item.id));
+    openContextMenu({
+      x: at.left,
+      y: at.bottom + 4,
+      items: menuFromSections(sections, keyboard.describe(ids), t),
+      onPick: (command) => keyboard.registry.run(command, null, getState()),
+    });
+  },
+});
+selectionBar.update();
 
 // The toolbar rail (WP86): the user's own layout, drawn left of the track headers.
 toolbarRail = createToolbarRail({

@@ -521,6 +521,12 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.view.toggle_transcript",
   },
   {
+    id: "view.selection_bar",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.view.selection_bar",
+  },
+  {
     id: "panel.show_clipboard",
     keys: { mac: "Mod+4", other: "Mod+4" },
     context: "global",

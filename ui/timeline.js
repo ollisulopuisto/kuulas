@@ -3166,6 +3166,7 @@ export function createTimeline({
     redrawWaveforms: requestWaveforms,
     refreshTheme,
     size: () => size,
+    layout: () => layoutFor(getState()),
     pointerFrame: () => pointerFrame,
     // Files dragged over: what a drop at this pointer would do (null: the pointer is
     // not over the timeline), and the preview drawn for it (null clears it).
