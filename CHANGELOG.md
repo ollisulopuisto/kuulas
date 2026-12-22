@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [v26.12.23.1] - 2026-12-23
+
 - **Settings… is in the Kuulas menu on a Mac,** right under Check for Updates…, where every Mac app has it. It was in File. The key is the same: ⌘ and comma. In English it is now called Settings, not Preferences.
 
 - **Small text is easier to read.** Number badges, the track controls and the loudness reading were 9 or 10 pixels; now nothing is under 12 (11 in the compact view). Group headings in the search are no longer in capitals.
