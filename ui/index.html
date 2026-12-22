@@ -56,6 +56,9 @@
              them, so the headers stay level with the lanes. toolbar-rail.js fills it. -->
         <!-- The workspaces (workspace-model.js): Materiaalit, Editointi, Äänet, under Play and
              Record (owner, 2026-12-11: out of the top bar, so the timeline gets its height). -->
+        <!-- Above it what is there in every workspace (always-bar.js: search, Undo, Redo, Import,
+             Export), under it the workspace's own toolbar (owner, 2026-12-22). -->
+        <nav id="always-bar" class="always-bar" data-i18n-aria-label="ui.always.label"></nav>
         <div id="workspace-switch" class="workspace-switch" role="radiogroup"></div>
         <div class="heads-row">
           <nav id="toolbar-rail" class="tool-rail" data-i18n-aria-label="ui.rail.label" hidden></nav>
@@ -164,6 +167,8 @@
           <button id="level-clip" type="button" class="lm-clip" hidden data-i18n-aria-label="ui.meter.clip" data-i18n-title="ui.meter.clip"></button>
         </span>
         <span id="build-label" class="range-info build-label" data-i18n-title="ui.build.title"></span>
+        <!-- The side panel, closed at first in Editointi: always here, so it can be found. -->
+        <button id="side-toggle" data-cmd="view.toggle_sidebar" type="button" class="button ghost" data-icon="panel" data-i18n="ui.sidebar.button" data-i18n-title="cmd.view.toggle_sidebar.hint" aria-pressed="false"></button>
         <button id="help-button" data-cmd="help.open" data-help-id="help-button" data-cmd="help.open" type="button" class="button ghost" data-icon="help" data-i18n="ui.help.title"></button>
         <button id="view-menu-button" data-help-id="view-menu" type="button" class="button ghost" data-icon="menu" popovertarget="view-menu" data-i18n="ui.view.menu"></button>
       </footer>

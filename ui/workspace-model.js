@@ -47,9 +47,10 @@ export const DEFAULT_LAYOUTS = Object.freeze({
     dockShown: true,
     dockHeight: 0.16,
   }),
-  // Editing reads: the transcript gets more room.
+  // Editing reads: the transcript gets more room, and the side panel is closed until it is asked
+  // for (owner 2026-12-22; the status bar's button, a panel's key or View opens it).
   edit: Object.freeze({
-    sidebarShown: true,
+    sidebarShown: false,
     sidebarTab: "inspector",
     sidebarWidth: null,
     dockShown: true,
@@ -87,7 +88,7 @@ function cleanLayout(stored, fallback) {
  */
 export function readLayouts(stored, legacy = {}) {
   const edit = { ...DEFAULT_LAYOUTS.edit };
-  if (legacy.sidebarShown === false) edit.sidebarShown = false;
+  if (typeof legacy.sidebarShown === "boolean") edit.sidebarShown = legacy.sidebarShown;
   if (shareOf(legacy.dockHeight) !== null) edit.dockHeight = shareOf(legacy.dockHeight);
   if (shareOf(legacy.sidebarWidth) !== null) edit.sidebarWidth = shareOf(legacy.sidebarWidth);
   const defaults = { ...DEFAULT_LAYOUTS, edit };

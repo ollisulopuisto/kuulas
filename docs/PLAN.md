@@ -4171,6 +4171,24 @@ show because the leak keeps the track open. The fix is in the view, not the audi
   `leakMark` in `ui/tests/transcript-model.test.js`, the menu item in
   `ui/tests/menu-model.test.js`, the request in `ui/tests/api.test.js`.
 
+### WP91 — A calm Editointi (owner, 2026-12-22; design in `docs/design/CALM-EDIT.md`)
+
+Status: part A built 2026-12-22, tried in Chrome, not yet seen on a Mac. Part B open.
+
+- **A. Two groups of buttons, fewer defaults.** `ui/always-bar.js` draws Search, Undo, Redo, Import and
+  Export above the workspace switch in every workspace (`ALWAYS_BUTTONS` in `ui/toolbar-model.js`); they
+  are in no layout, and one stored in a layout before is dropped. The rail under the switch holds the
+  workspace's own buttons, at most four at first. Editointi starts with the side panel closed; the status
+  bar's Side panel button is always there. `ui/layout-defaults.js` runs once per user: whoever has any
+  setting remembered gets the old defaults written down as their own (`CLASSIC_TOOLBARS`, the panel open),
+  so only a new user meets the new ones. View > Toolbar > Reset toolbar gives the new buttons.
+- **B. The selection's own commands beside it.** A small bar next to a range on the timeline or words in the
+  transcript: rehearse the cut, delete and close the gap, mute, search. It must not cover the selection,
+  take the focus or appear during a drag; it goes with Escape and can be turned off.
+- Tests: `ui/tests/layout-defaults.test.js`, `toolbar-model.test.js`, `toolbar-view.test.js`,
+  `workspace-model.test.js`.
+- **Open:** watch a new user import, cut and export one episode without help, and correct the lists.
+
 ### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)
 
 Status: **built 2026-12-16**, against a fake tool only; not yet run on a real Colab. Fixed 2026-12-21: an align job waits until the fast job it follows is taken in (`after` in `Session._ingest`); before, when both were done before a poll, the align job could come first in the list and be dropped as a conflict (a flaky Mac CI test showed it). Owner: show the transcript as

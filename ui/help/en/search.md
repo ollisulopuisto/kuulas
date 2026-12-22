@@ -14,4 +14,6 @@ Type what you want to do and kuulas shows the command, where it is in the menus 
 - Help topics that match are listed below the commands; click one to read it.
 - In the desktop app the Help menu of the window's menu bar has "Search commands…", which opens the same search as a panel over the window.
 
+Search, Undo, Redo, Import and Export are always above the workspace switch. The buttons below the switch belong to the workspace (Material, Edit or Sound), and those you can change.
+
 Click the **+ Add…** slot at the end of the toolbar to search commands and add a button. You can also use View > Toolbar > Add a command to the toolbar. Drag inside the toolbar to reorder; drag clearly outside and release to remove, or right-click the toolbar button. {key:nav.home} cancels a drag and Undo restores a removed button.

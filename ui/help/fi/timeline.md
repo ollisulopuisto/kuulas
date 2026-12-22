@@ -27,7 +27,7 @@ Kahden sormen vieritys ohjauslevyllä zoomaa aika-akselia osoittimen kohdalta ol
 
 Kun lähennys on tarpeeksi suuri sanojen lukemiseen, jokainen puheleike kirjoittaa sanansa nimensä alle, joten näet, missä aaltomuodon kohdassa mikin sana on. Sanat pysyvät paikallaan toiston aikana; litteraatiosta valitut sanat erottuvat. {run:view.clip_words}
 
-Jos haluat aikajanalle enemmän leveyttä, piilota koko sivupaneeli (välilehtirivin x tai tästä). Ohjeen, Auto-Silencen asetusten tai sivuvälilehden avaaminen näyttää sen taas. {run:view.toggle_sidebar}
+Jos haluat aikajanalle enemmän leveyttä, piilota koko sivupaneeli (välilehtirivin x, ikkunan alareunan Sivupaneeli-painike tai tästä). Ohjeen, Auto-Silencen asetusten tai sivuvälilehden avaaminen näyttää sen taas. {run:view.toggle_sidebar}
 
 ## Näin hiljaisuus näkyy
 - Täytetty aaltomuoto: kuuluu. Pelkkä ääriviiva: hiljaa, mykistetty tai Auto-Silencen sulkema; leikkeen pohja on siinä tummempi.

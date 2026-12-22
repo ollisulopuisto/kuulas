@@ -16,12 +16,17 @@ export const DEFAULT_MODE = "labels";
 /** The mode View > "Show text on toolbar buttons" switches to; anything unknown counts as the default. */
 export const otherMode = (mode) => (mode === "icons" ? "labels" : "icons");
 
-/** The workspace's own layout; else, for Editointi, the one from before workspaces; else the default. */
-export function readLayout(prefs, known, workspace = "edit") {
-  let stored = prefs.getJson(layoutKey(workspace), null);
-  if (stored === null && workspace === "edit") stored = prefs.getJson(LEGACY_LAYOUT_KEY, null);
-  return normalizeLayout(stored, known, workspace);
+function storedLayout(prefs, workspace) {
+  const own = prefs.getJson(layoutKey(workspace), null);
+  return own === null && workspace === "edit" ? prefs.getJson(LEGACY_LAYOUT_KEY, null) : own;
 }
+
+/** The workspace's own layout; else, for Editointi, the one from before workspaces; else the default. */
+export const readLayout = (prefs, known, workspace = "edit") =>
+  normalizeLayout(storedLayout(prefs, workspace), known, workspace);
+
+/** Whether the user has a toolbar of their own in this workspace. */
+export const hasLayout = (prefs, workspace) => storedLayout(prefs, workspace) !== null;
 
 export const writeLayout = (prefs, layout, workspace = "edit") =>
   prefs.setJson(layoutKey(workspace), layout);

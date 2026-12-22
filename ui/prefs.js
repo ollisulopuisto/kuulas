@@ -26,6 +26,12 @@ export function createPrefs(storage = defaultStorage()) {
   return {
     /** The stored string, or null when missing or storage is unavailable. */
     get: (key) => guard((s) => s.getItem(PREFIX + key), null),
+    /** Whether anything is remembered: false for a new user. */
+    used: () =>
+      guard((s) => {
+        for (let i = 0; i < s.length; i++) if (s.key(i)?.startsWith(PREFIX)) return true;
+        return false;
+      }, false),
     /** -> whether it was stored. */
     set: (key, value) =>
       guard((s) => {
@@ -146,6 +152,7 @@ export async function loadPrefs({
 
   return {
     get: (key) => map.get(PREFIX + key) ?? null,
+    used: () => [...map.keys()].some((key) => key.startsWith(PREFIX)),
     set(key, value) {
       map.set(PREFIX + key, String(value));
       pendingSet[PREFIX + key] = String(value);

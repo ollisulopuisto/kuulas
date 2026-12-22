@@ -407,8 +407,7 @@ button.chip {
   background: var(--accent, currentColor);
   pointer-events: none;
 }
-.tool-rail .rail-btn,
-.tool-rail .rail-search {
+.tool-rail .rail-btn {
   width: 100%;
   height: auto;
   min-height: var(--control-h);
@@ -417,8 +416,7 @@ button.chip {
   text-align: left;
   white-space: normal;
 }
-.editor[data-rail="icons"] .tool-rail .rail-btn,
-.editor[data-rail="icons"] .tool-rail .rail-search {
+.editor[data-rail="icons"] .tool-rail .rail-btn {
   justify-content: center;
 }
 .tool-rail .rail-btn {
@@ -2061,6 +2059,47 @@ input[type="text"] {
   .panel-split-dock {
     display: none;
   }
+}
+/* What is there in every workspace (always-bar.js), above the switch: search on a row of its own,
+   then Undo and Redo, then Import and Export, two and two. The switch is the border: what is under
+   it changes with the workspace. */
+.always-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+}
+.always-bar .always-btn {
+  min-width: 0;
+  min-height: var(--control-h);
+  height: auto;
+  padding: var(--space-1) var(--space-2);
+  justify-content: center;
+  gap: var(--space-2);
+}
+.always-bar .always-search {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  padding-inline: var(--space-3);
+}
+/* A low window: one row of four icons, so the workspace's own buttons keep their place. The names
+   stay for screen readers and in the tips. */
+@media (max-height: 760px) {
+  .always-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .always-bar .always-btn:not(.always-search) .rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.always-btn[aria-disabled="true"] {
+  color: var(--text-disabled);
+  cursor: default;
 }
 /* The workspace switch under Play and Record (workspace-model.js), as wide as the header column.
    It is a choice of mode, not a set of commands (owner, 2026-12-11: "make sure the mode toggles
@@ -5989,18 +6028,18 @@ legend.form-heading {
   display: none;
 }
 .tool-rail .rail-btn,
-.tool-rail .rail-search {
+.always-bar .always-btn {
   background: var(--surface-raised);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
 }
 .tool-rail .rail-btn:hover:not([aria-disabled="true"]),
-.tool-rail .rail-search:hover {
+.always-bar .always-btn:hover:not([aria-disabled="true"]) {
   background: var(--surface-hover);
   border-color: var(--accent);
 }
 .tool-rail .rail-btn:active:not([aria-disabled="true"]),
-.tool-rail .rail-search:active {
+.always-bar .always-btn:active:not([aria-disabled="true"]) {
   background: var(--accent-subtle);
 }
 .tx-heading {

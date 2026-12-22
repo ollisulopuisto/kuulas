@@ -85,7 +85,7 @@ describe("otherMode", () => {
   });
 });
 
-describe("the search button at the top of the rail", () => {
+describe("the search button among the always-there buttons", () => {
   test("runs the command search, a command that exists, and has a label in both languages", async () => {
     const { RAIL_SEARCH } = await import("../toolbar-items.js");
     assert.ok(
@@ -99,5 +99,20 @@ describe("the search button at the top of the rail", () => {
     const { RAIL_SEARCH } = await import("../toolbar-items.js");
     const { DEFAULT_LAYOUT } = await import("../toolbar-model.js");
     assert.ok(!DEFAULT_LAYOUT.includes(RAIL_SEARCH.command));
+  });
+
+  test("always there above the switch, the workspace's own under it (owner 2026-12-22)", () => {
+    const html = readFileSync(fileURLToPath(new URL("../index.html", import.meta.url)), "utf8");
+    const order = [
+      'class="corner"',
+      'id="always-bar"',
+      'id="workspace-switch"',
+      'id="toolbar-rail"',
+    ];
+    const at = order.map((mark) => html.indexOf(mark));
+    assert.ok(
+      at.every((place, i) => place > (at[i - 1] ?? 0)),
+      at.join(),
+    );
   });
 });

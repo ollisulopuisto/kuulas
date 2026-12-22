@@ -4,7 +4,7 @@
 // in place: a button never moves because something else changed. Updates are coalesced into one
 // frame and skipped when nothing the user can see has changed.
 import { setIcon } from "./icons.js";
-import { RAIL_SEARCH, toolbarItems } from "./toolbar-items.js";
+import { toolbarItems } from "./toolbar-items.js";
 import { dropIndex, outsideRail, stepButton } from "./toolbar-model.js";
 
 export function createToolbarRail({
@@ -30,14 +30,6 @@ export function createToolbarRail({
   let refocus = null; // the id whose button gets the focus back after a rebuild
   const DRAG_PX = 5;
 
-  // The fixed search button: above the layout's buttons, not one of them (no drag, no menu).
-  const search = document.createElement("button");
-  search.type = "button";
-  search.className = "button ghost rail-search";
-  const searchLabel = document.createElement("span");
-  searchLabel.className = "rail-label";
-  search.append(searchLabel);
-
   const add = document.createElement("button");
   add.type = "button";
   add.className = "button rail-add";
@@ -62,7 +54,7 @@ export function createToolbarRail({
       buttons.set(id, button);
       return button;
     });
-    root.replaceChildren(search, ...nodes, add);
+    root.replaceChildren(...nodes, add);
     builtFor = current.layout.join("\n");
   }
 
@@ -84,15 +76,6 @@ export function createToolbarRail({
       ]),
     ]);
     if (signature === drawn) return;
-    {
-      const name = t(RAIL_SEARCH.label);
-      const key = keyOf(RAIL_SEARCH.command);
-      searchLabel.textContent = name;
-      search.dataset.tip = key ? `${t("ui.search.label")} (${key})` : t("ui.search.label");
-      search.setAttribute("aria-label", name);
-      setIcon(search, RAIL_SEARCH.icon);
-      searchLabel.classList.toggle("visually-hidden", current.mode !== "labels");
-    }
     addLabel.textContent = t("ui.rail.add");
     add.dataset.tip = t("ui.rail.add_tip");
     add.setAttribute("aria-label", t("cmd.view.toolbar_add"));
@@ -130,8 +113,6 @@ export function createToolbarRail({
       refresh();
     });
   }
-
-  search.addEventListener("click", () => run(RAIL_SEARCH.command));
 
   let swallowClick = false;
   root.addEventListener("click", (event) => {

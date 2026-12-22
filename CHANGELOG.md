@@ -1,3 +1,11 @@
+## [Unreleased]
+
+- **The basic buttons are always in the same place.** Search, Undo, Redo, Import and Export are now above the workspace switch and stay there in Material, Edit and Sound. The buttons below the switch belong to the workspace, and you can still change them.
+
+- **A calmer Edit workspace for new users.** It starts with four buttons (Delete, Split, Mute and Auto-Silence) and the side panel closed. If you have used Kuulas before, your own buttons and side panel stay as they are; View > Toolbar > Reset toolbar gives you the new buttons.
+
+- **A Side panel button** at the bottom of the window opens and closes the side panel.
+
 ## [v26.12.22.1] - 2026-12-22
 
 - **Check for Updates… is in the Kuulas menu.** It is there right after About, also before a project is open. Help has it as before.

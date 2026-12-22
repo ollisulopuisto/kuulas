@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { MENU, menuTargets } from "../menu-model.js";
 import {
+  ALWAYS_BUTTONS,
   applyToolbarMenu,
+  CLASSIC_TOOLBARS,
   DEFAULT_LAYOUT,
   dropIndex,
   moveButton,
@@ -16,19 +18,34 @@ import {
 } from "../toolbar-model.js";
 
 describe("the default layout", () => {
-  test("each workspace has its own, Undo and Redo first everywhere (owner 2026-12-11)", () => {
+  test("each workspace has its own few, in Editointi the cutting (owner 2026-12-22)", () => {
     assert.deepEqual(Object.keys(WORKSPACE_TOOLBARS), ["material", "edit", "sound"]);
-    for (const layout of Object.values(WORKSPACE_TOOLBARS))
-      assert.deepEqual(layout.slice(0, 2), ["edit.undo", "edit.redo"]);
     assert.equal(DEFAULT_LAYOUT, WORKSPACE_TOOLBARS.edit, "a new user starts in Editointi");
-    assert.ok(WORKSPACE_TOOLBARS.material.includes("app.import"));
-    assert.ok(WORKSPACE_TOOLBARS.edit.includes("edit.split"));
-    assert.ok(WORKSPACE_TOOLBARS.sound.includes("app.export"));
+    assert.deepEqual(DEFAULT_LAYOUT, [
+      "edit.remove",
+      "edit.split",
+      "clip.mute",
+      "app.auto_silence",
+    ]);
+    for (const layout of Object.values(WORKSPACE_TOOLBARS)) assert.ok(layout.length <= 4);
+  });
+
+  test("the very basic commands are in no layout: they are always there", () => {
+    assert.deepEqual(ALWAYS_BUTTONS, ["edit.undo", "edit.redo", "app.import", "app.export"]);
+    for (const layouts of [WORKSPACE_TOOLBARS, CLASSIC_TOOLBARS])
+      for (const id of Object.values(layouts).flat()) assert.ok(!ALWAYS_BUTTONS.includes(id), id);
+    const known = new Set([...ALWAYS_BUTTONS, "clip.mute"]);
+    assert.deepEqual(
+      normalizeLayout(["edit.undo", "clip.mute", "app.export"], known),
+      ["clip.mute"],
+      "one stored before is not shown twice",
+    );
   });
 
   test("names only commands that are in a menu (WP86: every command is in a menu)", () => {
     const inMenu = new Set(menuTargets(MENU));
-    for (const id of Object.values(WORKSPACE_TOOLBARS).flat()) assert.ok(inMenu.has(id), id);
+    for (const id of [...ALWAYS_BUTTONS, ...Object.values(WORKSPACE_TOOLBARS).flat()])
+      assert.ok(inMenu.has(id), id);
   });
 });
 

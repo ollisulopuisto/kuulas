@@ -27,7 +27,7 @@ Two-finger scrolling on a trackpad zooms the time axis around the pointer by def
 
 Zoomed in far enough to read them, each speech clip writes its words under its name, so you see which word is where in the waveform. The words stay still while the audio plays; words you select in the transcript stand out. {run:view.clip_words}
 
-To give the timeline more width, hide the whole side panel (the x on its tab strip, or here). Opening Help, Auto-Silence options or a side tab shows it again. {run:view.toggle_sidebar}
+To give the timeline more width, hide the whole side panel (the x on its tab strip, the Side panel button at the bottom of the window, or here). Opening Help, Auto-Silence options or a side tab shows it again. {run:view.toggle_sidebar}
 
 ## How silence looks
 - Filled waveform: it sounds. Outline only: it is silent, muted or closed by Auto-Silence; the clip body is darker there.
