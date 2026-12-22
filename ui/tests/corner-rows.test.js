@@ -53,7 +53,7 @@ test("Record is a square icon at rest; its name stays for screen readers and the
 });
 
 test("loop, fast listening and the speed are one row, one rhythm", () => {
-  const row = rulesFor(".corner .t-row:not(.render-ab)").join(" ");
+  const row = rulesFor(".corner .t-row").join(" ");
   assert.match(row, /grid-template-columns:\s*28px auto minmax\(0, 1fr\)/);
   assert.match(rulesFor(".corner #speed-chip").join(" "), /grid-column:\s*3/);
 });
@@ -70,13 +70,10 @@ test("the speed slider opens under its button, by pointer or by focus", () => {
     assert.ok(css.includes(open), open);
 });
 
-test("the Listen-to choice is its own labelled group that moves nothing above it", () => {
-  const group = html.slice(html.indexOf('id="render-ab"'), html.indexOf('id="render-mix"'));
-  assert.match(group, /class="render-ab-label"[^>]*data-i18n="ui.render.group"/);
-  const rules = rulesFor(".corner .render-ab").join(" ");
-  assert.match(rules, /border-top:/, "a divider sets the group apart");
-  // the speed slider used to vanish when the render appeared, so the rows above jumped
-  assert.doesNotMatch(css, /:has\(#render-ab:not\(\[hidden\]\)\)/);
+// Owner 2026-12-22: the Edit | Mix switch changed what Play played, from a corner nobody read.
+test("the corner has no switch for what Play plays", () => {
+  assert.doesNotMatch(html, /render-ab|render-mix/);
+  assert.doesNotMatch(css, /render-ab|render-seg/);
 });
 
 // Owner 2026-12-17 (screenshot, 152 px header column): "Pysä…" while playing, the speed twice

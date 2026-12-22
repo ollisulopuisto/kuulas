@@ -1,6 +1,10 @@
 ## [Unreleased]
 
-## [v26.12.22.3] - 2026-12-22
+## [v26.12.22.4] - 2026-12-22
+
+- **Play the mix is a button of its own.** The switch between the edit and the mix is gone from under Play. When the automixer is done, the message offers Play the mix, and the Sound workspace has the same button. It leads back to the edit while the mix plays, and says Mix again when the edit has changed.
+
+- **The tips card starts with the ten things you need.** They take an episode from import to export. The rest is behind tabs, by step of the work: Material, Editing, Clips, Sound and Views. Once the ten are done, the card opens on the page of the workspace you are in.
 
 - **The tips card teaches more of the work.** New pages for cutting from the transcript's words and for sound: which track is music, Auto-Silence, ducking and matching loudness. The page on clips now has fades and both ways to mute, M and Alt+click.
 

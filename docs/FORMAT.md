@@ -781,7 +781,7 @@ frames) for a range render, `edit_key` the audio-state key (`export.audio_key`) 
 snapshot the stems were exported from, `set_at` ISO time with zone, `frames` and `rate` the
 file's own (any rate; read by libsndfile and resampled for listening), `size` its byte size
 then. A newer run replaces the record (never a file). The render can be listened to
-(`POST /api/render-listen {on}`, the Edit | Rendered mix switch) only while it is current
+(`POST /api/render-listen {on}`, the Play the mix button) only while it is current
 (`render_listen.render_current`): the edit's `audio_key` is still `edit_key` and the file
 exists with `size` bytes. `audio_key` changes with anything that changes the sound (clips,
 offsets, gains, fades, envelopes, mutes, gates, automation, track and bus gain, pan, mute,

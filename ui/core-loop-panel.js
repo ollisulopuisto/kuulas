@@ -1,13 +1,21 @@
 // The core-loop onboarding panel (core-loop-model.js): a paged card docked at the bottom of the
-// timeline stack, kept open while the user edits. Page 1 is the editing loop, the rest one
-// aspect each; Back/Next and quiet dots page between them. Each row shows the key the command has
+// timeline stack, kept open while the user edits. Page 1 is the essentials; the tabs lead to a page
+// per step of the work, and once the essentials are done the card opens on the workspace's own. Each row shows the key the command has
 // now (remaps show), and ticks when the command runs - app.js feeds it from the registry.
 // Gesture rows (drag, click, marquee) show literal chips and are fed from the pointer code.
 // A non-modal section, never a dialog: the loop is tried by editing, and a modal would be in
 // the way of exactly that.
 
 import { commandIcon } from "./command-icons.js";
-import { CORE_LOOP, PAGE_COUNT, TOTAL, triedCount } from "./core-loop-model.js";
+import {
+  CORE_LOOP,
+  complete,
+  PAGES,
+  pageOf,
+  rowsOf,
+  TOTAL,
+  triedCount,
+} from "./core-loop-model.js";
 import { keyName } from "./i18n.js";
 import { setIcon } from "./icons.js";
 import { parseCombo } from "./keys.js";
@@ -63,7 +71,9 @@ export function createCoreLoopPanel({
 }) {
   const rows = new Map();
   let progress = null;
+  let intro = null;
   let page = 1;
+  let currentTab = null;
   // The combos on show and the last state applied: a keys/language refresh rebuilds only
   // when a shown combo really changed (a bare modifier press refreshes the keyboard layer
   // too, and rebuilding then would steal the focus from Hide tips).
@@ -108,10 +118,11 @@ export function createCoreLoopPanel({
     root.classList.remove("cl-leaving", "cl-entering");
   }
   function chipText() {
-    chip.textContent = t("ui.coreloop.chip", {
-      tried: triedCount(lastState ?? { tried: [] }),
-      total: TOTAL,
-    });
+    const state = lastState ?? { tried: [] };
+    // Counting stops with the essentials: nobody is behind on the rest.
+    chip.textContent = complete(state)
+      ? t("ui.coreloop.chip.done")
+      : t("ui.coreloop.chip", { tried: triedCount(state), total: TOTAL });
     chip.setAttribute("aria-label", t("ui.coreloop.chip.label"));
     const closeText = t("ui.coreloop.chip.close", { command: t("cmd.help.core_loop") });
     chipClose.setAttribute("aria-label", closeText);
@@ -138,6 +149,9 @@ export function createCoreLoopPanel({
     }, LEAVE_MS);
   }
 
+  /** A key inside a sentence: ⌘Z on a Mac, Ctrl+Z elsewhere. */
+  const comboText = (combo) => comboParts(combo, platform).join(platform === "mac" ? "" : "+");
+
   function kbdChip(label) {
     const chip = document.createElement("kbd");
     chip.textContent = label;
@@ -153,7 +167,9 @@ export function createCoreLoopPanel({
     keys.className = "cl-keys";
     if (entry.chips) {
       for (const part of entry.chips)
-        keys.append(kbdChip(MOD_CHIPS.has(part) ? keyName(part, platform) : part));
+        keys.append(
+          kbdChip(MOD_CHIPS.has(part) ? keyName(part, platform) : t(`ui.coreloop.gesture.${part}`)),
+        );
       return keys;
     }
     if (entry.example) {
@@ -172,7 +188,7 @@ export function createCoreLoopPanel({
       const icon = document.createElement("span");
       icon.className = "cmd-icon";
       icon.setAttribute("aria-hidden", "true");
-      setIcon(icon, commandIcon(entry.command).icon);
+      setIcon(icon, commandIcon(entry.icon).icon);
       keys.append(icon);
     }
     for (const part of parts) keys.append(kbdChip(part));
@@ -200,8 +216,8 @@ export function createCoreLoopPanel({
     const hint = document.createElement("div");
     hint.className = "cl-hint";
     hint.textContent = t(`ui.coreloop.row.${entry.id}.hint`, {
-      undo: undoCombo ? comboParts(undoCombo, platform).join("") : "",
-      panel: entry.example ? comboParts(keyOf(entry.example.panel), platform).join("") : "",
+      undo: undoCombo ? comboText(undoCombo) : "",
+      panel: entry.example ? comboText(keyOf(entry.example.panel)) : "",
     });
     text.append(name, hint);
 
@@ -219,10 +235,33 @@ export function createCoreLoopPanel({
   }
 
   function goToPage(next) {
-    page = Math.min(Math.max(next, 1), PAGE_COUNT);
+    page = Math.min(Math.max(next, 1), PAGES.length);
     render();
     rendered = signature();
     if (lastState) apply(lastState);
+  }
+
+  /** The pages as a row of tabs: any of them, in any order. */
+  function buildTabs() {
+    const tabs = document.createElement("nav");
+    tabs.className = "cl-tabs";
+    tabs.setAttribute("aria-label", t("ui.coreloop.tabs"));
+    let current = null;
+    PAGES.forEach((_, index) => {
+      const number = index + 1;
+      const tab = smallButton(`ui.coreloop.page.${number}.tab`, () => {
+        goToPage(number);
+        currentTab?.focus?.(); // the rebuild took the pressed tab away
+      });
+      if (number === page) {
+        tab.classList.add("on");
+        tab.setAttribute("aria-current", "page");
+        current = tab;
+      }
+      tabs.append(tab);
+    });
+    currentTab = current;
+    return tabs;
   }
 
   function render() {
@@ -239,14 +278,13 @@ export function createCoreLoopPanel({
     progress.setAttribute("aria-live", "polite");
     header.append(title, progress);
 
-    const intro = document.createElement("p");
+    intro = document.createElement("p");
     intro.className = "cl-intro";
-    intro.textContent = t(`ui.coreloop.page.${page}.intro`);
 
     const list = document.createElement("div");
     list.className = "cl-rows";
     list.setAttribute("role", "list");
-    for (const entry of CORE_LOOP.filter((row) => row.page === page)) {
+    for (const entry of rowsOf(page)) {
       const row = buildRow(entry);
       rows.set(entry.id, row);
       list.append(row);
@@ -263,27 +301,14 @@ export function createCoreLoopPanel({
     const restart = smallButton("ui.coreloop.restart", () => onRestart?.());
     footer.append(note, restart, hide);
 
-    const pager = document.createElement("div");
-    pager.className = "cl-pager";
-    const dots = document.createElement("span");
-    dots.className = "cl-pager-dots";
-    for (let i = 1; i <= PAGE_COUNT; i += 1) {
-      const dot = document.createElement("span");
-      dot.className = i === page ? "cl-pager-dot on" : "cl-pager-dot";
-      dots.append(dot);
-    }
-    const pageLabel = document.createElement("span");
-    pageLabel.className = "cl-pager-label";
-    pageLabel.textContent = t("ui.coreloop.pager", { page, pages: PAGE_COUNT });
-    const back = smallButton("ui.coreloop.back", () => goToPage(page - 1));
-    back.disabled = page === 1;
-    const next = smallButton(page === PAGE_COUNT ? "ui.coreloop.done" : "ui.coreloop.next", () => {
-      if (page === PAGE_COUNT) collapse();
-      else goToPage(page + 1);
-    });
-    pager.append(pageLabel, dots, back, next);
+    root.append(buildTabs(), header, intro, list, footer);
+    applyIntro();
+  }
 
-    root.append(header, intro, list, footer, pager);
+  /** Page 1 says so when the essentials are done, and where the rest is. */
+  function applyIntro() {
+    const done = page === 1 && lastState && complete(lastState);
+    intro.textContent = t(done ? "ui.coreloop.essentials_done" : `ui.coreloop.page.${page}.intro`);
   }
 
   /** The remembered state on the rows: done ticks, the counter. Re-applied after a rebuild. */
@@ -291,11 +316,11 @@ export function createCoreLoopPanel({
     for (const entry of CORE_LOOP)
       rows.get(entry.id)?.classList.toggle("done", state.tried.includes(entry.id));
     chipText();
+    applyIntro();
+    // Only the essentials are counted: the other pages are to look things up in.
     if (progress)
-      progress.textContent = t("ui.coreloop.progress", {
-        tried: triedCount(state),
-        total: TOTAL,
-      });
+      progress.textContent =
+        page === 1 ? t("ui.coreloop.progress", { tried: triedCount(state), total: TOTAL }) : "";
   }
 
   render();
@@ -341,6 +366,15 @@ export function createCoreLoopPanel({
       render();
       rendered = now;
       if (lastState) apply(lastState);
+    },
+    /**
+     * The user went to a workspace: its page, once the essentials are done or left. Never opens
+     * the card; the next time it opens it is there.
+     */
+    follow(workspace) {
+      const target = pageOf(workspace);
+      const learning = page === 1 && !(lastState && complete(lastState));
+      if (target && target !== page && !learning) goToPage(target);
     },
     /** Back to page 1 (after a restart). */
     firstPage() {

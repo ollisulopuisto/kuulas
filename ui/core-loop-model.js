@@ -1,20 +1,23 @@
-// The core-loop onboarding: a paged card (owner, 2026-11-30: one page of the most
-// important stuff, then a few pages per aspect of the app). Each row is a key or gesture
-// the app ticks when it really happens, so a new user learns by doing. Page 1 is the
-// editing loop; page 2 cuts from the words; page 3 is clips; page 4 sound; page 5 panels and
-// views; page 6 the clipboard, marks and listening. Gesture rows (drag, click, marquee) are not registry
-// commands: app.js feeds their ids when the pointer work really happens.
-// What the rows are is core-loop-rows.js. The model is pure: tried rows, half-done steps and the hidden flag go in and come out; the counter
-// lives in this browser only (core-loop prefs in app.js), like the use-hints counter
-// (use-hints.js).
+// The onboarding card: ten essentials on the first page, then a page per step of the work for
+// when it comes up (owner, 2026-12-22). Each row is a key or gesture the app ticks when it really
+// happens, so a new user learns by doing. What the rows are is core-loop-rows.js. The model is
+// pure: tried rows, half-done steps and the hidden flag go in and come out; the state lives in
+// this browser only (core-loop prefs in app.js), like the use-hints counter (use-hints.js).
 
-import { CORE_LOOP } from "./core-loop-rows.js";
+import { CORE_LOOP, PAGES } from "./core-loop-rows.js";
 
-export { CORE_LOOP };
+export { CORE_LOOP, PAGES };
 
-export const PAGE_COUNT = Math.max(...CORE_LOOP.map((row) => row.page));
+export const rowsOf = (page) => CORE_LOOP.filter((row) => row.page === page);
 
-export const TOTAL = CORE_LOOP.length;
+/** How many rows the essentials are: what the chip counts, and all that is asked of anyone. */
+export const TOTAL = rowsOf(1).length;
+
+/** The page about a workspace's work, or null. */
+export function pageOf(workspace) {
+  const index = PAGES.findIndex((page) => page.workspace && page.workspace === workspace);
+  return index < 0 ? null : index + 1;
+}
 
 /**
  * The row feed of an edit that has more than one way in, or null: a track made music and a clip
@@ -85,12 +88,15 @@ export function noteRun(state, command) {
   return { state: { ...state, tried: [...state.tried, row.id], steps }, ticked: row.id };
 }
 
-export const triedCount = (state) => CORE_LOOP.filter((row) => state.tried.includes(row.id)).length;
+/** Tried rows on a page; the essentials unless another is named. */
+export const triedCount = (state, page = 1) =>
+  rowsOf(page).filter((row) => state.tried.includes(row.id)).length;
 
+/** The essentials are done. The other pages are there to look things up, never owed. */
 export const complete = (state) => triedCount(state) === TOTAL;
 
 /**
- * Shown on its own until the user hides it or finishes the loop; a finished loop stays
- * closed on later launches. Help > A few keys for editing opens it again either way.
+ * Shown on its own until the user hides it or has done the essentials; then it stays closed on
+ * later launches. Help > A few keys for editing opens it again either way.
  */
 export const showsOnLaunch = (state) => !state.hidden && !complete(state);

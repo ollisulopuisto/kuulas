@@ -268,7 +268,7 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.transport.loop",
   },
   {
-    // Edit | Rendered mix (the A/B switch in the transport corner). No default key: none
+    // Play the mix, or back to the edit (render-listen-model.js mixButton). No default key: none
     // free that the Finnish layout reaches without AltGr (docs/KEYS.md); menu and palette.
     id: "transport.render_listen",
     keys: { mac: null, other: null },

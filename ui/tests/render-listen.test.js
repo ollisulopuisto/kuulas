@@ -1,18 +1,20 @@
-// Listening to the rendered mix: the Edit | Rendered mix switch, the banner, the automatic
+// Listening to the rendered mix: its button, the banner, the automatic
 // return to the edit, and the automix dialog's "Only the In/Out range" box.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { DEFAULT_AUTOMIX, migrateForm } from "../automix-model.js";
 import {
   leftStaleRender,
+  mixButton,
+  mixStart,
   rangeChoice,
   renderBanner,
-  renderSwitch,
   renderWhen,
   selectionChoice,
   spanText,
   withRange,
 } from "../render-listen-model.js";
+import { WORKSPACE_TOOLBARS } from "../toolbar-model.js";
 
 const RATE = 48000;
 const t = (key, values = {}) => `${key}${JSON.stringify(values)}`;
@@ -30,40 +32,63 @@ const render = (over = {}) => ({
   ...over,
 });
 
-describe("renderSwitch", () => {
-  test("no render: no switch", () => {
-    assert.equal(renderSwitch(null, t).visible, false);
-    assert.equal(renderSwitch(render({ available: false }), t).visible, false);
+// Owner 2026-12-22: one button in the Sound workspace instead of the Edit | Mix switch.
+describe("mixButton", () => {
+  test("no mix: no button", () => {
+    assert.equal(mixButton(null, t), null);
+    assert.equal(mixButton(render({ available: false }), t), null);
   });
 
-  test("a current render: both sides enabled, Edit pressed while not listening", () => {
-    const s = renderSwitch(render(), t);
-    assert.equal(s.visible, true);
-    assert.equal(s.mixDisabled, false);
-    assert.equal(s.editPressed, true);
-    assert.equal(s.mixPressed, false);
-    assert.match(s.mixTitle, /ui\.render\.mix_title/);
+  test("a mix that matches the edit: play it", () => {
+    const b = mixButton(render(), t);
+    assert.equal(b.id, "transport.render_listen");
+    assert.equal(b.label, t("ui.render.play"));
+    assert.equal(b.icon, "play");
+    assert.match(b.tip, /ui\.render\.mix_title/);
+    assert.equal(b.enabled, true);
   });
 
-  test("listening: Rendered mix pressed", () => {
-    const s = renderSwitch(render({ listening: true }), t);
-    assert.equal(s.mixPressed, true);
-    assert.equal(s.editPressed, false);
+  test("while it plays: the same button leads back to the edit", () => {
+    const b = mixButton(render({ listening: true }), t);
+    assert.equal(b.id, "transport.render_listen");
+    assert.equal(b.label, t("ui.render.to_edit"));
   });
 
-  test("stale: the mix side is disabled and says why", () => {
-    const s = renderSwitch(render({ current: false, reason: "edited" }), t);
-    assert.equal(s.visible, true);
-    assert.equal(s.mixDisabled, true);
-    assert.equal(s.mixTitle, t("ui.render.stale_title"));
-  });
-
-  test("missing or changed file: disabled with the file named", () => {
+  test("the edit changed, or the file is gone: mix again, and the tip says why", () => {
+    const stale = mixButton(render({ current: false, reason: "edited" }), t);
+    assert.equal(stale.id, "export.automix");
+    assert.equal(stale.label, t("ui.render.again"));
+    assert.match(stale.tip, /stale_title/);
     for (const reason of ["missing", "changed"]) {
-      const s = renderSwitch(render({ current: false, missing: reason === "missing", reason }), t);
-      assert.equal(s.mixDisabled, true);
-      assert.equal(s.mixTitle, t("ui.render.missing_title", { name: render().name }));
+      const b = mixButton(render({ current: false, reason }), t);
+      assert.equal(b.id, "export.automix");
+      assert.equal(b.tip, t("ui.render.missing_title", { name: render().name }));
     }
+  });
+});
+
+describe("mixButton beside the user's own buttons", () => {
+  test("Mix again shows although Automix, the same command, is in the toolbar", () => {
+    const stale = render({ current: false, reason: "edited" });
+    assert.equal(mixButton(stale, t, WORKSPACE_TOOLBARS.sound).id, "export.automix");
+  });
+
+  test("a pinned Listen to the rendered mix is not doubled", () => {
+    assert.equal(mixButton(render(), t, ["transport.render_listen"]), null);
+  });
+});
+
+describe("mixStart", () => {
+  test("a whole mix plays from the playhead", () => {
+    assert.equal(mixStart(render(), 500), 500);
+  });
+
+  test("a mixed range plays from its start when the playhead is outside it", () => {
+    const part = render({ range: [100, 200] });
+    assert.equal(mixStart(part, 150), 150);
+    assert.equal(mixStart(part, 100), 100);
+    assert.equal(mixStart(part, 200), 100);
+    assert.equal(mixStart(part, 0), 100);
   });
 });
 

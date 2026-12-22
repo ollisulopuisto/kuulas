@@ -188,7 +188,7 @@ import { readOnlyBanner } from "./read-only-model.js";
 import { recentMenuItems } from "./recent-menu-model.js";
 import { createRecordView } from "./record-view.js";
 import { createRelinkConfirm, relinkPlan } from "./relink-media.js";
-import { renderWhen, selectionChoice } from "./render-listen-model.js";
+import { mixButton, mixStart, renderWhen, selectionChoice } from "./render-listen-model.js";
 import { createRenderListenView } from "./render-listen-view.js";
 import { createSelectionBar } from "./selection-bar.js";
 import {
@@ -307,6 +307,7 @@ void ensureCatalog("en");
 void ensureCatalog(detectLanguage());
 const prefs = await loadPrefs(); // server-side store, read once before the first prefs.get
 let selectionBar; // the bar beside a selection (selection-bar.js)
+let coreLoopPanel = null; // the tips card; a workspace switch and a keys refresh come before it
 let alwaysBar; // the buttons of every workspace (always-bar.js); declared here like the rail
 let toolbarRail; // the toolbar rail (WP86); declared here because the keymap refresh can run first
 const WAVEFORM_GAIN = { min: 1 / 8, max: 32, snap: 0.04 };
@@ -866,6 +867,7 @@ function switchWorkspace(name, { notice = true } = {}) {
   // Each workspace has its own toolbar (toolbar-prefs.js); the rail exists after the boot's first
   // switch, which takes its layout when it is made.
   toolbarRail?.setLayout(readLayout(prefs, new Set(menuTargets(MENU)), workspace));
+  coreLoopPanel?.follow(workspace);
   if (notice) {
     const label = t(`cmd.${WORKSPACE_COMMANDS[workspace]}.short`);
     showNotice(t("ui.workspace.now", { name: label }), "ok");
@@ -1198,7 +1200,8 @@ const actions = {
     setState({ loop: true });
     void transport.play(range.start);
   },
-  toggleRenderListen: () => void setRenderListen(getState().render?.listening !== true),
+  toggleRenderListen: () =>
+    void (getState().render?.listening === true ? setRenderListen(false) : playMix()),
   toggleDragMode: () => toggleDragMode(),
   toggleWheelMode: () => toggleWheelMode(),
   toggleClipWords: () => toggleClipWords(),
@@ -1744,7 +1747,6 @@ const transcript = createTranscript({
     notice: (text, kind) => showNotice(text, kind),
     applyResponse: apply,
     run: (id) => keyboard.registry.run(id, null, getState()),
-    wordsPicked: () => noteCoreLoop("transcript.pick_words"),
     contextMenu: (event) => showPanelMenu("transcript", event),
     transcribeColab: (ids, options) => transcribeOnColab(ids, options),
     transcribeLocal: (ids, options) => transcribeLocalOrColab(ids, options),
@@ -1774,8 +1776,6 @@ const transcript = createTranscript({
 // The whole keyboard layer: keymap, palette, cheat sheet, menu bar, hints (shell-keys.js).
 // Esc and Enter in modal dialogs (dialog-keys.js): before the keymap sees the key.
 
-// Filled in below with the use-hints block; onRefresh can fire before that, so it guards.
-let coreLoopPanel = null;
 installDialogKeys(window);
 
 let nameDialog = null;
@@ -2509,6 +2509,7 @@ async function runImport(job, target, settled = null) {
       showNotice(t("ui.import.failed"));
       return;
     }
+    if (summary.imported > 0) noteCoreLoop("media.imported");
     lastImport = { job, options };
     // New stereo speech tracks: turn into mono, keep, or ask (the remembered choice).
     const decision = monoDecision(importPanel.prefs().mono, result.stereo);
@@ -2867,6 +2868,11 @@ async function followExportJob(id, what) {
       action ??= action2;
       if (action === action2) action2 = null;
     }
+    // The mix is done: hear it is the first thing to offer, the folder the second.
+    if (what === "automix" && job.state === "completed") {
+      action2 = action;
+      action = { label: t("ui.render.play"), run: () => void playMix() };
+    }
     // Done stays up (the owner reads the folder); failures and cancels time out as usual.
     showNotice(notice.text, notice.kind, { sticky: notice.sticky, action, action2, rich });
     if (job.state === "completed" || job.state === "failed" || job.state === "cancelled") {
@@ -2960,7 +2966,16 @@ async function openAutomix() {
   });
 }
 
-// Edit | Rendered mix: the server swaps what the engine plays; the answer is the state.
+/** "Play the mix": the finished file instead of the edit, and it plays at once. */
+async function playMix() {
+  await setRenderListen(true);
+  const { render, playing, playhead } = getState();
+  if (!render?.listening) return; // refused, and the notice says why
+  const at = mixStart(render, playhead);
+  if (!playing || at !== playhead) await transport.play(at);
+}
+
+// The mix or the edit: the server swaps what the engine plays; the answer is the state.
 async function setRenderListen(on) {
   try {
     apply(await api.renderListen(on));
@@ -4898,7 +4913,7 @@ overview = createOverview({
   },
 });
 
-// Edit | Rendered mix, its banner and the dimmed track controls (render-listen-view.js).
+// The rendered mix's banner and the dimmed track controls (render-listen-view.js).
 const renderListenView = createRenderListenView({
   t,
   listen: (on) => setRenderListen(on),
@@ -5389,6 +5404,7 @@ coreLoopPanel = createCoreLoopPanel({
   },
 });
 coreLoopPanel.update(coreLoop);
+coreLoopPanel.follow(currentWorkspace());
 // One noting path for command runs and for the marquee gesture (fed from onRangeDragged,
 // where the pointer work really happened - not on a bare Alt+press).
 function noteCoreLoop(id) {
@@ -5433,6 +5449,7 @@ function refreshCoreLoopPanel() {
 }
 onLanguageChange(() => {
   if (!coreLoopPanel.element.hidden) openCoreLoop();
+  else coreLoopPanel.update(coreLoop); // the chip's words
 });
 
 function removeToolbarButton(id) {
@@ -5516,6 +5533,8 @@ toolbarRail = createToolbarRail({
   t,
   keyOf: (id) => keyboard.format(shortcutsFor(id, keyboard.entries())[0] ?? ""),
   run: (id) => keyboard.registry.run(id, null, getState()),
+  extra: (layout) =>
+    currentWorkspace() === "sound" ? mixButton(getState().render, t, layout) : null,
   onContext: openToolbarMenu,
   onRemove: removeToolbarButton,
   onMove: (id, to) => {

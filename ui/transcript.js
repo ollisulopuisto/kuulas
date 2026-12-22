@@ -937,7 +937,6 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     if (list.hasPointerCapture(event.pointerId)) list.releasePointerCapture(event.pointerId);
     if (moved) {
       renderPop();
-      actions.wordsPicked?.();
       return;
     }
     // A click: the cursor and the play cursor go to the word. With only I or only O set, the

@@ -116,7 +116,7 @@ C = conforms, F = fixed in this change, D = deferred (reason given), S = special
 |---|---|---|---|
 | Transport corner | Play, Record | `.play` | S |
 | Transport corner | Loop | ghost icon toggle | C |
-| Transport corner | Edit / Rendered mix (only with a render) | `.button.render-seg` one-of-two toggles in a `role="group"`, `aria-pressed`; a stale render's side is `aria-disabled` (not `disabled`, so its title says why) | C |
+| Toolbar rail, Sound | Play the mix / To the edit / Mix again (only with a render) | `.rail-btn.rail-extra`, after the user's own buttons, not movable; its words and command follow the render (`mixButton`) | C |
 | Render banner | Back to the edit | `.button.small` | C |
 | Marks corner | Alku / Loppu / Pituus | `.mrow` | S |
 | Top bar | record, speed, waveform-gain chips | `.chip` | S |
