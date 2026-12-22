@@ -5,12 +5,14 @@
 // An hour has about 9,000 words, so only the paragraphs in view plus a margin are in
 // the DOM (spacers stand for the rest), words have no listeners of their own (the list
 // listens, once), and following the playback moves two classes, never re-renders.
+
 import { wordState } from "./focus-words.js";
 import { frameToTime } from "./format.js";
 import { formatNumber, getLanguage, onLanguageChange, t } from "./i18n.js";
 import { setIcon } from "./icons.js";
 import { implicitMarkPlan } from "./marks.js";
 import { canShow, removedSummary, statusKey } from "./material-hits.js";
+import { trackEdge } from "./paint.js";
 import { canPutBack, commandArgs, describePlan } from "./put-back-model.js";
 import { musicNote } from "./transcribable.js";
 import {
@@ -676,8 +678,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     if (p.kind === "placeholder") return buildPlaceholderRow(p, node);
     const focus = paraState(p);
     if (focus !== "normal") node.classList.add(`focus-${focus}`);
-    const hue = trackHue(p.track);
-    node.style.setProperty("--track-colour", `var(--track-${hue}-edge)`);
+    node.style.setProperty("--track-colour", trackEdge(getState().project, p.track));
     const pause = pauses.get(p.paragraphIndex);
     if (pause) node.append(pauseMarker(pause));
     const speaker = el("div", "tx-speaker");
@@ -711,8 +712,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     node.setAttribute("role", "button");
     node.tabIndex = 0;
     node.title = t("ui.placeholders.transcript.title");
-    const hue = trackHue(placeholder.track);
-    node.style.setProperty("--track-colour", `var(--track-${hue}-edge)`);
+    node.style.setProperty("--track-colour", trackEdge(getState().project, placeholder.track));
     const speaker = el("div", "tx-speaker");
     speaker.append(
       el("b", "", nameOfTrack(placeholder.track)),
@@ -723,20 +723,6 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     text.append(el("em", "tx-script-text", placeholder.text));
     node.append(speaker, text);
     return node;
-  }
-
-  function trackHue(track) {
-    const tracks = getState().project?.tracks ?? [];
-    const found = tracks.find((x) => x.id === track);
-    if (found?.kind === "music") return 0;
-    const speakers = [];
-    for (const x of tracks) {
-      if (x.kind === "music") continue;
-      const key = x.speaker || `track:${x.id}`;
-      if (!speakers.includes(key)) speakers.push(key);
-    }
-    const key = found?.speaker || `track:${track}`;
-    return (Math.max(0, speakers.indexOf(key)) % 8) + 1;
   }
 
   /** Draw the paragraphs near the viewport; keep the ones already drawn. */
@@ -951,6 +937,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     if (list.hasPointerCapture(event.pointerId)) list.releasePointerCapture(event.pointerId);
     if (moved) {
       renderPop();
+      actions.wordsPicked?.();
       return;
     }
     // A click: the cursor and the play cursor go to the word. With only I or only O set, the

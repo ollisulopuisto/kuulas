@@ -58,6 +58,13 @@ export function trackHues(project) {
   return hues;
 }
 
+/** The track's colour for the page (`--track-colour`): the same hue as its waveform. */
+export function trackEdge(project, trackId, hues = trackHues(project)) {
+  const hue = hues.get(trackId);
+  if (hue === undefined) return "var(--border-strong)";
+  return `var(--track-${hue === MUSIC_HUE ? "music" : hue}-edge)`;
+}
+
 /**
  * The vertical scale a track's waveform uses. "auto" (the default) follows the
  * role, an owner decision of 2026-10-18: speech dB-shaped (its detail is in the

@@ -8,7 +8,7 @@ import { formatDb, t } from "./i18n.js";
 import { createTrackClips } from "./inspector-clips.js";
 import { createSourceSection } from "./inspector-source.js";
 import { buildTrackSections, field } from "./inspector-track.js";
-import { MUSIC_HUE, trackHues } from "./paint.js";
+import { trackEdge } from "./paint.js";
 import { coalesceKey, patchClip } from "./provisional.js";
 import { createSourceMaps } from "./source-map.js";
 import { homeNameFor } from "./sync-state.js";
@@ -410,11 +410,7 @@ export function createInspector({
     const { clip, media } = found;
     const group = syncGroupOf(state.project, clip.media);
     parts.heading.textContent = media?.name ?? clip.id;
-    const hue = trackHues(state.project).get(found.track.id);
-    parts.heading.style.setProperty(
-      "--track-colour",
-      `var(--track-${hue === MUSIC_HUE ? "music" : hue}-edge)`,
-    );
+    parts.heading.style.setProperty("--track-colour", trackEdge(state.project, found.track.id));
     if (parts.name && document.activeElement !== parts.name) parts.name.value = clip.name ?? "";
     setNumber(parts.gain, Math.round(clip.gain_db * 10) / 10);
     setNumber(parts.pan, Math.round(clip.pan * 100));

@@ -39,6 +39,7 @@ import { openContextMenu } from "./context-menu.js";
 import { contextMenuItems } from "./context-menu-model.js";
 import {
   noteRun as coreLoopNoteRun,
+  editFeed,
   emptyCoreLoop,
   readCoreLoop,
   showsOnLaunch,
@@ -575,7 +576,14 @@ async function askToFree(ids) {
 }
 
 const editor = createEditor({
-  send: api.edit,
+  // Every edit passes here, whichever key, menu or drag made it: the onboarding card's feed for
+  // what can be done in several ways. Only after the server took it.
+  send: async (request) => {
+    const response = await api.edit(request);
+    const fed = editFeed(request);
+    if (fed) noteCoreLoop(fed);
+    return response;
+  },
   getProject: () => getState().project,
   setProject: (project) => setState({ project }),
   acceptServer: apply,
@@ -1736,6 +1744,7 @@ const transcript = createTranscript({
     notice: (text, kind) => showNotice(text, kind),
     applyResponse: apply,
     run: (id) => keyboard.registry.run(id, null, getState()),
+    wordsPicked: () => noteCoreLoop("transcript.pick_words"),
     contextMenu: (event) => showPanelMenu("transcript", event),
     transcribeColab: (ids, options) => transcribeOnColab(ids, options),
     transcribeLocal: (ids, options) => transcribeLocalOrColab(ids, options),
@@ -4712,6 +4721,7 @@ const timeline = createTimeline({
     toggleClipMute(clipId, hit) {
       const plan = clipToggleMutePlan(getState().project, clipId, hit?.gate);
       if (!plan) return;
+      noteCoreLoop("timeline.alt_mute");
       editor.change({
         op: plan.op,
         args: plan.args,
@@ -5094,7 +5104,6 @@ function render(state, patch, previous = null) {
       "aria-valuetext",
       t("ui.speed.chip", { speed: formatNumber(state.fast.fast, { digits: 2 }) }),
     );
-    slider.classList.toggle("on", state.fast.active);
   }
   if (touched("zoom", "project", "scroll")) {
     const view = t(views.current === "close" ? "ui.view.close" : "ui.view.wide");

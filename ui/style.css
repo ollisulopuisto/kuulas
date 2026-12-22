@@ -341,16 +341,37 @@ button.chip {
   white-space: nowrap;
 }
 /* Fast listening's stepless speed (1.0-2.0x): dimmed while fast listening is off. */
+/* The speed slider: a panel under the row, as wide as the column. It touches the button, so the
+   pointer never leaves the group on its way to it. Opacity, not display: a screen reader still reaches it. */
+.fast-group {
+  min-width: 0;
+}
+.fast-pop {
+  position: absolute;
+  z-index: 8;
+  top: 100%;
+  left: 0;
+  right: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) 80ms;
+}
+.fast-group:hover .fast-pop,
+.fast-pop:has(:focus-visible),
+.fast-pop:has(:active) {
+  opacity: 1;
+  pointer-events: auto;
+}
 .fast-speed {
-  flex: 1 1 auto;
-  min-width: 40px;
-  max-width: 140px; /* never runs into the track headers' edge */
+  display: block;
+  width: 100%;
   height: 28px;
   margin: 0;
-  opacity: 0.55;
-}
-.fast-speed.on {
-  opacity: 1;
 }
 
 /* -- track headers ---------------------------------------------------------- */
@@ -599,17 +620,13 @@ button.chip {
   height: 28px;
   flex: none;
 }
-/* A shuttle speed (J / L) while playing: the chip takes the slider's place. Fast listening
+/* A shuttle speed (J / L) while playing: the chip, right of the button. Fast listening
    shows its speed on its own button, so it never brings the chip (owner 2026-12-17). */
-.corner #fast-speed,
 .corner #speed-chip {
   grid-column: 3;
   width: 100%;
   min-width: 0;
   margin: 0;
-}
-.t-row:has(#speed-chip:not([hidden])) #fast-speed {
-  display: none;
 }
 /* Edit | Rendered mix (render-listen-view.js): its own group under a divider while the project
    remembers a render, headed "Listen to" so the two words say what they choose between. */
@@ -717,9 +734,6 @@ button.chip {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  .t-row .fast-speed {
-    min-width: 32px;
   }
 }
 /* Alku / Loppu / Pituus (marks-corner.js): one button per row, label and time on one line.
@@ -6125,8 +6139,9 @@ legend.form-heading {
 }
 .corner .t-row:not(.render-ab) {
   display: grid;
+  position: relative; /* the speed slider opens under the row */
   grid-template-columns: 28px auto minmax(0, 1fr);
-  grid-auto-rows: 28px; /* the slider is as tall as the chip that replaces it */
+  grid-auto-rows: 28px;
   gap: var(--space-2);
 }
 #fast-listen {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { MUSIC_HUE, SPEAKER_HUES, trackHues } from "../paint.js";
+import { MUSIC_HUE, SPEAKER_HUES, trackEdge, trackHues } from "../paint.js";
 
 const track = (id, kind = "speech", speaker = "") => ({ id, kind, speaker, clips: [] });
 
@@ -34,4 +35,27 @@ test("hues cycle after the last speaker hue", () => {
 
 test("no project gives an empty map", () => {
   assert.equal(trackHues(null).size, 0);
+});
+
+test("the transcript, the headers and the inspector take a track's colour from one rule", () => {
+  // Owner's screenshot 2026-12-22: the transcript counted from 1, so Tuija had Tuukka's colour.
+  const project = {
+    tracks: [
+      { id: "a", kind: "speech", speaker: "Olli" },
+      { id: "b", kind: "speech", speaker: "Tuija" },
+      { id: "m", kind: "music" },
+    ],
+  };
+  assert.equal(trackEdge(project, "a"), "var(--track-0-edge)");
+  assert.equal(trackEdge(project, "b"), "var(--track-1-edge)");
+  assert.equal(trackEdge(project, "m"), "var(--track-music-edge)");
+  assert.equal(trackEdge(project, "gone"), "var(--border-strong)");
+  const css = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
+  for (const name of [...Array(SPEAKER_HUES).keys(), "music"])
+    assert.ok(css.includes(`--track-${name}-edge:`), `--track-${name}-edge`);
+  for (const file of ["transcript.js", "tracks.js", "inspector.js"]) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    assert.ok(source.includes("trackEdge("), file);
+    assert.doesNotMatch(source, /--track-\$\{/, `${file} builds the colour itself`);
+  }
 });

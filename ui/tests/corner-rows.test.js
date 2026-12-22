@@ -55,8 +55,19 @@ test("Record is a square icon at rest; its name stays for screen readers and the
 test("loop, fast listening and the speed are one row, one rhythm", () => {
   const row = rulesFor(".corner .t-row:not(.render-ab)").join(" ");
   assert.match(row, /grid-template-columns:\s*28px auto minmax\(0, 1fr\)/);
-  const slider = rulesFor(".corner #fast-speed, .corner #speed-chip").join(" ");
-  assert.match(slider, /grid-column:\s*3/);
+  assert.match(rulesFor(".corner #speed-chip").join(" "), /grid-column:\s*3/);
+});
+
+// Owner 2026-12-22 (screenshot): the slider was a 35 px stub, its knob cut off at the edge.
+test("the speed slider opens under its button, by pointer or by focus", () => {
+  const group = html.slice(html.indexOf('class="fast-group"'), html.indexOf('id="speed-chip"'));
+  assert.ok(group.indexOf('id="fast-listen"') < group.indexOf('id="fast-speed"'));
+  const pop = rulesFor(".fast-pop").join(" ");
+  assert.match(pop, /opacity:\s*0/);
+  assert.match(pop, /top:\s*100%/, "no gap to the button, or the pointer would lose it");
+  assert.doesNotMatch(pop, /display:\s*none|visibility:\s*hidden/, "focus must reach it");
+  for (const open of [".fast-group:hover .fast-pop", ".fast-pop:has(:focus-visible)"])
+    assert.ok(css.includes(open), open);
 });
 
 test("the Listen-to choice is its own labelled group that moves nothing above it", () => {
