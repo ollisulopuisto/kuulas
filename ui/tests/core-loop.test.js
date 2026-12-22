@@ -14,7 +14,8 @@ import {
   editFeed,
   emptyCoreLoop,
   noteRun,
-  PAGE_COUNT,
+  PAGES,
+  pageOf,
   readCoreLoop,
   showsOnLaunch,
   TOTAL,
@@ -28,24 +29,45 @@ import { DEFAULT_KEYMAP } from "../keymap-default.js";
 const read = (path) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 const idsOn = (page) => CORE_LOOP.filter((row) => row.page === page).map((row) => row.id);
 
-/** Next, until the page that holds this row. */
+/** Press a page's tab. */
+const openPage = (root, page) => buttonByLabel(root, `ui.coreloop.page.${page}.tab`).click();
+
+/** The page that holds this row. */
 const turnTo = (root, id) => {
   const { page } = CORE_LOOP.find((row) => row.id === id);
-  for (let i = 1; i < page; i += 1) buttonByLabel(root, "ui.coreloop.next").click();
+  openPage(root, page);
 };
 
 describe("the rows", () => {
-  test("fill six pages in the order of the work, ten rows at most on one", () => {
-    assert.equal(PAGE_COUNT, 6);
-    assert.equal(TOTAL, 40);
-    assert.equal(new Set(CORE_LOOP.map((row) => row.id)).size, TOTAL, "an id is used once");
-    for (let page = 1; page <= PAGE_COUNT; page++)
+  test("ten essentials from import to export, then a page per step of the work", () => {
+    // Owner 2026-12-22: "if you learn nothing else, these", the rest when its step comes up.
+    assert.deepEqual(idsOn(1), [
+      "import",
+      "transcribe",
+      "space",
+      "areadrag",
+      "cut",
+      "undo",
+      "cutwords",
+      "autosilence",
+      "export",
+      "palette",
+    ]);
+    assert.equal(TOTAL, 10);
+    assert.equal(CORE_LOOP.length, 44);
+    assert.equal(new Set(CORE_LOOP.map((row) => row.id)).size, 44, "an id is used once");
+    for (let page = 1; page <= PAGES.length; page++)
       assert.ok(idsOn(page).length > 0 && idsOn(page).length <= 10, `page ${page}`);
-    assert.deepEqual(idsOn(1).slice(0, 6), ["space", "areadrag", "in", "out", "preview", "cut"]);
-    assert.deepEqual(idsOn(2), ["pickwords", "cutwords", "deletewords", "correctword"]);
-    assert.deepEqual(idsOn(4), ["musicrole", "autosilence", "automix", "duck", "loudness"]);
-    // Owner 2026-12-22: fades and both ways to mute belong with the clips.
-    for (const id of ["mute", "altmute", "fade"]) assert.ok(idsOn(3).includes(id), id);
+    assert.ok(CORE_LOOP.every((row) => row.page >= 1 && row.page <= PAGES.length));
+    // Fades and both ways to mute belong with the clips, the music role with the material.
+    for (const id of ["mute", "altmute", "fade"]) assert.ok(idsOn(4).includes(id), id);
+    assert.ok(idsOn(2).includes("musicrole"));
+  });
+
+  test("a page belongs to each workspace", () => {
+    assert.deepEqual(["material", "edit", "sound"].map(pageOf), [2, 3, 5]);
+    assert.equal(pageOf("nope"), null);
+    assert.equal(pageOf(undefined), null);
   });
 
   test("every row and page has its words in both languages", () => {
@@ -54,8 +76,8 @@ describe("the rows", () => {
       for (const row of CORE_LOOP)
         for (const key of [row.id, `${row.id}.hint`])
           assert.ok(words[`ui.coreloop.row.${key}`], `${lang} ${key}`);
-      for (let page = 1; page <= PAGE_COUNT; page++)
-        for (const key of [page, `${page}.intro`])
+      for (let page = 1; page <= PAGES.length; page++)
+        for (const key of [page, `${page}.intro`, `${page}.tab`])
           assert.ok(words[`ui.coreloop.page.${key}`], `${lang} page ${key}`);
     }
   });
@@ -151,7 +173,8 @@ describe("noteRun: a row ticks when its command runs", () => {
       const feed = row.command ?? row.steps[0][0];
       assert.equal(tick(feed), row.id, row.id);
     }
-    assert.equal(triedCount(state), TOTAL);
+    for (let page = 1; page <= PAGES.length; page++)
+      assert.equal(triedCount(state, page), idsOn(page).length);
     assert.ok(complete(state));
   });
 
@@ -209,7 +232,7 @@ describe("noteRun: a row ticks when its command runs", () => {
 
   test("an unrelated command changes nothing, not even the object", () => {
     const state = emptyCoreLoop();
-    const step = noteRun(state, "app.export");
+    const step = noteRun(state, "app.save_as");
     assert.equal(step.state, state);
     assert.equal(step.ticked, null);
   });
@@ -219,7 +242,7 @@ describe("noteRun: a row ticks when its command runs", () => {
     const second = noteRun(first.state, "mark.in");
     assert.equal(second.state, first.state);
     assert.equal(second.ticked, null);
-    assert.equal(triedCount(second.state), 1);
+    assert.equal(triedCount(second.state, 3), 1);
   });
 
   test("the input is never mutated, even frozen", () => {
@@ -257,7 +280,7 @@ describe("remembering the panel", () => {
       store({ tried: ["in", "nope", "in", 3], hidden: "yes", chipHidden: 1 }),
     );
     assert.deepEqual(state, { tried: ["in"], hidden: false, chipHidden: false, steps: {} });
-    assert.equal(triedCount(state), 1);
+    assert.equal(triedCount(state, 3), 1);
   });
 
   test("hidden stays hidden; a finished loop does not reopen on the next launch", () => {
@@ -419,7 +442,7 @@ describe("the Tips chip", () => {
   test("hiding with reduced motion swaps the card for the chip at once", () => {
     withMotion(true, () => {
       const { panel, root, calls } = makePanel();
-      panel.update({ tried: ["in", "out"], hidden: false, steps: {} });
+      panel.update({ tried: ["cut", "undo"], hidden: false, steps: {} });
       panel.show();
       buttonByLabel(root, "ui.coreloop.hide").click();
       assert.ok(root.hidden);
@@ -477,7 +500,7 @@ describe("the Tips chip", () => {
     panel.showChip();
     assert.ok(root.hidden);
     assert.equal(root.chipBox.hidden, false);
-    panel.update({ tried: ["in", "out", "cut"], hidden: true, steps: {} });
+    panel.update({ tried: ["space", "undo", "cut"], hidden: true, steps: {} });
     assert.match(root.chip.textContent, /"tried":3/);
   });
 
@@ -497,17 +520,22 @@ describe("the Tips chip", () => {
     assert.equal(root.chipBox.hidden, false);
   });
 
-  test("Done on the last page also leaves the chip; show() and hide() clear it", () => {
+  test("show() and hide() clear the chip", () => {
     const { panel, root } = makePanel();
-    panel.show();
-    for (let i = 1; i < PAGE_COUNT; i += 1) buttonByLabel(root, "ui.coreloop.next").click();
-    buttonByLabel(root, "ui.coreloop.done").click();
-    assert.equal(root.chipBox.hidden, false);
+    panel.showChip();
     panel.show();
     assert.equal(root.chipBox.hidden, true);
     panel.hide();
     assert.ok(root.hidden);
     assert.equal(root.chipBox.hidden, true);
+  });
+
+  test("the chip counts the essentials only, and nothing once they are done", () => {
+    const { panel, root } = makePanel();
+    panel.update({ tried: ["cut", "mute", "fade"], hidden: true, steps: {} });
+    assert.match(root.chip.textContent, /"tried":1,"total":10/);
+    panel.update({ tried: idsOn(1), hidden: true, steps: {} });
+    assert.equal(root.chip.textContent, "ui.coreloop.chip.done");
   });
 });
 
@@ -520,16 +548,16 @@ describe("the panel", () => {
     assert.equal(rows.length, 10);
     assert.deepEqual(
       rows.map((r) => r.dataset.row),
-      ["space", "areadrag", "in", "out", "preview", "cut", "delete", "play", "undo", "palette"],
+      idsOn(1),
     );
-    const rehearse = rows[4];
+    openPage(root, 3);
+    const rehearse = root.find((c) => c.dataset.row === "preview");
     const chips = rehearse.find((c) => c.classList.contains("cl-keys")).children;
     assert.deepEqual(
       chips.map((k) => k.textContent),
       ["⇧", "⌘", "Space"],
     );
-    const title = root.find((c) => c.tagName === "H2");
-    assert.equal(title.textContent, "ui.coreloop.page.1");
+    assert.equal(root.find((c) => c.tagName === "H2").textContent, "ui.coreloop.page.3");
   });
 
   test("gesture rows show literal chips, modifiers as platform glyphs", () => {
@@ -540,10 +568,10 @@ describe("the panel", () => {
         .find((c) => c.dataset.row === id)
         .find((c) => c.classList.contains("cl-keys"))
         .children.map((k) => k.textContent);
-    assert.deepEqual(chipsOf("marquee"), ["⌥", "drag"]);
-    assert.deepEqual(chipsOf("clickselect"), ["click"]);
-    assert.deepEqual(chipsOf("moveclip"), ["⌘", "drag"]);
-    assert.deepEqual(chipsOf("selfforward"), ["⌘", "⌥", "click"]);
+    assert.deepEqual(chipsOf("marquee"), ["⌥", "ui.coreloop.gesture.drag"]);
+    assert.deepEqual(chipsOf("clickselect"), ["ui.coreloop.gesture.click"]);
+    assert.deepEqual(chipsOf("moveclip"), ["⌘", "ui.coreloop.gesture.drag"]);
+    assert.deepEqual(chipsOf("selfforward"), ["⌘", "⌥", "ui.coreloop.gesture.click"]);
   });
 
   test("the nudge row shows its combo plus the other arrow", () => {
@@ -574,41 +602,59 @@ describe("the panel", () => {
     );
   });
 
-  test("the pager walks the pages; Back is disabled on page 1; Done on the last hides", () => {
+  test("the tabs open any page, in any order, and mark the current one", () => {
     const { root } = makePanel();
-    assert.ok(buttonByLabel(root, "ui.coreloop.back").disabled);
-    assert.equal(root.findAll((c) => c.classList.contains("cl-pager-dot")).length, PAGE_COUNT);
-    assert.equal(root.findAll((c) => c.classList.contains("on")).length >= 1, true);
-    for (let page = 2; page <= PAGE_COUNT; page++) {
-      buttonByLabel(root, "ui.coreloop.next").click();
+    for (const page of [5, 2, 6, 1, 4, 3]) {
+      openPage(root, page);
       assert.equal(rowsOn(root).length, idsOn(page).length);
       assert.equal(root.find((c) => c.tagName === "H2").textContent, `ui.coreloop.page.${page}`);
+      const current = root.findAll((c) => c.attrs?.["aria-current"] === "page");
+      assert.deepEqual(
+        current.map((c) => c.textContent),
+        [`ui.coreloop.page.${page}.tab`],
+      );
     }
-    const done = buttonByLabel(root, "ui.coreloop.done");
-    assert.ok(done, "the last page's forward button says Done");
-    assert.ok(!buttonByLabel(root, "ui.coreloop.next"));
-    done.click();
-    assert.ok(root.hidden);
-    // Back still walks back while open.
-    root.hidden = false;
-    buttonByLabel(root, "ui.coreloop.back").click();
-    assert.equal(
-      root.find((c) => c.tagName === "H2").textContent,
-      `ui.coreloop.page.${PAGE_COUNT - 1}`,
-    );
+  });
+
+  test("the card follows the workspace, but never away from unfinished essentials", () => {
+    const { panel, root } = makePanel();
+    const title = () => root.find((c) => c.tagName === "H2").textContent;
+    panel.update({ tried: ["cut"], hidden: false, steps: {} });
+    panel.follow("sound");
+    assert.equal(title(), "ui.coreloop.page.1");
+    panel.update({ tried: idsOn(1), hidden: false, steps: {} });
+    panel.follow("sound");
+    assert.equal(title(), "ui.coreloop.page.5");
+    assert.ok(root.hidden, "it never opens the card");
+    panel.follow("edit");
+    assert.equal(title(), "ui.coreloop.page.3");
+    // Someone who left the essentials on their own is followed too.
+    panel.update({ tried: [], hidden: false, steps: {} });
+    panel.follow("material");
+    assert.equal(title(), "ui.coreloop.page.2");
+  });
+
+  test("the first page says when the essentials are done", () => {
+    const { panel, root } = makePanel();
+    const intro = () => root.find((c) => c.classList.contains("cl-intro")).textContent;
+    assert.equal(intro(), "ui.coreloop.page.1.intro");
+    panel.update({ tried: idsOn(1), hidden: false, steps: {} });
+    assert.equal(intro(), "ui.coreloop.essentials_done");
+    openPage(root, 2);
+    assert.equal(intro(), "ui.coreloop.page.2.intro");
   });
 
   test("paging keeps the tried state on the rows", () => {
     const { panel, root } = makePanel();
-    panel.update({ tried: ["marquee", "in"], hidden: false, steps: {} });
-    assert.ok(root.find((c) => c.dataset.row === "in").classList.contains("done"));
+    panel.update({ tried: ["marquee", "cut"], hidden: false, steps: {} });
+    assert.ok(root.find((c) => c.dataset.row === "cut").classList.contains("done"));
     turnTo(root, "marquee");
     assert.ok(root.find((c) => c.dataset.row === "marquee").classList.contains("done"));
   });
 
   test("Start over reports back; firstPage returns to the loop page", () => {
     const { panel, root, calls } = makePanel();
-    buttonByLabel(root, "ui.coreloop.next").click();
+    openPage(root, 3);
     buttonByLabel(root, "ui.coreloop.restart").click();
     assert.equal(calls.restarted, 1);
     panel.firstPage();
@@ -639,20 +685,23 @@ describe("the panel", () => {
 
   test("update marks tried rows done and counts the progress", () => {
     const { panel, root } = makePanel();
-    panel.update({ tried: ["in", "cut"], hidden: false });
-    const rows = rowsOn(root);
-    assert.ok(rows[2].classList.contains("done"), "in");
-    assert.ok(!rows[3].classList.contains("done"), "out");
-    assert.ok(rows[5].classList.contains("done"), "cut");
-    const progress = root.find((c) => c.classList.contains("cl-progress"));
-    assert.match(progress.textContent, /"tried":2/);
-    assert.match(progress.textContent, /"total":40/);
+    panel.update({ tried: ["space", "cut", "mute"], hidden: false });
+    const done = (root) =>
+      rowsOn(root)
+        .filter((row) => row.classList.contains("done"))
+        .map((row) => row.dataset.row);
+    const progress = () => root.find((c) => c.classList.contains("cl-progress")).textContent;
+    assert.deepEqual(done(root), ["space", "cut"]);
+    assert.match(progress(), /"tried":2,"total":10/);
+    openPage(root, 4);
+    assert.deepEqual(done(root), ["mute"]);
+    assert.equal(progress(), "", "nobody is behind on the other pages");
   });
 
   test("flash marks the row that just ticked, on its page; an off-page row is a no-op", () => {
     const { panel, root } = makePanel();
-    panel.flash("preview");
-    const row = root.find((c) => c.dataset.row === "preview");
+    panel.flash("cut");
+    const row = root.find((c) => c.dataset.row === "cut");
     assert.ok(row.classList.contains("flash"));
     panel.flash("copy"); // a later page: not rendered, nothing to flash
     assert.equal(
@@ -717,20 +766,12 @@ describe("the mount point and styles", () => {
     assert.ok(html.indexOf('id="core-loop"') < html.indexOf('id="panel-transcript"'));
   });
 
-  test("style.css styles the rows, the done tick, the flash and the pager", () => {
+  test("style.css styles the rows, the done tick, the flash and the tabs", () => {
     const css = read("../style.css");
-    for (const cls of [
-      ".core-loop",
-      ".cl-row",
-      ".cl-dot",
-      ".cl-keys",
-      ".cl-progress",
-      ".cl-pager",
-      ".cl-pager-dot",
-    ])
+    for (const cls of [".core-loop", ".cl-row", ".cl-dot", ".cl-keys", ".cl-progress", ".cl-tabs"])
       assert.ok(css.includes(cls), cls);
     assert.match(css, /\.cl-row\.done \.cl-dot/);
     assert.match(css, /\.cl-row\.flash/);
-    assert.match(css, /\.cl-pager-dot\.on/);
+    assert.match(css, /\.cl-tabs \.button\.on/);
   });
 });

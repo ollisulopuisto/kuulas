@@ -307,6 +307,7 @@ void ensureCatalog("en");
 void ensureCatalog(detectLanguage());
 const prefs = await loadPrefs(); // server-side store, read once before the first prefs.get
 let selectionBar; // the bar beside a selection (selection-bar.js)
+let coreLoopPanel = null; // the tips card; a workspace switch and a keys refresh come before it
 let alwaysBar; // the buttons of every workspace (always-bar.js); declared here like the rail
 let toolbarRail; // the toolbar rail (WP86); declared here because the keymap refresh can run first
 const WAVEFORM_GAIN = { min: 1 / 8, max: 32, snap: 0.04 };
@@ -866,6 +867,7 @@ function switchWorkspace(name, { notice = true } = {}) {
   // Each workspace has its own toolbar (toolbar-prefs.js); the rail exists after the boot's first
   // switch, which takes its layout when it is made.
   toolbarRail?.setLayout(readLayout(prefs, new Set(menuTargets(MENU)), workspace));
+  coreLoopPanel?.follow(workspace);
   if (notice) {
     const label = t(`cmd.${WORKSPACE_COMMANDS[workspace]}.short`);
     showNotice(t("ui.workspace.now", { name: label }), "ok");
@@ -1744,7 +1746,6 @@ const transcript = createTranscript({
     notice: (text, kind) => showNotice(text, kind),
     applyResponse: apply,
     run: (id) => keyboard.registry.run(id, null, getState()),
-    wordsPicked: () => noteCoreLoop("transcript.pick_words"),
     contextMenu: (event) => showPanelMenu("transcript", event),
     transcribeColab: (ids, options) => transcribeOnColab(ids, options),
     transcribeLocal: (ids, options) => transcribeLocalOrColab(ids, options),
@@ -1774,8 +1775,6 @@ const transcript = createTranscript({
 // The whole keyboard layer: keymap, palette, cheat sheet, menu bar, hints (shell-keys.js).
 // Esc and Enter in modal dialogs (dialog-keys.js): before the keymap sees the key.
 
-// Filled in below with the use-hints block; onRefresh can fire before that, so it guards.
-let coreLoopPanel = null;
 installDialogKeys(window);
 
 let nameDialog = null;
@@ -2509,6 +2508,7 @@ async function runImport(job, target, settled = null) {
       showNotice(t("ui.import.failed"));
       return;
     }
+    if (summary.imported > 0) noteCoreLoop("media.imported");
     lastImport = { job, options };
     // New stereo speech tracks: turn into mono, keep, or ask (the remembered choice).
     const decision = monoDecision(importPanel.prefs().mono, result.stereo);
@@ -5389,6 +5389,7 @@ coreLoopPanel = createCoreLoopPanel({
   },
 });
 coreLoopPanel.update(coreLoop);
+coreLoopPanel.follow(currentWorkspace());
 // One noting path for command runs and for the marquee gesture (fed from onRangeDragged,
 // where the pointer work really happened - not on a bare Alt+press).
 function noteCoreLoop(id) {
@@ -5433,6 +5434,7 @@ function refreshCoreLoopPanel() {
 }
 onLanguageChange(() => {
   if (!coreLoopPanel.element.hidden) openCoreLoop();
+  else coreLoopPanel.update(coreLoop); // the chip's words
 });
 
 function removeToolbarButton(id) {
