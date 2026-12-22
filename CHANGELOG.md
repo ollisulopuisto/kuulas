@@ -1,3 +1,9 @@
+## [Unreleased]
+
+- **The speed slider opens when you point at the fast listening button.** It is now as wide as the column, so the speed is easy to set. The keys work as before.
+
+- **The transcript shows each speaker in the colour of their track.** The colours were one step off, so one speaker had the next one's colour.
+
 ## [v26.12.22.2] - 2026-12-22
 
 - **The basic buttons are always in the same place.** Search, Undo, Redo, Import and Export are now above the workspace switch and stay there in Material, Edit and Sound. The buttons below the switch belong to the workspace, and you can still change them.

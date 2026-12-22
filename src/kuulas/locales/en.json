@@ -988,7 +988,7 @@
   "cmd.transport.shuttle_stop.hint": "Stop the shuttle",
   "cmd.transport.loop.hint": "Play the in-to-out range, or the selected clips, over and over",
   "cmd.transport.render_listen.hint": "Switch between the edit and the last automixer render, while the edit still sounds as it did then",
-  "cmd.transport.speed.hint": "Switch fast listening (pitch kept) on or off. Set its speed with the slider. Slower: {key:transport.speed_down}; faster: {key:transport.speed_up}.",
+  "cmd.transport.speed.hint": "Switch fast listening (pitch kept) on or off. Point at the button to set its speed with the slider. Slower: {key:transport.speed_down}; faster: {key:transport.speed_up}.",
   "cmd.transport.speed_down.hint": "Lower the fast listening speed by 0.05× (hold to keep going)",
   "cmd.transport.speed_up.hint": "Raise the fast listening speed by 0.05× (hold to keep going), up to 2×",
   "cmd.transport.speed_reset.hint": "Back to normal speed, and fast listening off",

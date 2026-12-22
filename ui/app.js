@@ -5094,7 +5094,6 @@ function render(state, patch, previous = null) {
       "aria-valuetext",
       t("ui.speed.chip", { speed: formatNumber(state.fast.fast, { digits: 2 }) }),
     );
-    slider.classList.toggle("on", state.fast.active);
   }
   if (touched("zoom", "project", "scroll")) {
     const view = t(views.current === "close" ? "ui.view.close" : "ui.view.wide");

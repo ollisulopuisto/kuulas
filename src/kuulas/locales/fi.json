@@ -984,7 +984,7 @@
   "cmd.transport.shuttle_stop.hint": "Pysäyttää kelauksen",
   "cmd.transport.loop.hint": "Toistaa In–Out-välin tai valitut leikkeet uudelleen ja uudelleen",
   "cmd.transport.render_listen.hint": "Vaihda leikkauksen ja viimeisimmän automixer-miksauksen välillä, kun leikkaus soi yhä samoin kuin silloin",
-  "cmd.transport.speed.hint": "Kytkee nopean kuuntelun (sävelkorkeus säilyy) päälle tai pois. Valitse nopeus liukusäätimellä. Hitaammin: {key:transport.speed_down}; nopeammin: {key:transport.speed_up}.",
+  "cmd.transport.speed.hint": "Kytkee nopean kuuntelun (sävelkorkeus säilyy) päälle tai pois. Vie osoitin painikkeen päälle, niin voit valita nopeuden liukusäätimellä. Hitaammin: {key:transport.speed_down}; nopeammin: {key:transport.speed_up}.",
   "cmd.transport.speed_down.hint": "Pienentää nopean kuuntelun nopeutta 0,05× (pidä pohjassa, niin se jatkuu)",
   "cmd.transport.speed_up.hint": "Suurentaa nopean kuuntelun nopeutta 0,05× (pidä pohjassa, niin se jatkuu), enintään 2×",
   "cmd.transport.speed_reset.hint": "Takaisin normaaliin nopeuteen, ja nopea kuuntelu pois",
