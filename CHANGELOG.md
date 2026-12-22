@@ -1,4 +1,4 @@
-## [Unreleased]
+## [v26.12.22.2] - 2026-12-22
 
 - **The basic buttons are always in the same place.** Search, Undo, Redo, Import and Export are now above the workspace switch and stay there in Material, Edit and Sound. The buttons below the switch belong to the workspace, and you can still change them.
 
