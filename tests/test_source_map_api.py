@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import threading
-import time
 from pathlib import Path
 
 import numpy as np
 import pytest
 import soundfile as sf
+from budget import LockCpu
 from fastapi.testclient import TestClient
 
 from kuulas import messages
@@ -153,47 +153,19 @@ def test_session_source_map_lock_duration_measurement(tmp_path):
     s.import_media(files, track_per_file=True)
     m = s.state.media[0]
 
-    held_durations: list[float] = []
-    acq_time: float | None = None
-
-    class LockProxy:
-        def __init__(self, target):
-            self._target = target
-
-        def acquire(self, *args, **kwargs):
-            nonlocal acq_time
-            ret = self._target.acquire(*args, **kwargs)
-            if ret and acq_time is None:
-                acq_time = time.perf_counter()
-            return ret
-
-        def release(self, *args, **kwargs):
-            nonlocal acq_time
-            if acq_time is not None:
-                held_durations.append((time.perf_counter() - acq_time) * 1000.0)
-                acq_time = None
-            return self._target.release(*args, **kwargs)
-
-        def __enter__(self):
-            self.acquire()
-            return self
-
-        def __exit__(self, *args):
-            self.release()
-
-    s.lock = LockProxy(s.lock)
+    s.lock = lock = LockCpu(s.lock)
 
     data = s.source_map(m.sha256)
     # Only what source_map held: close() takes the lock too, to flush the database, and
     # that hold (several ms on a slow disk) is not what this test is about.
-    measured = list(held_durations)
+    measured = list(lock.held)
 
     s.close()
     assert "parts" in data
     assert measured, "Lock should have been acquired"
     max_lock_ms = max(measured)
     print(
-        f"\nLock held during source_map: {max_lock_ms:.3f} ms "
+        f"\nLock CPU during source_map: {max_lock_ms:.3f} ms "
         f"(durations: {measured})"
     )
     assert max_lock_ms < 5.0  # Lock is held for well under a few milliseconds

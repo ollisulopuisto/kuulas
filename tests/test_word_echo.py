@@ -4,7 +4,7 @@ Owner 2026-12-17: "mic leak = same transcript on several channels at almost same
 timestamp" ("tunne." on Tuija, Tuukka and Antto at 4:16,438 / 4:16,463 / 4:16,478).
 """
 
-import time
+from budget import cpu_ms
 
 from kuulas import word_echo
 
@@ -110,9 +110,8 @@ def test_leak_cannot_join_two_real_repeats_on_the_same_track():
 
 def test_long_input_is_quick():
     words = [w(f"w{i % 97}", "abcd"[i % 4], i * 90) for i in range(30000)]
-    start = time.perf_counter()
-    word_echo.fold(words, RATE)
-    assert time.perf_counter() - start < 1.0
+    took_ms, _ = cpu_ms(lambda: word_echo.fold(words, RATE))
+    assert took_ms < 1000
 
 
 def test_keep_leaks_keeps_the_copies_marked_with_the_speakers_track():

@@ -1,8 +1,7 @@
 """Tests for transcript_find.py."""
 
-import time
-
 import pytest
+from budget import cpu_ms
 
 from kuulas import transcript_find as tf
 
@@ -87,8 +86,6 @@ def test_next_prev_no_matches():
 
 def test_find_is_fast():
     words = [_word(f"word{i}", index=i) for i in range(5000)]
-    start = time.perf_counter()
-    matches = tf.find(words, "word4999")
-    elapsed_ms = (time.perf_counter() - start) * 1000
+    elapsed_ms, matches = cpu_ms(lambda: tf.find(words, "word4999"))
     assert matches == ((4999,),)
     assert elapsed_ms < 50

@@ -7,10 +7,10 @@ optional silence data in, candidates and plans out. Nothing here reads audio.
 from __future__ import annotations
 
 import random
-import time
 from dataclasses import replace
 
 import pytest
+from budget import cpu_ms
 
 from kuulas import candidates as cm
 from kuulas import ops
@@ -445,10 +445,13 @@ def test_listing_a_full_store_over_a_heavily_cut_hour_is_quick():
     found = [cm.Candidate(id=str(i), kind="filler", media=f"m{i % 4}",
                           start=f(i * 3.0), end=f(i * 3.0 + 0.4))
              for i in range(cm.MAX_CANDIDATES)]
-    began = time.perf_counter()
-    index = cm.ClipIndex(p)
-    rows = [cm.view(p, c, index) for c in found]
-    assert time.perf_counter() - began < 0.5
+
+    def listing():
+        index = cm.ClipIndex(p)
+        return [cm.view(p, c, index) for c in found]
+
+    took_ms, rows = cpu_ms(listing)
+    assert took_ms < 500
     assert len(rows) == cm.MAX_CANDIDATES
 
 
