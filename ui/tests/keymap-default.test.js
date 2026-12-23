@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { findCollisions, resolveKeymap } from "../keymap-config.js";
+import { findCollisions, resolveKeymap, validateOverrides } from "../keymap-config.js";
 import { CONTEXTS, DEFAULT_KEYMAP, STATUS_HINTS } from "../keymap-default.js";
 import { createKeymap, parseCombo } from "../keys.js";
 
@@ -409,5 +409,26 @@ describe("the audit's Mod-only editing keys (owner, 2026-12-23)", () => {
     assert.equal(press({}), false);
     assert.equal(press({ metaKey: true }), true);
     assert.deepEqual(ran, ["clip.gain_up", "clip.gain_up"]);
+  });
+
+  test("a user's own Shift+Up works in the transcript too", () => {
+    const { accepted, problems } = validateOverrides(
+      { "clip.gain_up": null, "transcript.correct": "Shift+ArrowUp" },
+      DEFAULT_KEYMAP,
+      "mac",
+    );
+    assert.deepEqual(problems, []);
+    const ran = [];
+    const keymap = createKeymap({
+      platform: "mac",
+      getContext: () => "transcript",
+      registry: { status: () => "ready", can: () => true, run: (id) => ran.push(id) },
+    });
+    keymap.setEntries(resolveKeymap(DEFAULT_KEYMAP, accepted, "mac"));
+    const press = (key) =>
+      keymap.handle({ key, code: key, shiftKey: true, target: null, preventDefault() {} });
+    assert.equal(press("ArrowUp"), true);
+    assert.equal(press("ArrowDown"), false);
+    assert.deepEqual(ran, ["transcript.correct"]);
   });
 });

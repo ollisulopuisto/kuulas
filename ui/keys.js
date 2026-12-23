@@ -200,7 +200,7 @@ function legacyMatches(binding, event) {
   return binding.key !== undefined && event.key === binding.key;
 }
 
-/** Shift+Up and Shift+Down select text in the transcript, so no other panel's command takes them there. */
+/** Shift+Up and Shift+Down select text in the transcript, so there only a key the user chose takes them. */
 const selectsText = (event) =>
   (event.key === "ArrowUp" || event.key === "ArrowDown") &&
   event.shiftKey &&
@@ -280,10 +280,11 @@ export function createKeymap({
         event.target?.closest?.(".sidebar") && !SIDE_PANELS.has(panelContext)
           ? "side"
           : panelContext;
-      if (context === "transcript" && selectsText(event)) return false;
+      const selecting = context === "transcript" && selectsText(event);
       let idle = null;
       for (const entry of entries) {
         if (typing && entry.context !== "text-field") continue;
+        if (selecting && !entry.overridden) continue;
         const excluded = EXCLUDING[entry.context];
         if (excluded) {
           if (excluded.includes(context)) continue;
