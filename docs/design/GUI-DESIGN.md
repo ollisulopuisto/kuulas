@@ -208,16 +208,17 @@ Layout of a track header (lane height; rows of 28 px in comfortable):
   double-click renames) · [bus picker] · M · S
 - row 2 (current/hover): gain slider (−60…+12 dB, neutral grey track, value
   "−1.5 dB") · pan slider (84 px, "L 10" / "C" / "R 10"; Finnish V/K/O)
-- left edge: the **bus spine** (4 px, full height, bus colour) for members of a
-  bus, and the **track pill** (3 × 20 px, rounded, the speaker hue), level with
-  the name. Members are indented 14 px from the spine, so the bus row reads as
-  the outer level.
-- current track: `--header-bg-current` across header and lane. Muted: M filled
+- the name is a **filled tag in the speaker's hue** (`--track-N-label` with `--track-N-body` as the
+  text, 4.5:1 in both themes) with a 2 px ring in the panel's colour, so it holds on a wave of the
+  same hue (owner, 2026-12-23). There is no hue bar and no bus spine at the left edge: the tag and the
+  waves say the speaker, and the bus says its members by its row, a 6 px indent and the gap after them.
+  The gutter is 44 px (was 60). M and S have a soft fill and no outline; the drag grip shows on hover.
+- current track: the name tag's ring is in the text colour. Muted: M filled
   neutral. Not heard because of solo: name and controls at 55 %, M dashed,
   tooltip "not heard: solo". Solo: S amber, plus the "Solo" chip.
 
 **Bus row** (one short line: 32 px in both densities, flush with the spine; owner
-2026-12-14: at rest a pill at the left like a track's name pill, and the rest of the row
+2026-12-14: at rest a short group at the left, since 2026-12-23 without an outline, and the rest of the row
 lets clicks through to the timeline, so a click there seeks): disclosure chevron · letter badge (A, B, …) · name (600, bus text
 colour) · [member count when collapsed] · [bus fader on hover/focus] · M ·
 [S on hover/focus]. The **bus fader** is a different control from the track

@@ -356,7 +356,7 @@
   --ruler-h: 24px; /* lanes.js RULER_HEIGHT (both densities) */
   /* The permanent control gutter left of the wave area (owner, 2026-11-19): the
      collapsed track tab lives here and the waveforms begin at its right edge. */
-  --track-gutter-w: 60px;
+  --track-gutter-w: 44px;
   --heads-w: 160px; /* track identity stays fixed; mixer controls float above the timeline */
   --heads-w-min: 152px;
   --heads-w-max: 220px;
@@ -374,8 +374,7 @@
   --bus-collapsed-h: 40px; /* a collapsed bus: ribbons or summed waveform */
   --group-gap: 14px; /* lanes.js GROUP_GAP: plain lane between groups */
   --strip-h: 16px; /* focus-mode strips (WP28) */
-  --spine-w: 4px; /* bus spine */
-  --indent-member: 14px; /* tracks inside a bus sit this far in from the spine */
+  --indent-member: 6px; /* tracks inside a bus sit this far in from the ones outside */
   --reading-max: 62ch; /* transcript line length */
   --pad-panel: 20px; /* inside panels and sections */
   --pad-inline: 16px; /* left/right padding of headers and rows */
@@ -432,7 +431,6 @@
   --form-label-w: 168px;
   --form-label-w-panel: 112px;
   --form-col-gap: var(--space-4);
-  --indent-member: 10px;
 }
 
 /* == 2. semantic roles: light (default) ================================= */
@@ -916,6 +914,9 @@
   --button-border: var(--border-strong); /* secondary buttons are outlined */
   --button-hover-bg: var(--surface-hover);
   --button-hover-border: var(--text-secondary);
+  /* A command that is always on screen (the rail): a soft fill, no outline (owner 2026-12-23). */
+  --button-soft-bg: var(--surface-active);
+  --button-soft-bg-off: var(--surface-panel);
   --button-active-bg: var(--surface-active);
   --button-primary-bg: var(--accent-fill); /* Play and the one primary action of a view */
   --button-primary-hover-bg: var(--accent-fill-hover);

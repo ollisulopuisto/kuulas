@@ -90,3 +90,19 @@ and that a changed gain always has its line.
 **The accent** is for Play, what is selected and what is being done now. A switch that is on by default
 (Follow, in the timeline's corner and in the transcript) has the plain pressed look, the count on
 Auto-Silence is grey, and the mark where the user left off is grey.
+
+## The controls and the track headers
+
+Owner, 2026-12-23, of the same screen: the column at the left was "still too busy", its button shapes added
+to the confusion, and it "seems to live on the same level as the timeline". Chosen step by step from
+pictures of the real app.
+
+- **A level of its own.** The control column is `--surface-raised`, one step up from the track gutter; both
+  were nearly the same grey, so the column read as one more track.
+- **Soft buttons.** A clip is a rectangle with a bright outline, so a button must not be one. Plain text was
+  tried and did not look pressable; a soft fill without an outline does. Joined buttons were tried too, but
+  they look like a choice of one, which is what the workspace switch is.
+- **One sign per fact at the left edge.** Before: a bus bar, a bus pill, a hue bar, a card with a shadow round
+  M and S, and a name pill with a shadow. Now the speaker is the filled name tag, the bus is its row, and M
+  and S are two soft buttons. The owner asked of the bus bar what it was, so it did not do its job.
+- **16 px more timeline,** since the bars are gone.
