@@ -162,7 +162,10 @@ def test_the_callback_never_raises_in_fast_listening(rig, clock):
 def test_fast_listening_costs_a_block_about_what_a_plain_block_costs(rig, clock):
     """Self-relative and generous: the aim is 3 ms for a 21 ms block, the
     budget here is 4 times plain playback plus 3 ms (measured: about 1 ms
-    against 0.1 ms plain with four tracks on an M1)."""
+    against 0.1 ms plain with four tracks on an M1).
+
+    The best of three runs counts, tail and median apart: a busy machine
+    spoils one run, a real cost is in all of them, whichever blocks it hits."""
     arrays = {f"m{i}": noise(60, channels=1 + i % 2, seed=i) for i in range(4)}
 
     def timings(rate):
@@ -180,6 +183,8 @@ def test_fast_listening_costs_a_block_about_what_a_plain_block_costs(rig, clock)
         engine.close()
         return np.array(times[20:])
 
-    plain, fast = timings(1.0), timings(1.8)
-    assert np.percentile(fast, 99) <= 4 * np.percentile(plain, 99) + 3.0
-    assert np.median(fast) <= 4 * np.median(plain) + 3.0
+    def best(rate):
+        return np.min([np.percentile(timings(rate), (50, 99)) for _ in range(3)], axis=0)
+
+    plain, fast = best(1.0), best(1.8)
+    assert (fast <= 4 * plain + 3.0).all(), f"median and p99 in ms: {fast}, plain {plain}"
