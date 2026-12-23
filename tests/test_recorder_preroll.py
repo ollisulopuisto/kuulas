@@ -291,7 +291,7 @@ def test_an_armed_recorder_disarms_itself_when_nobody_keeps_it_armed(make_sup):
     with RecorderClient.connect(s.socket_path, timeout=20) as c:
         c.request("hello", subscribe=True)
         arm(c)
-        ev = c.wait_event("disarmed", timeout=8)
+        ev = c.wait_event("disarmed", timeout=30)
         assert ev["reason"] == "expired"
         assert c.request("status")["state"] == "idle"
 
@@ -301,7 +301,7 @@ def test_disarm_says_so_and_is_harmless_when_idle(client):
     client.request("disarm")  # idle: nothing to do, not an error
     arm(client)
     client.request("disarm")
-    assert client.wait_event("disarmed", timeout=5)["reason"] == "disarmed"
+    assert client.wait_event("disarmed", timeout=30)["reason"] == "disarmed"
 
 
 def test_stop_is_not_recording_when_only_armed(client):

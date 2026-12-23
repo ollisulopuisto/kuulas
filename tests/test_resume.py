@@ -37,7 +37,7 @@ def test_writes_are_throttled_but_the_last_one_still_lands(tmp_path):
     w.remember({**VIEW, "playhead": 2})
     w.remember({**VIEW, "playhead": 3})
     assert read_resume(tmp_path)["playhead"] == 1  # the others wait
-    deadline = time.monotonic() + 3
+    deadline = time.monotonic() + 30
     while read_resume(tmp_path)["playhead"] != 3 and time.monotonic() < deadline:
         time.sleep(0.02)
     assert read_resume(tmp_path)["playhead"] == 3

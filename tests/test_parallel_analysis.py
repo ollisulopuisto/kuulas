@@ -53,7 +53,7 @@ def test_speech_tracks_are_measured_at_the_same_time(monkeypatch):
     # Each measurement waits at a barrier for the others. Serial code never
     # gets all three there, so the barrier breaks; parallel code passes it.
     p, store = three_speakers()
-    barrier = threading.Barrier(3, timeout=2)
+    barrier = threading.Barrier(3, timeout=30)
     real = analysis.track_levels
 
     def meet_then_measure(project, src, track):

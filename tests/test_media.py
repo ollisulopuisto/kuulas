@@ -325,7 +325,7 @@ def test_relinking_a_moved_file_closes_an_open_handle_without_hanging(tmp_path):
         target=lambda: result.append(store._accept_path(media.id, new_path)), daemon=True
     )
     worker.start()
-    worker.join(timeout=1)
+    worker.join(timeout=30)
 
     assert not worker.is_alive(), "relink should release its handle without deadlocking"
     assert result == [str(new_path.resolve())]

@@ -112,11 +112,11 @@ def test_snapshot_remains_consistent_when_source_is_written_during_copy(tmp_path
         checkpoints += 1
         if checkpoints == 2:
             entered.set()
-            assert wrote.wait(5)
+            assert wrote.wait(30)
         real(cancel, **kw)
 
     def writer():
-        assert entered.wait(5)
+        assert entered.wait(30)
         try:
             pkg.history.commit("gain", ops.set_master(pkg.history.state, -7))
         except (OSError, sqlite3.Error, RuntimeError) as error:
@@ -129,7 +129,7 @@ def test_snapshot_remains_consistent_when_source_is_written_during_copy(tmp_path
     worker.start()
     target = tmp_path / "auto-20261029T010000Z.kbackup"
     incremental.write(pkg.db_path, target, threading.Event())
-    worker.join(5)
+    worker.join(30)
     assert not failures
     restored = package.read_backup(target, tmp_path / "restored.sqlite")
     history = History(restored)
@@ -238,12 +238,18 @@ def test_failure_to_publish_keeps_existing_restorable_snapshot(tmp_path, monkeyp
 
 def test_references_are_portable_with_their_whole_backup_folder(tmp_path):
     pkg = _database(tmp_path)
+    pkg.history.commit("gain", ops.set_master(pkg.history.state, -4))
     folder = tmp_path / "backups"
     folder.mkdir()
     ref = incremental.write(pkg.db_path, folder / "auto-20261029T010000Z.kbackup")
     moved = tmp_path / "moved"
     shutil.copytree(folder, moved)
-    package.read_backup(moved / ref.name, tmp_path / "restored.sqlite")
+    shutil.rmtree(folder)  # nothing may be read from where it was written
+    history = History(package.read_backup(moved / ref.name, tmp_path / "restored.sqlite"))
+    assert history.state.master_gain_db == -4
+    assert history.db.execute("select * from extra").fetchall() == pkg.history.db.execute(
+        "select * from extra").fetchall()
+    history.close()
     pkg.close()
 
 

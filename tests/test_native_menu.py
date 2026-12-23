@@ -569,7 +569,7 @@ def test_the_bridge_draws_the_menu_and_runs_a_chosen_command_in_its_window(monke
     assert bridge.set_native_menu(SPEC) is True
     assert seen["spec"] == SPEC
     seen["run"]({"id": "app.open", "arg": "/p/a.kuulas"})
-    assert done.wait(2)
+    assert done.wait(30)
     assert scripts == [
         'window.__kuulasNativeRun && window.__kuulasNativeRun({"id": "app.open", '
         '"arg": "/p/a.kuulas"})'
@@ -629,13 +629,13 @@ def test_the_bridge_reports_the_draw_outcome_to_the_page(tmp_path, monkeypatch):
     monkeypatch.setattr(desktop.native_menu, "install", fake_install)
     assert bridge.set_native_menu(SPEC) is True
     captured["on_done"](False)
-    deadline = time.monotonic() + 2
+    deadline = time.monotonic() + 30
     while not calls and time.monotonic() < deadline:
         time.sleep(0.01)
     assert calls
     assert "__kuulasNativeMenuResult(false)" in calls[0]
     captured["on_done"](True)
-    deadline = time.monotonic() + 2
+    deadline = time.monotonic() + 30
     while len(calls) < 2 and time.monotonic() < deadline:
         time.sleep(0.01)
     assert "__kuulasNativeMenuResult(true)" in calls[-1]

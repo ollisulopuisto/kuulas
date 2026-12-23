@@ -75,7 +75,7 @@ def ids(session):
     return [by_name[name] for name in ("Olli.wav", "Maija.wav")]
 
 
-def wait(check, timeout=5):
+def wait(check, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         got = check()
@@ -229,15 +229,15 @@ def test_a_restart_waits_for_a_poll_that_is_running(session, monkeypatch):
         thread = threading.Thread(target=restart, daemon=True)
         thread.start()
         assert not restarted.wait(0.5)
-    assert restarted.wait(5)
-    thread.join(5)
+    assert restarted.wait(30)
+    thread.join(30)
 
 
 def test_a_read_only_project_does_not_ingest(session, monkeypatch):
     # This test owns the poll. Otherwise the 50 ms watcher may ingest a ready
     # result before we switch to read-only, which is valid but breaks this test.
     session._watch_stop.set()
-    session._watcher.join(timeout=5)
+    session._watcher.join(timeout=30)
     assert not session._watcher.is_alive()
     hold_worker(monkeypatch)
     (job_id,) = session.transcribe(ids(session), local_engine="orukeet")

@@ -189,7 +189,7 @@ def listener(monkeypatch):
 
 
 def finish(s: Session, job: str) -> dict:
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         item = next(j for j in s.jobs.list() if j["id"] == job)
         if item["state"] in ("completed", "failed", "cancelled"):

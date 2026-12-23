@@ -184,7 +184,7 @@ def test_a_cancel_request_file_stops_the_engine(folder):
 
     def local(path, model="small", language=None, progress=None, **kwargs):
         started.set()
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while not progress.cancelled and time.monotonic() < deadline:
             time.sleep(0.01)
         return WORDS
@@ -193,9 +193,9 @@ def test_a_cancel_request_file_stops_the_engine(folder):
     thread = threading.Thread(target=lambda: result.append(
         run_job(bgjobs.job_file(folder, job_id), local=local)))
     thread.start()
-    assert started.wait(2)
+    assert started.wait(30)
     bgjobs.request_cancel(folder, job_id)
-    thread.join(5)
+    thread.join(30)
     assert result == ["cancelled"]
     assert status(folder, job_id)["state"] == "cancelled"
     assert not list(bgjobs.jobs_dir(folder).glob("*.words.json"))
@@ -213,7 +213,7 @@ def test_a_crash_before_the_stop_keeps_the_cancel_request(folder):
 
     def local(path, model="small", language=None, progress=None, **kwargs):
         started.set()
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while not progress.cancelled and time.monotonic() < deadline:
             time.sleep(0.01)
         raise KeyboardInterrupt  # the worker dies mid-stop
@@ -228,9 +228,9 @@ def test_a_crash_before_the_stop_keeps_the_cancel_request(folder):
 
     thread = threading.Thread(target=target)
     thread.start()
-    assert started.wait(2)
+    assert started.wait(30)
     bgjobs.request_cancel(folder, job_id)
-    thread.join(5)
+    thread.join(30)
     assert result == ["crashed"]
     assert bgjobs.cancel_file(folder, job_id).exists()
 

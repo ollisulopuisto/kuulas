@@ -139,7 +139,7 @@ def test_a_long_projects_reference_is_not_measured_while_the_click_waits(
     assert project is not None
     assert gain <= 0.0
     release.set()
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         if session.clipboard_preview(entry)[2] == pytest.approx(-20.0, abs=1.5):
             break

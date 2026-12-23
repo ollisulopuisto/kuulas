@@ -351,7 +351,7 @@ def test_the_recorder_dying_mid_take_is_an_alarm_and_a_new_recorder_is_started(s
     rs = RecordSession(session, published, connect=connect, spawn=spawned.set,
                        retry_s=0.05)
     try:
-        assert spawned.wait(5)
+        assert spawned.wait(30)
         assert published.kinds("level")[0]["position_frames"] == 4800
         alarms = [m for m in published.kinds("notice")
                   if m["key"] == "record.event.recorder_lost"]

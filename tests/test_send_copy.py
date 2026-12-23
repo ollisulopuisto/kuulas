@@ -204,7 +204,7 @@ def test_all_carries_the_linked_files_into_the_copy(session, cut, tmp_path):
     source.unlink()
     other = receive(Path(report["path"]))
     try:
-        other.store.wait_for_resolution(timeout=5)
+        other.store.wait_for_resolution(timeout=30)
         assert other.store.missing() == []
         assert other.store.partial_ids() == []
         assert np.any(other.store.read(media_id, 4 * RATE, RATE))

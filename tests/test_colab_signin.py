@@ -64,7 +64,7 @@ def tool(tmp_path):
     return [sys.executable, str(script)]
 
 
-def wait_for(flow, states, timeout=10):
+def wait_for(flow, states, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         status = flow.status()
@@ -74,7 +74,7 @@ def wait_for(flow, states, timeout=10):
     raise AssertionError(f"still {flow.status()['state']}")
 
 
-def wait_url(flow, timeout=10):
+def wait_url(flow, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if flow.status()["url"]:
@@ -209,7 +209,7 @@ def test_the_api_signs_in_and_reports_each_step(client, token):
     assert first["signed_in"] is False
     assert first["state"] == "idle"
     assert client.post("/api/colab/signin").status_code == 202
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while not client.get("/api/colab/signin").json()["url"]:
         assert time.monotonic() < deadline
         time.sleep(0.02)

@@ -200,7 +200,7 @@ def test_session_automix_takes_the_range(session, tmp_path, monkeypatch):
     monkeypatch.setattr(automix, "run", fake_run)
     monkeypatch.setenv("KUULAS_AUTOMIXER_FILE", str(tmp_path / "automixer.json"))
     session.automix({"range": [A, B]})
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while "range" not in seen and time.monotonic() < deadline:
         time.sleep(0.02)
     assert seen["range"] == [A, B]

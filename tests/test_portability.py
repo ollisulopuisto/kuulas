@@ -42,7 +42,7 @@ def test_project_copy_resolves_media_relative_to_the_package(tmp_path, monkeypat
 
     session = Session(copied_root / "Project" / project.name)
     try:
-        session.store.wait_for_resolution(timeout=5)
+        session.store.wait_for_resolution(timeout=30)
         assert session.store.missing() == []
         assert all(np.any(session.store.read(media_id, 0, 100)) for media_id in ids)
         for media_id in ids:

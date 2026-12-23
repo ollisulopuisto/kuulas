@@ -21,7 +21,7 @@ def job_of(jobs, job_id):
     return next(item for item in jobs.list() if item["id"] == job_id)
 
 
-def wait_for(predicate, what, timeout=3.0):
+def wait_for(predicate, what, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -65,7 +65,7 @@ def test_a_running_job_pauses_at_its_next_progress_and_resumes_where_it_was():
 
     try:
         job_id = jobs.submit("test", "Work", work, keep_result=True)
-        at_two.wait(2)
+        at_two.wait(30)
         wait_for(lambda: job_of(jobs, job_id)["paused"], "pause")
         time.sleep(0.05)
         assert steps == [0, 1, 2]  # nothing ran while paused

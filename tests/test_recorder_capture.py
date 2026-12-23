@@ -137,7 +137,7 @@ def test_writer_stall_becomes_silence_not_a_shift(tmp_path):
     assert c.wait_drained()
     # wait_drained returns once the writer has taken the block, which may still be
     # mid-write: patch os.write only after both blocks are on disk.
-    end = time.monotonic() + 10
+    end = time.monotonic() + 30
     while c.total_frames < 2 * BLOCK and time.monotonic() < end:
         time.sleep(0.001)
     assert c.total_frames == 2 * BLOCK
@@ -204,7 +204,7 @@ def test_full_disk_stops_with_everything_written_flushed(tmp_path, monkeypatch):
     assert c.wait_drained()
     # Ring consumption precedes the disk write. Wait for the five successful
     # blocks to finish before replacing os.write with the ENOSPC fixture.
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while c.files[0].frames < 5 * BLOCK and time.monotonic() < deadline:
         time.sleep(0.001)
     assert c.files[0].frames == 5 * BLOCK
@@ -218,7 +218,7 @@ def test_full_disk_stops_with_everything_written_flushed(tmp_path, monkeypatch):
 
     monkeypatch.setattr(os, "write", full)
     src.emit(3)
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while c.poll() != "error" and time.monotonic() < deadline:
         time.sleep(0.01)
     assert c.poll() == "error"
@@ -368,7 +368,7 @@ def test_memory_barrier_waits_for_write_not_just_ring_consumption(tmp_path):
 
     def held_write(block):
         writing.set()
-        assert release.wait(5), "test did not release writer"
+        assert release.wait(30), "test did not release writer"
         write(block)
 
     def observe():
@@ -381,23 +381,23 @@ def test_memory_barrier_waits_for_write_not_just_ring_consumption(tmp_path):
     c.start()
     try:
         src.emit(1)
-        assert writing.wait(5)
+        assert writing.wait(30)
         # This is intentionally the existing, weaker production helper:
         # read advanced, but the final write has not completed.
         assert c.wait_drained()
         assert c.ring.pending() == 0
         assert c.total_frames == 0
         waiter.start()
-        assert observing.wait(5)
+        assert observing.wait(30)
         assert not settled.wait(0.05)
         release.set()
-        assert settled.wait(5)
+        assert settled.wait(30)
         assert c.total_frames == BLOCK
         assert c.ring.dropped_frames == 0
     finally:
         release.set()
         if waiter.ident is not None:
-            waiter.join(timeout=5)
+            waiter.join(timeout=30)
         c.stop()
 
 

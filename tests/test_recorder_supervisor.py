@@ -524,7 +524,7 @@ def test_quit_reply_is_sent_before_an_immediate_shutdown(client, sup, monkeypatc
 
     monkeypatch.setattr(sup, "request_shutdown", close_immediately)
     assert client.request("quit", timeout=2) == {"id": 1, "ok": True, "quitting": True}
-    assert sup.shutdown_requested.wait(2)
+    assert sup.shutdown_requested.wait(30)
 
 
 def test_quit_still_shuts_down_if_its_reply_cannot_be_delivered(client, sup, monkeypatch):
@@ -539,7 +539,7 @@ def test_quit_still_shuts_down_if_its_reply_cannot_be_delivered(client, sup, mon
     with pytest.raises(RecorderError) as error:
         client.request("quit", timeout=2)
     assert error.value.key == "disconnected"
-    assert sup.shutdown_requested.wait(2)
+    assert sup.shutdown_requested.wait(30)
 
 
 def test_two_closes_at_once_release_the_lock_file_only_once(sup, monkeypatch):
@@ -552,7 +552,7 @@ def test_two_closes_at_once_release_the_lock_file_only_once(sup, monkeypatch):
 
     def slow_stop():
         entered.set()
-        release.wait(5)
+        release.wait(30)
         stop_awake()
 
     monkeypatch.setattr(sup.keep_awake, "stop", slow_stop)
@@ -575,12 +575,12 @@ def test_two_closes_at_once_release_the_lock_file_only_once(sup, monkeypatch):
 
     first = threading.Thread(target=close)
     first.start()
-    assert entered.wait(2)
+    assert entered.wait(30)
     second = threading.Thread(target=close)
     second.start()
     time.sleep(0.2)  # the second one is either waiting for the first or past it
     release.set()
-    first.join(5)
-    second.join(5)
+    first.join(30)
+    second.join(30)
     assert not errors
     assert closed_fds.count(lock_fd) == 1

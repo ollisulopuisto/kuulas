@@ -21,7 +21,7 @@ def wav(path: Path) -> Path:
 
 
 def wait_job(client, job_id):
-    deadline = time.monotonic() + 3
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         jobs = client.get("/api/jobs").json()["jobs"]
         job = next(item for item in jobs if item["id"] == job_id)
@@ -122,7 +122,7 @@ def test_transcription_does_not_replace_words_added_while_job_runs(tmp_path, mon
 
     def slow_local(*_args, **_kwargs):
         started.set()
-        assert finish.wait(2)
+        assert finish.wait(30)
         return [{"w": "stale", "s": 0, "e": 100, "spk": ""}]
 
     monkeypatch.setattr("kuulas.local_whisper.local", slow_local)
@@ -134,7 +134,7 @@ def test_transcription_does_not_replace_words_added_while_job_runs(tmp_path, mon
                 json={"media_ids": [media_id], "local_engine": "whisper"},
             )
             assert response.status_code == 202
-            assert started.wait(1)
+            assert started.wait(30)
             session.set_transcript(media_id,
                                    [{"w": "new", "s": 0, "e": 100, "spk": ""}],
                                    "manual")

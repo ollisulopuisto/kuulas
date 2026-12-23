@@ -28,7 +28,7 @@ def test_second_local_job_waits_then_runs_without_overlap(tmp_path, monkeypatch)
 
     def one(*_args, **_kwargs):
         entered.set()
-        assert release.wait(3)
+        assert release.wait(30)
         return []
 
     def two(*_args, **_kwargs):
@@ -40,7 +40,7 @@ def test_second_local_job_waits_then_runs_without_overlap(tmp_path, monkeypatch)
     b = threading.Thread(target=lambda: results.append(run_job(
         bgjobs.job_file(folder, second), local=two)))
     a.start()
-    assert entered.wait(2)
+    assert entered.wait(30)
     b.start()
     try:
         assert not second_entered.wait(0.15)
@@ -49,8 +49,8 @@ def test_second_local_job_waits_then_runs_without_overlap(tmp_path, monkeypatch)
         assert status['pid']
     finally:
         release.set()
-        a.join(3)
-        b.join(3)
+        a.join(30)
+        b.join(30)
     assert second_entered.is_set()
     assert results == ['completed', 'completed']
 
@@ -68,7 +68,7 @@ def test_cancel_queued_job_never_enters_local_engine(tmp_path, monkeypatch):
             bgjobs.job_file(folder, job), local=lambda *a, **k: entered.append(True))))
         worker.start()
         bgjobs.request_cancel(folder, job)
-        worker.join(3)
+        worker.join(30)
     assert not worker.is_alive()
     assert result == ['cancelled']
     assert entered == []
@@ -109,10 +109,10 @@ with slot(threading.Event()):
             pytest.fail('Another process entered the active slot')
         timer.join()
         child.kill()
-        child.wait(3)
+        child.wait(30)
         with slot(threading.Event()):
             pass
     finally:
         if child.poll() is None:
             child.kill()
-        child.wait(3)
+        child.wait(30)

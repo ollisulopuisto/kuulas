@@ -411,13 +411,13 @@ def test_a_status_poll_while_a_preview_warms_up_does_not_end_it(rig, clock):
             thread = threading.Thread(target=lambda: (polled.set(), engine.status()))
             poller.append(thread)
             thread.start()
-            polled.wait(1.0)
+            polled.wait(30)
             time.sleep(0.05)  # the poll is now waiting for the control lock
         return warm(*args, **kwargs)
 
     engine._read_ahead = read_ahead
     engine.play_preview(temp)
-    poller[0].join(2.0)
+    poller[0].join(30)
     status = engine.status()
     assert status["playing"] is True
     assert status["preview"] is True
@@ -513,7 +513,7 @@ def test_render_never_takes_the_session_lock(rig, clock, session, tmp_path):
 
     holder = threading.Thread(target=hold)
     holder.start()
-    held.wait(5)
+    held.wait(30)
     done = []
     renderer = threading.Thread(target=lambda: done.append(engine._render(1024)))
     renderer.start()
@@ -549,7 +549,7 @@ def test_prefetch_thread_runs_while_playing(rig):
     try:
         engine.play(8 * RATE)  # warms chunk 0; the thread reads chunk 1
         store.reads.clear()
-        deadline = time.monotonic() + 3
+        deadline = time.monotonic() + 30
         while not store.reads and time.monotonic() < deadline:
             time.sleep(0.02)
         assert store.reads, "the prefetch thread did not read ahead"

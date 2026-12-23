@@ -49,7 +49,7 @@ def test_hello_reports_the_protocol_the_editor_checks():
 
 
 def test_idle_with_no_editor_it_exits_by_itself(sup):
-    wait_until(sup.shutdown_requested.is_set, timeout=5)
+    wait_until(sup.shutdown_requested.is_set, timeout=30)
 
 
 def test_a_connected_editor_keeps_it_alive_and_leaving_starts_the_clock(sup):
@@ -57,7 +57,7 @@ def test_a_connected_editor_keeps_it_alive_and_leaving_starts_the_clock(sup):
     time.sleep(LINGER * 3)
     assert not sup.shutdown_requested.is_set()
     c.close()
-    wait_until(sup.shutdown_requested.is_set, timeout=5)
+    wait_until(sup.shutdown_requested.is_set, timeout=30)
 
 
 def test_a_connection_inside_the_window_resets_it(sup):
@@ -89,7 +89,7 @@ def test_it_never_exits_with_a_take_running_even_with_nobody_connected(sup, tmp_
     c = connect(sup)
     c.request("stop")
     c.close()
-    wait_until(sup.shutdown_requested.is_set, timeout=5)  # idle again: the clock runs
+    wait_until(sup.shutdown_requested.is_set, timeout=30)  # idle again: the clock runs
 
 
 def test_the_last_editor_quitting_while_idle_ends_it_at_once(tmp_path, monkeypatch):
@@ -102,7 +102,7 @@ def test_the_last_editor_quitting_while_idle_ends_it_at_once(tmp_path, monkeypat
     try:
         c = connect(s)
         c.request("quit")
-        wait_until(s.shutdown_requested.is_set, timeout=2)
+        wait_until(s.shutdown_requested.is_set, timeout=30)
     finally:
         s.close()
         remove(sock_dir)

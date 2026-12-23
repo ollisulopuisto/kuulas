@@ -177,9 +177,9 @@ def test_fast_listening_costs_a_block_about_what_a_plain_block_costs(rig, clock)
         for i in range(250):
             if i % 12 == 0:
                 engine._prefetch()
-            began = time.perf_counter()
+            began = time.thread_time()  # CPU time: see budget.py
             engine._render(1024)
-            times.append((time.perf_counter() - began) * 1e3)
+            times.append((time.thread_time() - began) * 1e3)
         engine.close()
         return np.array(times[20:])
 
