@@ -1,10 +1,14 @@
 """Kuulas's on-device Whisper engine; model and alignment are injected in unit tests."""
 
+import json
+import sys
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
+import soundfile as sf
 
-from kuulas import local_whisper
+from kuulas import local_whisper, whisper_align_worker
 from kuulas.clock import FLICKS
 
 
@@ -90,3 +94,16 @@ def test_alignment_worker_is_routed_by_app_launcher(monkeypatch):
     monkeypatch.setattr(whisper_align_worker, "main", lambda argv: seen.append(argv) or 0)
     assert bundle.main() == 0
     assert seen == [args]
+
+
+def test_the_alignment_process_takes_its_paths_from_argv(monkeypatch, tmp_path):
+    audio, raw, out = tmp_path / "a.wav", tmp_path / "raw.json", tmp_path / "out.json"
+    sf.write(audio, np.zeros(1600, dtype=np.float32), 16000)
+    raw.write_text("[]", encoding="utf-8")
+    word = {"word": "hello", "ctc_start": 0.1}
+    monkeypatch.setitem(sys.modules, "wordalign", SimpleNamespace(
+        make_aligner=lambda: None, refined=lambda rows: rows,
+        align_raw=lambda _raw, _audio, _aligner, errors: [word]))
+    monkeypatch.setattr(sys, "argv", ["worker", str(audio), str(raw), str(out)])
+    assert whisper_align_worker.main() == 0
+    assert json.loads(out.read_text(encoding="utf-8")) == {"words": [word], "rejected": 0}

@@ -165,3 +165,18 @@ def test_a_cancelled_checkpoint_raises_job_cancelled():
 
 def test_paused_message_is_translated():
     assert t("job.paused_playing") != "job.paused_playing"
+
+
+def test_the_time_left_does_not_count_the_time_a_job_was_paused():
+    jobs = Jobs(max_workers=1)
+    release = threading.Event()
+    try:
+        job_id = jobs.submit("test", "Work", lambda _p: release.wait(30))
+        wait_for(lambda: job_of(jobs, job_id)["state"] == "running", "start")
+        with jobs._lock:  # started 3000 s ago, paused for 2000 of them, half done
+            jobs._items[job_id].update(started=time.monotonic() - 3000, paused_s=2000.0,
+                                       progress=0.5, indeterminate=False)
+        assert abs(job_of(jobs, job_id)["remaining_seconds"] - 1000) <= 30
+    finally:
+        release.set()
+        jobs.close()

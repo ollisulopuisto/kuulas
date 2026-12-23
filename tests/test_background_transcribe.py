@@ -490,6 +490,20 @@ def test_a_console_script_worker_keeps_its_job_running(session, monkeypatch):
         worker.kill()
 
 
+@pytest.mark.parametrize(("command", "named"), [
+    ("ab12.json", True),
+    ("run /p/jobs/ab12.json", True),
+    ("run /p/jobs/ab12.json --quiet", True),
+    ("run /p/jobs/9ab12.json", False),  # a longer id that ends in this one
+    ("run /p/jobs/x-ab12.json", False),
+    ("run /p/jobs/x_ab12.json", False),
+    ("run /p/jobs/ab12.json.bak", False),
+    ("run /p/9ab12.json /p/ab12.json", True),  # the lookalike first, then the file
+])
+def test_a_job_file_counts_only_as_a_name_of_its_own(command, named):
+    assert bgjobs._mentions(command, "ab12.json") is named
+
+
 def test_a_longer_lookalike_job_file_does_not_count(session, monkeypatch):
     """The job must be named by its own file, not as a substring: another
     job whose id merely STARTS with this one is not this job's worker

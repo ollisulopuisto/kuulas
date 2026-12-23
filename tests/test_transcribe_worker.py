@@ -17,7 +17,7 @@ import pytest
 
 from kuulas import bgjobs, colab_transcribe, messages
 from kuulas.clock import FLICKS
-from kuulas.transcribe_worker import run_job
+from kuulas.transcribe_worker import _Status, run_job
 
 WORDS = [{"w": "hello", "s": FLICKS // 4, "e": FLICKS // 2, "spk": ""}]
 
@@ -417,3 +417,15 @@ def test_with_alignment_off_there_is_one_run(folder):
     run_job(bgjobs.job_file(folder, job_id), colab=_two_step_engine(calls))
     assert calls == [None]
     assert bgjobs.job_ids(folder) == [job_id]
+
+
+def test_progress_is_written_at_most_once_per_interval(tmp_path):
+    path = tmp_path / "job.status.json"
+    status = _Status(path, interval=1000)
+    status.last = time.monotonic()  # just written
+    status.update(progress=0.5)
+    assert not path.exists()
+    assert status.dirty  # kept for ``flush_due``
+    status.last -= 1001
+    status.flush_due()
+    assert json.loads(path.read_text(encoding="utf-8"))["progress"] == 0.5

@@ -528,3 +528,13 @@ def test_listing_group_candidates_does_not_rescan_every_clip(monkeypatch):
     rows = [cm.view(p, c, index) for c in found]
     assert all(row["tracks"] == ["t0", "t1", "t2", "t3"] for row in rows)
     assert calls <= len(ms), calls
+
+
+def test_a_group_candidate_takes_every_track_that_carries_the_group():
+    p = grouped()
+    said = {"ma": words(("a", 1.0, 1.5), ("b", 5.0, 5.5)),
+            "mb": words(("c", 1.0, 1.5), ("d", 5.0, 5.5))}
+    [c] = by_kind(cm.detect(p, said), "silence")
+    span = (fr(2), fr(4))
+    assert cm._scope(p, c, [], *span, mode="soft") == ["a", "b"]
+    assert cm._scope(p, c, [], *span, mode="soft", index=cm.ClipIndex(p)) == ["a", "b"]

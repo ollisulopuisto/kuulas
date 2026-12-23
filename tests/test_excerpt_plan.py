@@ -178,3 +178,7 @@ def test_two_ranges_that_meet_do_not_cover_the_whole_stretch():
     plan = {"m1": ((8.0, 22.0), (22.0, 30.0))}
     assert covers(plan, "m1", 10.0, 25.0) is False
     assert covers(plan, "m1", 10.0, 20.0) is True
+
+
+def test_a_use_that_starts_exactly_at_the_media_end_is_dropped():
+    assert excerpt_ranges([("m1", 10.0, 12.0)], handle=0.0, duration={"m1": 10.0}) == {}

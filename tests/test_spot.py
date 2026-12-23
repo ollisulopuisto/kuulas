@@ -98,3 +98,10 @@ class TestSpotDelta:
 def test_non_finite_numbers_are_rejected(text):
     with pytest.raises(KuulasError):
         parse_spot(text, RATE)
+
+
+@pytest.mark.parametrize("text", ["1:60", "0:01:60", "0:60:00"])
+def test_sixty_is_not_a_seconds_or_minutes_value(text):
+    with pytest.raises(KuulasError) as e:
+        parse_spot(text, RATE)
+    assert e.value.key == "error.spot.invalid"

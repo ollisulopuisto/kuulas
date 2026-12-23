@@ -85,3 +85,9 @@ def test_input_is_not_mutated():
     before = list(gaps)
     classify_gaps(gaps, -60.0, -40.0, 10.0, 100.0)
     assert gaps == before
+
+
+def test_one_allowed_breath_length_is_a_valid_setting():
+    gaps = [(0, 100, -50.0), (100, 201, -50.0)]
+    kinds = [r["kind"] for r in classify_gaps(gaps, -60.0, -40.0, 100.0, 100.0)]
+    assert kinds == ["breath", "other"]

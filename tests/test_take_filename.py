@@ -96,3 +96,11 @@ def test_type_errors():
         take_filename(when, "proj", None, "take")  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="take must be a string"):
         take_filename(when, "proj", "track", ["take"])  # type: ignore[arg-type]
+
+
+def test_a_long_track_name_is_shortened_and_the_take_kept():
+    when = datetime(2026, 10, 15, 14, 32, 7, tzinfo=UTC)
+    name = take_filename(when, "", "x" * 200, "Take 1")
+    assert len(name) <= 120
+    assert name.startswith("2026-10-15 14-32-07 xxx")
+    assert name.endswith("x - Take 1")

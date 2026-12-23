@@ -1,5 +1,6 @@
 import numpy as np
 
+from kuulas import duck_sidechain
 from kuulas.duck_sidechain import curve_points, gain_curve_db
 
 
@@ -69,3 +70,10 @@ def test_long_smooth_signal_is_reduced_to_a_sane_point_count():
 
     assert len(points) < 5000
 
+
+def test_a_point_close_to_the_next_one_only_is_merged_too(monkeypatch):
+    # The point at 2 is far from 0 and next to 3; without it the curve is within 1 dB.
+    curve = np.array([-1.0, -2.0, -4.0, -4.0, -1.0])
+    monkeypatch.setattr(duck_sidechain, "gain_curve_db", lambda *_a, **_k: curve)
+    points = duck_sidechain.curve_points(curve, 1, max_error_db=1.0, min_gap_s=2)
+    assert points == [(0, -1.0), (3, -4.0), (4, -1.0)]

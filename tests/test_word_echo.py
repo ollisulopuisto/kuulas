@@ -126,3 +126,12 @@ def test_keep_leaks_keeps_the_copies_marked_with_the_speakers_track():
     assert {x["leak_of"] for x in leaks} == {"antto"}
     speaker = next(x for x in kept if x["track"] == "antto" and x["w"] == "tunne.")
     assert speaker["echoes"] == next(x for x in folded if x["w"] == "tunne.")["echoes"]
+
+
+def test_the_speaker_is_who_talks_around_the_word_and_not_who_talked_before():
+    # b said 30 words a minute earlier; a is the one talking now.
+    before = [w(f"sana{i}", "b", 300 * i) for i in range(30)]
+    now = [w("ja", "a", 59_000), w("tunne", "a", 60_000), w("tunne", "b", 60_010),
+           w("se", "a", 60_500)]
+    out = word_echo.fold(before + now, RATE)
+    assert [x["track"] for x in out if x["w"] == "tunne"] == ["a"]

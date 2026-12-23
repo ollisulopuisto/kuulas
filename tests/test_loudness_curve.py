@@ -11,6 +11,7 @@ from speechmix.meter import IntegratedMeter
 
 from kuulas import loudness_curve, mixer
 from kuulas.engine import Engine
+from kuulas.model import Clip, Media, Project, Track
 from kuulas.server import create_app
 from kuulas.session import Session
 
@@ -239,3 +240,20 @@ def test_the_route_leaves_the_mix_out_when_asked(session, tmp_path):
     assert len(body["tracks"]) == 2
     assert body["mix"] is None
     assert "true_peak_db" in client.get("/api/loudness-curve").json()["mix"]
+
+
+def test_speech_levels_read_each_frame_of_the_edit_once(monkeypatch):
+    seconds = 40  # two whole chunks and a shorter last one
+    p = Project(rate=8000,
+                media=(Media("m", "m.wav", 1, seconds * 8000, sha256="m" * 64),),
+                tracks=(Track("t", "Voice", kind="speech", clips=(
+                    Clip("c", "m", 0, 0, seconds * 8000),)),))
+    asked = []
+
+    def stem(_track, _store, first, count, channels, **_options):
+        asked.append((first, first + count))
+        return np.zeros((channels, count), dtype=np.float32)
+
+    monkeypatch.setattr(mixer, "track_stem", stem)
+    loudness_curve.speech_levels(p, None)
+    assert asked == [(0, 120_000), (120_000, 240_000), (240_000, 320_000)]

@@ -191,3 +191,9 @@ class TestPathSecurity:
             write(bad_folder, 9000, "token", 1234)
         with pytest.raises(ValueError, match="project folder"):
             remove(bad_folder)
+
+
+def test_the_longest_allowed_folder_path_is_allowed():
+    assert discovery_path("a" * 4096).parts[0] == "a" * 4096
+    with pytest.raises(ValueError, match="invalid project folder"):
+        discovery_path("a" * 4097)

@@ -47,3 +47,8 @@ def test_labels():
     assert tick_label(1.5, 0.5) == "0:01.5"
     assert tick_label(0.25, 0.05) == "0:00.25"
     assert tick_label(0, 2) == "0:00"
+
+
+def test_the_tick_limit_counts_the_ticks_and_not_how_late_they_are():
+    # Three hours in: few ticks, large numbers.
+    assert tick_times(10_800.0, 10_802.0, 1.0) == [10_800.0, 10_801.0, 10_802.0]
