@@ -39,10 +39,10 @@ const lastRule = (selector) => {
   const rules = [...css.matchAll(new RegExp(`${selector} \\{([^}]*)\\}`, "g"))];
   return rules.map((m) => m[1]).join(";");
 };
-test("the resting bus card is a pill at the left, not a band across the timeline", () => {
+test("the resting bus card is a short row at the left, not a band across the timeline", () => {
   const card = lastRule("\\.track-header\\.bus-header \\.th-card");
   assert.match(card, /right: auto/);
-  assert.match(card, /border-radius: 999px/);
+  assert.match(card, /border: 1px solid transparent/);
   assert.doesNotMatch(card.slice(card.lastIndexOf("right:")), /right: 8px/);
 });
 test("the bus row token matches lanes.js BUS_HEIGHT", () => {

@@ -65,6 +65,15 @@ export function trackEdge(project, trackId, hues = trackHues(project)) {
   return `var(--track-${hue === MUSIC_HUE ? "music" : hue}-edge)`;
 }
 
+/** The fill and text of a track's name tag: the hue's label tone with its clip body as the text,
+ * a pair that has 4.5:1 in both themes (tokens.test.js). */
+export function trackTag(project, trackId, hues = trackHues(project)) {
+  const hue = hues.get(trackId);
+  if (hue === undefined) return { fill: "var(--panel-bg)", text: "var(--text)" };
+  const name = hue === MUSIC_HUE ? "music" : hue;
+  return { fill: `var(--track-${name}-label)`, text: `var(--track-${name}-body)` };
+}
+
 /**
  * The vertical scale a track's waveform uses. "auto" (the default) follows the
  * role, an owner decision of 2026-10-18: speech dB-shaped (its detail is in the

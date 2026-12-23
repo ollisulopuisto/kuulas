@@ -98,3 +98,10 @@ test("a switch that is on by default does not wear the accent; nor does the coun
     assert.ok(!css.slice(start, css.indexOf("}", start)).includes("--accent"), selector);
   }
 });
+
+test("a command that is always on screen has a soft fill and no outline", () => {
+  const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+  const rule = css.match(/\n\.tool-rail \.rail-btn,\s*\.always-bar \.always-btn \{([^}]*)\}/)[1];
+  assert.match(rule, /background: var\(--button-soft-bg\)/);
+  assert.match(rule, /border: 1px solid transparent/);
+});

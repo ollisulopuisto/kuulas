@@ -4193,6 +4193,9 @@ Status: parts A and B built 2026-12-22, tried in Chrome, not yet seen on a Mac.
 - **C. Fewer marks on the clips (owner, 2026-12-23), for everyone.** `ui/clip-marks.js`: at rest one state is said
   once; names, tags, locks and gain lines show on the clip pointed at or selected. Default-on switches lose the
   accent. Built 2026-12-23, tried in Chrome. Tests: `ui/tests/clip-marks.test.js`.
+- **D. The control column and the track headers (owner, 2026-12-23), for everyone.** The column has its own surface and
+  soft buttons; the name is a filled tag in the speaker's hue; the hue bars, the bus spine and the cards at rest are gone and
+  the gutter is 44 px. Built 2026-12-23, tried in Chrome in light and dark.
 - **Open:** watch a new user import, cut and export one episode without help, and correct the lists.
 
 ### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)

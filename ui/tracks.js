@@ -19,7 +19,7 @@ import { layoutFor } from "./lanes.js";
 import { contextualReadout, readoutText, trackReadout } from "./loudness-readout.js";
 import { modClick } from "./modifiers.js";
 import { monoTag } from "./mono-ask.js";
-import { trackEdge, trackHues } from "./paint.js";
+import { trackEdge, trackHues, trackTag } from "./paint.js";
 import { coalesceKey, patchBus, patchSolo, patchTrack } from "./provisional.js";
 import { trackDropIndex } from "./track-drop.js";
 import {
@@ -1251,6 +1251,9 @@ export function createTrackHeaders({ root, editor, actions, onBusCreated = () =>
         parts.node.classList.toggle("current", state.focusTrack === track.id);
         parts.node.classList.toggle("scope-dim", dimmed.has(track.id));
         parts.node.style.setProperty("--track-colour", trackEdge(state.project, track.id, hues));
+        const tag = trackTag(state.project, track.id, hues);
+        parts.node.style.setProperty("--track-tag", tag.fill);
+        parts.node.style.setProperty("--track-tag-text", tag.text);
         if (parts.name.isConnected) fitName(parts.name, track.name);
         parts.node.classList.toggle("recording", recordingActive && state.focusTrack === track.id);
         // Clip labels start right of the collapsed header (strip + name pill),

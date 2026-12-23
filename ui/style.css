@@ -268,7 +268,7 @@ button.chip {
      measures from here. Follows the grid-template-columns below. */
   --heads-col: var(--heads-w);
   /* the speaker name and time, left of the text; follows the track gutter */
-  --tx-speaker-w: calc(var(--track-gutter-w) + 36px);
+  --tx-speaker-w: calc(var(--track-gutter-w) + 52px);
 }
 .editor > * {
   min-width: 0;
@@ -382,6 +382,11 @@ button.chip {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
+}
+/* The controls stand on a level of their own (owner, 2026-12-23: the column "seems to live on the
+   same level as the timeline"): one surface step up from the track gutter beside it. */
+.editor > .heads {
+  background: var(--surface-raised);
 }
 /* The toolbar rail (WP86): a vertical strip left of the narrow track headers, level with them. */
 .heads-row {
@@ -869,44 +874,16 @@ button.chip {
   background-position: center;
   background-repeat: no-repeat;
 }
-/* The track's hue (trackHues in paint.js), set by tracks.js as --track-colour. */
-/* Two marks at the left edge that never fight (GUI-DESIGN.md, "Buses"):
-   the BUS spine, full height and continuous from the bus header down through
-   its members; the TRACK hue, a short pill beside it (speaker identity). */
-.track-header::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 4px;
-  bottom: 4px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--track-colour, transparent);
-}
-/* The band sits on the bus row only; member tracks carry the spine, which
-   ends with a rounded cap at the group's last member (then a group gap). */
-
-.track-header[data-bus]::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--spine-w);
-  background: var(--bus-spine);
-}
-.track-header.group-end::after {
-  bottom: var(--space-4);
-  border-radius: 0 0 var(--spine-w) var(--spine-w);
-}
+/* No bars at the left edge (owner, 2026-12-23): the name carries the speaker's hue
+   (--track-tag, set by tracks.js), the waves say it again, and a bus is its header row, a
+   small indent of its tracks and the gap after them. */
 .group-gap {
   background: transparent;
 }
-/* Hierarchy (owner, 2026-10-18): the bus row is flush with the spine; its
-   tracks sit one indent further in, so group controls read as the outer level. */
+/* Hierarchy (owner, 2026-10-18): the bus row is flush with the edge; its tracks sit
+   one indent further in, so group controls read as the outer level. */
 .track-header[data-bus]:not(.bus-header, .merged) .th-card {
-  left: calc(8px + var(--indent-member));
-}
-.track-header[data-bus]:not(.bus-header, .merged)::before {
-  left: calc(2px + var(--indent-member));
+  left: var(--indent-member);
 }
 .th-controls {
   display: flex;
@@ -918,10 +895,9 @@ button.chip {
 .track-header.scope-dim {
   opacity: 0.35;
 }
-/* The focused track keeps a quiet wash of its lane color in the header; the color spine still
-   identifies it when another track is current. */
+/* The focused track's name has its ring in the text colour, as a selected clip has its outline. */
 .track-header[data-track].current .th-main > .track-name {
-  background: color-mix(in srgb, var(--panel-bg) 80%, var(--track-colour));
+  border-color: var(--text);
 }
 /* The inactive style (View > Lanes outside the operation; SILENCE-VISUALS.md): the headers follow
    the lanes. A static filter on a few DOM nodes, never a per-frame canvas filter. */
@@ -2047,8 +2023,8 @@ input[type="text"] {
   min-width: 0;
   min-height: var(--control-h);
   height: auto;
-  padding: var(--space-1) var(--space-2);
-  justify-content: center;
+  padding: var(--space-1) var(--space-3);
+  justify-content: flex-start;
   gap: var(--space-2);
 }
 .always-bar .always-search {
@@ -6013,14 +5989,17 @@ legend.form-heading {
 }
 .tool-rail .rail-btn,
 .always-bar .always-btn {
-  background: var(--surface-raised);
-  border: 1px solid var(--border-strong);
+  background: var(--button-soft-bg);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
+}
+.tool-rail .rail-btn[aria-disabled="true"],
+.always-bar .always-btn[aria-disabled="true"] {
+  background: var(--button-soft-bg-off);
 }
 .tool-rail .rail-btn:hover:not([aria-disabled="true"]),
 .always-bar .always-btn:hover:not([aria-disabled="true"]) {
-  background: var(--surface-hover);
-  border-color: var(--accent);
+  border-color: var(--button-hover-border);
 }
 .tool-rail .rail-btn:active:not([aria-disabled="true"]),
 .always-bar .always-btn:active:not([aria-disabled="true"]) {
@@ -6127,15 +6106,15 @@ legend.form-heading {
   min-height: var(--control-h);
   justify-content: flex-start;
   padding: var(--space-2) var(--space-3);
-  border: 1px dashed var(--border-strong);
-  background: var(--surface-sunken);
+  border: 1px solid transparent;
+  background: none;
   color: var(--text-secondary);
   white-space: normal;
   text-align: left;
 }
 .tool-rail .rail-add:hover {
-  border-color: var(--accent);
-  color: var(--accent-text);
+  border-color: var(--button-hover-border);
+  color: var(--text);
 }
 .editor[data-rail="icons"] .tool-rail .rail-add {
   justify-content: center;
@@ -7077,7 +7056,7 @@ legend.form-heading {
    the metadata popover (kind, role, channels, bus, loudness) under the card. */
 .th-card {
   position: absolute;
-  left: 8px;
+  left: 0;
   top: 4px;
   display: flex;
   flex-direction: column;
@@ -7087,12 +7066,12 @@ legend.form-heading {
   pointer-events: auto;
   /* The border is the expanded card's 4 px track-colour outline even while
      collapsed (transparent), so opening never shifts the layout: 4 + 4 = the
-     old 1 + 7 vertically, 4 + 9 = the old 1 + 12 horizontally. */
+     old 1 + 7 vertically; 4 + 3 keeps the strip inside the gutter (44 px). */
   border: 4px solid transparent;
   border-radius: 16px;
   /* Constant padding, open or collapsed: the card opening must never shift
      what the pointer rests on (owner, 2026-11-19). */
-  padding: 4px 9px;
+  padding: 4px 9px 4px 3px;
 }
 /* Adaptive name pill (owner, 2026-11-29): on a lane of 130 px or more (name 22 + gap 6 +
    control pill 100) the collapsed name sits on top of the control pill, otherwise right of it. */
@@ -7175,11 +7154,24 @@ legend.form-heading {
   align-items: center;
   gap: 3px;
   width: 30px;
+  /* No card of its own (owner, 2026-12-23): it rests in the gutter. */
   padding: 4px 2px;
-  border-radius: 8px;
+  border: 1px solid transparent;
+}
+/* A mini-row lies over the wave, so it needs a ground. */
+.track-header.compact .th-strip {
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-raised);
+}
+/* M and S have a soft fill and no outline, like the rail's buttons; pressed keeps its colour. */
+.track-header .ms-button[aria-pressed="false"] {
+  /* mixed from the text colour, so it shows on the gutter and on a bus's band alike */
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  border-color: transparent;
+}
+.track-header .ms-button[aria-pressed="false"]:hover {
+  background: var(--surface-active);
+  border-color: var(--border-strong);
 }
 .th-strip .ms {
   display: flex;
@@ -7192,9 +7184,13 @@ legend.form-heading {
   padding: 0;
   font-size: var(--text-xs);
 }
+/* The grip shows when the pointer is on the header; it can be dragged all the time. */
 .th-strip .track-handle {
-  opacity: 0.8;
+  opacity: 0;
   height: 12px;
+}
+.th-card:hover .track-handle {
+  opacity: 0.8;
 }
 .th-strip .bus-chevron {
   width: 22px;
@@ -7211,16 +7207,20 @@ legend.form-heading {
 .track-header.recording .th-rec-dot {
   display: block;
 }
-/* The name sits in its own pill beside the strip. */
+/* The name is a filled tag in the speaker's hue (owner, 2026-12-23: it stands out better than thin
+   coloured text). The ring in the panel's colour keeps it apart from a wave of the same hue. */
 .th-main > .track-name,
 .th-row1 > .bus-name {
   flex: none;
   max-width: 240px;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 1px 9px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--panel-bg) 90%, transparent);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-raised);
+  border: 2px solid var(--panel-bg);
+}
+.th-main > .track-name {
+  background: var(--track-tag, var(--panel-bg));
+  color: var(--track-tag-text, var(--text));
 }
 /* Collapsed, only the strip and the name pill show. */
 .th-row1 > .bus-compact-summary,
@@ -7329,6 +7329,7 @@ legend.form-heading {
   padding: 4px 10px 4px 27px;
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--track-colour) 32%, var(--panel-bg));
+  color: var(--text);
   font-size: var(--text-lg);
   line-height: 1.3;
 }
@@ -7814,7 +7815,7 @@ legend.form-heading {
    transparent .track-header, so a click there seeks. Level and pan still drop in the
    card below on intent. */
 .track-header.bus-header .th-card {
-  left: 8px;
+  left: 14px; /* the badge starts right of the gutter's edge, clear of the playhead at zero */
   right: auto;
   top: 3px;
   max-width: calc(100% - 16px);
@@ -7824,10 +7825,14 @@ legend.form-heading {
   align-items: center;
   gap: 8px;
   padding: 0 10px 0 6px;
-  border: 1px solid var(--bus-spine, var(--border-strong));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--panel-bg) 90%, var(--bus-spine));
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
   box-shadow: none;
+}
+/* A collapsed bus draws its tracks' activity under the row, so its words need a ground. */
+.track-header.bus-header:has(.bus-chevron[aria-expanded="false"]) .th-card {
+  background: color-mix(in srgb, var(--panel-bg) 90%, var(--bus-spine));
 }
 .track-header.bus-header .th-row1,
 .track-header.bus-header .th-strip,

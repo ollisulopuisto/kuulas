@@ -36,10 +36,10 @@ test("collapsed tracks keep mute/solo and role icon beside the name", () => {
   );
 });
 
-test("the current track's name pill gets a subtle tint in its track color", () => {
+test("the current track's name tag has its ring in the text colour, as a selected clip has its outline", () => {
   assert.match(
     css,
-    /\.track-header\[data-track\]\.current \.th-main > \.track-name\s*\{[^}]*background:\s*color-mix\(in srgb, var\(--panel-bg\) 80%, var\(--track-colour\)\)/,
+    /\.track-header\[data-track\]\.current \.th-main > \.track-name\s*\{[^}]*border-color:\s*var\(--text\)/,
   );
 });
 
@@ -61,7 +61,7 @@ test("track metadata opens in a popover under the header card", () => {
   assert.match(source, /window\.addEventListener\("scroll", positionFlyout, true\)/);
 });
 
-test("the collapsed header is a drag strip with M/S plus a separate name pill", () => {
+test("the collapsed header is a drag strip with M/S plus a separate name tag", () => {
   assert.ok(source.includes('el("div", "th-card")'), "header uses card markup");
   assert.ok(source.includes('el("div", "th-strip")'), "card has a drag strip");
   assert.ok(
@@ -69,8 +69,10 @@ test("the collapsed header is a drag strip with M/S plus a separate name pill", 
     "strip holds handle, M/S, rec dot",
   );
   assert.ok(
-    /\.th-main > \.track-name,\s*\.th-row1 > \.bus-name\s*\{[^}]*border-radius: 999px/s.test(css),
-    "name is a pill",
+    /\.th-main > \.track-name,\s*\.th-row1 > \.bus-name\s*\{[^}]*border-radius: var\(--radius-sm\)/s.test(
+      css,
+    ),
+    "name is a tag",
   );
   assert.ok(
     /\.track-header\.recording \.th-rec-dot\s*\{[^}]*display: block/s.test(css),
