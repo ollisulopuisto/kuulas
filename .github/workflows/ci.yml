@@ -2,13 +2,17 @@ name: ci
 
 on:
   pull_request:
+  # What was merged, tested as it is on main: a pull request was tested against the main
+  # of its time. Every suite, on Linux; macOS runs the whole suite nightly.
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '17 4 * * 1'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -27,7 +31,7 @@ jobs:
     name: Release workflow guards (${{ matrix.os }})
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-15]
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-15"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -88,9 +92,9 @@ jobs:
               - 'docs/design/**'
               - 'scripts/**/*.mjs'
               - '.github/workflows/**'
-      - name: Always run the full suites on demand or weekly
+      - name: Always run the full suites on main, on demand and weekly
         id: manual
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        if: github.event_name != 'pull_request'
         run: |
           echo 'python=true' >> "$GITHUB_OUTPUT"
           echo 'ui=true' >> "$GITHUB_OUTPUT"
@@ -102,7 +106,7 @@ jobs:
   # scarce and shared, so the pull request path uses as few macOS jobs as it can.
   python-tests-mac:
     needs: changes
-    if: needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.python == 'true' && github.event_name != 'push'
     uses: ./.github/workflows/mac-tests.yml
     with:
       podcast_ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b

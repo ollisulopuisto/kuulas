@@ -12,6 +12,7 @@ from kuulas import colab_transcribe
 
 KUULAS_ROOT = Path(__file__).resolve().parents[1]
 PODCAST_ROOT = KUULAS_ROOT.parent / "podcast"
+PODCAST_URL = "https://github.com/ollisulopuisto/podcast.git"
 SESSION_PY = (
     PODCAST_ROOT / "colab-transcribe" / "src" / "colabtranscribe" / "session.py"
 )
@@ -84,22 +85,63 @@ def _subtree_tree(rev: str) -> str:
     return _git("rev-parse", f"{rev}:colab-transcribe")
 
 
+def _fetched(rev: str) -> str:
+    """The commit GitHub has for ``rev`` (a commit or a branch), fetched into the sibling
+    clone without moving any of its branches. The clone keeps its history: only one that
+    is shallow already (CI) is fetched shallow."""
+    shallow = _git("rev-parse", "--is-shallow-repository") == "true"
+    _git("fetch", "--quiet", "--refmap=", *(["--depth=1"] if shallow else []),
+         PODCAST_URL, rev)
+    return _git("rev-parse", "FETCH_HEAD^{commit}")
+
+
+def _pin_matches_main(pin: str) -> bool:
+    try:
+        _git("cat-file", "-e", f"{pin}^{{commit}}")
+    except subprocess.CalledProcessError:
+        pin = _fetched(pin)
+    pinned = _subtree_tree(pin)
+    # The clone's origin/main is as old as its last fetch: a difference counts only
+    # against the main GitHub has now.
+    return (pinned == _subtree_tree("origin/main")
+            or pinned == _subtree_tree(_fetched("main")))
+
+
 def test_remote_source_pin_matches_the_podcast_subtree():
     _require_podcast()
     m = re.search(r"podcast@([0-9a-f]{40})", colab_transcribe._REMOTE_SOURCE)
     assert m, "_REMOTE_SOURCE carries no recognizable commit hash"
-    pin = m.group(1)
-    try:
-        _git("cat-file", "-e", f"{pin}^{{commit}}")
-    except subprocess.CalledProcessError:
-        # Shallow checkout: fetch just the pinned commit (GitHub allows
-        # fetching reachable commits by hash).
-        _git("fetch", "--depth=1", "origin", pin)
-        _git("cat-file", "-e", "FETCH_HEAD^{commit}")
-        pin_ref = "FETCH_HEAD"
-    else:
-        pin_ref = pin
-    assert _subtree_tree(pin_ref) == _subtree_tree("origin/main"), (
-        f"the pinned colab-transcribe tree at {pin[:8]} differs from "
+    assert _pin_matches_main(m[1]), (
+        f"the pinned colab-transcribe tree at {m[1][:8]} differs from "
         f"podcast main's: bump _REMOTE_SOURCE to a current main commit"
     )
+
+
+def _commit(repo: Path, text: str) -> str:
+    folder = repo / "colab-transcribe"
+    folder.mkdir(exist_ok=True)
+    (folder / "tool.py").write_text(text, encoding="utf-8")
+    git = shutil.which("git")
+    for args in (["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                "commit", "-qm", text]):
+        subprocess.run([git, "-C", str(repo), *args], check=True)  # noqa: S603
+    return subprocess.run(  # noqa: S603
+        [git, "-C", str(repo), "rev-parse", "HEAD"],
+        capture_output=True, text=True, check=True).stdout.strip()
+
+
+def test_a_clone_that_was_not_fetched_lately_does_not_fail_the_pin(tmp_path, monkeypatch):
+    git = shutil.which("git")
+    github, clone = tmp_path / "github", tmp_path / "podcast"
+    subprocess.run([git, "init", "-q", "-b", "main", str(github)], check=True)  # noqa: S603
+    old = _commit(github, "old")
+    subprocess.run([git, "clone", "-q", str(github), str(clone)], check=True)  # noqa: S603
+    new = _commit(github, "new")
+    monkeypatch.setitem(globals(), "PODCAST_ROOT", clone)
+    monkeypatch.setitem(globals(), "PODCAST_URL", str(github))
+
+    assert _pin_matches_main(new)  # the clone has neither the pin nor the new main
+    assert _git("rev-parse", "origin/main") == old  # and is left as it was
+    assert _git("rev-parse", "--is-shallow-repository") == "false"
+    _commit(github, "newer")
+    assert not _pin_matches_main(new)  # a pin that is really behind still fails

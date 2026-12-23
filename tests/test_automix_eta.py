@@ -93,7 +93,7 @@ def test_the_job_lists_the_eta():
         seen["later"] = jobs.list()[0]["eta"]
 
     jobs.submit("automix", "t", work)
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while jobs.list()[0]["state"] != "completed" and time.monotonic() < deadline:
         time.sleep(0.01)
     jobs.close()

@@ -82,12 +82,12 @@ def _check_waiters(mode):
         try:
             if index == 1:
                 first_started.set()
-                assert release_first.wait(5), 'first caller timed out'
+                assert release_first.wait(30), 'first caller timed out'
                 if mode == 'failure':
                     raise ValueError('first failed')
             elif index == 2:
                 second_started.set()
-                assert release_second.wait(5), 'second caller timed out'
+                assert release_second.wait(30), 'second caller timed out'
             return value
         finally:
             with state_lock:
@@ -97,7 +97,7 @@ def _check_waiters(mode):
         return budget.fetch('x', 'key', compute)
 
     def wait_for_users(count):
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while time.monotonic() < deadline:
             with budget._lock:
                 gate = budget._computing.get(('x', 'key'))
@@ -117,22 +117,22 @@ def _check_waiters(mode):
         with ThreadPoolExecutor(max_workers=3) as pool:
             try:
                 first = pool.submit(fetch)
-                assert first_started.wait(5)
+                assert first_started.wait(30)
                 second = pool.submit(fetch)
                 gate = wait_for_users(2)
                 release_first.set()
                 if mode == 'failure':
                     with pytest.raises(ValueError, match='first failed'):
-                        first.result(timeout=5)
+                        first.result(timeout=30)
                 else:
-                    assert first.result(timeout=5) is value
+                    assert first.result(timeout=30) is value
                 if mode != 'cached':
-                    assert second_started.wait(5)
+                    assert second_started.wait(30)
                     third = pool.submit(fetch)
                     assert wait_for_users(2) is gate
                     release_second.set()
-                    assert third.result(timeout=5) is value
-                assert second.result(timeout=5) is value
+                    assert third.result(timeout=30) is value
+                assert second.result(timeout=30) is value
             finally:
                 release_first.set()
                 release_second.set()

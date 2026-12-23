@@ -58,7 +58,7 @@ def test_install_returns_a_progress_job_without_blocking_request(api, monkeypatc
     response = client.post("/api/transcribe/local-model/install")
     assert response.status_code == 202
     job_id = response.json()["job"]
-    deadline = time.monotonic() + 3
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         jobs = client.get("/api/jobs").json()["jobs"]
         found = next(j for j in jobs if j["id"] == job_id)

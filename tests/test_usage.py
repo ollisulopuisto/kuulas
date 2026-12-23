@@ -1,6 +1,6 @@
 from kuulas.clock import FLICKS, frames_to_flicks
 from kuulas.model import Clip, Media, Project, Track
-from kuulas.usage import Use, extract
+from kuulas.usage import Use, _automation_ranges, extract
 
 RATE = 48_000
 
@@ -95,3 +95,10 @@ def test_same_state_has_identical_result():
     state = project(clips=[clip("b", 10, 20, 5), clip("a", 0, 0, 5)])
 
     assert extract(state) == extract(state)
+
+
+def test_a_fade_out_is_heard_up_to_and_including_minus_sixty_db():
+    # -40 to -80 dB over 100 frames: exactly -60 dB at frame 50.
+    piece = clip("piece", 0, 0, 100)
+    state = project(clips=[piece], automation=((0, -40.0), (100, -80.0)))
+    assert _automation_ranges(state.tracks[0], piece) == [(0, 51, True), (51, 100, False)]

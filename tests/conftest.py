@@ -2,6 +2,7 @@
 
 import getpass
 import os
+import signal
 import sys
 import tempfile
 from pathlib import Path
@@ -14,6 +15,12 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parents[1] / "scripts")
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 from run_changed_pytests import shard_items, subset_items  # noqa: E402
+
+# A shell makes a job started with ``&`` ignore SIGINT, and the processes a test starts
+# inherit that: a tool asked to stop with SIGINT then never does. Start every run alike
+# (tests/test_suite_setup.py).
+if signal.getsignal(signal.SIGINT) is signal.SIG_IGN:
+    signal.signal(signal.SIGINT, signal.default_int_handler)
 
 
 def pytest_addoption(parser):
@@ -45,12 +52,13 @@ def pytest_collection_modifyitems(config, items):
 
 
 def _writable(path: Path) -> bool:
-    """Can we create and delete a file in ``path`` (creating it if needed)?"""
+    """Can we create and delete a file in ``path`` (creating it if needed)? The file has
+    its own name: runs in parallel check the same folder at the same time."""
     try:
         path.mkdir(parents=True, exist_ok=True)
-        probe = path / ".write-probe"
-        probe.write_text("ok")
-        probe.unlink()
+        handle, probe = tempfile.mkstemp(prefix=".write-probe-", dir=path)
+        os.close(handle)
+        Path(probe).unlink()
     except OSError:
         return False
     return True

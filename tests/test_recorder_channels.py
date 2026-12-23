@@ -109,7 +109,7 @@ def test_channels_of_a_pre_roll_take_stay_in_sync(tmp_path):
     src.emit(10)
     assert c.wait_drained()
     c.begin(tmp_path, "t1", ["Host", "Guest"])
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while not c.recording and time.monotonic() < deadline:
         time.sleep(0.01)
     src.emit(10)

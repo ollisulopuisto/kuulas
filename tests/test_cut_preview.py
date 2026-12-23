@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import soundfile as sf
+from budget import LockCpu
 from fastapi.testclient import TestClient
 
 from kuulas import collateral as collateral_mod
@@ -201,36 +202,7 @@ def test_session_cut_preview_lock_duration_measurement(
     # CPU spent in each outermost hold, not scheduler pauses on a busy runner.
     # The separate cross-thread test above guards computation staying outside
     # the lock. A nested RLock release must not end its outer hold.
-    held_durations: list[float] = []
-    clock = threading.local()
-
-    class LockProxy:
-        def __init__(self, target):
-            self._target = target
-
-        def acquire(self, *args, **kwargs):
-            ret = self._target.acquire(*args, **kwargs)
-            if ret:
-                depth = getattr(clock, "depth", 0)
-                if depth == 0:
-                    clock.start = time.thread_time()
-                clock.depth = depth + 1
-            return ret
-
-        def release(self, *args, **kwargs):
-            if clock.depth == 1:
-                held_durations.append((time.thread_time() - clock.start) * 1000.0)
-            clock.depth -= 1
-            return self._target.release(*args, **kwargs)
-
-        def __enter__(self):
-            self.acquire()
-            return self
-
-        def __exit__(self, *args):
-            self.release()
-
-    s.lock = LockProxy(s.lock)
+    s.lock = lock = LockCpu(s.lock)
     if slow_close:
         close = s.close
 
@@ -249,13 +221,13 @@ def test_session_cut_preview_lock_duration_measurement(
     s.cut_preview(selection)
     samples = []
     for _ in range(5):
-        held_durations.clear()
+        lock.held.clear()
         res = s.cut_preview(selection)
-        assert held_durations, "Lock should have been acquired"
-        samples.append(max(held_durations))
+        assert lock.held, "Lock should have been acquired"
+        samples.append(max(lock.held))
     # Shutdown flushes the database under the same lock. Measure only the
     # operation named by this benchmark, as the source-map benchmark does.
-    measured = list(held_durations)
+    measured = list(lock.held)
 
     s.close()
     assert "span" in res

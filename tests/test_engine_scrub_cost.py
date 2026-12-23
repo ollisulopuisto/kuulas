@@ -66,9 +66,9 @@ def run_blocks(engine, count=BLOCKS):
         if i % 12 == 0:
             engine._prefetch()
         before = counter.mixes
-        began = time.perf_counter()
+        began = time.thread_time()  # CPU time: see budget.py
         engine._render(1024)
-        rows.append((counter.mixes - before, (time.perf_counter() - began) * 1e3))
+        rows.append((counter.mixes - before, (time.thread_time() - began) * 1e3))
     return rows
 
 

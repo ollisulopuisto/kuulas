@@ -4,7 +4,6 @@
 Fake stream and fake clock as in test_engine.py; no audio device."""
 
 import threading
-import time
 
 import numpy as np
 import pytest
@@ -172,25 +171,42 @@ def test_the_first_block_after_the_call_already_holds_the_voice(rig, clock):
 
 
 class SlowStore(MemoryStore):
-    """Reads of the preview's media take 0.3 s (a cold decode)."""
+    """Reads of the preview's media (a cold decode) last until the test lets them go."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.reading, self.let_go = threading.Event(), threading.Event()
 
     def read(self, media_id, first, count):
         if media_id == "p":
-            time.sleep(0.3)
+            self.reading.set()
+            assert self.let_go.wait(60)
         return super().read(media_id, first, count)
 
 
 def test_no_lock_the_audio_thread_or_the_live_channel_needs_is_held_while_it_warms(
         rig, clock):
-    engine, _, _, _, temp = setup(rig, clock, store_cls=SlowStore)
+    # The preview's read stays open until both have got through: with either lock held
+    # they wait for the read, the read for them, and the 10 s run out.
+    engine, _, store, _, temp = setup(rig, clock, store_cls=SlowStore)
     engine.play(0)
     engine._render(BLOCK)
     caller = threading.Thread(target=engine.play_preview, args=(temp,))
     caller.start()
-    time.sleep(0.05)  # inside the slow read
-    began = time.perf_counter()
-    engine.status()  # the live channel's poll takes the control lock
-    engine._render(BLOCK)  # the audio callback takes the transport lock
-    assert time.perf_counter() - began < 0.1
-    caller.join(3)
+    through = threading.Event()
+
+    def others():
+        engine.status()  # the live channel's poll takes the control lock
+        engine._render(BLOCK)  # the audio callback takes the transport lock
+        through.set()
+
+    other = threading.Thread(target=others)
+    try:
+        assert store.reading.wait(30)
+        other.start()
+        assert through.wait(10), "a lock is held while the preview is read"
+    finally:
+        store.let_go.set()
+        caller.join(30)
+        other.join(30)
     assert engine.status()["mix_preview"] is not None

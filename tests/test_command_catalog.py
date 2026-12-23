@@ -81,6 +81,8 @@ def test_an_edit_lists_its_arguments_from_its_signature():
     assert "p" not in args, "the project is not an argument"
     assert args["name"]["required"] is False
     assert args["name"]["default"] == "Track"
+    assert args["name"]["type"] == "str"
+    assert args["track_id"]["type"] == "str | None"
     assert args["track_id"]["default"] is None
     delete_track = {arg["name"]: arg for arg in by_name()["delete_track"]["args"]}
     assert delete_track["track_id"]["required"] is True

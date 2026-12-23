@@ -59,7 +59,7 @@ def any_with(marker) -> list[int]:
             if marker in line and "ps -ax" not in line]
 
 
-def wait_for(cond, timeout=10.0):
+def wait_for(cond, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if cond():
@@ -99,7 +99,7 @@ class Sampler:
 
     def stop(self):
         self._stop.set()
-        self._thread.join(5)
+        self._thread.join(30)
         return self.most
 
 
@@ -153,7 +153,7 @@ def test_a_newer_request_kills_the_running_one(gate, manager, marker):
     assert wait_for(lambda: len(children(marker)) == 1)
     first = children(marker)
     assert manager.run(sleeper(marker, 0.05), key="k") == 0
-    threads[0].join(5)
+    threads[0].join(30)
     assert isinstance(results[0][1], offload.SupersededError)
     assert not set(first) & set(children(marker))
     assert children(marker) == []
@@ -190,7 +190,7 @@ def test_cancel_while_waiting_and_while_running(gate, manager, marker):
     (running, waiting)[1 - which].set()  # the one still waiting
     (running, waiting)[which].set()
     for th in threads:
-        th.join(5)
+        th.join(30)
     assert all(isinstance(r[1], priority.CancelledError) for r in results)
     assert children(marker) == []
 
@@ -204,7 +204,7 @@ def test_stopped_worker_is_continued_and_killed_when_a_hook_raises(gate, manager
         sleeper(marker), pause=True, on_pause=boom))
     assert wait_for(lambda: len(children(marker)) == 1)
     gate["playing"] = True
-    threads[0].join(5)
+    threads[0].join(30)
     assert isinstance(results[0][1], RuntimeError)
     assert children(marker) == []
 
@@ -263,17 +263,17 @@ def test_watchdog_kills_a_stopped_worker_whose_caller_is_stuck(gate, marker):
     release = threading.Event()
     try:
         threads, _ = in_threads(1, lambda _i: m.run(
-            sleeper(marker), pause=True, on_pause=lambda: release.wait(20)))
+            sleeper(marker), pause=True, on_pause=lambda: release.wait(120)))
         assert wait_for(lambda: len(children(marker)) == 1)
         gate["playing"] = True  # the worker is stopped, its caller stuck in the hook
         time.sleep(0.2)
         gate["playing"] = False
-        assert wait_for(lambda: children(marker) == [], timeout=5)
-        assert wait_for(lambda: m._running is None, timeout=5)  # the slot is free again
+        assert wait_for(lambda: children(marker) == [], timeout=30)
+        assert wait_for(lambda: m._running is None, timeout=30)  # the slot is free again
     finally:
         release.set()
         m.shutdown()
-    threads[0].join(5)
+    threads[0].join(30)
     assert children(marker) == []
 
 
@@ -284,7 +284,7 @@ def test_shutdown_kills_and_reaps_everything(gate, manager, marker):
     assert wait_for(lambda: len(children(marker)) == 1 and len(manager._waiting) == 2)
     manager.shutdown()
     for th in threads:
-        th.join(5)
+        th.join(30)
     assert all(isinstance(r[1], priority.CancelledError) for r in results)
     assert children(marker) == []
     with pytest.raises(priority.CancelledError):
@@ -299,7 +299,7 @@ def test_closing_a_project_cancels_its_workers(gate, manager, marker):
     time.sleep(0.1)
     assert len(children(marker)) == 1
     manager.cancel_owner("/a")
-    threads[0].join(5)
+    threads[0].join(30)
     assert isinstance(results[0][1], priority.CancelledError)
     assert children(marker) == []
 

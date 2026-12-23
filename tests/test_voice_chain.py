@@ -17,7 +17,7 @@ RATE = 48_000
 
 
 def _wait_for_jobs(session, job_ids):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         jobs = {job["id"]: job for job in session.jobs.list()}
         if all(jobs[job_id]["state"] in {"completed", "failed", "cancelled"}

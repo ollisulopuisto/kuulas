@@ -51,7 +51,7 @@ def test_duplicates_collapse_and_order_is_kept(tmp_path):
 
 
 
-def wait_until(predicate, timeout=2.0):
+def wait_until(predicate, timeout=30):
     """Poll ``predicate`` (navigation is deferred past the js_api return now)."""
     deadline = time.monotonic() + timeout
     while not predicate():
@@ -220,7 +220,7 @@ def test_the_open_files_method_hands_paths_to_the_callback_and_replies():
 
     cocoa = Cocoa()
     method(None, cocoa, ["/x/A.kuulas", "/x/B.kuulas"])
-    assert done.wait(2)
+    assert done.wait(30)
     assert got == [["/x/A.kuulas", "/x/B.kuulas"]]
     assert cocoa.replies == [0]  # NSApplicationDelegateReplySuccess
 
@@ -312,7 +312,7 @@ def test_an_open_files_callback_error_is_logged_not_raised(caplog):
 
     with caplog.at_level(logging.INFO, logger="kuulas.desktop"):
         method(None, NSApp(), ["/nonexistent/X.kuulas"])
-        deadline = time.monotonic() + 2
+        deadline = time.monotonic() + 30
         while time.monotonic() < deadline and "worker exploded" not in caplog.text:
             time.sleep(0.01)
     assert "worker exploded" in caplog.text

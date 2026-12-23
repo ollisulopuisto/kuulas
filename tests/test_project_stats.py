@@ -2,10 +2,10 @@
 
 import json
 import threading
-import time
 from datetime import UTC, datetime
 
 import pytest
+from budget import cpu_ms
 from fastapi.testclient import TestClient
 from test_history import heavy_hour, register
 
@@ -395,12 +395,10 @@ def test_stats_on_the_heavy_hour_are_fast(tmp_path):
         for media in project.media:  # four hours of speech: ~12k words, 1,204 clips
             s.history.add_transcript(media.id, words)
         s.stats()  # warm up imports
-        started = time.perf_counter()
-        stats = s.stats()
-        took = time.perf_counter() - started
+        took_ms, stats = cpu_ms(s.stats, runs=1)
         assert stats["counts"]["clips"] == 1204
         assert stats["talk"]["words"] > 0
-        assert took < 0.5, f"{took * 1000:.0f} ms"
+        assert took_ms < 500, f"{took_ms:.0f} ms"
     finally:
         s.close()
 

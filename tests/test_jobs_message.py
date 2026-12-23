@@ -8,7 +8,7 @@ from kuulas.jobs import Jobs
 
 
 def wait_state(jobs, job_id, state):
-    deadline = time.monotonic() + 2
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         job = next(item for item in jobs.list() if item["id"] == job_id)
         if job["state"] == state:
@@ -23,11 +23,11 @@ def test_progress_carries_a_message_and_indeterminate_flag():
 
     def work(progress):
         progress(0.4, "loading", indeterminate=True)
-        release.wait(2)
+        release.wait(30)
 
     try:
         job_id = jobs.submit("automix", "Mix", work)
-        deadline = time.monotonic() + 2
+        deadline = time.monotonic() + 30
         job = {}
         while time.monotonic() < deadline:
             job = next(item for item in jobs.list() if item["id"] == job_id)

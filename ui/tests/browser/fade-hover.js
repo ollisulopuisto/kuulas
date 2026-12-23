@@ -38,6 +38,9 @@ window.probe = {
     pills.length = 0;
   },
 };
+// Before the timeline exists: it keeps one redraw queued at a time, so a first frame that
+// Chrome is slow to give would swallow the redraws the samples below wait for.
+window.requestAnimationFrame = (fn) => setTimeout(fn, 0);
 createTimeline({
   stack: document.getElementById("timeline-stack"),
   waveCanvas: document.getElementById("wave"),
@@ -49,7 +52,6 @@ createTimeline({
 
 await new Promise((resolve) => setTimeout(resolve, 100));
 const samples = {};
-window.requestAnimationFrame = (fn) => setTimeout(fn, 0);
 const box = canvas.getBoundingClientRect();
 for (const [name, x, y] of [
   ["body", 400, 65],

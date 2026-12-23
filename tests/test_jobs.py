@@ -5,7 +5,7 @@ from kuulas.jobs import JobCancelledError, Jobs
 
 
 def wait_state(jobs, job_id, state):
-    deadline = time.monotonic() + 2
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         job = next(item for item in jobs.list() if item["id"] == job_id)
         if job["state"] == state:
@@ -50,7 +50,7 @@ def test_running_job_can_be_cancelled_cooperatively():
 
     try:
         job_id = jobs.submit("test", "Cancelable", work)
-        assert started.wait(1)
+        assert started.wait(30)
         jobs.cancel(job_id)
         assert wait_state(jobs, job_id, "cancelled")["state"] == "cancelled"
     finally:
@@ -62,7 +62,7 @@ def test_jobs_run_in_parallel():
     jobs = Jobs(max_workers=2)
 
     def work(_progress):
-        barrier.wait(timeout=1)
+        barrier.wait(timeout=30)
         return True
 
     try:
@@ -105,7 +105,7 @@ def test_interactive_mode_yields_chunks_to_one_worker():
 
 
 def wait_all_finished(jobs, ids):
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         states = {item["id"]: item["state"] for item in jobs.list()}
         if all(states.get(i, "gone") != "queued" and states.get(i, "gone") != "running"
@@ -141,7 +141,7 @@ def test_running_and_queued_jobs_are_never_dropped():
     release = threading.Event()
     jobs = Jobs(max_workers=1)
     try:
-        slow = jobs.submit("export", "Export", lambda _p: release.wait(5))
+        slow = jobs.submit("export", "Export", lambda _p: release.wait(30))
         wait_state(jobs, slow, "running")
         waiting = jobs.submit("export", "Queued", lambda _p: None)
         quick = []

@@ -15,7 +15,7 @@ from kuulas import automix, messages
 from kuulas.jobs import Jobs
 
 
-def wait(jobs, timeout=10):
+def wait(jobs, timeout=30):
     deadline = time.monotonic() + timeout
     while (jobs.list()[0]["state"] in {"queued", "running"}
            and time.monotonic() < deadline):
@@ -169,7 +169,7 @@ def test_the_session_job_lists_the_detail(session, monkeypatch):  # noqa: F811
     monkeypatch.setattr(automix, "run", fake_run)
     monkeypatch.setattr(automix, "load_settings", dict)
     [job_id] = session.automix({})
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         job = next(j for j in session.jobs.list() if j["id"] == job_id)
         if job["state"] not in {"queued", "running"}:

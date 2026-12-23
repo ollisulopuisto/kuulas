@@ -220,3 +220,8 @@ def test_replace_refuses_unknown_media_and_placeholder():
     assert e.value.key == "error.edit.no_media"
     with pytest.raises(ops.EditError):
         ops.replace_placeholder(with_ph(), "zz", "take")
+
+
+def test_open_gap_exactly_at_a_placeholders_start_moves_it():
+    [out] = placeholders.open_gap((Placeholder("a", "t1", 8, 5, "x"),), {"t1"}, 8, 100)
+    assert (out.start, out.length) == (108, 5)

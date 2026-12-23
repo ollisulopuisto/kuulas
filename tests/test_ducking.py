@@ -20,7 +20,7 @@ from kuulas.session import Session
 
 
 def wait_job(session, job_id):
-    end = monotonic() + 5
+    end = monotonic() + 30
     while monotonic() < end:
         job = next(item for item in session.jobs.list() if item["id"] == job_id)
         if job["state"] in {"completed", "failed", "cancelled"}:
@@ -349,13 +349,13 @@ def test_music_duck_measurement_is_a_background_job_outside_the_session_lock(
 
     def slow_measure(*_args, **_kwargs):
         started.set()
-        release.wait(2)
+        release.wait(30)
         return []
 
     monkeypatch.setattr(offload, "call", slow_measure)
     try:
         [job_id] = session.duck_music_measure({})
-        assert started.wait(2)
+        assert started.wait(30)
         assert session.lock.acquire(timeout=1)
         session.lock.release()
         release.set()

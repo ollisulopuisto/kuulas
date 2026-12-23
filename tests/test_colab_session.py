@@ -95,7 +95,7 @@ def client(session, tmp_path):
         yield c
 
 
-def wait_job(client, job_id, timeout=10):
+def wait_job(client, job_id, timeout=30):
     """Wait for the job, and for the align job a fast Colab job queues (WP88): its
     result would otherwise land in the middle of the next step of a test."""
     deadline = time.monotonic() + timeout
@@ -243,7 +243,7 @@ def test_a_malformed_result_stores_nothing(session, client, tool, monkeypatch):
 def test_cancel_stops_the_tool_and_stores_nothing(session, client, tool, monkeypatch):
     monkeypatch.setenv("FAKE_MODE", "hang")
     job_id = start(client, session)[0]
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         job = next(j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == job_id)
         if job["message"].endswith("uploading"):

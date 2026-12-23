@@ -111,3 +111,15 @@ def test_the_sentence_stops_at_a_word_the_edit_still_plays():
     assert start >= flicks(3.6)
     start, end = choose(p, words, 0)
     assert end <= flicks(3.0)
+
+
+def test_the_removed_block_of_an_excerpt_ends_where_the_excerpt_ends():
+    # The excerpt is 10 s of a recording, from its 100th second. Nothing of it is used,
+    # and the sentence is most of it: the whole excerpt comes back, 0 to 10 s.
+    media = (Media("full", "full.wav", 1, 600 * SECOND, sha256="f" * 64),
+             Media("m", "m.wav", 1, 10 * SECOND, sha256="m" * 64, excerpt_of="full",
+                   excerpt_start_flicks=flicks(100)))
+    p = Project(rate=RATE, media=media, tracks=(Track("t", "Voice", kind="speech"),))
+    words = say("yksi kaksi kolme nelja viisi kuusi seitseman kahdeksan yhdeksan "
+                "kymmenen yksitoista kaksitoista", 1)
+    assert choose(p, words, 3) == (0, flicks(10))

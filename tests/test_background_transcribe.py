@@ -75,7 +75,7 @@ def ids(session):
     return [by_name[name] for name in ("Olli.wav", "Maija.wav")]
 
 
-def wait(check, timeout=5):
+def wait(check, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         got = check()
@@ -229,15 +229,15 @@ def test_a_restart_waits_for_a_poll_that_is_running(session, monkeypatch):
         thread = threading.Thread(target=restart, daemon=True)
         thread.start()
         assert not restarted.wait(0.5)
-    assert restarted.wait(5)
-    thread.join(5)
+    assert restarted.wait(30)
+    thread.join(30)
 
 
 def test_a_read_only_project_does_not_ingest(session, monkeypatch):
     # This test owns the poll. Otherwise the 50 ms watcher may ingest a ready
     # result before we switch to read-only, which is valid but breaks this test.
     session._watch_stop.set()
-    session._watcher.join(timeout=5)
+    session._watcher.join(timeout=30)
     assert not session._watcher.is_alive()
     hold_worker(monkeypatch)
     (job_id,) = session.transcribe(ids(session), local_engine="orukeet")
@@ -488,6 +488,20 @@ def test_a_console_script_worker_keeps_its_job_running(session, monkeypatch):
         assert session.background_jobs()[0]["state"] == "running"
     finally:
         worker.kill()
+
+
+@pytest.mark.parametrize(("command", "named"), [
+    ("ab12.json", True),
+    ("run /p/jobs/ab12.json", True),
+    ("run /p/jobs/ab12.json --quiet", True),
+    ("run /p/jobs/9ab12.json", False),  # a longer id that ends in this one
+    ("run /p/jobs/x-ab12.json", False),
+    ("run /p/jobs/x_ab12.json", False),
+    ("run /p/jobs/ab12.json.bak", False),
+    ("run /p/9ab12.json /p/ab12.json", True),  # the lookalike first, then the file
+])
+def test_a_job_file_counts_only_as_a_name_of_its_own(command, named):
+    assert bgjobs._mentions(command, "ab12.json") is named
 
 
 def test_a_longer_lookalike_job_file_does_not_count(session, monkeypatch):

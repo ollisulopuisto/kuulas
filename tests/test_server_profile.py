@@ -103,7 +103,7 @@ def test_unknown_action_is_a_400(client):
 
 def test_a_second_start_while_running_is_a_409(session, tmp_path):
     gate = threading.Event()
-    prof = fake_profiler(tmp_path, sleep=lambda _s: gate.wait(5), background=True)
+    prof = fake_profiler(tmp_path, sleep=lambda _s: gate.wait(30), background=True)
     ui = tmp_path / "ui"
     ui.mkdir()
     with TestClient(create_app(session, FakeEngine(), language="en", ui_dir=ui,
@@ -118,7 +118,7 @@ def test_a_second_start_while_running_is_a_409(session, tmp_path):
         finally:
             c.post("/api/profile", json={"action": "stop"})
             gate.set()
-            prof.join(5)
+            prof.join(30)
     assert prof.status()["state"] == "done"
 
 

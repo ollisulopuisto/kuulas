@@ -68,7 +68,7 @@ def contiguous(values: np.ndarray, channel: int = 0) -> bool:
     return bool(np.all(np.diff(frames) % (1 << 20) == 1))
 
 
-def wait_until(fn, timeout: float = 10.0, every: float = 0.02):
+def wait_until(fn, timeout: float = 30, every: float = 0.02):
     end = time.monotonic() + timeout
     while time.monotonic() < end:
         v = fn()

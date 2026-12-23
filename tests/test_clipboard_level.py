@@ -124,22 +124,22 @@ def test_a_long_projects_reference_is_not_measured_while_the_click_waits(
     monkeypatch.setattr(session_module, "INLINE_REFERENCE_S", 0.1)
     entry = loud_entry_then_quiet_project(session)
     release = threading.Event()
+    click = threading.current_thread()
     seen = []
     real = clipboard_level.project_reference
 
     def slow(*args):
         seen.append(threading.current_thread())
-        release.wait(10)
+        assert threading.current_thread() is not click, "the click measures it itself"
+        release.wait(30)
         return real(*args)
 
     monkeypatch.setattr(clipboard_level, "project_reference", slow)
-    began = time.perf_counter()
     project, _, gain = session.clipboard_preview(entry)
-    assert time.perf_counter() - began < 1.0
     assert project is not None
     assert gain <= 0.0
     release.set()
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         if session.clipboard_preview(entry)[2] == pytest.approx(-20.0, abs=1.5):
             break

@@ -61,7 +61,7 @@ def test_live_meter_copies_reused_audio_buffer_and_runs_dsp_off_callback(monkeyp
         audio[:] = 0
         assert not seen  # enqueueing performs no DSP in the callback
         live.read()
-        assert ready.wait(2)
+        assert ready.wait(30)
         assert seen == [1.0]
         live.reset()
         assert live.value is None

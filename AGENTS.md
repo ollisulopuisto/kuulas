@@ -51,15 +51,22 @@ Checks (mirroring `.github/workflows/ci.yml`):
 
 CI quirks:
 
-- CI is change-scoped (dorny/paths-filter in `.github/workflows/ci.yml`); documentation-only PRs skip the Python/UI suites. Full suites run on workflow_dispatch and the weekly schedule.
+- CI is change-scoped (dorny/paths-filter in `.github/workflows/ci.yml`); documentation-only PRs skip the Python/UI suites. Every push to main runs the full Linux and UI suites; so do workflow_dispatch and the weekly schedule.
 - macOS is the merge gate and starts immediately. On a pull request it runs one shard with only the test files that touch the operating system (`--kuulas-subset=mac`, rule in `scripts/run_changed_pytests.py`); the whole suite runs on Linux, in shards staggered behind the Mac result. The whole suite also runs on macOS (two shards, `.github/workflows/mac-tests.yml`) nightly, by hand, in the weekly run and before every dmg build (`dmg.yml`: the build jobs `needs: mac-tests`). macOS runners are scarce and shared across the account, so do not add macOS jobs or shards to the pull request path: measure the queue first. Windows is off: it is red on main and was disabled by the owner on 2026-10-26 (comment in ci.yml).
 
-Known flaky tests (timing-dependent; fail under load, pass alone):
+A test that fails sometimes is a bug, in the test or in kuulas. There is no list of known
+flaky tests, and "passes alone" or "passes on a rerun" is not an answer:
 
-- `tests/test_recorder_capture.py::test_writer_stall_becomes_silence_not_a_shift` - recorder audio timing; failed 2026-11-17 on an unrelated diff, green on rerun.
-- `tests/test_background_transcribe.py::test_a_finished_transcript_is_added_automatically_with_a_notice` and the recorder SIGKILL test `test_sigkill_of_the_whole_recorder_leaves_readable_files` (recorded in ROADMAP.md, 2026-10-20).
-- The Colab cancel tests `test_colab_session.py::test_cancel_stops_the_tool_and_stores_nothing` and `test_colab_transcribe.py::test_cancel_stops_the_process_and_removes_the_folder`, and the `test_engine_stretch` block-cost test (recorded in ROADMAP.md).
-- If one of these fails on an unrelated diff, confirm main passes it and say so in the PR instead of "fixing" it.
+- Find what differs between the run that failed and the one that passed. The two Colab
+  cancel tests were listed as "flaky under load" for two months; they failed every time in
+  a run started with `&` (it ignores SIGINT) and never otherwise.
+- Wait for the event, not for a time. A limit is there for a real fault only: 30 s.
+- A time budget is CPU time (`tests/budget.py`), so other work on the machine does not
+  count. "X does not wait for Y": hold Y up with an event and check that X gets through.
+- A browser test goes through `ui/tests/browser-page.js`.
+- After changing a test, break the code it guards and see it fail.
+- If the cause is not in your diff and you cannot fix it there, open an issue with the
+  output. Do not rerun until it is green.
 
 Merge gate: a PR merges only when the required CI checks are green on the current head and the owner has said so for that PR (owner's standing rule). Devin review is no longer part of the gate: the owner has no access to it, so do not wait for it or cite it.
 

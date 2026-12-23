@@ -447,16 +447,20 @@ class TestFlushBounds:
         assert sidecar._lanes["t1"]["live"].done_frames == 5 * RATE
 
     def test_stop_without_block_returns_while_the_engine_still_works(self):
+        working, finish = threading.Event(), threading.Event()
         def slow(audio, rate):
-            time.sleep(0.5)
+            working.set()
+            finish.wait(5)
             return [{"word": "myohaainen", "start": 1.0, "end": 1.5}]
         sidecar = self.sidecar(slow, lambda p: 6 * RATE)
         runner = LiveTranscribeRunner(sidecar, min_interval_s=0.02)
         runner.start()
-        started = time.monotonic()
+        assert working.wait(30)
+        # The engine is held up until this has returned: a stop that waited for it would
+        # come back with nothing left to flush.
         runner.stop(flush=True, block=False)
-        assert time.monotonic() - started < 0.4
         assert runner.flushing
+        finish.set()
         assert runner.wait(10)
         assert not runner.flushing
         assert sidecar._lanes["t1"]["live"].done_frames == 6 * RATE

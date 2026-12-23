@@ -76,7 +76,7 @@ def test_a_running_job_vetoes_the_close_and_the_page_asks(tmp_path, monkeypatch)
     window = _MainThreadWindow()
     bridge = _bridge(tmp_path, monkeypatch, [_job("running")], window=window)
     assert bridge.closing() is False
-    assert window.asked.wait(2)
+    assert window.asked.wait(30)
     (script,) = bridge._window.scripts
     assert script.startswith("window.kuulasQuitAsk&&window.kuulasQuitAsk(")
     info = json.loads(script.split("kuulasQuitAsk(")[1].rstrip(")"))
@@ -103,7 +103,7 @@ def test_the_question_is_not_asked_on_the_closing_thread(tmp_path, monkeypatch):
     window = _MainThreadWindow()
     bridge = _bridge(tmp_path, monkeypatch, [_job("running")], window=window)
     assert bridge.closing() is False  # returns at once; the page is asked meanwhile
-    assert window.asked.wait(2)
+    assert window.asked.wait(30)
     assert window.scripts[0].startswith("window.kuulasQuitAsk&&")
 
 

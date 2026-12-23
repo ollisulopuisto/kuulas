@@ -169,8 +169,8 @@ def test_a_hop_is_cheap():
     s = Stretcher(source(data), data.shape[1], RATE, 1.8)
     times = []
     for _ in range(300):
-        began = time.perf_counter()
+        began = time.thread_time()  # CPU time: see budget.py
         s.next_hop()
-        times.append(time.perf_counter() - began)
+        times.append(time.thread_time() - began)
     assert float(np.median(times)) < 0.003
     assert float(np.percentile(times, 99)) < 0.010

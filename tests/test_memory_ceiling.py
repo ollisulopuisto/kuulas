@@ -309,3 +309,16 @@ def test_the_performance_report_names_the_workers_peak(monkeypatch):
         memory=facts, facts=[], counters={}, home=__import__("pathlib").Path("/nowhere"))
     assert "analysis worker peak RSS" in report
     assert "1.00 GiB" in report
+
+
+def test_the_memory_reading_is_used_only_when_the_system_call_succeeded(monkeypatch):
+    def task_info(result):
+        def call(_task, _what, info, _count):
+            info._obj.resident_size = 4096
+            return result
+        return call
+
+    monkeypatch.setattr(rss, "_mach", (task_info(0), 1))
+    assert rss._mach_rss() == 4096
+    monkeypatch.setattr(rss, "_mach", (task_info(5), 1))
+    assert rss._mach_rss() is None

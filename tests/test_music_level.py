@@ -4,6 +4,7 @@ distance under the speech, as one undo step."""
 
 import threading
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -360,3 +361,19 @@ def test_the_routes_measure_then_apply_with_the_numbers(session, tmp_path):
         r = c.post("/api/command", json={"name": "set_music_level",
                                          "args": {"offset_db": "x"}})
         assert r.status_code == 400
+
+
+def test_a_silent_track_is_left_out_of_the_separate_levels():
+    # None: nothing of that track was heard under speech, so it has no level to set.
+    got = music_level._answer({}, {"a": -30.0, "b": None, "c": -24.5}, "each")
+    assert got == {"bed_lufs": -24.5, "beds": {"a": -30.0, "c": -24.5}}
+    assert music_level._answer({}, {"a": None}, "each") == {"reason": "no_music"}
+
+
+def test_a_narrator_counts_as_someone_speaking(session, tmp_path):
+    p = build(session, tmp_path)
+    as_speech = music_level._speaking(p, session.store)
+    narrated = replace(p, tracks=tuple(
+        replace(t, kind="narration") if t.kind == "speech" else t for t in p.tracks))
+    assert as_speech.any()
+    assert np.array_equal(music_level._speaking(narrated, session.store), as_speech)

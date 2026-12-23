@@ -219,7 +219,7 @@ def test_interval_is_configurable(tmp_path):
 
 def test_one_report_at_a_time(tmp_path):
     gate = threading.Event()
-    p = make_profiler(tmp_path, sleep=lambda _s: gate.wait(5), background=True)
+    p = make_profiler(tmp_path, sleep=lambda _s: gate.wait(30), background=True)
     p.start(10.0)
     try:
         with pytest.raises(profiler.ProfileBusyError):

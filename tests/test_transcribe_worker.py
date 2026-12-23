@@ -17,7 +17,7 @@ import pytest
 
 from kuulas import bgjobs, colab_transcribe, messages
 from kuulas.clock import FLICKS
-from kuulas.transcribe_worker import run_job
+from kuulas.transcribe_worker import _Status, run_job
 
 WORDS = [{"w": "hello", "s": FLICKS // 4, "e": FLICKS // 2, "spk": ""}]
 
@@ -184,7 +184,7 @@ def test_a_cancel_request_file_stops_the_engine(folder):
 
     def local(path, model="small", language=None, progress=None, **kwargs):
         started.set()
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while not progress.cancelled and time.monotonic() < deadline:
             time.sleep(0.01)
         return WORDS
@@ -193,9 +193,9 @@ def test_a_cancel_request_file_stops_the_engine(folder):
     thread = threading.Thread(target=lambda: result.append(
         run_job(bgjobs.job_file(folder, job_id), local=local)))
     thread.start()
-    assert started.wait(2)
+    assert started.wait(30)
     bgjobs.request_cancel(folder, job_id)
-    thread.join(5)
+    thread.join(30)
     assert result == ["cancelled"]
     assert status(folder, job_id)["state"] == "cancelled"
     assert not list(bgjobs.jobs_dir(folder).glob("*.words.json"))
@@ -213,7 +213,7 @@ def test_a_crash_before_the_stop_keeps_the_cancel_request(folder):
 
     def local(path, model="small", language=None, progress=None, **kwargs):
         started.set()
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while not progress.cancelled and time.monotonic() < deadline:
             time.sleep(0.01)
         raise KeyboardInterrupt  # the worker dies mid-stop
@@ -228,9 +228,9 @@ def test_a_crash_before_the_stop_keeps_the_cancel_request(folder):
 
     thread = threading.Thread(target=target)
     thread.start()
-    assert started.wait(2)
+    assert started.wait(30)
     bgjobs.request_cancel(folder, job_id)
-    thread.join(5)
+    thread.join(30)
     assert result == ["crashed"]
     assert bgjobs.cancel_file(folder, job_id).exists()
 
@@ -417,3 +417,15 @@ def test_with_alignment_off_there_is_one_run(folder):
     run_job(bgjobs.job_file(folder, job_id), colab=_two_step_engine(calls))
     assert calls == [None]
     assert bgjobs.job_ids(folder) == [job_id]
+
+
+def test_progress_is_written_at_most_once_per_interval(tmp_path):
+    path = tmp_path / "job.status.json"
+    status = _Status(path, interval=1000)
+    status.last = time.monotonic()  # just written
+    status.update(progress=0.5)
+    assert not path.exists()
+    assert status.dirty  # kept for ``flush_due``
+    status.last -= 1001
+    status.flush_due()
+    assert json.loads(path.read_text(encoding="utf-8"))["progress"] == 0.5
