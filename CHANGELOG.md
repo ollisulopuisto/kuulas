@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [v26.12.23.2] - 2026-12-23
+
 - **A calmer timeline.** A clip no longer repeats its track's name. The name, the anchor tag, the open padlock, the gain line, and the padlock and dashed ends of a stretch Auto-Silence closed now show on the clip you point at or select. A muted clip still shows its speaker icon, and a clip with its own name still shows it.
 
 - **Quieter controls beside the timeline.** The column of buttons at the left has its own lighter ground, and its buttons a soft fill instead of an outline, so they no longer look like clips. The cards and bars at the start of each track are gone: the track's name is a tag in the speaker's colour, and the timeline is a little wider.
