@@ -277,8 +277,8 @@ class MainRunsTheTestsTests(unittest.TestCase):
 
     def test_a_push_runs_every_suite(self):
         steps = {step.get("id"): step for step in self.jobs["changes"]["steps"]}
-        require("github.event_name == 'pull_request'" == steps["filter"]["if"])
-        require("github.event_name != 'pull_request'" == steps["manual"]["if"])
+        require(steps["filter"]["if"] == "github.event_name == 'pull_request'")
+        require(steps["manual"]["if"] == "github.event_name != 'pull_request'")
 
     def test_a_push_takes_no_mac_runner(self):
         require("github.event_name != 'push'" in self.jobs["python-tests-mac"]["if"])
