@@ -10,9 +10,13 @@ runs on Linux in parallel as before. UI, locale, generated-key and prototype cha
 and Biome on Linux. Workflow changes run both groups. The workflow uses Node 24
 for UI tests and Node 24-compatible GitHub Actions; the changed-path filter runs
 on `dorny/paths-filter@v4`. Documentation-only changes skip these code checks.
-A manual `workflow_dispatch` runs every group. Merging does not run the same
-two-platform Python suite again on `main`; this avoids paying for an identical
-second run after the required pull request checks passed.
+A manual `workflow_dispatch` runs every group.
+
+Every push to `main` runs the whole Python suite, the UI suite and the lint again, on
+Linux only. From 2026-10-29 to 2026-12-23 a merge ran no tests, to save an identical
+second run. It is not identical: a pull request is tested against the `main` of its time,
+and a red `main` then showed only in the weekly run (2026-12-21). macOS runners are
+scarce, so a push takes none; the nightly run covers macOS.
 
 The Linux desktop smoke check runs only when the desktop wrapper, its tests,
 or Python dependency configuration changes. Run it manually from Actions when

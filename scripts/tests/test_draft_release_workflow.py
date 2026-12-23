@@ -263,6 +263,33 @@ class CiPinsThePodcastTests(unittest.TestCase):
         require(job["with"]["podcast_ref"] == pin)
 
 
+class MainRunsTheTestsTests(unittest.TestCase):
+    """What was merged is tested as it is on main: a pull request was tested against the
+    main of its time. Linux only; macOS runs the whole suite nightly."""
+
+    def setUp(self):
+        self.workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+        self.triggers = self.workflow.get("on", self.workflow.get(True))
+        self.jobs = self.workflow["jobs"]
+
+    def test_a_push_to_main_starts_it(self):
+        require(self.triggers["push"] == {"branches": ["main"]})
+
+    def test_a_push_runs_every_suite(self):
+        steps = {step.get("id"): step for step in self.jobs["changes"]["steps"]}
+        require("github.event_name == 'pull_request'" == steps["filter"]["if"])
+        require("github.event_name != 'pull_request'" == steps["manual"]["if"])
+
+    def test_a_push_takes_no_mac_runner(self):
+        require("github.event_name != 'push'" in self.jobs["python-tests-mac"]["if"])
+        guards = self.jobs["release-workflow-guards"]["strategy"]["matrix"]["os"]
+        require("github.event_name == 'push' && '[\"ubuntu-latest\"]'" in guards)
+
+    def test_only_a_newer_push_to_the_same_pull_request_cancels_a_run(self):
+        require(self.workflow["concurrency"]["cancel-in-progress"]
+                == "${{ github.event_name == 'pull_request' }}")
+
+
 class CiShardTests(unittest.TestCase):
     """The Linux Python test shards must cover the whole suite and stay consistent."""
 
