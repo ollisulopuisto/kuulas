@@ -454,8 +454,8 @@ button.chip {
   min-width: 14px;
   padding: 0 3px;
   border-radius: 7px;
-  background: var(--accent-fill);
-  color: var(--text-on-accent-fill);
+  background: var(--surface-active);
+  color: var(--text);
   font-size: var(--text-xs);
   line-height: 14px;
   text-align: center;
@@ -3504,14 +3504,14 @@ input[type="text"] {
   color: var(--text-secondary);
   vertical-align: super;
 }
-/* Follow playback sits in the heading row at all times (owner 2026-12-17); pressed = following. */
+/* Follow playback sits in the heading row at all times (owner 2026-12-17); pressed = following.
+   On is the default, so it is quiet: the plain pressed look, no accent (owner 2026-12-23). */
 .tx-follow {
   flex: none;
 }
 .tx-follow[aria-pressed="true"] {
-  color: var(--accent-text);
-  border-color: var(--accent);
-  background: var(--accent-subtle);
+  background: var(--surface-active);
+  border-color: var(--border-strong);
 }
 .tx-pop {
   position: absolute;
@@ -5616,8 +5616,8 @@ legend.form-heading {
   margin-top: var(--space-4);
 }
 
-/* Follow (follow-model.js): the state chip in the timeline's bottom-right corner (on = accent,
-   off = dim) and the arrow at the view edge toward a playhead that left the view. */
+/* Follow (follow-model.js): the state chip in the timeline's bottom-right corner (on = the
+   quiet pressed look, since it is the default; off = dim) and the arrow at the view edge toward a playhead that left the view. */
 .follow-chip,
 .follow-arrow {
   position: absolute;
@@ -5637,8 +5637,8 @@ legend.form-heading {
   bottom: 8px;
 }
 .follow-chip[data-on="true"] {
-  background: var(--accent-subtle);
-  border-color: var(--accent);
+  background: var(--surface-active);
+  border-color: var(--border-strong);
   color: var(--text);
 }
 .follow-arrow {

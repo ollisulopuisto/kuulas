@@ -4190,6 +4190,9 @@ Status: parts A and B built 2026-12-22, tried in Chrome, not yet seen on a Mac.
   `workspace-model.test.js`.
 - **The tips card (owner, 2026-12-22):** ten essentials from import to export on the first page, then a page per step of
   the work, which follows the workspace once the essentials are done. Its content alone is `ui/core-loop-rows.js` (and `ui.coreloop.*` in the locales).
+- **C. Fewer marks on the clips (owner, 2026-12-23), for everyone.** `ui/clip-marks.js`: at rest one state is said
+  once; names, tags, locks and gain lines show on the clip pointed at or selected. Default-on switches lose the
+  accent. Built 2026-12-23, tried in Chrome. Tests: `ui/tests/clip-marks.test.js`.
 - **Open:** watch a new user import, cut and export one episode without help, and correct the lists.
 
 ### WP88 — Fast transcript first, exact word starts later (owner, 2026-12-16)

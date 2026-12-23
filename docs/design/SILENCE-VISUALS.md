@@ -5,6 +5,10 @@ and soft cut). Amended 2026-11-20: the outline-only wave and the stripes are gon
 stretch is now a much darker clip body carrying the same filled half-shape heavily dimmed
 (the "ghost"), and a fully silenced (muted) clip drops the clip's upper border. Code:
 `ui/silence-visuals.js` (pure), `ui/paint.js` (waveform layer), `ui/timeline.js` (overlay).
+Amended 2026-12-23: at rest silence is the dimmed wave on the darker body and nothing more. The
+lock and the dashed ends show on the clip pointed at or the only one selected, the open lock on the clip
+pointed at or selected (`ui/clip-marks.js`; why: `CALM-EDIT.md`, "Marks on the clips"). The crossed-out
+speaker of a muted clip always shows, so the two kinds of silence are still told apart at rest.
 Mock: [`silence-visuals-mock.html`](silence-visuals-mock.html).
 
 ## The problem
@@ -79,7 +83,8 @@ where it is silenced, with the lock at the left of the visible part of the close
   zones (6 px) and fade handles; a stretch with no room left gets no lock and the
   outline alone says silent (`lockSpots`, tested). Hover: "Mic closed by Auto-Silence.
   Double-click to open this stretch."
-- **The open lock** follows the clip name, before the right edge zone and badges
+- **The open lock** (and the muted clip's speaker, in the same place) stands before the clip name,
+  so it does not move when the name appears, and clear of the right edge zone and badges
   (`openLockSpot`). Hover: "This clip keeps the mic open: Auto-Silence never closes it."
 - **Toned body**: `--signal-silent-body`. First a light darkening (6 % light, 20 % dark);
   the owner found it too close to the open body (v26.10.20.35), then 22 % (light) and 60 %
