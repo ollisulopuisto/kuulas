@@ -98,6 +98,7 @@ export const COMMAND_ICONS = Object.freeze({
   "candidate.next": "right",
   "candidate.previous": "left",
   "candidate.find": "search",
+  "candidate.find_heard": "search",
   "transcript.find": "search",
   "sync.confirm": "check",
   "sync.accept_range": "check",

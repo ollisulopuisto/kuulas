@@ -612,6 +612,10 @@ material around them (a wrong position, not lost data, as for markers).
   group) is anchored to the group's **main** media and covers every member,
   each through its origin; a `track` candidate (a filler, a retake) covers
   only the clips of its own media.
+- **An uhm found from the audio** (WP56) is a `filler` with an empty `text` and the
+  reason key `candidate.reason.filler_heard`; one that is in the transcript too
+  keeps its word. An older reader shows it as a filler. What the model heard is a
+  cache (`caches/analysis/`), not part of the project.
 - **Ids** are `"k" + sha256("<media sha256>|<kind>|<start>|<end>")[:16]`: a
   second detection finds the same ids and keeps their decisions. A new
   candidate overlapping a `cut` or `kept` one (or a mark) is not added, so a

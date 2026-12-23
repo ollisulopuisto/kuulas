@@ -38,7 +38,7 @@ export function markPlan(state) {
 
 /**
  * `app`: getState, patch(statePatch), selectCandidate(row) (cursor, scroll, current),
- * findCandidates(), applyCandidate(id, mode), keepCandidate(id), markCandidate(start, end,
+ * findCandidates(), findUhms(), applyCandidate(id, mode), keepCandidate(id), markCandidate(start, end,
  * track), previewCandidate(row), toast(text). `t` translates.
  */
 export function registerCandidateCommands(registry, { app, t }) {
@@ -103,6 +103,7 @@ export function registerCandidateCommands(registry, { app, t }) {
     () => app.findCandidates(),
     (state) => hasProject(state) && !state.candidateBusy,
   );
+  def("candidate.find_heard", () => app.findUhms(), hasProject);
 
   def(
     "candidate.mark",

@@ -1424,6 +1424,12 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.candidate.find",
   },
   {
+    id: "candidate.find_heard",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.candidate.find_heard",
+  },
+  {
     id: "transcript.delete_words",
     keys: { mac: ["Backspace", "Delete"], other: ["Backspace", "Delete"] },
     context: "transcript",

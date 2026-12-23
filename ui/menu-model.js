@@ -161,6 +161,7 @@ const TRANSCRIBE_COLAB = submenu("menu.transcribe.colab", [
 ]);
 const CANDIDATES = submenu("menu.candidates", [
   item("candidate.find"),
+  item("candidate.find_heard"),
   item("candidate.mark"),
   item("candidate.mark_range"),
   SEP,

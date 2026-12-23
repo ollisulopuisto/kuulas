@@ -42,6 +42,7 @@ function setup(overrides = {}) {
       },
       selectCandidate: (r) => calls.push(["select", r.id]),
       findCandidates: () => calls.push(["find"]),
+      findUhms: () => calls.push(["uhms"]),
       applyCandidate: (id, mode) => calls.push(["apply", id, mode]),
       keepCandidate: (id) => calls.push(["keep", id]),
       markCandidate: (start, end, track) => calls.push(["mark", start, end, track]),
@@ -198,4 +199,11 @@ describe("D and Alt+D commands", () => {
     registry.run("candidate.mark_range", null, state);
     assert.deepEqual(calls, [["mark", 100, 400, "a"]]);
   });
+});
+
+test("finding uhms from the audio needs a project", () => {
+  const { registry, state, calls } = setup();
+  registry.run("candidate.find_heard", null, state);
+  assert.deepEqual(calls, [["uhms"]]);
+  assert.equal(registry.can("candidate.find_heard", { ...state, project: null }), false);
 });

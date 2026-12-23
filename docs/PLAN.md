@@ -3419,7 +3419,10 @@ private git dependency), the `PODCAST_READ_TOKEN` CI secret until then, the app 
 
 ### WP56 — Cut like a tape editor: mouth noises, breaths, syllable-aware edges (late; owner, 2026-10-18)
 
-Status: open, late. Next level of the "jump to transient" idea (WP19i): the editor looks at the waveform
+Status: **uhms from the audio built 2026-12-23** (`filled_pauses.py`, `filled_pause_worker.py`); the rest
+open, late. The owner approved a machine-learning model for uhms on 2026-12-23, as an exception to the
+rule below: a word is needed to find a filler by rule, and transcription engines leave most uhms out.
+Prior art and what was measured are in the module's docstring. Next level of the "jump to transient" idea (WP19i): the editor looks at the waveform
 the way an experienced tape cutter does.
 
 What the owner wants, as rules the tool can apply or suggest (never silently):
@@ -3438,7 +3441,7 @@ spectral flatness and duration; tested on real recordings the owner marks), (2) 
 planning functions over words plus events, producing candidate cuts, (3) UI: candidates with reasons,
 Tab between them, accept, reject. Prior art to search first, as always: breath and mouth-noise removal
 in iZotope RX, Descript, Hindenburg, Auphonic, Adobe Podcast, open-source VAD and breath detectors.
-No machine-learning model unless a rule-based detector measurably fails on real material.
+No machine-learning model unless a rule-based detector measurably fails on real material (uhms: see Status).
 Needs: WP18 (cut candidates), WP19i (transient stops), real marked recordings from the owner.
 
 ---

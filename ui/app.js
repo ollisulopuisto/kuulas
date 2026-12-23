@@ -262,6 +262,7 @@ import { mutedInputsKey, pauseChoiceId } from "./transcript-model.js";
 import { createTranscriptRerunConfirm } from "./transcript-rerun-confirm.js";
 import { dispatchTranscription } from "./transcription-route.js";
 import { createTransport } from "./transport.js";
+import { createUhmSearch } from "./uhm-search.js";
 import { noteUse, readUse, writeUse } from "./use-hints.js";
 import * as View from "./view.js";
 import { changeKey, createSaver, recordOf, restoreFrom } from "./view-memory.js";
@@ -2036,6 +2037,7 @@ const keyboard = setupKeyboard({
     openGateStretch: () => openGateStretch(),
     selectCandidate: (row) => selectCandidate(row),
     findCandidates: () => void findCandidates(),
+    findUhms: () => void uhmSearch.run(),
     applyCandidate: (id, mode) => void applyCandidate(id, mode),
     keepCandidate: (id) => void keepCandidate(id),
     markCandidate: (start, end, track) => void markCandidate(start, end, track),
@@ -3324,6 +3326,31 @@ function orukeetDialogFor() {
   });
   return orukeetDialog;
 }
+
+// Text > Cut candidates > Find uhms from audio (WP56): asks before the model's download,
+// then follows one job; the candidates arrive as one undo step.
+let uhmModelDialog = null;
+const uhmSearch = createUhmSearch({
+  api,
+  t,
+  ensureModel: () => {
+    uhmModelDialog ??= createOrukeetDialog({
+      api,
+      t,
+      name: "uhm_model",
+      errors: "filled_pauses",
+      status: api.filledPauseModel,
+      install: api.installFilledPauseModel,
+    });
+    return uhmModelDialog.ensure();
+  },
+  notice: (...args) => showNotice(...args),
+  done: async () => {
+    await refresh();
+    await refreshCandidates();
+  },
+  showError: (error) => showError(error),
+});
 
 let colabDialogs = null;
 let colabSessionOk = false;

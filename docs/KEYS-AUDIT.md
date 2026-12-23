@@ -30,7 +30,7 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | Use suggestion: frequent, but no plain key (plain key?) | 5 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
 
-Commands: 365, with a default key: 188.
+Commands: 366, with a default key: 188.
 
 ## Open from the 2026-10-21 audit
 
@@ -356,6 +356,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `placeholder.take` | Record a take into the placeholder | Text > Placeholders |  | global |  | rare |  |  |
 | `placeholder.delete` | Delete narration placeholder | Text > Placeholders | Shift+Alt+T | global |  | occasional |  |  |
 | `candidate.find` | Find cut candidates | Text > Cut candidates |  | global |  | rare |  |  |
+| `candidate.find_heard` | Find uhms from audio | Text > Cut candidates |  | global |  | rare |  |  |
 | `candidate.mark` | Mark a cut candidate | Text > Cut candidates | D | global |  | frequent |  |  |
 | `candidate.mark_range` | Candidate from in to out | Text > Cut candidates | Alt+D | timeline |  | occasional |  |  |
 | `candidate.next` | Next candidate | Text > Cut candidates | Alt+ArrowDown | not-markers |  | frequent: plain key? |  |  |
