@@ -224,9 +224,9 @@ describe("Text", () => {
     ]);
     assert.ok(!sub("track", "menu.transcribe.local") && !sub("edit", "menu.transcribe.colab"));
   });
-  test("Cut candidates holds ten commands", () => {
+  test("Cut candidates holds eleven commands", () => {
     assert.ok(subIds("text", "menu.candidates").includes("candidate.find"));
-    assert.equal(subIds("text", "menu.candidates").length, 10);
+    assert.equal(subIds("text", "menu.candidates").length, 11);
   });
 });
 

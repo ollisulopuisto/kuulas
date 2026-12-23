@@ -8,14 +8,26 @@ const make = (tag, className, text) => {
   return node;
 };
 
-/** Install or repair the runtime before local transcription; work remains cancellable. */
-export function createOrukeetDialog({ api, t }) {
+/**
+ * Install or repair a local model before the work that needs it; that work remains
+ * cancellable. `name`: the messages' group (`ui.<name>.*`, `error.<errors>.platform`);
+ * `status` and `install`: the model's calls. The defaults are Orukeet's.
+ */
+export function createOrukeetDialog({
+  api,
+  t,
+  name = "orukeet",
+  errors = name,
+  status = api.localModel,
+  install: startInstall = api.installLocalModel,
+}) {
+  const say = (key, values) => t(`ui.${name}.${key}`, values);
   const dialog = make("dialog", "cheatsheet automix-dialog orukeet-dialog");
-  dialog.setAttribute("aria-labelledby", "orukeet-title");
-  const heading = make("h2", "", t("ui.orukeet.title"));
-  heading.id = "orukeet-title";
+  dialog.setAttribute("aria-labelledby", `${name}-title`);
+  const heading = make("h2", "", say("title"));
+  heading.id = `${name}-title`;
   const note = make("p", "form-note");
-  const source = make("a", "form-note", t("ui.orukeet.source"));
+  const source = make("a", "form-note", say("source"));
   source.target = "_blank";
   source.rel = "noreferrer";
   const message = make("p", "form-msg");
@@ -23,18 +35,18 @@ export function createOrukeetDialog({ api, t }) {
   message.setAttribute("role", "status");
   const progress = make("progress");
   progress.max = 1;
-  progress.setAttribute("aria-label", t("ui.orukeet.install"));
+  progress.setAttribute("aria-label", say("install"));
   const footer = make("div", "cheatsheet-footer");
   const button = (key, kind = "button block") => {
-    const node = make("button", kind, t(key));
+    const node = make("button", kind, key === "run_anyway" ? t("ui.orukeet.run_anyway") : say(key));
     node.type = "button";
     return node;
   };
-  const install = button("ui.orukeet.install", "button block primary");
+  const install = button("install", "button block primary");
   install.dataset.dialogPrimary = "";
-  const cancel = button("ui.orukeet.cancel");
-  const close = button("ui.orukeet.close");
-  const runAnyway = button("ui.orukeet.run_anyway");
+  const cancel = button("cancel");
+  const close = button("close");
+  const runAnyway = button("run_anyway");
   close.dataset.dialogCancel = "";
   footer.append(cancel, close, runAnyway, install);
   dialog.append(heading, note, source, location, message, progress, footer);
@@ -52,26 +64,26 @@ export function createOrukeetDialog({ api, t }) {
   function draw() {
     const view = setupView(memoryOverride ? { ...info, eligible: true } : info, job);
     runAnyway.hidden = info.eligible !== false || memoryOverride || !continueWhenReady;
-    note.textContent = t("ui.orukeet.note");
+    note.textContent = say("note");
     source.href = info.source;
-    location.textContent = info.ready ? t("ui.orukeet.location", { path: info.path }) : "";
+    location.textContent = info.ready ? say("location", { path: info.path }) : "";
     location.hidden = !info.ready;
     progress.hidden = !view.busy;
     progress.value = view.progress;
     install.disabled = !view.canInstall;
-    install.textContent = t(info.ready ? "ui.orukeet.reinstall" : "ui.orukeet.install");
-    close.textContent = t(view.busy ? "ui.orukeet.background" : "ui.orukeet.close");
+    install.textContent = say(info.ready ? "reinstall" : "install");
+    close.textContent = say(view.busy ? "background" : "close");
     cancel.hidden = !view.busy;
     message.classList.toggle("tx-error", Boolean(view.error));
     message.textContent =
       view.error ||
       (view.busy
-        ? job?.message || t("ui.orukeet.progress", { percent: Math.round(100 * view.progress) })
+        ? job?.message || say("progress", { percent: Math.round(100 * view.progress) })
         : view.cancelled
-          ? t("ui.orukeet.cancelled")
-          : t(info.ready ? "ui.orukeet.ready" : "ui.orukeet.missing"));
+          ? say("cancelled")
+          : say(info.ready ? "ready" : "missing"));
     if (info.eligible === false) message.textContent = t("ui.orukeet.memory_warning");
-    else if (!info.supported && !info.ready) message.textContent = t("error.orukeet.platform");
+    else if (!info.supported && !info.ready) message.textContent = t(`error.${errors}.platform`);
   }
 
   const showError = (error) => {
@@ -85,7 +97,7 @@ export function createOrukeetDialog({ api, t }) {
       const result = await api.getJobs();
       job = result.jobs.find((item) => item.id === jobId) || null;
       if (job && !["queued", "running"].includes(job.state)) {
-        info = await api.localModel();
+        info = await status();
         jobId = null;
         draw();
         if (info.ready && (info.eligible !== false || memoryOverride) && continueWhenReady)
@@ -102,7 +114,7 @@ export function createOrukeetDialog({ api, t }) {
   install.addEventListener("click", async () => {
     install.disabled = true;
     try {
-      const result = await api.installLocalModel();
+      const result = await startInstall();
       jobId = result.job;
       job = { state: "queued", progress: 0 };
       draw();
@@ -140,7 +152,7 @@ export function createOrukeetDialog({ api, t }) {
   async function open(ensure) {
     if (pending) return pending;
     memoryOverride = false;
-    info = await api.localModel();
+    info = await status();
     if (ensure && info.ready && info.eligible !== false) return true;
     continueWhenReady = ensure;
     jobId = info.job;

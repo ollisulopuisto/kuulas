@@ -13,6 +13,7 @@ a read-modify-write of the history head.
 from __future__ import annotations
 
 import contextlib
+import functools
 import json
 import logging
 import math
@@ -56,6 +57,7 @@ from . import (
     edit_points,
     edit_scope,
     export_names,
+    filled_pauses,
     import_plan,
     local_engines,
     local_memory,
@@ -2461,7 +2463,8 @@ class Session(SyncSession):
             project = self.history.state
             words = self.transcripts()
         silences = self._level_silences(project) if levels else None
-        found = candidates.detect(project, words, silences=silences, lang=lang)
+        found = candidates.detect(project, words, silences=silences,
+                                  uhms=self._heard_uhms(project, words), lang=lang)
         with self.lock:
             root, stored = self._candidates_store()
             new, changes = candidates.merge(stored, found, self.history.state)
@@ -2471,6 +2474,54 @@ class Session(SyncSession):
                                     "candidates_detect",
                                     {"levels": bool(levels), "lang": lang})
             return {**changes, **candidates.summary(new)}
+
+    def _heard_uhms(self, project: Project, words: dict) -> dict[str, list]:
+        """The uhms earlier runs of ``filled_pauses_find`` heard, from the cache, so
+        that finding candidates in the transcripts later does not drop them. May
+        measure levels (reads audio), so never under the lock."""
+        rows = {m.id: found for m in project.media
+                if transcribable.is_transcribable(project, m.id)
+                and (found := filled_pauses.cached(self.store, m.id))}
+        if not rows:
+            return {}
+        db = functools.cache(lambda media_id: filled_pauses.levels(self.store, media_id))
+        return filled_pauses.refine(project, rows, db, words)
+
+    def filled_pauses_find(self) -> list[str]:
+        """Queue ONE job that listens for uhms in every speech recording on the
+        timeline and adds what it finds to the cut candidates, as one step. A
+        recording is listened to once; one that cannot be read is named in the
+        result's ``skipped`` and costs only itself."""
+        filled_pauses.require_model()
+        kind = "filled-pauses"
+        active = [j["id"] for j in self.jobs.list()
+                  if j["kind"] == kind and j["state"] in ("queued", "running")]
+        if active:
+            return active[:1]
+
+        def run(progress):
+            with self.lock:
+                project = self.history.state
+            used = {c.media for track in project.tracks for c in track.clips}
+            files, failed = {}, set()
+            for m in project.media:
+                if (m.id not in used
+                        or not transcribable.is_transcribable(project, m.id)
+                        or filled_pauses.cached(self.store, m.id) is not None):
+                    continue
+                try:
+                    files[m.id] = self.store.transcription_path(m.id)
+                except (KuulasError, OSError) as e:
+                    log.warning(t("log.filled_pauses.skipped", name=m.name, error=str(e)))
+                    failed.add(m.id)
+            if files:
+                failed |= filled_pauses.listen(self.store, files, progress)
+            if progress.cancelled:
+                raise JobCancelledError
+            return {**self.candidates_detect(),
+                    "skipped": [m.name for m in project.media if m.id in failed]}
+
+        return [self.jobs.submit(kind, t("job.filled_pauses"), run, keep_result=True)]
 
     def _level_silences(self, project: Project) -> dict[str, list] | None:
         """Media id -> quiet ranges (flicks from its start) from the speech

@@ -262,6 +262,10 @@ export const command = (name, args = {}) => post("/api/command", { name, args })
 // the list and the preview data only read. `state`: "open" | "cut" | "kept" or null for all.
 export const getCandidates = (state = null) =>
   json(`/api/candidates${state ? `?state=${encodeURIComponent(state)}` : ""}`);
+/** Uhms from the audio (WP56): the model's state, its download, and the listening job. */
+export const filledPauseModel = () => json("/api/filled-pauses/model");
+export const installFilledPauseModel = () => post("/api/filled-pauses/model/install", {});
+export const findFilledPauses = () => post("/api/filled-pauses/find", {});
 export const getCandidatePreview = (id, mode = "soft") =>
   json(`/api/candidates/${encodeURIComponent(id)}/preview?mode=${encodeURIComponent(mode)}`);
 // The clipboard (WP46). Cut and paste are edits (edit() with clipboard_cut / clipboard_paste);

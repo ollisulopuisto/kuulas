@@ -58,6 +58,7 @@ from . import (
     export,
     export_formats,
     export_names,
+    filled_pauses,
     local_engines,
     local_models,
     logsetup,
@@ -1632,23 +1633,42 @@ def create_app(session, engine, *, language: str | None = None,
     async def _local_model_error(_request: Request, error: local_models.ModelError):
         return answer(error, 400)
 
-    def active_model_install():
+    def active_job(kind: str):
         return next((job for job in session.jobs.list()
-                     if job["kind"] == "orukeet-install"
+                     if job["kind"] == kind
                      and job["state"] in {"queued", "running"}), None)
 
     @app.get("/api/transcribe/local-model")
     def get_local_model():
-        active = active_model_install()
+        active = active_job("orukeet-install")
         return {**local_models.status(), "job": active["id"] if active else None}
 
     @app.post("/api/transcribe/local-model/install", status_code=202)
     def install_local_model():
-        active = active_model_install()
+        active = active_job("orukeet-install")
         job_id = active["id"] if active else session.jobs.submit(
             "orukeet-install", t("ui.orukeet.install"), local_models.install,
             keep_result=True)
         return JSONResponse({"job": job_id}, status_code=202)
+
+    # -- uhms from the audio (WP56) -------------------------------------------
+
+    @app.get("/api/filled-pauses/model")
+    def get_filled_pause_model():
+        active = active_job("filled-pauses-install")
+        return {**filled_pauses.status(), "job": active["id"] if active else None}
+
+    @app.post("/api/filled-pauses/model/install", status_code=202)
+    def install_filled_pause_model():
+        active = active_job("filled-pauses-install")
+        job_id = active["id"] if active else session.jobs.submit(
+            "filled-pauses-install", t("ui.uhm_model.install"), filled_pauses.install,
+            keep_result=True)
+        return JSONResponse({"job": job_id}, status_code=202)
+
+    @app.post("/api/filled-pauses/find", status_code=202)
+    def find_filled_pauses():
+        return JSONResponse({"jobs": session.filled_pauses_find()}, status_code=202)
 
     @app.get("/api/jobs")
     def get_jobs():

@@ -79,7 +79,8 @@ PREVIEW_PAD_S = 2.0
 #: ``discourse``: words that are fillers in speech but can carry meaning
 #: ("niinku" as "like"), so they score lower. English "like", "you know" and
 #: "so" are left out: they are real words too often to propose blindly.
-#: Whisper often drops hesitations from its text; what it drops is not found.
+#: Whisper often drops hesitations from its text; ``filled_pauses`` finds those
+#: from the audio.
 FILLERS: dict[str, dict[str, Any]] = {
     "en": {"hesitation": (r"u+h+", r"u+h*m+", r"e+r+m*", r"h+m+", r"m+", r"m+h+m+",
                           r"a+h+"),
@@ -93,6 +94,8 @@ FILLERS: dict[str, dict[str, Any]] = {
 #: Scores: how sure a candidate is, 0..1, for ordering and for the bound.
 SCORE_HESITATION = 0.9
 SCORE_DISCOURSE = 0.5
+#: Heard by the filled-pause model (``filled_pauses``): as sure as a written hesitation.
+SCORE_HEARD = 0.9
 SCORE_MARKED = 1.0
 #: A mark's note says why the cut is proposed, for whoever reviews it (an agent's
 #: proposal, a co-host's). One line in the panel: long enough for a reason and a
@@ -101,6 +104,7 @@ MAX_NOTE = 500
 #: Who proposed it ("Claude", "Tuija"), shown before the note.
 MAX_AUTHOR = 40
 NOTE_KEY = "candidate.reason.note"
+HEARD_KEY = "candidate.reason.filler_heard"
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 #: When two candidates overlap, the merged one takes the kind first in this list.
@@ -313,6 +317,14 @@ def _fillers(p: Project, media_id: str, words: list[dict],
         run.append((w, tier))
     flush()
     return out
+
+
+def _heard(p: Project, media_id: str, spans: Ranges) -> list[Candidate]:
+    """Uhms found from the audio (``filled_pauses.refine``): fillers without a word."""
+    return [Candidate(
+        id=candidate_id(_sha(p, media_id), "filler", a, b), kind="filler",
+        media=media_id, start=int(a), end=int(b), score=SCORE_HEARD,
+        reason={"key": HEARD_KEY, "params": {}}) for a, b in spans if b > a]
 
 
 def _retakes(p: Project, media_id: str, words: list[dict]) -> list[Candidate]:
@@ -570,14 +582,15 @@ def _clock(p: Project, c: Candidate) -> tuple[tuple[str, str], int, int]:
 
 def merge_overlaps(p: Project, found: Iterable[Candidate]) -> list[Candidate]:
     """Overlapping candidates on the same clock become one: the union, the
-    stronger kind (``_PRIORITY``), the higher score. Sorted by clock and start."""
+    stronger kind (``_PRIORITY``; of two alike the one with a text, so an uhm both
+    heard and written keeps its word), the higher score. Sorted by clock and start."""
     keyed = sorted(((_clock(p, c), c) for c in found),
                    key=lambda kc: (kc[0][0], kc[0][1], kc[0][2]))
     out: list[tuple[tuple, Candidate]] = []
     for (key, a, b), c in keyed:
         if out and out[-1][0][0] == key and a < out[-1][0][2]:
             (_, a0, b0), prev = out[-1]
-            win = min((prev, c), key=lambda x: _PRIORITY.index(x.kind))
+            win = min((prev, c), key=lambda x: (_PRIORITY.index(x.kind), not x.text))
             lo, hi = min(a0, a), max(b0, b)
             shift = (prev.start - a0)  # back to the anchor's own clock
             start, end = lo + shift, hi + shift
@@ -591,10 +604,12 @@ def merge_overlaps(p: Project, found: Iterable[Candidate]) -> list[Candidate]:
 
 def detect(p: Project, transcripts: dict[str, list[dict]], *,
            silences: dict[str, list[tuple[int, int]]] | None = None,
+           uhms: dict[str, list[tuple[int, int]]] | None = None,
            lang: str | None = None) -> list[Candidate]:
     """Every candidate the transcripts (and optional level silences: media id
-    -> quiet ranges in flicks from its start) show, merged where they overlap,
-    leaving out what is no longer heard. Ids are stable (``candidate_id``)."""
+    -> quiet ranges in flicks from its start; and optional uhms found from the
+    audio, likewise) show, merged where they overlap, leaving out what is no
+    longer heard. Ids are stable (``candidate_id``)."""
     known = {m.id for m in p.media}
     found: list[Candidate] = []
     for media_id, words in sorted(transcripts.items()):
@@ -603,7 +618,13 @@ def detect(p: Project, transcripts: dict[str, list[dict]], *,
         ordered = sorted(words, key=lambda w: int(w["s"]))
         found += _fillers(p, media_id, ordered, lang)
         found += _retakes(p, media_id, ordered)
-    found += _silences(p, {m: w for m, w in transcripts.items() if m in known},
+    uhms = {m: r for m, r in (uhms or {}).items() if m in known}
+    for media_id, ranges in sorted(uhms.items()):
+        found += _heard(p, media_id, ranges)
+    # An uhm is somebody making a sound, written down or not: a pause ends there.
+    said = {m: [*w, *({"s": a, "e": b} for a, b in uhms.get(m, ()))]
+            for m, w in transcripts.items() if m in known}
+    found += _silences(p, said,
                        {m: r for m, r in (silences or {}).items() if m in known})
     index = ClipIndex(p)
     return merge_overlaps(p, [c for c in found if heard(p, c, index) >= MIN_HEARD])
@@ -877,6 +898,8 @@ def _kind_reason(c: Candidate) -> str:
         if language() == "fi":
             seconds = seconds.replace(".", ",")
         return t("candidate.reason.silence", seconds=seconds)
+    if c.kind == "filler" and c.reason.get("key") == HEARD_KEY:
+        return t("candidate.reason.filler_heard")
     if c.kind == "filler":
         return t("candidate.reason.filler", word=params.get("word", c.text))
     if c.kind == "retake":

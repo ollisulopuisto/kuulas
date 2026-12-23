@@ -34,6 +34,13 @@ export function createCandidatesPanel({ root, getState, actions }) {
     "data-icon": "search",
     id: "cand-find",
   });
+  // Uhms from the audio itself: transcripts leave most of them out.
+  const findHeard = el("button", {
+    type: "button",
+    class: "button block",
+    "data-icon": "search",
+    id: "cand-find-heard",
+  });
   const filter = el("input", { type: "checkbox", id: "cand-open-only" });
   const filterLabel = el(
     "label",
@@ -72,7 +79,16 @@ export function createCandidatesPanel({ root, getState, actions }) {
     id: "cand-keep",
   });
   // The one action bar, at the top; the preview bar is a readout and stays under the list.
-  const actionbar = el("div", { class: "actionbar", role: "group" }, find, preview, del, cut, keep);
+  const actionbar = el(
+    "div",
+    { class: "actionbar", role: "group" },
+    find,
+    findHeard,
+    preview,
+    del,
+    cut,
+    keep,
+  );
   root.replaceChildren(
     title,
     actionbar,
@@ -154,6 +170,8 @@ export function createCandidatesPanel({ root, getState, actions }) {
     title.textContent = t("ui.candidates.title");
     find.textContent = t(state.candidateBusy ? "ui.candidates.finding" : "ui.candidates.find");
     find.disabled = !actions.can("candidate.find", state);
+    findHeard.textContent = t("ui.uhm.find");
+    findHeard.disabled = !actions.can("candidate.find_heard", state);
     filter.checked = state.candidatesOpenOnly !== false;
     filterText.textContent = t("ui.candidates.filter_open");
     const summary = state.candidateSummary ?? { open: 0, cut: 0, kept: 0 };
@@ -213,6 +231,7 @@ export function createCandidatesPanel({ root, getState, actions }) {
   }
 
   find.addEventListener("click", () => actions.find());
+  findHeard.addEventListener("click", () => actions.run("candidate.find_heard"));
   filter.addEventListener("change", () => actions.toggleOpenOnly());
   preview.addEventListener("click", () => actions.run("candidate.preview"));
   del.addEventListener("click", () => actions.run("candidate.apply"));

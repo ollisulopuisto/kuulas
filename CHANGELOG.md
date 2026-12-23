@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Find uhms from the audio.** Text > Cut candidates > Find uhms from audio, or the button in the Cut candidates panel, listens to each speaker's recording and lists the uhms as cut candidates, also those the transcript left out. Nothing is cut until you accept it. An uhm that several mics picked up is listed once, on the mic where it is loudest, and the edges of each cut move to a quieter point but never into a word. A recording is listened to once; after that the uhms stay in the list when you find candidates again. Music tracks are skipped. The first use asks before it downloads a model (2.3 GB, 1.2 GB on disk). The audio stays on the computer. Apple silicon Macs only. Tried on 20 minutes of Finnish: 41 candidates in 44 seconds. How many uhms it misses has not been measured.
+
 ## [v26.12.23.2] - 2026-12-23
 
 - **A calmer timeline.** A clip no longer repeats its track's name. The name, the anchor tag, the open padlock, the gain line, and the padlock and dashed ends of a stretch Auto-Silence closed now show on the clip you point at or select. A muted clip still shows its speaker icon, and a clip with its own name still shows it.
