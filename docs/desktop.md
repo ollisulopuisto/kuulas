@@ -34,6 +34,9 @@ the app menu, on the main thread. Choosing an item calls
 `window.__kuulasNativeRun({id, arg})`, which runs the command through the same registry
 as the in-window bar, so enabled state and behaviour cannot drift apart.
 
+One item is in another place than in the window: Settings… is in the Kuulas menu, after
+Check for Updates…, as in every Mac app (`macMenus`, the spec's menu with the id `app`).
+
 In English the native bar shows the names in Title Case, as Apple's apps do (Selkeä,
 owner 2026-12-12): `ui/title-case.js`, applied by `nativeMenuSpec` when the language is
 English. The names stay stored in sentence case, and the window's own menu, the palette,

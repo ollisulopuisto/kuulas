@@ -25,9 +25,9 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | (b) Finnish: needs AltGr | 0 |
 | (b) Finnish: needs Shift+digit | 1 |
 | (b) Windows Finnish: Ctrl+Alt+key is AltGr there (check on a PC) | 2 |
-| (c) Editing command with only a Mod key (single keys first) | 15 |
+| (c) Editing command with only a Mod key (single keys first) | 9 |
 | (d) No key and in no menu (every command in a menu) | 0 |
-| Use suggestion: frequent, but no plain key (plain key?) | 7 |
+| Use suggestion: frequent, but no plain key (plain key?) | 5 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
 
 Commands: 365, with a default key: 188.
@@ -40,35 +40,35 @@ The P1 items still open in ROADMAP "Shortcut audit decisions", checked against t
 
 Status: decided otherwise (owner 2026-12-20): not timeline-only. The editing keys (the X family with them) work from the timeline and the transcript; from the side panel the ones that change the project do nothing and say why, so a misclick beside a name field cannot cut.
 
-- `ui/keymap-default.js:853` edit.remove: X, context not-transcript
-- `ui/keymap-default.js:860` edit.remove_track: no key, context not-transcript
-- `ui/keymap-default.js:866` edit.cut: Mod+X, context not-transcript
-- `ui/keymap-default.js:872` edit.cut_track: Shift+Mod+X, context global
-- `ui/keymap-default.js:878` edit.lift_cut: Alt+X, context global
-- `ui/keymap-default.js:884` edit.close_gap_all: Shift+Alt+X, context global
-- `ui/keymap-default.js:11` the keymap's note: the editing keys are global
-- `ui/keys.js:206` the side panels, where they say why instead
+- `ui/keymap-default.js:854` edit.remove: X, context not-transcript
+- `ui/keymap-default.js:861` edit.remove_track: no key, context not-transcript
+- `ui/keymap-default.js:867` edit.cut: Mod+X, context not-transcript
+- `ui/keymap-default.js:873` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:879` edit.lift_cut: Alt+X, context global
+- `ui/keymap-default.js:885` edit.close_gap_all: Shift+Alt+X, context global
+- `ui/keymap-default.js:12` the keymap's note: the editing keys are global
+- `ui/keys.js:214` the side panels, where they say why instead
 
 ### Shift+X unbound
 
 Status: done: no command has Shift+X (owner 2026-10-22: keep it free); cut this track only is Shift+Mod+X, remove on this track has no key.
 
-- `ui/keymap-default.js:859` edit.remove_track has no key
-- `ui/keymap-default.js:872` edit.cut_track: Shift+Mod+X, context global
-- `ui/tests/keymap-default.test.js:239` the test that keeps it free
+- `ui/keymap-default.js:860` edit.remove_track has no key
+- `ui/keymap-default.js:873` edit.cut_track: Shift+Mod+X, context global
+- `ui/tests/keymap-default.test.js:237` the test that keeps it free
 
 ### Alt+U for free from sync
 
 Status: done
 
-- `ui/keymap-default.js:1314` sync.free: Alt+U, context timeline
+- `ui/keymap-default.js:1321` sync.free: Alt+U, context timeline
 
 ### Alt+B for split-all
 
 Status: not done: split on all tracks is Shift+Alt+B; Alt+B is free.
 
-- `ui/keymap-default.js:841` edit.split_all: Shift+Alt+B, context global
-- `ui/keymap-default.js:817` edit.split: B or Mod+B, context global
+- `ui/keymap-default.js:842` edit.split_all: Shift+Alt+B, context global
+- `ui/keymap-default.js:818` edit.split: B or Mod+B, context global
 
 ### Escape per mode
 
@@ -123,7 +123,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `series.music_place` | Place series music on the timeline | File > Series |  | global |  | rare |  |  |
 | `series.music_clipboard` | Put series music on the clipboard | File > Series |  | global |  | rare |  |  |
 | `app.statistics` | Statistics… | File |  | global |  | rare |  |  |
-| `app.preferences` | Preferences… | File | Mod+Comma | global |  | occasional |  |  |
+| `app.preferences` | Settings… | File | Mod+Comma | global |  | occasional |  |  |
 
 ## Edit
 
@@ -257,7 +257,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `edit.split` | Split at the playhead | Clip; Help > Getting started | B or Mod+B | global | Mod+B | frequent |  |  |
 | `edit.split_all` | Split on all tracks | Clip | Shift+Alt+B | global |  | occasional |  |  |
-| `edit.merge` | Merge clips | Clip | Shift+Mod+M | global | Shift+Mod+M (R) | occasional | editing, Mod key only |  |
+| `edit.merge` | Merge clips | Clip | Shift+B or Shift+Mod+M | global | Shift+Mod+M (R) | occasional |  |  |
 | `edit.trim_start` | Trim start to the playhead | Clip > Trim, nudge and move | Q | global | Q | frequent |  |  |
 | `edit.trim_end` | Trim end to the playhead | Clip > Trim, nudge and move | W | global | W | frequent |  |  |
 | `edit.nudge_left` | Nudge earlier | Clip > Trim, nudge and move | Mod+ArrowLeft | global | Mod+ArrowLeft | frequent: plain key? | editing, Mod key only |  |
@@ -273,15 +273,15 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `clip.match_loudness` | Match loudness | Clip |  | timeline |  | rare |  |  |
 | `clip.envelope_delete_point` | Delete volume point | Clip |  | timeline |  | rare |  |  |
 | `clip.envelope_reset` | Clear volume line | Clip |  | timeline |  | rare |  |  |
-| `clip.gain_up` | Clip gain up | Clip > Clip level and pan | Shift+Mod+ArrowUp | global | Shift+Mod+ArrowUp | frequent: plain key? | editing, Mod key only |  |
-| `clip.gain_down` | Clip gain down | Clip > Clip level and pan | Shift+Mod+ArrowDown | global | Shift+Mod+ArrowDown | frequent: plain key? | editing, Mod key only |  |
+| `clip.gain_up` | Clip gain up | Clip > Clip level and pan | Shift+ArrowUp or Shift+Mod+ArrowUp | global | Shift+Mod+ArrowUp | frequent |  |  |
+| `clip.gain_down` | Clip gain down | Clip > Clip level and pan | Shift+ArrowDown or Shift+Mod+ArrowDown | global | Shift+Mod+ArrowDown | frequent |  |  |
 | `clip.pan_left` | Pan clip left | Clip > Clip level and pan | Shift+Alt+ArrowLeft | timeline |  | occasional |  |  |
 | `clip.pan_right` | Pan clip right | Clip > Clip level and pan | Shift+Alt+ArrowRight | timeline |  | occasional |  |  |
-| `sync.automatic` | Automatic sync… | Clip > Sync | Alt+Mod+Shift+F7 | global |  | occasional | editing, Mod key only |  |
+| `sync.automatic` | Automatic sync… | Clip > Sync | Alt+R or Alt+Mod+Shift+F7 | global |  | occasional |  |  |
 | `sync.mark` | Mark in sync (first selected is the anchor) | Clip > Sync | Y or Alt+Mod+S | timeline | Alt+Mod+S | frequent |  |  |
 | `sync.set_anchor` | Make this the sync anchor | Clip > Sync | Shift+Y | timeline |  | occasional |  |  |
-| `sync.point1` | Set the first sync point | Clip > Sync | Alt+Mod+1 | timeline |  | occasional | editing, Mod key only |  |
-| `sync.resync_end` | Resync to the end, all tracks | Clip > Sync | Shift+Alt+Mod+R | timeline | Shift+Alt+Mod+R | occasional | editing, Mod key only |  |
+| `sync.point1` | Set the first sync point | Clip > Sync | Alt+Y or Alt+Mod+1 | timeline |  | occasional |  |  |
+| `sync.resync_end` | Resync to the end, all tracks | Clip > Sync | Shift+Alt+R or Shift+Alt+Mod+R | timeline | Shift+Alt+Mod+R | occasional |  |  |
 | `sync.drift_next` | Next drifting clip | Clip > Sync | F7 | markers |  | occasional |  |  |
 | `sync.drift_previous` | Previous drifting clip | Clip > Sync | Shift+F7 | markers |  | occasional |  |  |
 | `clip.relink_media` | Locate / Relink media… | Clip |  | timeline |  | rare |  |  |

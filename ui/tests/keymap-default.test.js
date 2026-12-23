@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { findCollisions, resolveKeymap } from "../keymap-config.js";
+import { findCollisions, resolveKeymap, validateOverrides } from "../keymap-config.js";
 import { CONTEXTS, DEFAULT_KEYMAP, STATUS_HINTS } from "../keymap-default.js";
-import { parseCombo } from "../keys.js";
+import { createKeymap, parseCombo } from "../keys.js";
 
 const locales = fileURLToPath(new URL("../../src/kuulas/locales/", import.meta.url));
 const catalog = (lang) => JSON.parse(readFileSync(`${locales}${lang}.json`, "utf8"));
@@ -170,9 +170,7 @@ describe("the owner's decisions", () => {
     assert.deepEqual(keysOf("edit.split_all"), ["Shift+Alt+B"]);
     assert.deepEqual(keysOf("edit.close_gap_all"), ["Shift+Alt+X"]);
     assert.deepEqual(keysOf("select.to_end_all"), ["Shift+Alt+End"]);
-    for (const combo of ["Shift+B", "Alt+Mod+X"]) {
-      assert.ok(!DEFAULT_KEYMAP.some((e) => asList(e.keys.other).includes(combo)), combo);
-    }
+    assert.ok(!DEFAULT_KEYMAP.some((e) => asList(e.keys.other).includes("Alt+Mod+X")));
   });
 
   test("sync: Alt+U frees (owner 2026-12-20; plain U stays free), F7 and Shift+F7 step the drift list in the Markers tab, the rest has no key", () => {
@@ -188,7 +186,7 @@ describe("the owner's decisions", () => {
     }
     for (const id of ["sync.resync_all", "sync.free_all"]) assert.deepEqual(keysOf(id), [], id);
     assert.deepEqual(keysOf("sync.resync"), ["R", "Alt+Mod+R"]);
-    assert.deepEqual(keysOf("sync.resync_end"), ["Shift+Alt+Mod+R"]);
+    assert.deepEqual(keysOf("sync.resync_end"), ["Shift+Alt+R", "Shift+Alt+Mod+R"]);
   });
 
   test("X and Mod+X cut the marked range from anywhere but a text field and the transcript", () => {
@@ -366,5 +364,71 @@ describe("the N key stays free (owner, 2026-10-19)", () => {
         assert.ok(!keys.includes("N") && !keys.includes("Shift+N"), `${entry.id} ${platform}`);
       }
     }
+  });
+});
+
+describe("the audit's Mod-only editing keys (owner, 2026-12-23)", () => {
+  test("six commands get a key by the modifier rule and keep the old one", () => {
+    const wanted = {
+      "edit.merge": ["Shift+B", "Shift+Mod+M"],
+      "clip.gain_up": ["Shift+ArrowUp", "Shift+Mod+ArrowUp"],
+      "clip.gain_down": ["Shift+ArrowDown", "Shift+Mod+ArrowDown"],
+      "sync.resync_end": ["Shift+Alt+R", "Shift+Alt+Mod+R"],
+      "sync.automatic": ["Alt+R", "Alt+Mod+Shift+F7"],
+      "sync.point1": ["Alt+Y", "Alt+Mod+1"],
+    };
+    for (const [id, keys] of Object.entries(wanted)) {
+      const entry = DEFAULT_KEYMAP.find((e) => e.id === id);
+      for (const platform of ["mac", "other"]) assert.deepEqual(entry.keys[platform], keys, id);
+    }
+  });
+
+  test("Shift+Up and Shift+Down stay the transcript's, where they select text", () => {
+    let context = "timeline";
+    const ran = [];
+    const keymap = createKeymap({
+      platform: "mac",
+      getContext: () => context,
+      registry: { status: () => "ready", can: () => true, run: (id) => ran.push(id) },
+    });
+    keymap.setEntries(resolveKeymap(DEFAULT_KEYMAP, {}, "mac"));
+    const press = (mods) =>
+      keymap.handle({
+        key: "ArrowUp",
+        code: "ArrowUp",
+        shiftKey: true,
+        altKey: false,
+        metaKey: false,
+        ctrlKey: false,
+        target: null,
+        preventDefault() {},
+        ...mods,
+      });
+    assert.equal(press({}), true);
+    context = "transcript";
+    assert.equal(press({}), false);
+    assert.equal(press({ metaKey: true }), true);
+    assert.deepEqual(ran, ["clip.gain_up", "clip.gain_up"]);
+  });
+
+  test("a user's own Shift+Up works in the transcript too", () => {
+    const { accepted, problems } = validateOverrides(
+      { "clip.gain_up": null, "transcript.correct": "Shift+ArrowUp" },
+      DEFAULT_KEYMAP,
+      "mac",
+    );
+    assert.deepEqual(problems, []);
+    const ran = [];
+    const keymap = createKeymap({
+      platform: "mac",
+      getContext: () => "transcript",
+      registry: { status: () => "ready", can: () => true, run: (id) => ran.push(id) },
+    });
+    keymap.setEntries(resolveKeymap(DEFAULT_KEYMAP, accepted, "mac"));
+    const press = (key) =>
+      keymap.handle({ key, code: key, shiftKey: true, target: null, preventDefault() {} });
+    assert.equal(press("ArrowUp"), true);
+    assert.equal(press("ArrowDown"), false);
+    assert.deepEqual(ran, ["transcript.correct"]);
   });
 });

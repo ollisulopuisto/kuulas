@@ -4062,7 +4062,7 @@ def _resync(s: Session, args: dict) -> Project:
 
 
 def _resync_from(s: Session, args: dict) -> Project:
-    """Shift+Alt+Mod+R: resync every clip from ``frame`` on, on all tracks (the
+    """Shift+Alt+R: resync every clip from ``frame`` on, on all tracks (the
     fix for an accidental one-track cut). Free clips are skipped and reported."""
     return _resync_clips(s, _resync_from_ids(s.history.state, args))
 

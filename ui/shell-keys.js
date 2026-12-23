@@ -43,6 +43,7 @@ import { createModifierTracker } from "./modifiers.js";
 import {
   createNativeMenuSync,
   isolateMenusForModal,
+  macMenus,
   runNativeChoice,
   syncWindowMenuHidden,
 } from "./native-menu.js";
@@ -270,7 +271,8 @@ export function setupKeyboard({
       entries,
       registry,
       state: app.getState(),
-      menu: MENU,
+      // The search says where a command is: on a Mac, Settings is in the Kuulas menu.
+      menu: document.documentElement.hasAttribute("data-native-menu") ? macMenus(MENU) : MENU,
       aliases: MENU_ALIASES,
       label,
       otherLabels: otherLabels(),

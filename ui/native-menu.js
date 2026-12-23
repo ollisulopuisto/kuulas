@@ -12,6 +12,28 @@ import { titleCase as toTitleCase } from "./title-case.js";
 /** Longest menu the wrapper accepts; the real menu is a few hundred items. */
 export const MAX_NATIVE_ITEMS = 800;
 
+/** What a Mac keeps in the app menu, not in File (Apple's guidelines; owner, 2026-12-22). */
+const APP_MENU_ITEMS = ["app.preferences"];
+
+/**
+ * The menus as the Mac's bar has them: the app menu's items leave their menu and come first,
+ * as a menu with the id "app", which native_menu.py draws in the Kuulas menu. Works on MENU
+ * itself and on resolved menus. The bar in the window keeps Settings in File.
+ */
+export function macMenus(menus) {
+  const moved = [];
+  const rest = (menus ?? []).map((menu) => ({
+    ...menu,
+    items: (menu.items ?? []).filter((entry) => {
+      const take = entry.kind === "item" && APP_MENU_ITEMS.includes(entry.id);
+      if (take) moved.push(entry);
+      return !take;
+    }),
+  }));
+  if (moved.length === 0) return rest;
+  return [{ id: "app", labelKey: "menu.app", label: "Kuulas", items: moved }, ...rest];
+}
+
 /**
  * Resolved menus -> the data the wrapper draws: `[{ label, items }]` where an item is
  * `{ kind: "item", id, arg?, label, keys, enabled, checked? }`, `{ kind: "separator" }` or
@@ -123,7 +145,7 @@ export function createNativeMenuSync({
     firstAt = 0;
     const api = getApi();
     if (!api || typeof api.set_native_menu !== "function" || !hasFocus()) return;
-    const spec = nativeMenuSpec(getMenus(), { titleCase: titleCase() });
+    const spec = nativeMenuSpec(macMenus(getMenus()), { titleCase: titleCase() });
     const text = JSON.stringify(spec);
     if (text === last) return;
     last = text;

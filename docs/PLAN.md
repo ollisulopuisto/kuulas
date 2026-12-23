@@ -883,8 +883,8 @@ collision test must accept:
 | Alt+Mod+P | Auto-Silence | `command auto_silence` on the selected tracks or all speech tracks |
 | Alt+Mod+S | mark in sync | `mark_in_sync(selection, main=the selected clip on the topmost track)` |
 | Alt+Mod+R | resync | `resync(selection)` |
-| Alt+Mod+1 / Alt+Mod+2 | sync point | set the first / second sync point on the clip under the playhead (focused track); the second clip with a point gets aligned (see "Sync workflow") |
-| Shift+Alt+Mod+R | resync to end, all tracks | select `clips_from(playhead)` then resync |
+| Alt+Y or Alt+Mod+1 / Alt+Mod+2 | sync point | set the first / second sync point on the clip under the playhead (focused track); the second clip with a point gets aligned (see "Sync workflow") |
+| Shift+Alt+R or Shift+Alt+Mod+R | resync to end, all tracks | select `clips_from(playhead)` then resync |
 | Mod+K | command palette | |
 | ? | help | the keymap as a table |
 
@@ -1462,8 +1462,8 @@ This is the user's model, and the UI must make it the obvious path:
    **Sync points** make step 2 exact without sliding by eye. Typical case:
    one Zoom recording plus one local recording of the same talk; both
    contain the same sounds (the host's voice, a clap, a laugh). Put the
-   playhead on a sharp sound in clip A and press Alt+Mod+1 ("sync point");
-   put it on the same sound in clip B and press Alt+Mod+1 again. kuulas
+   playhead on a sharp sound in clip A and press Alt+Y ("sync point");
+   put it on the same sound in clip B and press Alt+Y again. kuulas
    moves B so the two points coincide on the timeline and marks A and B in
    sync. A **second** pair of points near the end (Alt+Mod+2 in both) also
    measures clock drift: if the two offsets differ, B is replaced by a
@@ -1475,7 +1475,7 @@ This is the user's model, and the UI must make it the obvious path:
    rate difference produce a variant whose residual is under 1 ms at both
    points. Pending points are UI state and shown as flags on the clips.
 3. **Edit freely, resync when needed.** Alt+Mod+R resyncs the selection;
-   Shift+Alt+Mod+R resyncs everything from the playhead on, on all tracks
+   Shift+Alt+R resyncs everything from the playhead on, on all tracks
    (the fix for an accidental one-track cut).
 
 The UI shows group membership on each clip (a small coloured tag in the clip

@@ -255,7 +255,8 @@ describe("held modifiers", () => {
   test("holding Shift+Alt swaps Edit's Split item for its all-tracks alternate, and back", () => {
     const base = find(make(), "edit.split");
     assert.equal(base.keys, "B");
-    assert.equal(find(make({ held: { shift: true } }), "edit.split").id, "edit.split");
+    // Shift alone is the reverse of B: merge (owner, 2026-12-23).
+    assert.equal(find(make({ held: { shift: true } }), "edit.split").id, "edit.merge");
     const held = find(make({ held: { shift: true, alt: true } }), "edit.split");
     assert.equal(held.id, "edit.split_all");
     assert.equal(held.baseId, "edit.split");

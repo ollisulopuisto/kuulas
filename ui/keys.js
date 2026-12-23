@@ -200,6 +200,14 @@ function legacyMatches(binding, event) {
   return binding.key !== undefined && event.key === binding.key;
 }
 
+/** Shift+Up and Shift+Down select text in the transcript, so there only a key the user chose takes them. */
+const selectsText = (event) =>
+  (event.key === "ArrowUp" || event.key === "ArrowDown") &&
+  event.shiftKey &&
+  !event.altKey &&
+  !event.metaKey &&
+  !event.ctrlKey;
+
 const EVERYWHERE = new Set(["global", "text-field"]);
 
 /** The panels of the side column: they hold names, notes and lists, not the edit. */
@@ -272,9 +280,11 @@ export function createKeymap({
         event.target?.closest?.(".sidebar") && !SIDE_PANELS.has(panelContext)
           ? "side"
           : panelContext;
+      const selecting = context === "transcript" && selectsText(event);
       let idle = null;
       for (const entry of entries) {
         if (typing && entry.context !== "text-field") continue;
+        if (selecting && !entry.overridden) continue;
         const excluded = EXCLUDING[entry.context];
         if (excluded) {
           if (excluded.includes(context)) continue;

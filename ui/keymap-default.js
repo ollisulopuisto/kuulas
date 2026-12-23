@@ -2,7 +2,8 @@
 // Modifier rule (owner, 2026-12-20): Shift is the bigger version (a longer step, the whole track,
 // the reverse), Alt the finer or alternative one (10 ms, lift-cut that keeps the gap, loop, free
 // from sync), Shift+Alt the all-tracks one (split all B, close gap X, select to the end). Mod is
-// for app and file commands and aliases.
+// for app and file commands and aliases. Keys with Mod only that stay (owner, 2026-12-23): moving
+// and grouping clips, cut on this track, remove clips, the processed version.
 //   keys     the combos per platform (a string, a list of aliases, or null for no key).
 //            "Mod" is Cmd on a Mac and Ctrl elsewhere; see keys.js for the grammar.
 //   context  where it works: "global" (any panel, not while typing), "timeline",
@@ -60,7 +61,7 @@ export const CONTEXTS = [
 export const DEFAULT_KEYMAP = [
   {
     id: "sync.automatic",
-    keys: { mac: "Alt+Mod+Shift+F7", other: "Alt+Mod+Shift+F7" },
+    keys: { mac: ["Alt+R", "Alt+Mod+Shift+F7"], other: ["Alt+R", "Alt+Mod+Shift+F7"] },
     context: "global",
     labelKey: "cmd.sync.automatic",
   },
@@ -833,7 +834,7 @@ export const DEFAULT_KEYMAP = [
   },
   {
     id: "edit.merge",
-    keys: { mac: "Shift+Mod+M", other: "Shift+Mod+M" },
+    keys: { mac: ["Shift+B", "Shift+Mod+M"], other: ["Shift+B", "Shift+Mod+M"] },
     context: "global",
     labelKey: "cmd.edit.merge",
   },
@@ -1018,14 +1019,20 @@ export const DEFAULT_KEYMAP = [
   },
   {
     id: "clip.gain_up",
-    keys: { mac: "Shift+Mod+ArrowUp", other: "Shift+Mod+ArrowUp" },
+    keys: {
+      mac: ["Shift+ArrowUp", "Shift+Mod+ArrowUp"],
+      other: ["Shift+ArrowUp", "Shift+Mod+ArrowUp"],
+    },
     context: "global",
     labelKey: "cmd.clip.gain_up",
     repeat: true,
   },
   {
     id: "clip.gain_down",
-    keys: { mac: "Shift+Mod+ArrowDown", other: "Shift+Mod+ArrowDown" },
+    keys: {
+      mac: ["Shift+ArrowDown", "Shift+Mod+ArrowDown"],
+      other: ["Shift+ArrowDown", "Shift+Mod+ArrowDown"],
+    },
     context: "global",
     labelKey: "cmd.clip.gain_down",
     repeat: true,
@@ -1285,13 +1292,13 @@ export const DEFAULT_KEYMAP = [
   },
   {
     id: "sync.point1",
-    keys: { mac: "Alt+Mod+1", other: "Alt+Mod+1" },
+    keys: { mac: ["Alt+Y", "Alt+Mod+1"], other: ["Alt+Y", "Alt+Mod+1"] },
     context: "timeline",
     labelKey: "cmd.sync.point1",
   },
   {
     id: "sync.resync_end",
-    keys: { mac: "Shift+Alt+Mod+R", other: "Shift+Alt+Mod+R" },
+    keys: { mac: ["Shift+Alt+R", "Shift+Alt+Mod+R"], other: ["Shift+Alt+R", "Shift+Alt+Mod+R"] },
     context: "timeline",
     labelKey: "cmd.sync.resync_end",
   },
