@@ -5316,7 +5316,7 @@ function render(state, patch, previous = null) {
   transcript.update(current, patch);
 }
 
-// The Follow chip in the timeline corner (on = accent, off = dim) and, with Follow off and the
+// The Follow chip in the timeline corner (on is quiet, off = dim) and, with Follow off and the
 // playhead out of the view, the edge arrow with its time. Both bring the playhead back.
 function updateFollowChip(state) {
   const chip = $("follow-chip");

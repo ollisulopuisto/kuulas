@@ -22,6 +22,7 @@ import {
   resolveMove,
   targetTrackRow,
 } from "./clip-drag.js";
+import { clipMarks, explainedRanges, namesItself } from "./clip-marks.js";
 import { overLabel } from "./clip-overs.js";
 import { implicitPortions, implicitSilenceRanges } from "./clip-silence.js";
 import { averageWordFrames, layoutClipWords, wordStride, wordsRowTop } from "./clip-words.js";
@@ -223,6 +224,7 @@ export function createTimeline({
   let markerRenameInput = null;
   let hoverFade = null; // only the fade grip near the pointer
   let hoverEdge = null; // the trim edge under the pointer: its handle shows (drag-handle.js)
+  let hoverClip = null; // id of the clip under the pointer: its marks show (clip-marks.js)
   let altTargetClip = null; // clip targeted for direct mute with Alt held
   let lastPointerHit = null;
   let altKeyHeld = false;
@@ -1056,11 +1058,21 @@ export function createTimeline({
       if (missing) drawMissingMedia(left, y, w, h);
       if (clip.xfade_in) drawCrossfade(left, y, h, clip.xfade_in / state.zoom, colours.ink);
       if (clip.xfade_out) drawCrossfade(right, y, h, clip.xfade_out / state.zoom, colours.ink);
-      if (row.height >= 36) drawName(state, clip, left, y, w, colours, marked, laneInset(track.id));
+      const marks = clipMarks(clip, {
+        inHand: selected || clip.id === hoverClip,
+        namesItself: namesItself(state.project, track, clip),
+        syncShown: state.showSyncDrift === true,
+      });
+      if (row.height >= 36)
+        drawName(state, clip, { left, y, w }, colours, marks, {
+          marked,
+          inset: laneInset(track.id),
+        });
       if (wordsView && row.height >= WORDS_MIN_LANE)
         drawClipWords(state, track, clip, wordsView, { left, y, w, h }, colours);
-      // The gain line only where it says something: not 0 dB, an envelope, or selected.
-      if (row.height >= 40 && gainLineVisible(clip, selected || Object.hasOwn(clipOvers, clip.id)))
+      // The gain line on the clip in hand, where it says something (gain-drag.js). A clip over
+      // full scale keeps its own mark at rest.
+      if (row.height >= 40 && marks.gain && gainLineVisible(clip, selected))
         drawGain(state, track, clip, left, right, top, row.height);
       if (row.height >= 40)
         drawFadeHandles(
@@ -1253,9 +1265,11 @@ export function createTimeline({
   // left out where a real clip border is (drawn above, unchanged). silence-visuals.js
   // stretchEdges has the rules.
   function drawStretchEdges(state, track, top, rowHeight) {
-    const ranges = [...(track.gate ?? []), ...track.clips.flatMap(implicitSilenceRanges)].sort(
-      (a, b) => a[0] - b[0],
-    );
+    const ranges = explainedRanges(
+      [...(track.gate ?? []), ...track.clips.flatMap(implicitSilenceRanges)],
+      track.clips,
+      { hovered: hoverClip, selection: state.selection },
+    ).sort((a, b) => a[0] - b[0]);
     if (ranges.length === 0) return;
     const runs = gatePixelRuns(ranges, state.scroll, state.zoom, size.width, gateRuns);
     const clipEdges = track.clips.flatMap((clip) => [
@@ -1303,7 +1317,11 @@ export function createTimeline({
   const gateRuns = [];
   function drawGateLocks(state, track, row, top) {
     if (!track.gate?.length || row.height < 24) return;
-    const runs = gatePixelRuns(track.gate, state.scroll, state.zoom, size.width, gateRuns);
+    const shown = explainedRanges(track.gate, track.clips, {
+      hovered: hoverClip,
+      selection: state.selection,
+    });
+    const runs = gatePixelRuns(shown, state.scroll, state.zoom, size.width, gateRuns);
     if (runs.length === 0) return;
     const blocked = [];
     for (const clip of track.clips) {
@@ -1600,15 +1618,34 @@ export function createTimeline({
   // text; before it, the file mark when the track holds more than one file.
   // The label says what the clip is, by the width there is (labels.js):
   // nothing, the person, "Olli 3", "Olli 3 · 1:20–3:20", then the first words.
-  function drawName(state, clip, left, y, w, colours, marked, inset = 0) {
+  // Which of these show at rest: clip-marks.js.
+  function drawName(state, clip, { left, y, w }, colours, marks, { marked, inset = 0 }) {
     if (clip.group) drawGroupBadge(left, y, w, colours);
     drawSyncBadge(state, clip, left, y, w);
-    drawAnchorTag(state, clip, left, y, w, colours);
+    if (marks.anchor) drawAnchorTag(state, clip, left, y, w, colours);
     const media = state.project.media.find((item) => item.id === clip.media);
     if (!media || w < 30) return;
     // The collapsed header overlays the lane's left edge: labels start past it.
     let x = Math.max(left, inset) + 5;
     if (marked) x = drawFileMark(fileMark(media.sha256), x, y, colours.ink);
+    // The state icon comes before the name, so it stays put when the name appears: a crossed-out
+    // speaker on a muted clip, told apart from a stretch Auto-Silence closed (owner, 2026-10-24:
+    // they looked alike), and the open padlock on one that keeps the mic open.
+    if (marks.icon) {
+      const badges = clip.group || syncRowsOf(state).has(clip.id) ? 40 : 0;
+      const spot = openLockSpot({
+        after: x,
+        limit: Math.min(left + w, size.width) - EDGE_PX - badges,
+        iconPx: ICON_PX,
+        gap: 0,
+      });
+      if (spot !== null) {
+        const colour = marks.icon === "mute" ? colours.label : theme.gateOpen;
+        drawPadlock(marks.icon, spot, y + 3, colour);
+        x = spot + ICON_PX + 7;
+      }
+    }
+    if (!marks.name) return;
     overlay.font = `600 ${NAME_FONT_PX}px ${theme.font}`;
     overlay.textBaseline = "top";
     const visible = Math.min(left + w, size.width) - x;
@@ -1628,22 +1665,6 @@ export function createTimeline({
     overlay.fillStyle = colours.label;
     overlay.fillText(text, x, y + 3);
     overlay.restore();
-    // A clip that keeps the mic open: the open padlock after its name (the pair of the gate's
-    // closed one), clear of the right edge zone and the badges there.
-    // A muted clip carries a crossed-out speaker in the same place, so it is told apart from a
-    // stretch Auto-Silence closed (owner, 2026-10-24: they looked alike).
-    const stateIcon = clip.muted ? "mute" : clip.ungated ? "unlock" : null;
-    if (stateIcon) {
-      const badges = clip.group || syncRowsOf(state).has(clip.id) ? 40 : 0;
-      const spot = openLockSpot({
-        after: x + textWidth + 3,
-        limit: Math.min(left + w, size.width) - EDGE_PX - badges,
-        iconPx: ICON_PX,
-        gap: 4,
-      });
-      if (spot !== null)
-        drawPadlock(stateIcon, spot, y + 3, stateIcon === "mute" ? colours.label : theme.gateOpen);
-    }
   }
 
   // Words in the clips (WP69, clip-words.js). Nothing is looked up when the option is off, there
@@ -1954,9 +1975,10 @@ export function createTimeline({
     if (!flag) return;
     const x = Math.round(flag.x);
     const half = MARKER_FLAG_H / 2;
+    // Where the user left off is a note, not the control in use: no accent (owner, 2026-12-23).
     const top = RULER_HEIGHT - 2 * half - 2;
-    overlay.fillStyle = theme.accent;
-    overlay.strokeStyle = theme.accent;
+    overlay.fillStyle = theme.muted;
+    overlay.strokeStyle = theme.muted;
     overlay.lineWidth = 1;
     overlay.setLineDash([2, 2]);
     overlay.beginPath();
@@ -1978,7 +2000,7 @@ export function createTimeline({
     if (x + half + 3 + w < size.width) {
       overlay.fillStyle = theme.panel;
       overlay.fillRect(x + half + 1, 1, w + 4, RULER_HEIGHT - 3);
-      overlay.fillStyle = theme.accent;
+      overlay.fillStyle = theme.muted;
       overlay.fillText(label, x + half + 3, RULER_HEIGHT / 2 + 1);
     }
   }
@@ -2220,6 +2242,11 @@ export function createTimeline({
     if (!state.project) return;
     hoverGate(event);
     const hit = hitAt(event);
+    const nextHoverClip = hit.row?.kind === "track" ? (hit.clip?.id ?? null) : null;
+    if (nextHoverClip !== hoverClip) {
+      hoverClip = nextHoverClip;
+      requestOverlay();
+    }
     const nextHoverEdge = hoverTrimEdge(hit, Boolean(tweakSession));
     if (!sameHandle(nextHoverEdge, hoverEdge)) {
       hoverEdge = nextHoverEdge;
@@ -2289,6 +2316,10 @@ export function createTimeline({
     if (altTargetClip !== null) {
       altTargetClip = null;
       actions.hint?.("");
+      requestOverlay();
+    }
+    if (hoverClip !== null && !tweakSession) {
+      hoverClip = null;
       requestOverlay();
     }
     if (hoverFade !== null && !tweakSession) {

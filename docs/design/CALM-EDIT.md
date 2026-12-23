@@ -62,3 +62,31 @@ away while the pointer is down on the timeline, and goes when the selection does
 transcript already had such a bar over chosen words, so nothing was added there.
 
 On for a new user, off for the others; View > Show commands beside the selection switches it.
+
+## Marks on the clips
+
+Owner, 2026-12-23, of a real, heavily edited episode: it "looks more chaotic than it is". The layout and
+the waves were fine; the marks on the clips had been added one at a time, each for a good reason, and
+nobody had counted the sum. About 30 name labels repeated five track names, silence was said three or four
+ways at once, and the system's accent (orange on the owner's Mac) was in seven places.
+
+**The rule: at rest one state is said once.** What explains more is drawn on the clip in hand, the one
+pointed at or selected. It holds in every workspace and for every user: `ui/clip-marks.js`.
+
+| Mark | At rest | On the clip in hand |
+|---|---|---|
+| Name, take and source range | only a name of its own, or another person than the track's | yes |
+| Anchor tag | only while View shows the sync drift | yes |
+| Crossed-out speaker (muted) | yes: the user's own choice, else it looks like a closed stretch | yes |
+| Open padlock | no | yes |
+| Gain line and envelope | no: the wave already has the gain in it | yes |
+| Clipping mark | yes: something is wrong | yes |
+| Dashed ends and padlock of a closed stretch | no: the dimmed wave says it | pointed at, or the only one selected |
+| File mark, groups, fades, missing media | yes | yes |
+
+This changes two earlier decisions: that a closed stretch reads as its own piece at all times (2026-10-21)
+and that a changed gain always has its line.
+
+**The accent** is for Play, what is selected and what is being done now. A switch that is on by default
+(Follow, in the timeline's corner and in the transcript) has the plain pressed look, the count on
+Auto-Silence is grey, and the mark where the user left off is grey.

@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+- **A calmer timeline.** A clip no longer repeats its track's name. The name, the anchor tag, the open padlock, the gain line, and the padlock and dashed ends of a stretch Auto-Silence closed now show on the clip you point at or select. A muted clip still shows its speaker icon, and a clip with its own name still shows it.
+
+- **Less colour in the controls.** Follow, the number on Auto-Silence and the mark where you left off are now grey, so the accent colour is left for Play and for what is selected.
+
 ## [v26.12.23.1] - 2026-12-23
 
 - **Settings… is in the Kuulas menu on a Mac,** right under Check for Updates…, where every Mac app has it. It was in File. The key is the same: ⌘ and comma. In English it is now called Settings, not Preferences.

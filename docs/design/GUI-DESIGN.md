@@ -721,7 +721,7 @@ WP / planned.
 
 | # | Signal | Channel · meaning | Priority | At rest | Light | Dark | Non-colour twin | When shown | Keys | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | **speaker** | hue · identity | 0 (always) | shown | track/bus/label hues | track/bus/label hues | track name in the header and file name on the clip; the header swatch is a short pill | always | — | built |
+| 1 | **speaker** | hue · identity | 0 (always) | shown | track/bus/label hues | track/bus/label hues | track name in the header; on the clip only when it is another person's or has its own name; the header swatch is a short pill | always | — | built |
 | 2 | **file-zebra** | tone · identity | 0 (always) | shown | track/bus/label hues | track/bus/label hues | file mark chip and file name on each clip; a seam marks every change of file | neighbouring clips on one track come from different files | — | built |
 | 3 | **selected** | weight · selection | 0 (always) | shown | `#0b1114` | `#ffffff` | 2 px outline (shape), plus the inspector shows the clip | the clip is selected | click, Tab, Mod+A | built |
 | 4 | **placeholder** | dash · reality | 0 (always) | shown | `#263036` | `#aab4b9` | dashed outline, no waveform, the script text in italics inside | narration placeholder (WP43) | T | prototype |
@@ -758,6 +758,11 @@ WP / planned.
 **At most three ranked signals per clip.** `pickSignals(active)` keeps every
 "always" signal, then the three highest-priority others; the rest collapse
 into a "+N" badge listing them on hover. The gallery screen shows it.
+
+**At rest one state is said once** (owner, 2026-12-23). "Always" means never dropped, not drawn on
+every clip at all times. The clip's name, the anchor tag, the open padlock, the gain line and the
+ends and padlock of closed stretches are drawn on the clip pointed at or selected
+(`ui/clip-marks.js`; the rules and why: `CALM-EDIT.md`, "Marks on the clips").
 
 ### 5.3 Several recordings on one track (owner, 17.10.2026)
 
@@ -1442,8 +1447,9 @@ editor.
 
 ### 18.1 Informative clip labels
 
-A clip shows what it is, not just "olli3.wav" (`labels.js`, tested; the editor
-draws it today):
+A clip shows what it is, not just "olli3.wav" (`labels.js`, tested). Since 2026-12-23 the label is
+drawn while the clip is pointed at or selected; at rest only a clip with its own name, or with another
+person than its track's, shows one (`clip-marks.js`):
 
 | Width of the clip | Label (default template) | Example |
 |---|---|---|

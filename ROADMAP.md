@@ -178,7 +178,8 @@ sizes: `docs/PLAN.md`, section "Triage".
 - **A calm Editointi (owner, 2026-12-22; WP91, `docs/design/CALM-EDIT.md`):** the very basic buttons are there in every
   workspace above the switch, at most four of the workspace's own below it, and the side panel starts closed in
   Editointi. For new users; others keep their screen. The selection's own commands
-  are in a small bar beside it. Built, not yet seen on a Mac.
+  are in a small bar beside it. Since 2026-12-23 the clips carry fewer marks at rest, for everyone. Built, not yet
+  seen on a Mac.
 - **A docked toolbar for discovery (owner, 2026-10-26; WP86, `docs/design/TOOLBAR.md`):** a rail left of the tracks, ten buttons to start, icon or icon and text per user. Buttons never move unless the user moves them; the user can pin any menu command. Built 2026-10-26 (drag to reorder, count badge, search, use hint); not yet tried in a real build.
 - **What an edit touches (owner, 2026-10-19; WP83):** sync is knowledge only and never moves anything; groups (Cmd+G) are what moves clips together; range operations act on a rectangle of time and tracks (keyboard default all tracks, mouse drag one lane, track headers override, a visible mode switch, unaffected tracks dimmed, the old E toggle retired). Edge drags overwrite neighbours by default (Alt stops at the neighbour). Not built yet.
 - **Slow hold-to-play scrubbing (owner, 2026-10-19):** Shift+J / Shift+L play slowly (default 0.5x, backward / forward) and ONLY while the key is held; release stops at once. This is a different mechanism from the J K L shuttle (which keeps playing). Shift+J / Shift+L stop being the fast-listening speed nudges; those move to `,` (slower) and `-` (faster), `.` stays the fast-listening switch. Not built yet.
