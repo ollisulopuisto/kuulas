@@ -47,7 +47,11 @@ end run
 """
 
 
-def run(*args: str) -> bytes:
+#: LZMA on the whole programme takes minutes on a CI Mac, where zlib took one.
+COMPRESS_SECONDS = 1800
+
+
+def run(*args: str, timeout: int = 600) -> bytes:
     executables = {
         "hdiutil": "/usr/bin/hdiutil",
         "osascript": "/usr/bin/osascript",
@@ -55,7 +59,7 @@ def run(*args: str) -> bytes:
     }
     command = [executables[args[0]], *args[1:]]
     # Fixed system executable, owned flags and paths, never a shell command.
-    return subprocess.check_output(command, stderr=subprocess.STDOUT, timeout=600)  # noqa: S603
+    return subprocess.check_output(command, stderr=subprocess.STDOUT, timeout=timeout)  # noqa: S603
 
 
 #: "hdiutil detach" answers 16 (resource busy) while Finder or Spotlight still holds the
@@ -161,11 +165,12 @@ def restyle(image: Path, app_name: str, background: Path) -> None:
                     "convert",
                     str(writable),
                     "-format",
-                    "UDZO",
-                    "-imagekey",
-                    "zlib-level=9",
+                    # LZMA: about 30 % smaller than zlib (measured 2026-12-24). Opens
+                    # from macOS 10.15; the app itself needs a newer one.
+                    "ULMO",
                     "-o",
                     str(final),
+                    timeout=COMPRESS_SECONDS,
                 ).decode()
             )
             print(run("hdiutil", "verify", str(final)).decode())

@@ -111,6 +111,31 @@ def check_meter() -> str:
     return f"{value:.1f} LUFS for a 440 Hz sine at 0.1"
 
 
+def check_speech() -> str:
+    """Whisper's speech detector and the word aligner's step run, not only import: their
+    libraries are slimmed for the app (scripts/slim_bundle.py), and a part missing from
+    one shows only when it is used. No model is downloaded."""
+    if not _in_bundle():
+        return "not bundled (running from source: the engines are optional)"
+    import numpy as np  # noqa: PLC0415
+    import torch  # noqa: PLC0415
+    from faster_whisper.vad import get_speech_timestamps  # noqa: PLC0415
+    from torchaudio.functional import forced_align  # noqa: PLC0415
+
+    found = get_speech_timestamps(np.zeros(16000, dtype=np.float32))
+    if found:
+        problem = f"the detector heard speech in silence: {found}"
+        raise SelftestError(problem)
+    layer = torch.nn.TransformerEncoderLayer(8, 2, batch_first=True).eval()
+    with torch.inference_mode():
+        scores = torch.log_softmax(layer(torch.zeros(1, 20, 8)), dim=-1)
+        path, _ = forced_align(scores, torch.tensor([[1, 2, 3]]), blank=0)
+    if path.shape != (1, 20):
+        problem = f"the aligner gave {tuple(path.shape)}"
+        raise SelftestError(problem)
+    return "speech detector and aligner run"
+
+
 def check_recorder() -> str:
     """The recorder (WP12a) starts from this installation as its own process and records
     one second from its fake source (no microphone, no permission prompt): proof that the
@@ -283,8 +308,9 @@ def check_automixer() -> str:
 
 #: In the order they run; each is the function ``check_<name>`` in this module, looked
 #: up when it runs (so a test can replace one).
-CHECKS = ("build", "libraries", "ffmpeg", "ui", "server", "meter", "recorder", "worker",
-          "analysis_worker", "automixer", "tools", "model_tls", "updater", "mac_menus")
+CHECKS = ("build", "libraries", "ffmpeg", "ui", "server", "meter", "speech", "recorder",
+          "worker", "analysis_worker", "automixer", "tools", "model_tls", "updater",
+          "mac_menus")
 
 
 def check_updater() -> str:

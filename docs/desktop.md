@@ -194,6 +194,20 @@ Briefcase cache is there too (`BRIEFCASE_HOME`), so `rm -rf build` frees all of 
 Measured 2026-10-19 on an M1 Max: the app is 556 MB (scipy 96, llvmlite 125, ffmpeg and
 ffprobe 126, Python 93, numpy 39, numba 14), the dmg 165 MB.
 
+**Size (2026-12-24).** With local transcription inside (torch, onnxruntime, PyAV) the app had
+grown to 1166 MB and the dmg to 340 MB. Two things bring it down, neither of which takes a
+function away:
+
+- `restyle.py` compresses the dmg with LZMA (`ULMO`) instead of zlib: about 240 MB.
+- `slim_bundle.py` takes out, before signing, what no running code reads: C++ headers, the
+  packages' own test suites, type stubs, `protoc`, a second copy of onnxruntime, Python's
+  `test` folder, and the private symbol names of four big libraries: about 210 MB, and about
+  300 MB less on disk.
+
+`--selftest` runs the speech detector and an alignment step, so a build that lost something
+it needs stops. What is left, compressed: torch about 36 MB, llvmlite 26, ffmpeg 21, ffprobe 21
+(the same static library twice), scipy 17, PyAV 16, Python 13, uv 10.
+
 - **Entry point.** `python -m kuulas` (`bundle.py`): the log goes to
   `~/Library/Logs/Kuulas/kuulas.log` (1 MB, 3 kept; also stdout, stderr and
   `faulthandler`), the bundled `bin` is first on `PATH`, `NUMBA_CACHE_DIR` is

@@ -9,7 +9,8 @@
 #   2. builds the wheels of speechmix, nhsx, silencelearn and the automixer app from the
 #      podcast repo's origin/main
 #      (build_wheels.sh) and fetches static ffmpeg and ffprobe (fetch_ffmpeg.sh),
-#   3. stages a Briefcase project (stage_bundle.py), creates and builds Kuulas.app,
+#   3. stages a Briefcase project (stage_bundle.py), creates Kuulas.app, takes out what it
+#      never uses (slim_bundle.py) and builds it,
 #   4. runs `Kuulas.app --selftest` (headless: libraries, ffmpeg, UI files, a project,
 #      the server, the loudness meter, the recorder, and the transcription worker started
 #      as the editor starts it, which must run a no-op job to "completed", and the bundled
@@ -86,6 +87,8 @@ briefcase() { (cd "$work/stage" && uvx --python 3.13 --from "$BRIEFCASE" briefca
 echo "== briefcase create"
 briefcase create macOS app
 app="$work/stage/build/kuulas/macos/app/Kuulas.app"
+echo "== slim"
+python3 "$here/scripts/slim_bundle.py" "$app"
 # Before `build`, which signs the app: anything added later would break the signature.
 mkdir -p "$app/Contents/Resources/bin"
 cp "$work/ffmpeg/ffmpeg" "$work/ffmpeg/ffprobe" "$app/Contents/Resources/bin/"
