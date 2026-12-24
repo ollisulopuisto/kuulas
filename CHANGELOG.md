@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [v26.12.24.1] - 2026-12-24
+
 - **Find uhms from the audio.** Text > Cut candidates > Find uhms from audio, or the button in the Cut candidates panel, listens to each speaker's recording and lists the uhms as cut candidates, also those the transcript left out. Nothing is cut until you accept it. An uhm that several mics picked up is listed once, on the mic where it is loudest, and the edges of each cut move to a quieter point but never into a word. A recording is listened to once; after that the uhms stay in the list when you find candidates again. Music tracks are skipped. The first use asks before it downloads a model (2.3 GB, 1.2 GB on disk). The audio stays on the computer. Apple silicon Macs only. Tried on 20 minutes of Finnish: 41 candidates in 44 seconds. How many uhms it misses has not been measured.
 
 - **Every take can be put back.** The Material tab now also lists takes that never reached the project, and shows where each take was recorded. **Put the take back** returns it to that place, every microphone together, on new tracks: nothing on the timeline is replaced, and it is one step to undo.
