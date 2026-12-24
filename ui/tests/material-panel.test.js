@@ -36,6 +36,8 @@ class FakeNode {
     this.listeners[type] = [...(this.listeners[type] ?? []), fn];
   }
 
+  focus() {}
+
   click() {
     for (const fn of this.listeners.click ?? []) fn({});
   }
@@ -83,6 +85,8 @@ beforeEach(() => {
       copy: record("copy"),
       place: record("place"),
       restore: record("restore"),
+      retry: record("retry"),
+      import: record("import"),
     },
   });
 });
@@ -149,12 +153,49 @@ describe("the Material tab", () => {
     assert.equal(byAction("copy")[0].disabled, true);
   });
 
-  test("nothing loaded, an empty project and no match each say so", () => {
-    panel.update(state({ material: null }));
-    assert.ok(root.all().some((n) => n.textContent === "ui.material.loading"));
-    panel.update(state({ material: { status: "ok", rows: [] } }));
-    assert.ok(root.all().some((n) => n.textContent === "ui.material.empty"));
-    panel.update(state({ materialText: "zzz" }));
-    assert.ok(root.all().some((n) => n.textContent === "ui.material.no_match"));
+  const says = (key) => root.all().some((node) => node.textContent.startsWith(key));
+
+  test("each reason for an empty list has its own text and its own way out", () => {
+    const rows = [row("a", "used")];
+    const material = { status: "ok", rows };
+    const cases = [
+      [{ material: null }, "ui.material.loading", null],
+      [{ material: null, materialFailed: true }, "ui.material.failed", ["retry"]],
+      [{ material: { status: "ok", rows: [] } }, "ui.material.empty", ["import"]],
+      [{ material, materialText: "zzz" }, "ui.material.no_match", ["text", ""]],
+      [{ material, materialFilter: "unused" }, "ui.material.none.unused", ["filter", "all"]],
+      [{ material, materialFilter: "takes" }, "ui.material.none.takes", ["filter", "all"]],
+      [
+        { material: { status: "ok", rows: [row("b", "unused")] }, materialFilter: "timeline" },
+        "ui.material.none.timeline",
+        ["filter", "all"],
+      ],
+      // With both on, the search is the reason named.
+      [
+        { material, materialFilter: "unused", materialText: "zzz" },
+        "ui.material.no_match",
+        ["text", ""],
+      ],
+    ];
+    const texts = new Set(cases.map(([, key]) => key));
+    for (const [extra, key, call] of cases) {
+      panel.update(state(extra));
+      for (const other of texts) assert.equal(says(other), other === key, `${key}: ${other}`);
+      calls.length = 0;
+      const ways = byAction("way-out");
+      assert.equal(ways.length, call ? 1 : 0, key);
+      ways[0]?.click();
+      assert.deepEqual(calls, call ? [call] : [], key);
+    }
+  });
+
+  test("a list that could not be read again stays, and says so", () => {
+    panel.update(state({ materialFailed: true }));
+    assert.equal(byAction("copy").length, 2);
+    assert.ok(says("ui.material.failed"));
+    byAction("way-out")[0].click();
+    assert.deepEqual(calls, [["retry"]]);
+    panel.update(state());
+    assert.ok(!says("ui.material.failed"));
   });
 });
