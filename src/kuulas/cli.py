@@ -214,11 +214,12 @@ def open_project(folder: str, port: int = 0, browser: bool = True) -> int:
         ctl_discovery.write(folder, sock.getsockname()[1], token, os.getpid())
         server = uvicorn.Server(uvicorn_config(
             create_app(session, engine, recorder=recorder, ctl_token=token), sock))
-        url = window_key.address(url, token)
-        print(t("cli.open.serving", path=folder, url=url))
+        # The file sends the browser on to the address with the secret, which is not
+        # printed: output ends up in logs.
+        page = cleanup.enter_context(
+            window_key.opener(window_key.address(url, token)))
+        print(t("cli.open.serving", path=folder, url=page))
         if browser:
-            page = cleanup.enter_context(window_key.opener(url))
-
             # Once the server accepts connections, not before: the first
             # request must not meet a closed port.
             def later() -> None:

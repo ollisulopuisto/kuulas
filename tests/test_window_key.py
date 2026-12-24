@@ -137,3 +137,18 @@ def test_the_browser_is_opened_through_a_private_file(tmp_path, monkeypatch):
     assert key[1] not in seen["url"]
     assert seen["mode"] == 0o600
     assert not seen["path"].exists()  # gone with the server
+
+
+def test_the_terminal_shows_an_address_without_the_secret(tmp_path, monkeypatch, capsys):
+    """What a program prints ends up in logs. The printed file still opens the project."""
+    seen = {}
+
+    def fake_run(self, sockets=None):
+        seen["out"] = capsys.readouterr().out
+        page = re.search(r"file://(\S+/open\.html)", seen["out"])
+        seen["text"] = Path(page[1]).read_text(encoding="utf-8")
+
+    monkeypatch.setattr(uvicorn.Server, "run", fake_run)
+    assert cli.main(["open", str(tmp_path / "New.kuulas"), "--no-browser"]) == 0
+    key = re.search(r"\?key=([\w-]+)", seen["text"])[1]
+    assert key not in seen["out"]

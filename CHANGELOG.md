@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-- **Another account on the same computer cannot reach an open project.** Kuulas's window and `kuulas ctl` now show a secret that only your account can read, for reading as well as for changes. An address copied from the window no longer opens in another browser. `kuulas open` still opens your browser itself, and prints an address that works.
+- **Another account on the same computer cannot reach an open project.** Kuulas's window and `kuulas ctl` now show a secret that only your account can read, for reading as well as for changes. An address copied from the window no longer opens in another browser. `kuulas open` still opens your browser itself, and prints the address of a private file that opens the project.
 
 - **Orukeet is installed only as checked files.** The local transcription engine and every package it needs now have a fixed version and a checksum, and a file that does not match is refused. The first install or live transcription after the update may fetch some packages again. An installed model stays as it is.
 
