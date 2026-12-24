@@ -39,7 +39,7 @@ def _same(secret: str, given: str) -> bool:
 
 
 def _window_pass(secret: str) -> str:
-    """What the cookie holds: made from the secret, but no use as the header or the key."""
+    """What the cookie holds: made from the secret, but useless as header or key."""
     return hmac.new(secret.encode(), b"kuulas window", hashlib.sha256).hexdigest()
 
 
