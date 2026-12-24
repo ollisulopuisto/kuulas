@@ -273,10 +273,7 @@ def test_default_command_uses_the_sibling_podcast_checkout(tmp_path):
 
 def test_default_command_uses_the_public_tool_without_a_sibling_checkout(tmp_path):
     assert ct.default_command(tmp_path) == [
-        "uvx", "--python", "3.13",
-        "--from",
-        ct._REMOTE_SOURCE,
-        "colab-transcribe"]
+        "uv", "run", "--frozen", "--script", str(ct.TOOL)]
 
 
 def test_stored_default_command_upgrades_the_quiet_probe_revision(tmp_path):
@@ -287,9 +284,7 @@ def test_stored_default_command_upgrades_the_quiet_probe_revision(tmp_path):
         "colab-transcribe",
     ]
     got = ct.resolve_settings({"command": old})["command"]
-    expected = list(old)
-    expected[expected.index("--from") + 1] = ct._REMOTE_SOURCE
-    assert got == expected
+    assert got == ct.default_command(tmp_path)
 
 
 def test_stored_default_command_upgrades_the_pre_heartbeat_pin(tmp_path):
@@ -327,10 +322,22 @@ def test_stored_default_command_upgrades_the_large_upload_revision(tmp_path):
         "colab-transcribe",
     ]
 
-    expected = list(old)
-    expected[expected.index("--from") + 1] = ct.default_command(tmp_path)[4]
     got = ct.resolve_settings({"command": old})["command"]
-    assert got == ct._without_overrides(expected)
+    assert got == ct.default_command(tmp_path)
+
+
+def test_the_stored_default_of_the_last_release_runs_from_the_lock_file(tmp_path):
+    old = ["uvx", "--python", "3.13", "--from", ct._REMOTE_SOURCE, "colab-transcribe"]
+    assert ct.resolve_settings({"command": old})["command"] == ct.default_command(
+        tmp_path)
+
+
+def test_a_stored_default_follows_the_app_when_it_moves(tmp_path):
+    """The settings dialog stores the whole command, and with it where the app was."""
+    old = ["uv", "run", "--frozen", "--script",
+           "/Volumes/Kuulas/Kuulas.app/Contents/Resources/app/kuulas/" + ct.TOOL.name]
+    assert ct.resolve_settings({"command": old})["command"] == ct.default_command(
+        tmp_path)
 
 
 def test_stored_command_drops_the_retired_overrides_file(tmp_path):
