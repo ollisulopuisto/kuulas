@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-- **A finished MP3, M4A or FLAC from the automixer, with chapters in it.** Mix with the automixer can also make the file you publish. The chapters from the Markers tab go into it, and it is opened and checked before you get it. If something is wrong, the message says what, and the WAV is there either way. The choice appears when the installed automixer can do this; a coming version will.
+- **A finished MP3, M4A or FLAC from the automixer, with chapters in it.** Mix with the automixer can also make the file you publish. The chapters from the Markers tab go into it, and it is opened and checked before you get it. If something is wrong, the message says what, and the WAV is there either way. The automixer in the app can do this. If you use one of your own, the choice appears once it is new enough.
 
 - **A project with a link that leads out of its folder is not opened.** Such a link in a project someone sent could make Kuulas write or tidy up in another folder of yours. The message names the link. A project folder you reach through a link of your own, such as one in Dropbox, opens as before.
 

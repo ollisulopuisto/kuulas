@@ -136,6 +136,19 @@ def test_a_chapter_that_cannot_be_written_is_named_by_its_time(marks, key):
     assert e.value.params["time"] == "00:01:01"
 
 
+def test_times_are_judged_in_the_milliseconds_the_file_holds():
+    # The automixer refuses the whole run for a chapter at the end, or two at one time;
+    # the times it gets are rounded, so that is what has to be compared.
+    end = 10 * RATE
+    marks = [Marker(id="a", start=0, name="Alku", kind="chapter"),
+             Marker(id="b", start=end - 10, name="Loppu", kind="chapter")]
+    assert automix_delivery.chapters(marks, RATE, 0, end) == [(0, "Alku")]
+    marks[1] = Marker(id="b", start=10, name="Heti", kind="chapter")
+    with pytest.raises(KuulasError) as e:
+        automix_delivery.chapters(marks, RATE, 0, end)
+    assert e.value.key == "error.automix.chapter_twice"
+
+
 # -- what a run asks for ------------------------------------------------------
 
 
