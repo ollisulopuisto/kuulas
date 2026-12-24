@@ -18,7 +18,8 @@ ORUKEET_WHEEL = (
     "orukeet-0.1.1-py3-none-any.whl"
 )
 ORUKEET_TORCH = "torch==2.8.0"
-ORUKEET_TORCHAUDIO = "torchaudio==2.8.0"
+#: Runs Orukeet's installer with the packages and checksums in its own lock file.
+INSTALLER = Path(__file__).with_name("orukeet_install_worker.py")
 SOURCE = "https://github.com/Oruk-AI/orukeet"
 _LOCK = threading.Lock()
 
@@ -74,9 +75,7 @@ def install_command() -> list[str]:
     receipt = installation_file()
     args = ["install", "--device", "auto", "--cache", str(receipt.parent),
             "--output", str(receipt)]
-    return ["uv", "run", "--no-project", "--with", ORUKEET_WHEEL,
-            "--with", ORUKEET_TORCH, "--with", ORUKEET_TORCHAUDIO,
-            "orukeet", *args]
+    return ["uv", "run", "--frozen", "--script", str(INSTALLER), *args]
 
 
 class _Cancel:

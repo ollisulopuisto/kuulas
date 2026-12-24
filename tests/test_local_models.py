@@ -63,16 +63,13 @@ def test_invalid_or_stale_receipt_is_not_ready(setup, contents):
     assert not local_models.status()["ready"]
 
 
-def test_install_command_uses_isolated_environment_and_pinned_sdk(setup):
+def test_install_command_runs_the_locked_installer(setup):
     _, receipt = setup
-    command = local_models.install_command()
-    assert command[:3] == ["uv", "run", "--no-project"]
-    with_args = [command[i + 1] for i, arg in enumerate(command[:-1]) if arg == "--with"]
-    assert local_models.ORUKEET_WHEEL in with_args
-    assert local_models.ORUKEET_TORCH in with_args
-    assert local_models.ORUKEET_TORCHAUDIO in with_args
-    assert command[-8:] == ["orukeet", "install", "--device", "auto", "--cache",
-                            str(receipt.parent), "--output", str(receipt)]
+    # The versions and checksums are checked in test_orukeet_locks.py.
+    assert local_models.install_command() == [
+        "uv", "run", "--frozen", "--script", str(local_models.INSTALLER),
+        "install", "--device", "auto", "--cache", str(receipt.parent),
+        "--output", str(receipt)]
 
 
 def test_install_runs_sdk_installer_and_returns_only_after_files_exist(
@@ -93,8 +90,7 @@ def test_install_runs_sdk_installer_and_returns_only_after_files_exist(
     monkeypatch.setattr(local_models, "run_process", run)
     result = local_models.install(lambda *args: reports.append(args))
     assert result["ready"]
-    assert ["orukeet", "install"] in [calls[0][i:i + 2]
-                                       for i in range(len(calls[0]) - 1)]
+    assert calls == [local_models.install_command()]
     assert reports[-1][0] == 1.0
 
 

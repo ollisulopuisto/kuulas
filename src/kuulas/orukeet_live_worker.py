@@ -1,6 +1,14 @@
+# /// script
+# requires-python = ">=3.12,<3.14"
+# dependencies = [
+#   "orukeet @ https://github.com/Oruk-AI/orukeet/releases/download/v0.1.1/orukeet-0.1.1-py3-none-any.whl",
+#   "av",
+# ]
+# ///
 """Kuulas's warm Orukeet worker for live takes: one load, many chunks.
 
-Standalone on purpose (only stdlib + the pinned orukeet wheel): the factory
+Standalone on purpose (only stdlib + the pinned orukeet wheel; versions and checksums in
+``orukeet_live_worker.py.lock``, renewed with ``uv lock --script``): the factory
 runs this file by path in an environment that has orukeet, so it must not
 import kuulas. Same JSON-lines protocol as orukeet.worker, two differences:
 ``transcribe`` takes the audio's sample rate and returns the engine's native

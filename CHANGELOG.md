@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Orukeet is installed only as checked files.** The local transcription engine and every package it needs now have a fixed version and a checksum, and a file that does not match is refused. The first install or live transcription after the update may fetch some packages again. An installed model stays as it is.
+
 ## [v26.12.24.1] - 2026-12-24
 
 - **Find uhms from the audio.** Text > Cut candidates > Find uhms from audio, or the button in the Cut candidates panel, listens to each speaker's recording and lists the uhms as cut candidates, also those the transcript left out. Nothing is cut until you accept it. An uhm that several mics picked up is listed once, on the mic where it is loudest, and the edges of each cut move to a quieter point but never into a word. A recording is listened to once; after that the uhms stay in the list when you find candidates again. Music tracks are skipped. The first use asks before it downloads a model (2.3 GB, 1.2 GB on disk). The audio stays on the computer. Apple silicon Macs only. Tried on 20 minutes of Finnish: 41 candidates in 44 seconds. How many uhms it misses has not been measured.

@@ -27,7 +27,7 @@ on:
       - "!v*-test.*"
 
 permissions:
-  contents: write   # the release step needs it; nothing else is written
+  contents: read   # only the two jobs that make a release may write
 
 jobs:
   # The whole macOS test suite, against the podcast revision that gets packaged, must pass
@@ -48,13 +48,15 @@ jobs:
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.draft_release) }}
     runs-on: macos-15
     timeout-minutes: 60
+    permissions:
+      contents: write   # the release step on a version tag
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kuulas
       # speechmix, nhsx, silencelearn and the automixer come from the podcast repo (public): wheels built from a
       # clean checkout of main (build_wheels.sh reads PODCAST_SRC, never edits it).
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
           ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b
@@ -88,7 +90,7 @@ jobs:
       # failed the build. fetch_ffmpeg.sh keeps a copy of the last good download in this
       # cache folder and uses it when the download fails; a fresh download is saved below.
       - name: Restore the cached ffmpeg
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ffmpeg-cache
           key: ffmpeg-macos-arm64-${{ github.run_id }}
@@ -146,7 +148,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/ffmpeg-cache/.fresh" ]; then echo "fresh=true" >> "$GITHUB_OUTPUT"; fi
       - name: Save the fresh ffmpeg for the next build
         if: always() && steps.ffmpeg.outputs.fresh == 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/ffmpeg-cache
           key: ffmpeg-macos-arm64-${{ github.run_id }}
@@ -161,7 +163,7 @@ jobs:
           ls -la "$RUNNER_TEMP/dist"
           (cd "$RUNNER_TEMP/dist" && shasum -a 256 ./*.dmg | sed 's|  ./|  |' > SHA256.txt && shasum -a 256 -c SHA256.txt)
           cat "$RUNNER_TEMP/dist/SHA256.txt"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Kuulas-dmg
           path: ${{ runner.temp }}/dist/*
@@ -182,6 +184,8 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.draft_release }}
     runs-on: macos-15
     timeout-minutes: 60
+    permissions:
+      contents: write   # the draft release
     steps:
     - name: Resolve latest merged main
       id: source
@@ -198,11 +202,11 @@ jobs:
         fi
         echo "sha=$SHA" >> "$GITHUB_OUTPUT"
         echo "BUILD_SHA=$SHA" >> "$GITHUB_ENV"
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         path: kuulas
         ref: ${{ steps.source.outputs.sha }}
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: ollisulopuisto/podcast
         ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b

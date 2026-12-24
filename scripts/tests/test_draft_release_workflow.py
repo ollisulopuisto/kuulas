@@ -383,5 +383,28 @@ class AptInstallTests(unittest.TestCase):
         require(log.count("apt-get update") == 3)
 
 
+class PinnedActionsTest(unittest.TestCase):
+    """An action by a movable tag is whatever its owner, or a thief, points the tag at."""
+
+    def test_every_action_is_an_exact_commit_with_its_version_beside_it(self):
+        files = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+        require(files)
+        loose = [
+            f"{path.name}: {line.strip()}"
+            for path in files
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if re.match(r"\s*(- )?uses:", line) and "uses: ./" not in line
+            and not re.search(r"@[0-9a-f]{40} # v\d+\.\d+\.\d+$", line)
+        ]
+        require(not loose)
+
+    def test_only_the_jobs_that_make_a_release_may_write(self):
+        workflow = yaml.safe_load(
+            (ROOT / ".github" / "workflows" / "dmg.yml").read_text(encoding="utf-8"))
+        require(workflow["permissions"] == {"contents": "read"})
+        writers = {name for name, job in workflow["jobs"].items() if "permissions" in job}
+        require(writers == {"dmg", "draft-release"})
+
+
 if __name__ == "__main__":
     unittest.main()

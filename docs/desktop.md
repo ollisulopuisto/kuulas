@@ -158,7 +158,7 @@ Things the spike found that shape the build:
   `ffmpeg`. A double-clicked app has a minimal `PATH` (no Homebrew), so a tester's Mac
   would fail on exactly the common files. `scripts/fetch_ffmpeg.sh <folder>` fetches
   static arm64 `ffmpeg` and `ffprobe` (132 MB together, compress to about 50 MB in the
-  dmg); the app puts its own `Resources/bin` first on `PATH` (speechmix's
+  dmg), a fixed version checked against `scripts/ffmpeg.sha256`; the app puts its own `Resources/bin` first on `PATH` (speechmix's
   `get_binary_path` only looks at `PATH` outside PyInstaller).
 - **Licence of the bundled ffmpeg.** The builds are from <https://ffmpeg.martin-riedl.de>
   (release builds, `--enable-gpl --enable-version3`, so GPLv3; they include libmp3lame,

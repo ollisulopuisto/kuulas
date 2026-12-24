@@ -48,16 +48,16 @@ jobs:
       run:
         working-directory: kuulas
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kuulas
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
           ref: ${{ inputs.podcast_ref }}
           path: podcast
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       # Audio decoding and the export tests need ffmpeg and libsndfile/PortAudio.
@@ -70,8 +70,10 @@ jobs:
       # so it is left out when the caller pins an older podcast revision (the dmg build): it
       # would fail for a reason that has nothing to do with what gets packaged.
       - name: Python tests
-        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }} --kuulas-subset=${{ inputs.subset }} ${{ inputs.podcast_ref != '' && '--ignore=tests/test_colab_protocol.py' || '' }}
-      - uses: actions/upload-artifact@v7
+        env:
+          SUBSET: ${{ inputs.subset }}
+        run: uv run pytest -q --durations=30 --durations-min=0.1 --junitxml=test-results/pytest.xml --kuulas-shard=${{ matrix.shard }}/${{ strategy.job-total }} --kuulas-subset="$SUBSET" ${{ inputs.podcast_ref != '' && '--ignore=tests/test_colab_protocol.py' || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && inputs.upload_reports != false
         with:
           name: pytest-report-macos-latest-${{ inputs.subset || 'full' }}-${{ matrix.shard }}
