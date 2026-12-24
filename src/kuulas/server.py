@@ -541,7 +541,17 @@ def create_app(session, engine, *, language: str | None = None,
             # Defensive headers: prevent clickjacking / MIME-sniffing
             res.headers["X-Frame-Options"] = "DENY"
             res.headers["X-Content-Type-Options"] = "nosniff"
-            res.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+            res.headers["Content-Security-Policy"] = (
+                "default-src 'self'; "
+                # pywebview calls eval for the window's messages. Inline scripts and
+                # scripts from elsewhere stay out.
+                "script-src 'self' 'unsafe-eval'; "
+                "style-src 'self' 'unsafe-inline'; "
+                "img-src 'self' data: blob:; "
+                # In full: older WebKit does not count ws: as 'self'.
+                f"connect-src 'self' ws://{request.url.netloc}; "
+                "object-src 'none'; base-uri 'none'; form-action 'self'; "
+                "frame-ancestors 'none'")
             return res
 
         # Validate Host header against local loopback interfaces and test server
