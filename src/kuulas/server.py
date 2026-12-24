@@ -482,14 +482,17 @@ def meter_message(levels: dict) -> dict:
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "testserver"})
 
 
-def _local_origin(origin: str) -> bool:
-    """Is the Origin header a page served by this machine's own loopback address?"""
+def _own_origin(origin: str, host: str | None) -> bool:
+    """Is the Origin header this server's own page? Its address must be the one the
+    request was sent to, port included: another program's page on this computer
+    (``http://localhost:3000``) is another site."""
     from urllib.parse import urlsplit  # noqa: PLC0415 - only the check needs it
     try:
-        host = (urlsplit(origin).hostname or "").lower()
+        found = urlsplit(origin)
+        return (found.scheme == "http" and (found.hostname or "") in _LOCAL_HOSTS
+                and found.netloc.lower() == (host or "").lower())
     except ValueError:
         return False
-    return host in _LOCAL_HOSTS
 
 
 def create_app(session, engine, *, language: str | None = None,
@@ -548,7 +551,7 @@ def create_app(session, engine, *, language: str | None = None,
         # server: browsers send Origin on cross-site requests. Calls without Origin (the
         # app's own same-origin reads, curl, `kuulas ctl`, tests) pass.
         origin = request.headers.get("origin")
-        if origin is not None and not _local_origin(origin):
+        if origin is not None and not _own_origin(origin, request.headers.get("host")):
             return secure(JSONResponse(
                 error_body("error.server.bad_request", detail="Invalid Origin header"),
                 status_code=403,
@@ -2035,7 +2038,7 @@ def create_app(session, engine, *, language: str | None = None,
             await ws.close(code=1008)
             return
         origin = ws.headers.get("origin")
-        if origin is not None and not _local_origin(origin):
+        if origin is not None and not _own_origin(origin, ws.headers.get("host")):
             await ws.close(code=1008)
             return
 

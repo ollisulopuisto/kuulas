@@ -87,6 +87,10 @@ The repo is **public** (since 2026-10-19), and unsigned `.dmg` releases are publ
   private material there.
 - Content-hash caches, atomic writes, per-host locks, crash-safe progressive WAV with sidecars.
 
+- Audit of 2026-12-24 ([report](security/2026-12-24-audit.md)): a job file never names the program to run, media
+  ids must be plain names, the Origin must be the server's own address with its port, and an old project's
+  upgrade deletes nothing through a link (`tests/test_untrusted_project.py`, `tests/test_origin_check.py`).
+
 ## 7. Open items, in the order to do them (a review checklist)
 
 1. **Fuzz the recorder** (after multi-track is confirmed on real hardware): protocol messages on the Unix socket,

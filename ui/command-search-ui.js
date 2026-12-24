@@ -247,7 +247,7 @@ export function createCommandSearch({ t, search, run, reveal, openTopic, hooks =
     draw();
   });
   input.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
+    if (event.isComposing || event.keyCode === 229) return;
     const take = () => {
       event.preventDefault();
       event.stopPropagation();

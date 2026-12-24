@@ -42,8 +42,24 @@ def test_origin_null_is_refused_on_a_write(tmp_path: Path):
 def test_the_apps_own_origin_and_no_origin_pass(tmp_path: Path):
     client = _client(tmp_path)
     for origin in ("http://127.0.0.1:8765", "http://localhost:8765", "http://[::1]:8765"):
-        assert client.get("/api/state", headers={"Origin": origin}).status_code == 200
+        host = origin.removeprefix("http://")
+        assert client.get("/api/state", headers={
+            "Origin": origin, "Host": host}).status_code == 200
     assert client.get("/api/state").status_code == 200
+
+
+def test_another_programs_page_on_this_computer_is_another_site(tmp_path: Path):
+    """A page a development server or another app serves on localhost could change the
+    settings that name the program Kuulas runs."""
+    client = _client(tmp_path)
+    for origin in ("http://127.0.0.1:3000", "http://localhost:8765", "http://127.0.0.1",
+                   "https://127.0.0.1:8765"):
+        headers = {"Origin": origin, "Host": "127.0.0.1:8765"}
+        assert client.post("/api/transport", json={"action": "pause"},
+                           headers=headers).status_code == 403
+        with pytest.raises(WebSocketDisconnect), client.websocket_connect(
+                "/api/live", headers=headers):
+            pass
 
 
 def test_live_websocket_refuses_foreign_origin(tmp_path: Path):
@@ -67,7 +83,7 @@ def test_live_websocket_refuses_foreign_host(tmp_path: Path):
 def test_live_websocket_allows_loopback_origin_and_no_origin(tmp_path: Path):
     client = _client(tmp_path)
     with client.websocket_connect(
-        "/api/live", headers={"Origin": "http://127.0.0.1:8765"}
+        "/api/live", headers={"Origin": "http://127.0.0.1:8765", "Host": "127.0.0.1:8765"}
     ) as ws:
         msg = ws.receive_json()
         assert msg["type"] == "hello"

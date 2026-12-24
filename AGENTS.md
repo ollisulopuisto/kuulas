@@ -51,7 +51,7 @@ Checks (mirroring `.github/workflows/ci.yml`):
 
 CI quirks:
 
-- CI is change-scoped (dorny/paths-filter in `.github/workflows/ci.yml`); documentation-only PRs skip the Python/UI suites. Every push to main runs the full Linux and UI suites; so do workflow_dispatch and the weekly schedule.
+- CI is change-scoped (dorny/paths-filter in `.github/workflows/ci.yml`); documentation-only PRs skip the Python/UI suites; a PR that touches only `ui/`, `viewer/`, `CHANGELOG.md` or `docs/SCRIPTING.md` runs the Python suite on Linux, because tests read them. Every push to main runs the full Linux and UI suites; so do workflow_dispatch and the weekly schedule.
 - macOS is the merge gate and starts immediately. On a pull request it runs one shard with only the test files that touch the operating system (`--kuulas-subset=mac`, rule in `scripts/run_changed_pytests.py`); the whole suite runs on Linux, in shards staggered behind the Mac result. The whole suite also runs on macOS (two shards, `.github/workflows/mac-tests.yml`) nightly, by hand, in the weekly run and before every dmg build (`dmg.yml`: the build jobs `needs: mac-tests`). macOS runners are scarce and shared across the account, so do not add macOS jobs or shards to the pull request path: measure the queue first. Windows is off: it is red on main and was disabled by the owner on 2026-10-26 (comment in ci.yml).
 
 A test that fails sometimes is a bug, in the test or in kuulas. There is no list of known

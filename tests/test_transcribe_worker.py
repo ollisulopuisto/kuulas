@@ -46,6 +46,11 @@ def english():
     messages.set_language("en")
 
 
+@pytest.fixture(autouse=True)
+def colab_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("KUULAS_COLAB_FILE", str(tmp_path / "colab.json"))
+
+
 @pytest.fixture
 def folder(tmp_path):
     return tmp_path / "P.kuulas"
@@ -54,6 +59,8 @@ def folder(tmp_path):
 def make(folder, backend="local", names=("a", "b"), settings=None):
     items = [{"id": f"m{i}", "name": f"{n}.wav", "path": str(folder / f"{n}.wav")}
              for i, n in enumerate(names)]
+    if settings is not None:  # the command is the user's own setting, not the job's
+        Path(os.environ["KUULAS_COLAB_FILE"]).write_text(json.dumps(settings))
     return bgjobs.create_job(
         folder, backend=backend, items=items, previous={i["id"]: None for i in items},
         names=[i["name"] for i in items], model="small", language="fi",
@@ -121,7 +128,8 @@ def test_colab_success_keeps_timing_and_language(folder):
 
     def colab(items, params, settings, report, cancel):
         assert params == {"model": "small", "language": "fi"}
-        assert settings == {"command": ["x"], "extra_args": ["--backend", "colab"]}
+        assert settings["command"] == ["x"]
+        assert settings["extra_args"] == ["--backend", "colab"]
         report(0.5, "halfway", False)
         return {"results": {i["id"]: {"words": WORDS, "timing": "ctc-v1",
                                       "language": "fi", "rejected": 0}

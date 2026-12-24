@@ -644,7 +644,7 @@ def other(tmp_path):
 def test_pasting_into_another_project_links_the_recording_from_where_it_lives(
         session, other, files):
     a, _ = ids(session.state)
-    sha = session.state.media[0].sha256
+    sha = session.state.media_item(a.clips[0].media).sha256
     entry = session.clipboard_copy(clip_ids=[a.clips[0].id])["entry"]
     assert sha not in {m.sha256 for m in other.state.media}
     media_before = len(other.state.media)

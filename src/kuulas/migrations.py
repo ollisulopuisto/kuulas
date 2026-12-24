@@ -253,6 +253,8 @@ def finish_v1(db: sqlite3.Connection, folder: Path) -> None:
 def cleanup_v0(folder: Path) -> None:
     """Remove what v1 replaced, once the manifest marks the project as v1."""
     media_dir = folder / "media"
+    if media_dir.is_symlink():
+        return  # another folder's files: they are not this project's to remove
     for path in [*media_dir.glob("m*.json"), *media_dir.glob("*.peaks.npy"),
                  media_dir / "seen.json"]:
         path.unlink(missing_ok=True)

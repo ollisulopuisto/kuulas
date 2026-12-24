@@ -172,6 +172,7 @@
   "error.media.decode_timeout": "{name}: the decoder stopped responding for {seconds} s and was stopped. Nothing was imported from this file.",
   "error.media.disk_full": "{name} needs about {needed_mb} MB but only {free_mb} MB is free on the project's disk. Free up space and import it again; nothing was left behind.",
   "error.media.source_vanished": "{name} disappeared while it was being imported: is {drive} still connected? The half-imported file was removed; import it again when the drive is back.",
+  "error.media.unsafe_id": "This project has a recording whose identifier is not a plain name ({media_id}). Kuulas did not open the project, because such a name can point to files outside it.",
   "error.media.failed": "{name} could not be imported: {error}",
   "error.media.all_failed": "None of the {count} files could be imported. {details}",
   "warn.media.partial": "{name} is damaged or cut short: only {got} of {of} could be read. That part was imported.",

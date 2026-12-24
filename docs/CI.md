@@ -10,6 +10,13 @@ runs on Linux in parallel as before. UI, locale, generated-key and prototype cha
 and Biome on Linux. Workflow changes run both groups. The workflow uses Node 24
 for UI tests and Node 24-compatible GitHub Actions; the changed-path filter runs
 on `dorny/paths-filter@v4`. Documentation-only changes skip these code checks.
+
+Python tests also read `ui/`, `viewer/`, `CHANGELOG.md` and `docs/SCRIPTING.md` (measured
+2026-12-24 by recording every file the suite opens). A change to only those runs the Python
+suite on Linux, with no macOS job. A new test that reads another place outside `src/` and
+`tests/` needs its path in `python_reads` in `ci.yml`. `scripts/check_docs.py` runs on the
+real documents on every pull request, documentation-only ones too.
+
 A manual `workflow_dispatch` runs every group.
 
 Every push to `main` runs the whole Python suite, the UI suite and the lint again, on
