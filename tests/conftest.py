@@ -181,6 +181,20 @@ def _signed_in_to_colab(_private_user_state_dir, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _private_other_files(_private_user_state_dir, monkeypatch):
+    """The rest of the per-user files: the Colab and automixer settings, the UI choices,
+    the transcription queue, and the media folders (found through XDG_CONFIG_HOME)."""
+    folder = _private_user_state_dir / "other"
+    folder.mkdir()
+    for name, file in (("KUULAS_COLAB_FILE", "colab.json"),
+                       ("KUULAS_AUTOMIXER_FILE", "automixer.json"),
+                       ("KUULAS_UI_PREFS_FILE", "ui-prefs.json"),
+                       ("KUULAS_LOCAL_QUEUE_DIR", "queue"),
+                       ("XDG_CONFIG_HOME", "config")):
+        monkeypatch.setenv(name, str(folder / file))
+
+
+@pytest.fixture(autouse=True)
 def _inline_transcription_worker(monkeypatch):
     """A background transcription job (WP79) runs in a thread of the test process,
     so no test starts a detached process by accident and a test can patch the

@@ -129,3 +129,35 @@ def test_second_generated_case():
         path for path in root.parent.glob("private-user-state*") if not path.is_symlink()
     ]
     assert numbered_roots == [root]
+
+
+def test_no_personal_file_of_kuulas_is_the_real_one():
+    """Every per-user file a test can write lies in the tests' own folder. A test once
+    saved its fake Colab command in the settings of the person who ran it."""
+    from kuulas import (  # noqa: PLC0415 - after the fixtures
+        automix,
+        clipboard_store,
+        colab_transcribe,
+        desktop,
+        local_transcription_queue,
+        media,
+        messages,
+        series_library,
+        ui_prefs,
+        view_memory,
+    )
+
+    paths = {
+        "colab": colab_transcribe.settings_path(),
+        "automixer": automix.settings_path(),
+        "ui_prefs": ui_prefs.prefs_path(),
+        "queue": local_transcription_queue._root(),
+        "media": media._preferences_path(),
+        "clipboard": clipboard_store.default_path(),
+        "recents": desktop.recents_file(),
+        "settings": messages.settings_file(),
+        "series": series_library.default_folder(),
+        "view_memory": view_memory.default_path(),
+    }
+    real = {name for name, path in paths.items() if "private-user-state" not in str(path)}
+    assert real == set()
