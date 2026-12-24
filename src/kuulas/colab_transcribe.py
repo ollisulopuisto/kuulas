@@ -285,6 +285,10 @@ def build_command(settings: dict, audio: list[Path], folder: Path, *,
     ``"fast"`` transcribes without the aligner and keeps the Colab session for the
     next step; ``"align"`` only aligns the ``<stem>.words.json`` files already in the
     folder (``--align-only``) and lets the session stop."""
+    # They come from the job file, which a project can bring with it.
+    for value in (model, language):
+        if value and (not isinstance(value, str) or value.startswith("-")):
+            raise ColabError("error.colab.bad_option", value=str(value))
     cmd = [*settings["command"]]
     for path in audio:
         cmd += ["--audio", str(path)]

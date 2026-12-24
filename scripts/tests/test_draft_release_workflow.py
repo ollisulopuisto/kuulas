@@ -4,6 +4,7 @@ import fnmatch
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -345,6 +346,13 @@ class AptInstallTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             here = pathlib.Path(folder)
             log = here / "log"
+            if shutil.which("timeout") is None:
+                # macOS has none (the script runs on Linux only). This one takes the same
+                # arguments (-k 10 <seconds> <command>) and does cut the command off.
+                shim = here / "timeout"
+                shim.write_text("#!/bin/bash\nshift 2\n"
+                                "exec perl -e 'alarm shift; exec @ARGV' \"$@\"\n")
+                shim.chmod(0o755)
             for name, body in (
                 ("sudo", 'exec "$@"'),
                 ("dpkg", f'echo "dpkg $*" >> "{log}"'),
@@ -364,7 +372,7 @@ class AptInstallTests(unittest.TestCase):
             require("apt-get" not in path.read_text())
 
     def test_an_install_that_hangs_is_cut_off_and_tried_again(self):
-        done, log = self._run('[ "$(grep -c apt-get "{log}")" -gt 1 ] || sleep 30')
+        done, log = self._run('[ "$(grep -c apt-get "{log}")" -gt 1 ] || exec sleep 30')
         require(done.returncode == 0)
         require(log == ["apt-get update", "dpkg --configure -a",
                         "apt-get update", "apt-get install -y ffmpeg"])

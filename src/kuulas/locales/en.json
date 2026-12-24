@@ -3022,6 +3022,7 @@
   "ui.colab.none_interrupted": "No interrupted transcriptions.",
   "ui.colab.restarted": "Restarted {count} transcription(s).",
   "error.colab.bad_settings": "The Colab settings are not valid: the command is a list of words, the folder text, the extra arguments a list of words.",
+  "error.colab.bad_option": "Not a model or a language: {value}.",
   "error.colab.bad_cwd": "The folder {cwd} for Colab transcription does not exist. Change it in the Colab transcription settings.",
   "error.colab.not_found": "Colab transcription could not be started: \"{command}\" was not found (folder: {cwd}). Check the command and folder in the Colab transcription settings, and that uv is installed (kuulas looks in /opt/homebrew/bin, /usr/local/bin and ~/.local/bin as well as the PATH of the app).",
   "error.colab.failed": "colab-transcribe stopped with exit code {code}.\n{tail}",

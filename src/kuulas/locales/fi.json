@@ -3022,6 +3022,7 @@
   "ui.colab.none_interrupted": "Ei keskeytyneitä litterointeja.",
   "ui.colab.restarted": "Käynnistettiin uudelleen {count} litterointia.",
   "error.colab.bad_settings": "Colab-asetukset eivät kelpaa: komento on sanalista, kansio teksti ja lisäargumentit sanalista.",
+  "error.colab.bad_option": "Tämä ei ole malli eikä kieli: {value}.",
   "error.colab.bad_cwd": "Colab-litteroinnin kansiota {cwd} ei ole. Muuta se Colab-litteroinnin asetuksissa.",
   "error.colab.not_found": "Colab-litterointia ei voitu käynnistää: komentoa \"{command}\" ei löytynyt (kansio: {cwd}). Tarkista komento ja kansio Colab-litteroinnin asetuksista sekä että uv on asennettu (kuulas etsii myös kansioista /opt/homebrew/bin, /usr/local/bin ja ~/.local/bin, ei vain sovelluksen PATHista).",
   "error.colab.failed": "colab-transcribe pysähtyi koodiin {code}.\n{tail}",
