@@ -17,7 +17,6 @@ ORUKEET_WHEEL = (
     "https://github.com/Oruk-AI/orukeet/releases/download/v0.1.1/"
     "orukeet-0.1.1-py3-none-any.whl"
 )
-ORUKEET_TORCH = "torch==2.8.0"
 #: Runs Orukeet's installer with the packages and checksums in its own lock file.
 INSTALLER = Path(__file__).with_name("orukeet_install_worker.py")
 SOURCE = "https://github.com/Oruk-AI/orukeet"
