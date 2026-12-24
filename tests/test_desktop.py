@@ -137,8 +137,10 @@ def test_running_project_serves_and_stops(tmp_path):
     try:
         assert first.url != second.url
         assert first.url.startswith("http://127.0.0.1:")
-        assert httpx.get(first.url + "api/state", timeout=10).status_code == 200
-        assert httpx.get(first.url, timeout=10).status_code == 200
+        with httpx.Client(timeout=10, follow_redirects=True) as window:
+            assert window.get(first.window_url).status_code == 200
+            assert window.get(first.url + "api/state").status_code == 200
+        assert httpx.get(first.url + "api/state", timeout=10).status_code == 403
     finally:
         first.stop()
         second.stop()

@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Another account on the same computer cannot reach an open project.** Kuulas's window and `kuulas ctl` now show a secret that only your account can read, for reading as well as for changes. An address copied from the window no longer opens in another browser. `kuulas open` still opens your browser itself, and prints an address that works.
+
 - **Orukeet is installed only as checked files.** The local transcription engine and every package it needs now have a fixed version and a checksum, and a file that does not match is refused. The first install or live transcription after the update may fetch some packages again. An installed model stays as it is.
 
 - **An empty Material list says why.** With every recording on the timeline it said "No recording matches", as if a search had failed. A search, a filter, a new project and a list that could not be read now each have their own text and a button that helps. A list that could not be read no longer says it is still looking.

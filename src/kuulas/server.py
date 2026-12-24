@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import hmac
 import html
 import json
 import logging
@@ -75,6 +74,7 @@ from . import (
     transcribe,
     ui_prefs,
     whatsnew,
+    window_key,
 )
 from . import (
     profiler as profiler_module,
@@ -561,21 +561,13 @@ def create_app(session, engine, *, language: str | None = None,
                 status_code=403,
             ))
 
-        # Originless API writes are used by the local CLI/MCP client. When a
-        # discovery token is configured, require it for every such mutation;
-        # checking only a supplied token would leave the token optional.
-        if (ctl_token and origin is None and request.url.path.startswith("/api/")
-                and request.method not in {"GET", "HEAD", "OPTIONS"}):
-            supplied = request.headers.get("x-kuulas-token", "")
-            authorization = request.headers.get("authorization", "")
-            if not supplied and authorization.lower().startswith("bearer "):
-                supplied = authorization[7:].strip()
-            if not hmac.compare_digest(ctl_token, supplied):
-                return secure(JSONResponse(
-                    error_body(
-                        "error.server.bad_request", detail="Invalid control token"),
-                    status_code=403,
-                ))
+        # Any account on the computer can send any Origin or none, so the project's own
+        # secret decides (window_key.py). Without one (tests) the checks above are all.
+        messages.set_language(request_language(request.headers.get("accept-language"),
+                                               default_language))
+        answer = window_key.refusal(request, ctl_token) if ctl_token else None
+        if answer is not None:
+            return secure(answer)
 
         if (session._sync_review is not None
                 and request.method not in {"GET", "HEAD", "OPTIONS"}
@@ -585,8 +577,6 @@ def create_app(session, engine, *, language: str | None = None,
                 and not request.url.path.startswith("/api/jobs/")):
             return secure(JSONResponse(error_body("error.sync.active"), status_code=409))
 
-        messages.set_language(request_language(request.headers.get("accept-language"),
-                                               default_language))
         if request.url.path != "/api/jobs" and request.method != "GET":
             app.state.last_input = time.monotonic()
             priority.GATE.note_input()
@@ -2049,6 +2039,9 @@ def create_app(session, engine, *, language: str | None = None,
             return
         origin = ws.headers.get("origin")
         if origin is not None and not _own_origin(origin, ws.headers.get("host")):
+            await ws.close(code=1008)
+            return
+        if ctl_token and not window_key.holds(ws, ctl_token):
             await ws.close(code=1008)
             return
 

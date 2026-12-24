@@ -483,6 +483,7 @@
   "error.profile.bad_seconds": "The recording length must be a number of seconds above 0 and at most {max}.",
   "error.profile.bad_interval": "The sampling interval must be between {min} and {max} seconds.",
   "error.profile.busy": "A performance report is already being recorded. Wait for it to finish or stop it.",
+  "ui.window_key.missing": "This address works only in the window Kuulas opened for it. Open the project from Kuulas again.",
   "ui.placeholder.title": "kuulas",
   "ui.placeholder.text": "The editor window is coming. The project {project} is open and the server is running.",
   "ui.app.title": "kuulas audio editor",

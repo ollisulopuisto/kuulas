@@ -479,6 +479,7 @@
   "error.profile.bad_seconds": "Tallennuksen pituuden on oltava sekuntimäärä, joka on yli 0 ja enintään {max}.",
   "error.profile.bad_interval": "Näytteenottovälin on oltava {min}–{max} sekuntia.",
   "error.profile.busy": "Suorituskykyraporttia tallennetaan jo. Odota, että se valmistuu, tai pysäytä se.",
+  "ui.window_key.missing": "Tämä osoite toimii vain ikkunassa, jonka Kuulas avasi sille. Avaa projekti uudelleen Kuulasista.",
   "ui.placeholder.title": "kuulas",
   "ui.placeholder.text": "Muokkausikkuna on tulossa. Projekti {project} on auki ja palvelin käynnissä.",
   "ui.app.title": "kuulas-äänieditori",

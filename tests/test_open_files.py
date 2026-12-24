@@ -115,7 +115,7 @@ class FakeRunning:
 
     def __init__(self, folder):
         self.folder = folder
-        self.url = f"http://127.0.0.1/{Path(folder).name}"
+        self.window_url = f"http://127.0.0.1/{Path(folder).name}"
 
     def summary(self):
         return {"tracks": 2, "duration_s": 30.0}

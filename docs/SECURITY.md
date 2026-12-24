@@ -56,7 +56,8 @@ The repo is **public** (since 2026-10-19), and unsigned `.dmg` releases are publ
   strip terminal escape codes from output before showing it (`automix.clean_output_line`).
 - **Files**: write atomically (`caches.write_atomic`, rename); never write inside a user's project from a
   read-only tool (the spike scripts copy metadata first); never `resolve()` away the path the user chose.
-- **The local server**: bind `127.0.0.1` only (`cli.bind_local`); keep the Host and Origin checks; no
+- **The local server**: bind `127.0.0.1` only (`cli.bind_local`); keep the Host and Origin checks and the project's
+  secret (`window_key.py`: other accounts reach 127.0.0.1 too); no
   permissive CORS; state-changing calls are never GET.
 - **Secrets**: never read, log or print a token's content; tests use fake tokens (`KUULAS_COLAB_TOKEN`); no
   secrets on command lines or in `argv`.

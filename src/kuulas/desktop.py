@@ -26,7 +26,16 @@ from typing import Any
 
 import uvicorn
 
-from . import bgjobs, ctl_discovery, live_engine, memory, native_menu, offload, updater
+from . import (
+    bgjobs,
+    ctl_discovery,
+    live_engine,
+    memory,
+    native_menu,
+    offload,
+    updater,
+    window_key,
+)
 from .bgjobs import jobs_dir
 from .cli import HOST, bind_local, uvicorn_config
 from .messages import KuulasError, t
@@ -279,6 +288,8 @@ class RunningProject:
         self._sock = bind_local(0)
         self.url = f"http://{HOST}:{self._sock.getsockname()[1]}/"
         self._token = ctl_discovery.new_token()
+        #: What the window opens: it gets the project's secret as a cookie from here.
+        self.window_url = window_key.address(self.url, self._token)
         self._server = None
         self._thread = None
         try:
@@ -743,7 +754,7 @@ class Bridge:
 
         def navigate() -> None:
             self._window.set_title(window_title(folder))
-            self._window.load_url(running.url)
+            self._window.load_url(running.window_url)
             if previous is not None:
                 previous.stop()
 
