@@ -406,5 +406,35 @@ class PinnedActionsTest(unittest.TestCase):
         require(writers == {"dmg", "draft-release"})
 
 
+
+class PythonUpdatesTest(unittest.TestCase):
+    """Dependabot cannot read the podcast checkout beside this one, so its uv entry failed
+    every week and offered nothing. The report does that job."""
+
+    def test_dependabot_is_not_asked_for_what_it_cannot_do(self):
+        config = yaml.safe_load(
+            (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+        asked = {entry["package-ecosystem"] for entry in config["updates"]}
+        require(asked == {"github-actions"})
+        require('path = "../podcast/' in (ROOT / "pyproject.toml").read_text("utf-8"))
+
+    def test_the_report_waits_a_week_and_may_write_only_the_issue(self):
+        workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "python-updates.yml")
+                                  .read_text(encoding="utf-8"))
+        require(workflow["permissions"] == {})
+        (job,) = workflow["jobs"].values()
+        require(job["permissions"] == {"contents": "read", "issues": "write"})
+        steps = {step.get("name"): step for step in job["steps"]}
+        look = steps["Look for updates"]
+        require('uv lock --upgrade --exclude-newer "7 days" --dry-run' in look["run"])
+        require("pipefail" in look["run"])  # a failed look is not "no updates"
+        # Resolving can run a package's own build code: the token is not there.
+        require("env" not in look and "env" not in job and "env" not in workflow)
+        require(steps["Keep one issue up to date"]["env"]["GH_TOKEN"])
+        for step in job["steps"]:
+            if "checkout@" in step.get("uses", ""):
+                require(step["with"]["persist-credentials"] is False)
+
+
 if __name__ == "__main__":
     unittest.main()
