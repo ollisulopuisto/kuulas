@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import socket
@@ -26,6 +27,7 @@ from . import (
     offload,
     package,
     profiler,
+    window_key,
 )
 from .build_info import build_label
 from .messages import KuulasError, t
@@ -206,12 +208,17 @@ def open_project(folder: str, port: int = 0, browser: bool = True) -> int:
         session, live_engine_factory=live_engine.factory_or_none())
     sock = bind_local(port)
     token = ctl_discovery.new_token()
+    cleanup = contextlib.ExitStack()
     try:
         url = f"http://{HOST}:{sock.getsockname()[1]}/"
         ctl_discovery.write(folder, sock.getsockname()[1], token, os.getpid())
         server = uvicorn.Server(uvicorn_config(
             create_app(session, engine, recorder=recorder, ctl_token=token), sock))
-        print(t("cli.open.serving", path=folder, url=url))
+        # The file sends the browser on to the address with the secret, which is not
+        # printed: output ends up in logs.
+        page = cleanup.enter_context(
+            window_key.opener(window_key.address(url, token)))
+        print(t("cli.open.serving", path=folder, url=page))
         if browser:
             # Once the server accepts connections, not before: the first
             # request must not meet a closed port.
@@ -219,11 +226,12 @@ def open_project(folder: str, port: int = 0, browser: bool = True) -> int:
                 while not server.started and not server.should_exit:
                     threading.Event().wait(0.05)
                 if server.started:
-                    webbrowser.open(url)
+                    webbrowser.open(page)
             threading.Thread(target=later, daemon=True,
                              name="kuulas-open-browser").start()
         server.run(sockets=[sock])
     finally:
+        cleanup.close()
         ctl_discovery.remove_if_token(folder, token)
         sock.close()
         recorder.close()

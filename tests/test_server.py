@@ -226,7 +226,7 @@ def test_unknown_op_is_400(client):
     assert r.json()["error"]["key"] == "error.edit.unknown"
 
 
-def test_ctl_token_is_required_for_originless_api_mutations(session, engine, tmp_path):
+def test_ctl_token_is_required_for_every_api_request(session, engine, tmp_path):
     ui = tmp_path / "ui"
     ui.mkdir()
     token = "secret-ctl-token"  # noqa: S105
@@ -246,13 +246,12 @@ def test_ctl_token_is_required_for_originless_api_mutations(session, engine, tmp
         bearer = c.post("/api/transport", json={"action": "stop"},
                         headers={"Authorization": f"Bearer {token}"})
         assert bearer.status_code == 200
-        # Read-only requests remain available without credentials.
-        assert c.get("/api/state").status_code == 200
-
-        # Browser UI calls are authorized by the local-origin check.
+        # Reading needs it too, and an Origin header proves nothing: another account on
+        # the computer can send any (the window's cookie: test_window_key.py).
+        assert c.get("/api/state").status_code == 403
         browser = c.post("/api/transport", json={"action": "stop"},
                          headers={"Origin": "http://testserver"})
-        assert browser.status_code == 200
+        assert browser.status_code == 403
 
 
 def test_malformed_request_is_400_in_the_error_shape(client):

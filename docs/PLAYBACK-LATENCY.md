@@ -79,5 +79,5 @@ a Bluetooth/AirPlay/receiver delay is outside what PortAudio sees.
 3. Press Space in the middle of a word: the sound must stop at once, and the cursor
    should rest where the sound stopped (resume with Space: the word continues).
 4. Click far away while playing: no sound from the old place after the click.
-5. `curl -s localhost:<port>/api/transport | python3 -m json.tool` while playing shows
+5. `curl -s -H "X-Kuulas-Token: <token in ctl.json>" 127.0.0.1:<port>/api/transport | python3 -m json.tool` while playing shows
    the `latency` numbers above.

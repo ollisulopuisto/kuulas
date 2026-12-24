@@ -80,11 +80,12 @@ def check_server() -> str:
     with tempfile.TemporaryDirectory(prefix="kuulas-selftest-") as tmp:
         running = RunningProject(str(Path(tmp) / "Selftest.kuulas"))
         try:
-            with urllib.request.urlopen(running.url + "api/state",  # noqa: S310 - 127.0.0.1
-                                        timeout=TIMEOUT) as r:
-                state = json.loads(r.read())
-            with urllib.request.urlopen(running.url, timeout=TIMEOUT) as r:  # noqa: S310
+            # Keeps the cookie the window's address gives, as the window does.
+            window = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+            with window.open(running.window_url, timeout=TIMEOUT) as r:
                 page = r.read().decode("utf-8", "replace")
+            with window.open(running.url + "api/state", timeout=TIMEOUT) as r:
+                state = json.loads(r.read())
         finally:
             running.stop()
     if "<html" not in page.lower():
