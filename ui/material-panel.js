@@ -1,8 +1,15 @@
 // The Material tab (docs/design/MATERIAL.md): every recording of the project, how much the edit
 // plays of it, and two ways to use it again: copy it to the clipboard, or place it on the
 // timeline. The decisions are in material-model.js; this draws and reports clicks.
-import { t } from "./i18n.js";
-import { barShares, FILTERS, filterRows, lengthText, stateKey } from "./material-model.js";
+import { formatClock, t } from "./i18n.js";
+import {
+  barShares,
+  FILTERS,
+  filterRows,
+  lengthText,
+  stateKey,
+  takeGroups,
+} from "./material-model.js";
 
 const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
@@ -17,7 +24,7 @@ const el = (tag, props = {}, ...children) => {
 };
 
 /**
- * `actions`: filter(name), text(value), copy(id), place(id). The state it reads: `material`
+ * `actions`: filter(name), text(value), copy(id), place(id), restore(take, seconds). The state it reads: `material`
  * ({ status, rows } or null while loading), `materialFilter` and `materialText`.
  */
 export function createMaterialPanel({ root, actions }) {
@@ -55,7 +62,7 @@ export function createMaterialPanel({ root, actions }) {
   const button = (row, action, labelKey) => {
     const node = el("button", {
       type: "button",
-      class: "button ghost",
+      class: "button",
       textContent: t(labelKey),
       disabled: row.missing,
       dataset: { id: row.id, action },
@@ -64,23 +71,59 @@ export function createMaterialPanel({ root, actions }) {
     return node;
   };
 
-  const rowNode = (row) =>
+  const restoreButton = (group) => {
+    const time = formatClock(group.at);
+    const node = el("button", {
+      type: "button",
+      class: "button",
+      textContent: t("ui.material.restore"),
+      title: t("ui.material.restore.hint", { take: group.take, time }),
+      dataset: { id: group.take, action: "restore" },
+    });
+    node.addEventListener("click", () => actions.restore(group.take, group.at));
+    return node;
+  };
+
+  const recordedAt = (group) => t("ui.material.recorded_at", { time: formatClock(group.at) });
+
+  // A take the project holds no recording from (`loose`) can only be put back: there is
+  // nothing to copy yet.
+  const rowNode = (row, group = null) =>
     el(
       "li",
       { class: "mat-row", dataset: { id: row.id, state: row.missing ? "missing" : row.state } },
       el("span", { class: "mat-name", textContent: row.name }),
       el("span", {
         class: "mat-meta",
-        textContent: `${lengthText(row.seconds)} · ${t(stateKey(row))}${row.recorded ? ` · ${t("ui.material.take")}` : ""}`,
+        textContent: [
+          lengthText(row.seconds),
+          t(stateKey(row)),
+          ...(row.recorded ? [t("ui.material.take")] : []),
+          ...(group ? [recordedAt(group)] : []),
+        ].join(" · "),
       }),
       bar(row),
       el(
         "span",
         { class: "mat-actions" },
-        button(row, "copy", "ui.material.copy"),
-        button(row, "place", "ui.material.place"),
+        ...(group?.restorable ? [restoreButton(group)] : []),
+        ...(row.loose
+          ? []
+          : [button(row, "copy", "ui.material.copy"), button(row, "place", "ui.material.place")]),
       ),
     );
+
+  const groupNode = (group) => {
+    if (group.rows.length === 1) return rowNode(group.rows[0], group.take ? group : null);
+    return el(
+      "li",
+      { class: "mat-take", dataset: { id: group.take } },
+      el("span", { class: "mat-name", textContent: group.take }),
+      el("span", { class: "mat-meta", textContent: recordedAt(group) }),
+      ...(group.restorable ? [el("span", { class: "mat-actions" }, restoreButton(group))] : []),
+      el("ul", { class: "mat-list" }, ...group.rows.map((row) => rowNode(row))),
+    );
+  };
 
   // The three parts are made once, so the search field keeps the focus while you type.
   const filtersBox = el("div", { class: "mat-top" });
@@ -113,7 +156,7 @@ export function createMaterialPanel({ root, actions }) {
         body = el("p", { class: "mat-note", textContent: t("ui.material.empty") });
       else if (shown.length === 0)
         body = el("p", { class: "mat-note", textContent: t("ui.material.no_match") });
-      else body = el("ul", { class: "mat-list" }, ...shown.map(rowNode));
+      else body = el("ul", { class: "mat-list" }, ...takeGroups(shown).map(groupNode));
       bodyBox.replaceChildren(body);
     },
   };

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { barShares, FILTERS, filterRows, lengthText, stateKey } from "../material-model.js";
+import {
+  barShares,
+  FILTERS,
+  filterRows,
+  lengthText,
+  stateKey,
+  takeGroups,
+} from "../material-model.js";
 
 const row = (id, state, extra = {}) => ({
   id,
@@ -21,6 +28,31 @@ const rows = [
   row("c", "unused", { recorded: true }),
   row("d", "cut", { cut_s: 100, unused_s: 0 }),
 ];
+
+describe("takeGroups", () => {
+  const mic = (id, state, extra = {}) =>
+    row(id, state, { take: "Take 1", take_at_s: 80, ...extra });
+
+  test("the microphones of one take are one group, other recordings stand alone", () => {
+    const groups = takeGroups([mic("a", "used"), row("x", "used"), mic("b", "unused")]);
+    assert.deepEqual(
+      groups.map((g) => [g.take, g.at, g.rows.map((r) => r.id)]),
+      [
+        ["Take 1", 80, ["a", "b"]],
+        [null, 0, ["x"]],
+      ],
+    );
+  });
+
+  test("a take can be put back unless all of it plays or a file is gone", () => {
+    const can = (...rows) => takeGroups(rows)[0].restorable;
+    assert.equal(can(mic("a", "used"), mic("b", "used")), false);
+    assert.equal(can(mic("a", "used"), mic("b", "partly")), true);
+    assert.equal(can(mic("a", "unused")), true);
+    assert.equal(can(mic("a", "unused"), mic("b", "unused", { missing: true })), false);
+    assert.equal(can(row("x", "unused")), false);
+  });
+});
 
 describe("filterRows", () => {
   test("the filters, in the order the panel shows them", () => {

@@ -671,15 +671,20 @@ class RecordSession:
     def _sidecar(self, take: str) -> dict | None:
         try:
             path = rt.take_path(self.folder, take, rt.SIDECAR_SUFFIX)
-            return json.loads(path.read_text(encoding="utf-8"))
+            found = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
+        return found if isinstance(found, dict) else None
 
     def _take_files(self, sidecar: dict) -> set[Path]:
+        """The take's recordings; empty when the snapshot is damaged."""
         out = set()
-        for seg in sidecar.get("segments") or []:
-            for entry in (seg.get("files") or {}).values():
-                out.add((self.folder / entry["file"]).resolve())
+        try:
+            for seg in sidecar.get("segments") or []:
+                for entry in (seg.get("files") or {}).values():
+                    out.add((self.folder / entry["file"]).resolve())
+        except (AttributeError, KeyError, TypeError):
+            return set()
         return out
 
     def _is_imported(self, take: str, sidecar: dict, linked: set[Path]) -> bool:
@@ -706,6 +711,103 @@ class RecordSession:
                         "seconds": round(rt.summary(sidecar)["frames"] / self.rate, 1)})
         return out
 
+    def _on_disk(self) -> set[str]:
+        """The recordings that hold audio (more than a WAV header)."""
+        try:
+            return {n for n in os.listdir(self.folder)
+                    if (self.folder / n).is_file()
+                    and (self.folder / n).stat().st_size > 44}
+        except OSError:
+            return set()
+
+    def _lane_plan(self, take: str, sidecar: dict) -> tuple[
+            rt.TakePlan, list[tuple[list[rt.ClipPlan], rt.Lane]]]:
+        """Where each channel's recordings go: the take's plan, and per channel with
+        audio its clips."""
+        plan = rt.read_plan(self.folder, take) or rt.TakePlan(
+            take=take, at=0, track_id=None, track_name=take, channel=1)
+        on_disk = self._on_disk()
+        lanes = []
+        for lane in plan.all_lanes:
+            # A plan from before WP12b names no channel: it is the take's first.
+            clips = rt.clip_plan(sidecar, plan.at, on_disk,
+                                 channel=lane.channel if plan.lanes else None)
+            if clips:
+                lanes.append((clips, lane))
+        return plan, lanes
+
+    def takes(self) -> list[dict]:
+        """Every take in ``recordings/`` that can be put back, newest first, whether the
+        project plays it or not (ground rule 17): ``take``, its recordings (``files``),
+        ``at_s`` where it was recorded, ``seconds`` and ``tracks``. Not the one recording
+        now; one with a damaged snapshot or no audio is left out."""
+        with self._lock:
+            status = self._status
+            running = (status.get("take") if self._recording(status)
+                       and self._ours(status) else None)
+        try:
+            names = rt.takes_in(os.listdir(self.folder))
+        except OSError:
+            return []
+        out = []
+        for take in names:
+            sidecar = self._sidecar(take)
+            if sidecar is None or take == running:
+                continue
+            try:
+                _, lanes = self._lane_plan(take, sidecar)
+                if not lanes:
+                    continue
+                made = rt.take_path(self.folder, take, rt.SIDECAR_SUFFIX).stat().st_mtime
+                out.append((made, {
+                    "take": take, "files": self._take_files(sidecar),
+                    "at_s": round(min(c.start for cl, _ in lanes for c in cl)
+                                  / self.rate, 3),
+                    "seconds": round(rt.summary(sidecar)["frames"] / self.rate, 3),
+                    "tracks": len(lanes)}))
+            except (AttributeError, KeyError, TypeError, ValueError, OSError) as e:
+                log.warning("take %s cannot be read: %s", take, e)
+        return [row for _, row in sorted(out, key=lambda x: x[0], reverse=True)]
+
+    def _repaired(self, take: str, sidecar: dict) -> dict:
+        """The take's snapshot, after the recorder repaired a take that still says it is
+        recording. With no recorder to ask it is used as it is: each file is a valid WAV
+        up to its last flush."""
+        if rt.readiness(sidecar, running=False) != "repair":
+            return sidecar
+        status = self.status()
+        if status["recording"] and status["ours"] and status["take"] == take:
+            raise RecordError("error.record.busy", status=409, detail=take)
+        try:
+            self._command("repair", spawn=True, folder=str(self.folder), take=take)
+            return self._sidecar(take) or sidecar
+        except RecordError as e:
+            log.warning("take %s used without a repair: %s", take, e)
+            return sidecar
+
+    def restore_take(self, take: str) -> dict:
+        """Put a take back where it was recorded, on new tracks: whatever the project
+        plays now stays as it is. One undo step."""
+        if not rt.valid_name(take):
+            raise RecordError("error.record.bad_request", detail="take")
+        if self.editing_paused():
+            raise RecordError("error.edit.recording_paused", status=409)
+        with self._import_lock:
+            sidecar = self._sidecar(take)
+            if sidecar is None or not any(row["take"] == take for row in self.takes()):
+                raise RecordError("error.record.take_not_found", status=404, detail=take)
+            sidecar = self._repaired(take, sidecar)
+            plan, lanes = self._lane_plan(take, sidecar)
+            _, clip_ids = self.session.import_take_lanes(
+                [([(self.folder / c.file, c.start, c.offset + plan.latency_frames)
+                   for c in clips], None,
+                  str(t("record.restored_track", name=lane.track_name, take=take))
+                  if lane.track_name != take else take)
+                 for clips, lane in lanes],
+                clip_name=take, take=take, restored=True)
+            return {"take": take, "clip_ids": clip_ids, "tracks": len(lanes),
+                    "start": min(c.start for cl, _ in lanes for c in cl)}
+
     def import_take(self, take: str) -> dict | None:
         """Put a finished (or crashed) take on the timeline; None when it is already
         there or has no audio. A take that still says ``recording`` while no recorder
@@ -722,28 +824,8 @@ class RecordSession:
                 # The stop answer and the stopped event both import: the second caller
                 # gets the first one's result (None after a restart: nothing to report).
                 return self._imported.get(take)
-            if rt.readiness(sidecar, running=False) == "repair":
-                status = self.status()
-                if status["recording"] and status["ours"] and status["take"] == take:
-                    raise RecordError("error.record.busy", status=409, detail=take)
-                try:
-                    self._command("repair", spawn=True, folder=str(self.folder),
-                                  take=take)
-                    sidecar = self._sidecar(take) or sidecar
-                except RecordError as e:
-                    log.warning("take %s used without a repair: %s", take, e)
-            plan = rt.read_plan(self.folder, take) or rt.TakePlan(
-                take=take, at=0, track_id=None, track_name=take, channel=1)
-            on_disk = {n for n in os.listdir(self.folder)
-                       if (self.folder / n).is_file()
-                       and (self.folder / n).stat().st_size > 44}
-            # A plan from before WP12b names no channel: it is the take's first.
-            lanes = []
-            for lane in plan.all_lanes:
-                clips = rt.clip_plan(sidecar, plan.at, on_disk,
-                                     channel=lane.channel if plan.lanes else None)
-                if clips:
-                    lanes.append((clips, lane))
+            sidecar = self._repaired(take, sidecar)
+            plan, lanes = self._lane_plan(take, sidecar)
             summary = rt.summary(sidecar)
             interrupted = sidecar.get("state") != "stopped"
             if not lanes:

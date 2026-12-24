@@ -13,7 +13,8 @@ Each row has the title, artist, composer, publisher, ISRC and file name from the
 
 - Save CSV… and Save HTML… make the files, named after the project, e.g. "My show music-report.csv". The CSV uses semicolons and opens correctly in Finnish Excel. A file that already exists is never overwritten: your browser or the desktop window gives the new one its own name.
 - Copy as table puts the report on the clipboard, tab separated, so you can paste it into a spreadsheet.
-- A piece with no title or no artist is listed under the summary, by name, and its row is tinted. Fill in the tags before you send the report.
+- A piece with no title or no artist is listed under the summary, by name, and its row is tinted.
+- Click a title, artist, composer, publisher or ISRC in the table and type to fill it in or correct it. It is kept in the project with the recording, for every place that plays it, and the files you save have it. Undo takes it back. The recording's own file is not changed.
 - An edit with no music says "No music in this edit" and why: there is no music track, the music tracks are muted, they have no clips, or the music is silenced.
 
-The report is for the edit that is open now. It never changes the project or your recordings. See also [[track]] and [[clip]].
+The report is for the edit that is open now. It never changes your recordings. See also [[track]] and [[clip]].

@@ -1,8 +1,10 @@
 """Focused workflow guards. Run with Python + PyYAML, no macOS or side effects."""
 
 import fnmatch
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -335,6 +337,50 @@ class CiShardTests(unittest.TestCase):
         require(matrix == list(range(1, len(matrix) + 1)))
         require(int(in_name.group(1)) == len(matrix))
         require(in_runs == {len(matrix)})
+
+
+class AptInstallTests(unittest.TestCase):
+    """A mirror that stops answering must not hold a job (2026-12-24: 15 minutes)."""
+
+    def _run(self, apt_get: str) -> tuple[subprocess.CompletedProcess, list[str]]:
+        with tempfile.TemporaryDirectory() as folder:
+            here = pathlib.Path(folder)
+            log = here / "log"
+            if shutil.which("timeout") is None:
+                # macOS has none (the script runs on Linux only). This one takes the same
+                # arguments (-k 10 <seconds> <command>) and does cut the command off.
+                shim = here / "timeout"
+                shim.write_text("#!/bin/bash\nshift 2\n"
+                                "exec perl -e 'alarm shift; exec @ARGV' \"$@\"\n")
+                shim.chmod(0o755)
+            for name, body in (
+                ("sudo", 'exec "$@"'),
+                ("dpkg", f'echo "dpkg $*" >> "{log}"'),
+                ("apt-get", f'echo "apt-get $*" >> "{log}"\n{apt_get.format(log=log)}'),
+            ):
+                (here / name).write_text(f"#!/bin/bash\n{body}\n")
+                (here / name).chmod(0o755)
+            env = {**os.environ, "PATH": f"{folder}:{os.environ['PATH']}",
+                   "CI_APT_LIMIT": "1"}
+            done = subprocess.run(  # noqa: S603
+                ["/bin/bash", str(ROOT / "scripts/ci_apt.sh"), "ffmpeg"],
+                env=env, capture_output=True, text=True, timeout=60, check=False)
+            return done, log.read_text().splitlines()
+
+    def test_every_workflow_installs_through_the_time_limited_script(self):
+        for path in (ROOT / ".github/workflows").glob("*.yml"):
+            require("apt-get" not in path.read_text())
+
+    def test_an_install_that_hangs_is_cut_off_and_tried_again(self):
+        done, log = self._run('[ "$(grep -c apt-get "{log}")" -gt 1 ] || exec sleep 30')
+        require(done.returncode == 0)
+        require(log == ["apt-get update", "dpkg --configure -a",
+                        "apt-get update", "apt-get install -y ffmpeg"])
+
+    def test_it_gives_up_after_three_tries(self):
+        done, log = self._run("exit 100")
+        require(done.returncode == 1)
+        require(log.count("apt-get update") == 3)
 
 
 if __name__ == "__main__":

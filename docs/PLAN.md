@@ -1397,7 +1397,7 @@ Hardware test `tests/hardware/test_record.py` for Mac, then Windows.
 
 **Sub-packages named 2026-10-19 (owner requests):**
 - **WP12d** voiceover take notes (marks and notes while recording, per-take notes, notes anchored to words).
-- **WP12e** Recordings list: every take of the project is listed (File menu), used or not, and can be put back at any time; Restore: to a new track at its original position (default, never replaces anything), to the playhead, to the original position, or to the clipboard. Needs the take's timeline position and track in its `.take.json` (`take_position.py`, built), the list model (`take_list.py`, built) and the placement plan (`take_restore.py`, built). Ground rule 17.
+- **WP12e** (**the default restore built 2026-12-24:** `RecordSession.takes`/`restore_take`, `POST /api/record/restore`, the Material tab's "Put the take back", takes with no recording in the project listed; seen in Chromium, not on a Mac. The other restore places are not built: Copy and Place cover the clipboard and the playhead) Recordings list: every take of the project is listed (File menu), used or not, and can be put back at any time; Restore: to a new track at its original position (default, never replaces anything), to the playhead, to the original position, or to the clipboard. Needs the take's timeline position and track in its `.take.json` (`take_position.py`, built), the list model (`take_list.py`, built) and the placement plan (`take_restore.py`, built). Ground rule 17.
 - **WP12f** Self-describing take file names (`take_filename.py` built: `YYYY-MM-DD HH-MM-SS <project> - <track> - <take>`, only for new takes, never renaming existing files) and live waveforms while recording (`ui/live-wave.js` built; the drawing on the timeline lanes built 2026-10-23, `ui/live-take.js` + `drawLiveTake` in `ui/timeline.js`: peaks from the recorder's level events, not seen on screen).
 
 ### WP13 — Hindenburg session import
@@ -2287,8 +2287,9 @@ Status: partly done (v26.10.18.1: music tags editable and undoable via `set_musi
 CSV (UTF-8 with byte-order mark, semicolons, formula guard) and HTML, tags
 read at import, speech activity from the speech lanes, English and Finnish,
 times in whole seconds rounded up, `Session.music_report` and
-`GET /api/music-report`. **Open:** editing the tags (inspector), "all edits"
-and "export alongside the audio", and the UI warning before export. Needs WP1, WP11, WP22 (music tags), WP21 (per edit), WP37
+`GET /api/music-report`. The tags are edited in the report's preview, where a missing
+one is flagged (2026-12-24), not in the inspector. **Open:** "all edits"
+and "export alongside the audio". Needs WP1, WP11, WP22 (music tags), WP21 (per edit), WP37
 (the usage extractor: the report is its music-role view of an export).
 
 Hindenburg's Music Report, done properly: for each edit, a list of every

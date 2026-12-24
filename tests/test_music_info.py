@@ -34,7 +34,7 @@ def test_set_music_info_creates_undoable_step(tmp_path: Path):
 
     # Step label verification in history
     head_node = s.history._node(s.history.head)
-    expected_label = messages.t("history.set_music_info", media_id=media.id)
+    expected_label = messages.t("history.set_music_info", name=media.name)
     assert head_node["label"] == expected_label
 
     # 2. Undo restores original probe value
@@ -134,9 +134,9 @@ def test_step_label_in_finnish(tmp_path: Path):
         messages.set_language("fi")
         s.set_music_info(media.id, {"title": "Suomi Kappale"})
         node = s.history._node(s.history.head)
-        expected = messages.t("history.set_music_info", media_id=media.id)
+        expected = messages.t("history.set_music_info", name=media.name)
         assert node["label"] == expected
-        assert "Musiikkitietojen muokkaus" in expected or "musiikki" in expected.lower()
+        assert expected.startswith("Musiikin tiedot")
     finally:
         messages.set_language("en")
 

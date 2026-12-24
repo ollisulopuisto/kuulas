@@ -107,3 +107,13 @@ def test_upgrading_an_old_project_deletes_nothing_through_a_link(tmp_path):
     (theirs / "media").symlink_to(outside, target_is_directory=True)
     migrations.cleanup_v0(Path(theirs))
     assert (outside / "manifest.json").exists()
+
+
+@pytest.mark.parametrize("given", [
+    {"model": "--output=/etc/x"}, {"language": "-x"}, {"model": ["a", "b"]}])
+def test_a_jobs_model_or_language_is_never_an_option_of_the_tool(given):
+    with pytest.raises(colab_transcribe.ColabError) as error:
+        colab_transcribe.build_command(
+            {"command": ["tool"]}, [Path("/a.wav")], Path("/out"),
+            **{"model": None, "language": None, **given})
+    assert error.value.key == "error.colab.bad_option"

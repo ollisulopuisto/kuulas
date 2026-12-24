@@ -34,3 +34,5 @@ In the setup, "Clips you play go on" chooses the track for the clips you play fr
 Before recording, input meters check peak level in dBFS. During recording they show a three-second loudness average in LUFS, with −23 and −16 reference marks. Loudness appears once enough recorded audio is available. The clipping warning responds separately to peaks.
 
 If the audio input overflows or the recorder has to insert silence to keep the take in time, Kuulas warns during recording and includes the counts and inserted-silence duration in a notice after the take is placed on the timeline. The notice stays until you dismiss it.
+
+A take you cannot see is still there: the Material tab lists every take, and **Put the take back** returns it to where it was recorded, on new tracks.

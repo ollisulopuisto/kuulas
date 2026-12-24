@@ -36,7 +36,7 @@ test("the preview has the report's columns, with the use spelled out", () => {
   const [a, b] = previewRows([row(), row({ order: 2, background: true })], t);
   assert.deepEqual(
     COLUMNS.map((c) => c.key),
-    ["order", "title", "artist", "composer", "publisher", "in_time", "duration", "usage"],
+    ["order", "title", "artist", "composer", "publisher", "isrc", "in_time", "duration", "usage"],
   );
   assert.deepEqual(a.cells, [
     "1",
@@ -44,12 +44,23 @@ test("the preview has the report's columns, with the use spelled out", () => {
     "The Band",
     "C. Omposer",
     "Pub",
+    "FI123",
     "00:00:05",
     "00:00:30",
     "music_report.featured",
   ]);
-  assert.equal(b.cells[7], "music_report.background");
+  assert.equal(b.cells[8], "music_report.background");
   assert.equal(a.missing, false);
+});
+
+test("the recording's own tags can be typed, the times and the use cannot", () => {
+  const [r] = previewRows([row({ media_id: "m1", title: "" })], t);
+  assert.equal(r.media, "m1");
+  assert.deepEqual(r.cells[1], { field: "title", value: "", placeholder: "intro.wav" });
+  assert.deepEqual(
+    r.cells.filter((c) => typeof c !== "string").map((c) => c.field),
+    ["title", "artist", "composer", "publisher", "isrc"],
+  );
 });
 
 test("a piece without a title shows its file name, marked missing", () => {

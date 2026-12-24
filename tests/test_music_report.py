@@ -253,6 +253,8 @@ def test_missing_metadata_is_flagged():
     assert report[0].missing_metadata is True
     assert report[0].title == ""
     assert report[0].artist == ""
+    # The dialog fills the tags in for this recording.
+    assert report[0].media_id == "m"
 
 
 def test_csv_is_semicolon_separated_utf8():

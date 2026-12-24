@@ -381,6 +381,10 @@ class RecordImportBody(BaseModel):
     takes: list[str]
 
 
+class RecordRestoreBody(BaseModel):
+    take: str
+
+
 class RecordLiveTranscriptBody(BaseModel):
     enabled: bool
 
@@ -997,7 +1001,8 @@ def create_app(session, engine, *, language: str | None = None,
 
     @app.get("/api/material")
     def get_material():
-        return JSONResponse({"rows": session.material_list()})
+        takes = recorder.takes() if recorder is not None else []
+        return JSONResponse({"rows": session.material_list(takes)})
 
     @app.post("/api/material/{media_id}/copy")
     def post_material_copy(media_id: str):
@@ -1985,6 +1990,11 @@ def create_app(session, engine, *, language: str | None = None,
         rec = need_recorder()
         imported = [r for r in (rec.import_take(take) for take in body.takes) if r]
         return state_response({"imported": imported, "pending": rec.pending()})
+
+    @app.post("/api/record/restore")
+    def record_restore(body: RecordRestoreBody):
+        restored = need_recorder().restore_take(body.take)
+        return state_response({"restored": restored})
 
     @app.get("/api/transport")
     def get_transport():
