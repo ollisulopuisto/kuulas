@@ -13,7 +13,8 @@ Jokaisella rivillä on äänitteen tunnisteista nimi, esittäjä, säveltäjä, 
 
 - Tallenna CSV… ja Tallenna HTML… tekevät tiedostot, jotka saavat projektin nimen, esimerkiksi "Ohjelmani music-report.csv". CSV käyttää puolipisteitä ja aukeaa oikein suomenkielisessä Excelissä. Olemassa olevaa tiedostoa ei koskaan korvata: selain tai työpöytäikkuna antaa uudelle tiedostolle oman nimen.
 - Kopioi taulukkona vie raportin leikepöydälle sarkaimilla erotettuna, jolloin sen voi liittää taulukkolaskentaan.
-- Kappale, jolta puuttuu nimi tai esittäjä, luetellaan yhteenvedon alla nimeltä ja sen rivi väritetään. Täydennä tiedot ennen kuin lähetät raportin.
+- Kappale, jolta puuttuu nimi tai esittäjä, luetellaan yhteenvedon alla nimeltä ja sen rivi väritetään.
+- Napsauta taulukossa nimeä, esittäjää, säveltäjää, kustantajaa tai ISRC-koodia ja täydennä tai korjaa se kirjoittamalla. Tieto säilyy projektissa tallenteen mukana kaikissa kohdissa, joissa se soi, ja tulee tallentamiisi tiedostoihin. Kumoa palauttaa entisen. Itse äänitiedosto ei muutu.
 - Jos leikkauksessa ei ole musiikkia, ikkuna sanoo "Tässä leikkauksessa ei ole musiikkia" ja kertoo syyn: musiikkiraitaa ei ole, musiikkiraidat on mykistetty, niillä ei ole leikkeitä tai musiikki on hiljennetty.
 
-Raportti koskee nyt avointa leikkausta. Se ei muuta projektia eikä äänitteitäsi. Katso myös [[track]] ja [[clip]].
+Raportti koskee nyt avointa leikkausta. Se ei muuta äänitteitäsi. Katso myös [[track]] ja [[clip]].

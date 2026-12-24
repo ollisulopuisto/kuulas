@@ -25,14 +25,15 @@ const el = (tag, className, text) => {
 };
 
 /**
- * `api`: { musicReport(query) }; `t` translates; `getProject()` the open edit (for the empty
+ * `api`: { musicReport(query) }; `saveTag(media, field, value)` stores one tag of a recording; `t` translates; `getProject()` the open edit (for the empty
  * state's reason); `copyText(text)` copies; `saveFile(format, range)` downloads the CSV or HTML
  * ("csv" | "html") of the span `range` [start, end] frames, or of the whole edit (null).
- * Returns { element, open({ selection, rate }) }; open() asks the server afresh every time.
+ * Returns { element, projectChanged(), open({ selection, rate }) }; the app calls projectChanged()
+ * when the project changes, so an open preview never shows tags that were undone; open() asks the server afresh every time.
  * `selection` (export-selection-model.js, null = none) makes "Only the selection" appear, ticked:
  * the preview, Copy and both saves then cover its span only (tracks are ignored: it is about time).
  */
-export function createMusicReportDialog({ api, t, getProject, copyText, saveFile }) {
+export function createMusicReportDialog({ api, t, getProject, copyText, saveFile, saveTag }) {
   const dialog = el("dialog", "cheatsheet music-report-dialog");
   dialog.setAttribute("aria-labelledby", "music-report-title");
   const heading = el("h2", "", t("ui.music_report.title"));
@@ -68,6 +69,9 @@ export function createMusicReportDialog({ api, t, getProject, copyText, saveFile
   scroller.setAttribute("role", "region");
   scroller.setAttribute("aria-label", t("ui.music_report.table_label"));
 
+  const editHint = el("p", "form-help", t("ui.music_report.edit_hint"));
+  editHint.hidden = true;
+
   const buttons = el("div", "cheatsheet-footer");
   const button = (labelKey, onClick, extra = "") => {
     const b = el("button", `button block ${extra}`.trim(), t(labelKey));
@@ -102,6 +106,7 @@ export function createMusicReportDialog({ api, t, getProject, copyText, saveFile
     status,
     warnings,
     error,
+    editHint,
     scroller,
     buttons,
   );
@@ -112,7 +117,81 @@ export function createMusicReportDialog({ api, t, getProject, copyText, saveFile
     for (const b of [copy, saveCsv, saveHtml]) b.disabled = !on;
   };
 
+  // The tag fields on screen, in the rows' order: after a save they are refreshed in place, so
+  // the one you moved on to keeps the focus and what you have typed.
+  let tagFields = [];
+
+  function tagField(media, { field, value, placeholder }, column) {
+    const input = el("input", "music-report-tag");
+    input.type = "text";
+    input.value = value;
+    input.placeholder = placeholder;
+    input.dataset.dialogEnterLocal = ""; // Enter keeps the tag, never presses Close
+    input.setAttribute("aria-label", headerText(column.header, t));
+    const entry = { input, media, field, saved: value };
+    tagFields.push(entry);
+    const save = () => void saveField(entry);
+    input.addEventListener("change", save);
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key !== "Enter" || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      save();
+    });
+    return input;
+  }
+
+  async function saveField(entry) {
+    const value = entry.input.value.trim();
+    if (value === entry.saved) return;
+    const before = entry.saved;
+    entry.saved = value;
+    const mine = round;
+    try {
+      await saveTag(entry.media, entry.field, value); // the project changes: projectChanged()
+      if (mine === round) error.hidden = true;
+    } catch (e) {
+      entry.saved = before;
+      if (mine !== round) return;
+      error.textContent = e.message;
+      error.hidden = false;
+    }
+  }
+
+  // The same uses with new tags: every field of the recording follows, but not one being typed in.
+  function refresh(answer) {
+    const next = previewRows(answer.rows ?? [], t);
+    const cells = next.flatMap((row) =>
+      row.cells.filter((cell) => typeof cell !== "string").map((cell) => ({ ...cell, ...row })),
+    );
+    const same =
+      cells.length === tagFields.length &&
+      cells.every(
+        (cell, i) => cell.media === tagFields[i].media && cell.field === tagFields[i].field,
+      );
+    if (!same) {
+      render(answer);
+      return;
+    }
+    rows = answer.rows ?? [];
+    cells.forEach((cell, i) => {
+      const entry = tagFields[i];
+      const typing = entry.input.value.trim() !== entry.saved;
+      entry.saved = cell.value;
+      if (!typing) entry.input.value = cell.value;
+    });
+    tableRows.forEach((tr, i) => {
+      tr.className = next[i].missing ? "missing" : "";
+    });
+    warningsView(warningsOf(rows));
+  }
+
+  let tableRows = [];
+
   function tableOf(items) {
+    tagFields = [];
+    tableRows = [];
     const table = el("table", "music-report-table");
     const top = table.createTHead().insertRow();
     for (const column of COLUMNS) {
@@ -123,11 +202,13 @@ export function createMusicReportDialog({ api, t, getProject, copyText, saveFile
     const body = table.createTBody();
     for (const item of items) {
       const tr = body.insertRow();
+      tableRows.push(tr);
       if (item.missing) tr.className = "missing";
       item.cells.forEach((text, index) => {
         const cell = tr.insertCell();
         if (COLUMNS[index].numeric) cell.className = "num";
-        cell.textContent = text;
+        if (typeof text === "string") cell.textContent = text;
+        else cell.append(tagField(item.media, text, COLUMNS[index]));
       });
     }
     return table;
@@ -154,6 +235,7 @@ export function createMusicReportDialog({ api, t, getProject, copyText, saveFile
     reportNotice.textContent = reportWarnings.join(" ");
     reportNotice.hidden = reportWarnings.length === 0;
     error.hidden = true;
+    editHint.hidden = rows.length === 0;
     if (rows.length === 0) {
       status.textContent = t("ui.music_report.empty");
       const why = el("p", "form-note", t(emptyReasonKey(getProject(), span() !== null)));
@@ -202,8 +284,23 @@ export function createMusicReportDialog({ api, t, getProject, copyText, saveFile
   }
   onlyBox.addEventListener("change", () => void load());
 
+  // A tag was saved, or an undo or another window changed the project, while the dialog is open.
+  async function projectChanged() {
+    if (!dialog.open) return;
+    const mine = round;
+    try {
+      const answer = await api.musicReport(reportQuery("json", span()));
+      if (mine === round) refresh(answer);
+    } catch (e) {
+      if (mine !== round) return;
+      error.textContent = e.message;
+      error.hidden = false;
+    }
+  }
+
   return {
     element: dialog,
+    projectChanged,
     async open({ selection: chosen = null, rate: frameRate = 48000 } = {}) {
       selection = chosen;
       rate = frameRate;

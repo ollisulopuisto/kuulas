@@ -4,6 +4,8 @@
 
 - **Every take can be put back.** The Material tab now also lists takes that never reached the project, and shows where each take was recorded. **Put the take back** returns it to that place, every microphone together, on new tracks: nothing on the timeline is replaced, and it is one step to undo.
 
+- **Fill in the music report where you read it.** Click a title, artist, composer, publisher or ISRC in the music report and type. It is kept with the recording, for every place that plays it, and undo takes it back. The report now shows the ISRC too.
+
 - **A project from someone else can no longer run a program.** An unfinished Colab transcription in a project carried the command to run, so restarting one in a crafted project ran whatever its sender had written there. Kuulas now takes the command only from your own settings, and the recording from the project itself.
 
 - **A crafted project cannot reach files outside its own folder** by giving a recording a name such as `../../file`: Kuulas does not open it, and says why. Upgrading an old project no longer deletes files through a link to another folder.

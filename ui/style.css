@@ -4991,7 +4991,7 @@ legend.form-heading {
 .music-report-table td {
   padding: var(--space-1) var(--space-2);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 .music-report-table th.num,
 .music-report-table td.num {
@@ -5007,6 +5007,20 @@ legend.form-heading {
 }
 .music-report-table tr.missing td {
   background: var(--warn-subtle);
+}
+/* A tag you can type in: the cell reads as text until you point at it or type. */
+.music-report-tag {
+  width: 100%;
+  min-width: 9em;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.music-report-tag:hover {
+  border-color: var(--border);
 }
 .music-report-warnings {
   color: var(--warn-text);

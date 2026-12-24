@@ -2287,8 +2287,9 @@ Status: partly done (v26.10.18.1: music tags editable and undoable via `set_musi
 CSV (UTF-8 with byte-order mark, semicolons, formula guard) and HTML, tags
 read at import, speech activity from the speech lanes, English and Finnish,
 times in whole seconds rounded up, `Session.music_report` and
-`GET /api/music-report`. **Open:** editing the tags (inspector), "all edits"
-and "export alongside the audio", and the UI warning before export. Needs WP1, WP11, WP22 (music tags), WP21 (per edit), WP37
+`GET /api/music-report`. The tags are edited in the report's preview, where a missing
+one is flagged (2026-12-24), not in the inspector. **Open:** "all edits"
+and "export alongside the audio". Needs WP1, WP11, WP22 (music tags), WP21 (per edit), WP37
 (the usage extractor: the report is its music-role view of an export).
 
 Hindenburg's Music Report, done properly: for each edit, a list of every

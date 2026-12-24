@@ -17,6 +17,10 @@ suite on Linux, with no macOS job. A new test that reads another place outside `
 `tests/` needs its path in `python_reads` in `ci.yml`. `scripts/check_docs.py` runs on the
 real documents on every pull request, documentation-only ones too.
 
+Linux jobs install their apt packages with `scripts/ci_apt.sh`: 4 minutes at most for each
+step and three tries. A mirror that stopped answering held a job for 15 minutes on 2026-12-24
+before any test had run.
+
 A manual `workflow_dispatch` runs every group.
 
 Every push to `main` runs the whole Python suite, the UI suite and the lint again, on

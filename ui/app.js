@@ -3515,6 +3515,9 @@ async function openMusicReport() {
         showError(error);
       }
     },
+    saveTag: async (media, field, value) => {
+      apply(await api.command("set_music_info", { media, fields: { [field]: value } }));
+    },
     saveFile: async (format, range) => {
       const query = reportQuery(format, range);
       const name = await downloadFile(`/api/music-report?${query}`, `music-report.${format}`);
@@ -5270,6 +5273,7 @@ function render(state, patch, previous = null) {
   if (touched("project", "markerSelected", "playhead", "inPoint", "outPoint", "syncClips"))
     markersPanel.update(state);
   if (state.sidebarTab === "material" && touched("project", "sidebarTab")) loadMaterial();
+  if (touched("project")) void musicReportDialog?.projectChanged();
   if (touched("material", "materialFilter", "materialText", "sidebarTab"))
     materialPanel.update(state);
   if (state.head && touched("head")) void refreshCandidates();

@@ -46,6 +46,7 @@ class ReportRow:
     duration: str
     background: bool
     missing_metadata: bool
+    media_id: str = ""  # whose tags these are (the dialog edits them)
 
 
 def _stamp(seconds: int) -> str:
@@ -130,6 +131,7 @@ def build_report(project: Project, store: Store,
             duration=_stamp(length),
             background=background,
             missing_metadata=not (title and artist),
+            media_id=media.id if media is not None else "",
         ))
     return tuple(rows)
 

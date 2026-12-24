@@ -3356,7 +3356,8 @@ class Session(SyncSession):
                 root["music_info"][media_id] = current_edits
             else:
                 root["music_info"].pop(media_id, None)
-            self._material_step(t("history.set_music_info", media_id=media_id),
+            name = self.history.state.media_item(media_id).name
+            self._material_step(t("history.set_music_info", name=name),
                                 root, "set_music_info",
                                 {"media": media_id, "fields": dict(fields)})
 

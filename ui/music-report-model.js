@@ -14,6 +14,7 @@ export const COLUMNS = [
   { key: "artist", header: "artist" },
   { key: "composer", header: "composer" },
   { key: "publisher", header: "publisher" },
+  { key: "isrc", header: "isrc" },
   { key: "in_time", header: "in", numeric: true },
   { key: "duration", header: "duration", numeric: true },
   { key: "usage", header: "usage" },
@@ -34,6 +35,10 @@ const COPY_FIELDS = [
   ["duration", "duration"],
   ["usage", "usage"],
 ];
+
+/** The columns that are the recording's own tags: typed into the preview where they are
+ * wrong or missing, saved for every use of the recording (`set_music_info`). */
+export const EDITABLE = ["title", "artist", "composer", "publisher", "isrc"];
 
 const usageKey = (row) => (row.background ? "music_report.background" : "music_report.featured");
 
@@ -73,10 +78,17 @@ function cellOf(row, key, t, readable) {
   return String(row[key] ?? "");
 }
 
-/** One entry per report row: { cells, missing } for the table body. */
+/** One entry per report row: { cells, media, missing } for the table body. A cell is text, or
+ * { field, value, placeholder } for a tag that can be typed (the file's name shows, greyed,
+ * where a title is missing). A use whose recording is not known has text only. */
 export const previewRows = (rows, t) =>
   rows.map((row) => ({
-    cells: COLUMNS.map(({ key }) => cellOf(row, key, t, true)),
+    media: row.media_id ?? "",
+    cells: COLUMNS.map(({ key }) =>
+      row.media_id && EDITABLE.includes(key)
+        ? { field: key, value: row[key] ?? "", placeholder: key === "title" ? row.file_name : "" }
+        : cellOf(row, key, t, true),
+    ),
     missing: Boolean(row.missing_metadata),
   }));
 
