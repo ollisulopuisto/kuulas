@@ -47,3 +47,23 @@ def rows(project: Project, *, missing: Collection[str] = (),
             "used_s": used_s, "cut_s": cut_s, "unused_s": unused_s, "state": state,
             "missing": media.id in missing, "recorded": media.id in recorded})
     return out
+
+
+def with_takes(rows: list[dict], takes: Collection[dict],
+               take_of: dict[str, dict]) -> list[dict]:
+    """The rows with the take each recording belongs to (``take``, ``take_at_s`` where it
+    was recorded, ``take_tracks``; None when it is not a take), after a row of its own for
+    each take the project holds no recording from (``loose``). Such a take only exists as
+    files, and this list is where it stays findable (ground rule 17)."""
+    def facts(take: dict | None) -> dict:
+        return {"take": take and take["take"], "take_at_s": take and take["at_s"],
+                "take_tracks": take and take["tracks"]}
+
+    known = {take["take"] for take in take_of.values()}
+    loose = [{"id": f"take:{take['take']}", "name": take["take"], "sha256": "",
+              "seconds": take["seconds"], "channels": 1, "used_s": 0.0, "cut_s": 0.0,
+              "unused_s": take["seconds"], "state": "unused", "missing": False,
+              "recorded": True, "loose": True, **facts(take)}
+             for take in takes if take["take"] not in known]
+    return loose + [{**row, "loose": False, **facts(take_of.get(row["id"]))}
+                    for row in rows]

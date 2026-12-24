@@ -82,6 +82,7 @@ beforeEach(() => {
       text: record("text"),
       copy: record("copy"),
       place: record("place"),
+      restore: record("restore"),
     },
   });
 });
@@ -120,6 +121,24 @@ describe("the Material tab", () => {
     assert.equal(filters.find((n) => n.dataset.id === "timeline").attrs["aria-pressed"], "true");
     filters.find((n) => n.dataset.id === "takes").click();
     assert.deepEqual(calls, [["filter", "takes"]]);
+  });
+
+  test("a take is put back whole, with one button for all its microphones", () => {
+    const mic = (id) => row(id, "unused", { recorded: true, take: "Take 1", take_at_s: 80 });
+    panel.update(
+      state({ material: { status: "ok", rows: [mic("a"), mic("b"), row("c", "unused")] } }),
+    );
+    assert.equal(byAction("restore").length, 1);
+    assert.equal(byAction("copy").length, 3);
+    byAction("restore")[0].click();
+    assert.deepEqual(calls, [["restore", "Take 1", 80]]);
+  });
+
+  test("a take the project has no recording from can only be put back", () => {
+    const loose = row("take:Take 2", "unused", { take: "Take 2", take_at_s: 0, loose: true });
+    panel.update(state({ material: { status: "ok", rows: [loose] } }));
+    assert.equal(byAction("restore").length, 1);
+    assert.equal(byAction("copy").length + byAction("place").length, 0);
   });
 
   test("a missing file is marked and cannot be placed", () => {

@@ -4424,6 +4424,15 @@ const materialPanel = createMaterialPanel({
     filter: (name) => setState({ materialFilter: name }),
     text: (value) => setState({ materialText: value }),
     copy: (id) => void copyMaterialRecording(id),
+    async restore(take, seconds) {
+      try {
+        apply(await api.restoreTake(take));
+        loadMaterial();
+        showNotice(t("ui.material.restored", { take, time: formatClock(seconds) }), "ok");
+      } catch (error) {
+        showError(error);
+      }
+    },
     async place(id) {
       if (await copyMaterialRecording(id)) {
         keyboard.registry.run("edit.paste", null, getState());

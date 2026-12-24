@@ -34,3 +34,5 @@ Asetuksissa "Soitetut leikkeet menevät raidalle" valitsee raidan leikkeille, jo
 Ennen äänitystä tulomittarit näyttävät huipputason dBFS-asteikolla. Äänityksen aikana ne näyttävät kolmen sekunnin äänekkyyskeskiarvon LUFS-asteikolla sekä −23- ja −16-merkit. Äänekkyys tulee näkyviin, kun tallennettua ääntä on riittävästi. Säröytymisvaroitus reagoi erikseen huippuihin.
 
 Jos äänitulo ylivuotuu tai äänitin joutuu lisäämään hiljaisuutta ajoituksen säilyttämiseksi, Kuulas varoittaa siitä äänityksen aikana ja kertoo määrän sekä lisätyn hiljaisuuden keston, kun äänite on aikajanalla. Ilmoitus pysyy näkyvissä, kunnes suljet sen.
+
+Otto, jota et näe, on yhä tallessa: Materiaali-välilehti luettelee kaikki otot, ja **Palauta otto** vie oton takaisin äänityskohtaansa uusille raidoille.

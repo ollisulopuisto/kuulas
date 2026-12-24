@@ -5881,6 +5881,10 @@ legend.form-heading {
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
 }
+.mat-take {
+  display: grid;
+  gap: var(--space-1);
+}
 .mat-row[data-state="missing"] {
   border-color: var(--danger);
 }

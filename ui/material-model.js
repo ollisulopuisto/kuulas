@@ -21,6 +21,30 @@ export function filterRows(rows, filter, text) {
   });
 }
 
+/** The rows as the list draws them: the recordings of one take together (a take of three
+ * microphones is one thing to put back), in the order the first of each comes. `restorable`:
+ * a take that is not played whole. */
+export function takeGroups(rows) {
+  const groups = [];
+  const byTake = new Map();
+  for (const row of rows ?? []) {
+    const known = row.take ? byTake.get(row.take) : null;
+    if (known) {
+      known.rows.push(row);
+    } else {
+      const group = { take: row.take ?? null, at: row.take_at_s ?? 0, rows: [row] };
+      if (row.take) byTake.set(row.take, group);
+      groups.push(group);
+    }
+  }
+  for (const group of groups)
+    group.restorable =
+      group.take !== null &&
+      group.rows.some((row) => row.state !== "used") &&
+      !group.rows.some((row) => row.missing);
+  return groups;
+}
+
 /** The shares of the recording that are played, only cut, and not on the timeline (sum 1). */
 export function barShares(row) {
   const total = (row.used_s ?? 0) + (row.cut_s ?? 0) + (row.unused_s ?? 0);

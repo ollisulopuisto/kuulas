@@ -103,6 +103,8 @@ export const disarmRecording = () => post("/api/record/disarm", {});
 export const stopRecording = (body) => post("/api/record/stop", body);
 /** Put takes left by a crash on the timeline: the state, plus { imported, pending }. */
 export const importTakes = (takes) => post("/api/record/import", { takes });
+/** Put a take back where it was recorded, on new tracks: the state, plus { restored }. */
+export const restoreTake = (take) => post("/api/record/restore", { take });
 /** The take-so-far's words (owner, 2026-11-01): all of them, or matching `q` - searchable
  * DURING the take ("did I say this already"). { live, flushing, words: [{ track, w, s, e }] },
  * s/e in flicks; `flushing`: the take is over but its last words are still landing. */

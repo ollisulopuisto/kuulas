@@ -1505,12 +1505,16 @@ class Session(SyncSession):
         self._change_history(entry_id, lambda h: h.rename(entry_id, clean))
         self._follow_shared(entry_id, lambda h: h.rename(entry_id, clean))
 
-    def material_list(self) -> list[dict]:
-        """Every recording of the project, and how much the edit plays (material.py)."""
+    def material_list(self, takes: list[dict] = ()) -> list[dict]:
+        """Every recording of the project, and how much the edit plays (material.py).
+        ``takes``: the recorded takes (``RecordSession.takes``), also those the project
+        has no recording from."""
         with self.lock:
             project = self.history.state
         missing = set(self.store.missing())
         recorded = set()
+        by_file = {path: n for n, take in enumerate(takes) for path in take["files"]}
+        take_of = {}
         for media in project.media:
             try:
                 rel = self.store.meta(media.id).get("linked_package_rel") or ""
@@ -1518,7 +1522,11 @@ class Session(SyncSession):
                 continue
             if rel.startswith("recordings/"):
                 recorded.add(media.id)
-        return material.rows(project, missing=missing, recorded=recorded)
+                n = by_file.get((self.package.path / rel).resolve())
+                if n is not None:
+                    take_of[media.id] = takes[n]
+        rows = material.rows(project, missing=missing, recorded=recorded)
+        return material.with_takes(rows, takes, take_of)
 
     def material_copy(self, media_id: str) -> dict:
         """The whole recording as a clipboard entry, so it can be played, placed or pasted
@@ -2830,7 +2838,7 @@ class Session(SyncSession):
     def import_take_lanes(
             self, lanes: list[tuple[list[tuple[Path, int] | tuple[Path, int, int]],
                                     str | None, str]], *, clip_name: str,
-            take: str) -> tuple[Project, list[str]]:
+            take: str, restored: bool = False) -> tuple[Project, list[str]]:
         """A recorded take onto the timeline (WP12a, several channels WP12b), as ONE undo
         step.
 
@@ -2879,8 +2887,9 @@ class Session(SyncSession):
             self.last_take_replaced = _replaced_by(before, p, lane_tracks, set(clip_ids))
             if len(clip_ids) > 1:
                 p = ops.mark_in_sync(p, clip_ids, main=clip_ids[0], basis="timeline")
-            project = self._commit(t("history.record_take", name=clip_name), p,
-                                   "import_take",
+            project = self._commit(t("history.restore_take" if restored
+                                     else "history.record_take", name=clip_name), p,
+                                   "restore_take" if restored else "import_take",
                                    {"take": take, "files": [str(f[0]) for f in every],
                                     "track_id": lane_tracks[0] if lane_tracks else None})
             return project, clip_ids
