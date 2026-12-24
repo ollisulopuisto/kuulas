@@ -36,7 +36,7 @@ def test_marks_the_side_files_and_caches_but_never_locks(tmp_path):
     assert marked == {"project.sqlite-wal", "project.sqlite-shm", "caches"}
     for c in run.calls:
         assert c[:4] == ["xattr", "-w", "com.dropbox.ignored", "1"]
-    assert not any("locks" in c[-1] for c in run.calls)
+    assert not any("locks" in Path(c[-1]).relative_to(root).parts for c in run.calls)
 
 
 def test_skips_paths_that_do_not_exist(tmp_path):

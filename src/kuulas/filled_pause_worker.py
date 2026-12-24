@@ -1,8 +1,21 @@
+# /// script
+# requires-python = "==3.13.*"
+# dependencies = [
+#   "torch==2.8.0",
+#   "transformers==5.27.1",
+#   "safetensors==0.8.0",
+#   "numpy==2.4.2",
+#   "soundfile==0.14.0",
+#   "soxr==1.1.0",
+#   "certifi==2026.10.23",
+# ]
+# ///
 """The helper process that finds filled pauses (uhms) in recordings.
 
 Standalone on purpose, like ``orukeet_live_worker``: ``filled_pauses`` runs this file by
-path in an environment of its own that has torch, so it must not import kuulas. Two
-operations::
+path in an environment of its own that has torch, so it must not import kuulas. The
+versions and checksums are in ``filled_pause_worker.py.lock``, renewed with
+``uv lock --script``. Two operations::
 
     install <folder> <revision>               download, verify, store at half precision
     detect <folder> <manifest.json> <out>     {"files": {id: path}} in,

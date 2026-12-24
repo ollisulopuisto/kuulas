@@ -45,10 +45,9 @@ log = logging.getLogger("kuulas.filled_pauses")
 REVISION = "de8def4ea3c32254a78a6bfdcb34a81ae13e5663"
 SOURCE = "https://huggingface.co/classla/wav2vecbert2-filledPause"
 WORKER = Path(__file__).with_name("filled_pause_worker.py")
-#: torch as Orukeet pins it, so the two share one download. This pair is the one the
-#: half-precision model was compared with the full one on.
-PACKAGES = (local_models.ORUKEET_TORCH, "transformers==5.27.1", "safetensors==0.8.0",
-            "numpy==2.4.2", "soundfile==0.14.0", "soxr==1.1.0", "certifi==2026.10.23")
+#: Its packages are in its own header and lock file: torch as Orukeet pins it, so the two
+#: share one download, and transformers. That pair is the one the half-precision model was
+#: compared with the full one on.
 #: The download (2.3 GB) and the half-size copy (1.2 GB) exist side by side for a moment.
 INSTALL_BYTES = 4 * 1000**3
 
@@ -101,9 +100,7 @@ def status() -> dict:
 
 
 def worker_command(*args: str) -> list[str]:
-    packages = [part for package in PACKAGES for part in ("--with", package)]
-    return ["uv", "run", "--no-project", "--python", "3.13", *packages,
-            "python", "-u", str(WORKER), *args]
+    return ["uv", "run", "--frozen", "--script", str(WORKER), *args]
 
 
 def _run(args: list[str], progress, error_key: str) -> None:

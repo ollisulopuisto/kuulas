@@ -282,12 +282,10 @@ def test_only_a_complete_model_of_this_revision_is_ready(ready, receipt):
     assert not fp.status()["ready"]
 
 
-def test_the_helper_environment_is_pinned(ready):
-    command = fp.worker_command("install", str(ready))
-    assert command[:3] == ["uv", "run", "--no-project"]
-    packages = [command[i + 1] for i, a in enumerate(command) if a == "--with"]
-    assert len(packages) >= 4
-    assert all("==" in p for p in packages)
+def test_the_helper_runs_from_its_lock_file(ready):
+    # The versions and checksums are checked in test_locked_workers.py.
+    assert fp.worker_command("install", str(ready)) == [
+        "uv", "run", "--frozen", "--script", str(fp.WORKER), "install", str(ready)]
     assert len(fp.REVISION) == 40
 
 

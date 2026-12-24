@@ -80,11 +80,14 @@ _STALE_REMOTE_SOURCES = (
     "git+https://github.com/ollisulopuisto/podcast@484f265c85206208c405ff93ae7765ed5bacd1db"
     "#subdirectory=colab-transcribe",
 )
-_REMOTE_COMMAND = [
+#: The command the settings held before the lock file: read back as the public command.
+_UNLOCKED_COMMAND = [
     "uvx", "--python", "3.13",
     "--from",
     _REMOTE_SOURCE,
     "colab-transcribe"]
+#: Runs the public tool with the packages and checksums in its own lock file.
+TOOL = Path(__file__).with_name("colab_tool_worker.py")
 DEFAULT_MODEL = "whisper"
 #: The log kept for the UI, and the part of it an error carries.
 LOG_LINES = 200
@@ -137,7 +140,19 @@ def default_command(repo_root: Path | None = None) -> list[str]:
     local_project = root.parent / "podcast" / "colab-transcribe"
     if (local_project / "pyproject.toml").is_file():
         return ["uv", "run", "--project", str(local_project), "colab-transcribe"]
-    return list(_REMOTE_COMMAND)
+    return public_command()
+
+
+def public_command() -> list[str]:
+    return ["uv", "run", "--frozen", "--script", str(TOOL)]
+
+
+def _is_public(command: list[str]) -> bool:
+    """A stored copy of a default command: the one before the lock file, or today's from
+    another place (the app has moved since)."""
+    return command == _UNLOCKED_COMMAND or (
+        command[:-1] == public_command()[:-1]
+        and Path(command[-1]).name == TOOL.name)
 
 
 class ColabError(KuulasError, RuntimeError):
@@ -192,6 +207,8 @@ def resolve_settings(stored: dict | None) -> dict[str, Any]:
         # The bundled overrides file is gone: the pinned tool resolves on its
         # own now, so a stored command must not name the old file.
         command = _without_overrides(command)
+        if _is_public(command):
+            command = public_command()
     else:
         command = default_command()
     return {
