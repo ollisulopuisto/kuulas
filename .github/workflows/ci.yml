@@ -34,7 +34,7 @@ jobs:
         os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-15"]') }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
@@ -141,16 +141,16 @@ jobs:
       run:
         working-directory: kuulas
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kuulas
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
           ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b
           path: podcast
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       # Audio decoding and the export tests need ffmpeg and libsndfile/PortAudio.
@@ -221,7 +221,7 @@ jobs:
       - name: Audio server smoke check (Linux)
         if: runner.os == 'Linux'
         run: uv run pytest -q tests/hardware/test_ci_audio_server.py
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pytest-report-ubuntu-latest-${{ matrix.shard }}
@@ -238,10 +238,10 @@ jobs:
       run:
         working-directory: kuulas
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kuulas
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
           ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b
@@ -271,7 +271,7 @@ jobs:
         env:
           KUULAS_CHANGED_PYTEST_FILES: ${{ needs.changes.outputs.python_test_files }}
         run: uv run python scripts/run_changed_pytests.py
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: pytest-report-changed-modules
@@ -287,10 +287,10 @@ jobs:
       run:
         working-directory: kuulas
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kuulas
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
           ref: 7b5520154ba22ee124d8f2f961a1a3c79ad4a51b
@@ -308,10 +308,10 @@ jobs:
       run:
         working-directory: kuulas
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kuulas
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       - run: node --test ui/tests/*.test.js

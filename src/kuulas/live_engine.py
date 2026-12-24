@@ -25,8 +25,6 @@ from pathlib import Path
 log = logging.getLogger("kuulas.live_engine")
 
 RECEIPT = Path.home() / ".cache" / "orukeet" / "installation.json"
-WHEEL = ("https://github.com/Oruk-AI/orukeet/releases/download/v0.1.1/"
-         "orukeet-0.1.1-py3-none-any.whl")
 WORKER = Path(__file__).with_name("orukeet_live_worker.py")
 
 
@@ -50,15 +48,13 @@ def read_receipt(path: Path | None = None) -> dict | None:
 
 
 def worker_command(python: str | None = None) -> list[str]:
-    """The worker's command: same dependency-resolution pattern as transcribe.py.
-
-    uv resolves and caches the pinned orukeet wheel (and its numpy/av); the
-    model and runtime come from the existing installation receipt, never from
-    a new download.
+    """The worker's command. uv installs the packages in the worker's own lock file, each
+    checked against its checksum; the model and runtime come from the existing
+    installation receipt, never from a new download.
     """
-    return [python or "uv", "run", "--no-project", "--with", WHEEL,
-            "--with", "av", "python", "-u", str(WORKER)] if python is None else [
-            python, "-u", str(WORKER)]
+    if python is not None:
+        return [python, "-u", str(WORKER)]
+    return ["uv", "run", "--frozen", "--script", str(WORKER)]
 
 
 class LiveEngineProcess:
@@ -74,7 +70,7 @@ class LiveEngineProcess:
         self._errors: deque = deque(maxlen=25)
         environment = os.environ.copy()
         environment.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1",
-                           PYTHONUTF8="1")
+                           PYTHONUTF8="1", PYTHONUNBUFFERED="1")
         self.process = subprocess.Popen(  # noqa: S603 - our own pinned worker
             command or worker_command(),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,

@@ -1,10 +1,12 @@
 # ruff: noqa: E501
-"""scripts/fetch_ffmpeg.sh keeps a cache copy of the binaries and falls back to it when
-the download host is down (it returned 521 for hours on 2026-10-21 and failed the dmg
-build). curl is replaced by a shim on PATH; no network."""
+"""scripts/fetch_ffmpeg.sh ships only the ffmpeg whose checksum is in the repository. It
+keeps a cache copy of the binaries and falls back to it when the download host is down (it
+returned 521 for hours on 2026-10-21 and failed the dmg build). curl is replaced by a shim
+on PATH; no network."""
 
+import hashlib
 import os
-import stat
+import shutil
 import subprocess
 import zipfile
 from pathlib import Path
@@ -13,52 +15,65 @@ import pytest
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "fetch_ffmpeg.sh"
 FAKE_TOOL = "#!/bin/sh\necho \"{name} version fake-{tag}\"\n"
+TOOLS = ("ffmpeg", "ffprobe")
+FALLBACK = "ffmpeg-arm64-macos.zip"
 
 
 def write_tool(folder: Path, name: str, tag: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / name
     path.write_text(FAKE_TOOL.format(name=name, tag=tag))
-    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    path.chmod(0o755)
 
 
-def make_zip(path: Path, name: str, tag: str) -> None:
+def make_zip(path: Path, names, tag: str) -> None:
     with zipfile.ZipFile(path, "w") as z:
-        info = zipfile.ZipInfo(name)
-        info.external_attr = 0o755 << 16
-        z.writestr(info, FAKE_TOOL.format(name=name, tag=tag))
+        for name in names:
+            info = zipfile.ZipInfo(name)
+            info.external_attr = 0o755 << 16
+            z.writestr(info, FAKE_TOOL.format(name=name, tag=tag))
 
 
-def shim_curl(bin_dir: Path, *, works: bool, tag: str = "net") -> None:
-    """A curl that either writes a zip with the fake tool or fails like a 521."""
-    bin_dir.mkdir(parents=True, exist_ok=True)
-    curl = bin_dir / "curl"
-    if works:
-        curl.write_text(
-            "#!/bin/sh\n"
-            "out=\"\"\n"
-            "while [ $# -gt 0 ]; do case \"$1\" in -o) out=\"$2\"; shift;; esac; shift; done\n"
-            "name=$(basename \"$out\" .zip)\n"
-            f"python3 -c \"import sys,zipfile,stat; z=zipfile.ZipFile(sys.argv[1],'w'); "
-            f"i=zipfile.ZipInfo(sys.argv[2]); i.external_attr=0o755<<16; "
-            f"z.writestr(i, '#!/bin/sh\\necho '+sys.argv[2]+' version fake-{tag}\\n')\" "
-            "\"$out\" \"$name\"\n")
-    else:
-        curl.write_text("#!/bin/sh\necho 'curl: (56) The requested URL returned error: 521' >&2\nexit 56\n")
-    curl.chmod(0o755)
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
-def run(tmp_path, *, cache=None, works=True, tag="net", extra_env=None):
+def run(tmp_path, *, cache=None, host="pinned", fallback=None, extra_env=None):
+    """Run the script beside a checksum list for the fakes: tools tagged "pinned", and a
+    fallback zip tagged "fallback". ``host`` and ``fallback`` say what the two addresses
+    serve (None: the address fails like a 521)."""
+    served = tmp_path / "served"
+    served.mkdir()
+    make_zip(served / "right.zip", TOOLS, "fallback")
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    script = shutil.copy(SCRIPT, scripts)
+    (scripts / "ffmpeg.sha256").write_text("".join(
+        [f"{sha(FAKE_TOOL.format(name=n, tag='pinned').encode())}  {n}\n" for n in TOOLS]
+        + [f"{sha((served / 'right.zip').read_bytes())}  {FALLBACK}\n"]))
+    if host:
+        for name in TOOLS:
+            make_zip(served / f"{name}.zip", [name], host)
+    if fallback:
+        make_zip(served / FALLBACK, TOOLS, fallback)
     bin_dir = tmp_path / "bin"
-    shim_curl(bin_dir, works=works, tag=tag)
+    bin_dir.mkdir()
+    curl = bin_dir / "curl"
+    curl.write_text(
+        "#!/bin/sh\n"
+        "while [ $# -gt 0 ]; do case \"$1\" in -o) out=\"$2\"; shift;; http*) url=\"$1\";; esac; shift; done\n"
+        f"cp \"{served}/$(basename \"$url\")\" \"$out\" 2>/dev/null && exit 0\n"
+        "echo 'curl: (56) The requested URL returned error: 521' >&2; exit 56\n")
+    curl.chmod(0o755)
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
-    env.pop("KUULAS_FFMPEG_DIR", None)
+    for key in ("KUULAS_FFMPEG_DIR", "KUULAS_FFMPEG_CACHE", "KUULAS_FFMPEG_FALLBACK_URL"):
+        env.pop(key, None)
     if cache is not None:
         env["KUULAS_FFMPEG_CACHE"] = str(cache)
     env.update(extra_env or {})
     dest = tmp_path / "dest"
     return subprocess.run(  # noqa: S603
-        ["bash", str(SCRIPT), str(dest)],  # noqa: S607
+        ["bash", str(script), str(dest)],  # noqa: S607
         env=env, capture_output=True, text=True, check=False), dest
 
 
@@ -72,19 +87,39 @@ def test_a_fresh_download_fills_the_cache_and_marks_it(tmp_path):
     assert (cache / ".fresh").exists()
 
 
+def test_a_download_with_another_checksum_stops_the_build(tmp_path):
+    cache = tmp_path / "cache"
+    result, dest = run(tmp_path, cache=cache, host="changed", fallback="fallback")
+    assert result.returncode != 0
+    assert "checksum" in result.stderr
+    assert "fake-changed" not in result.stdout  # it was never run
+    assert not (dest / "ffmpeg").exists()
+    assert not (cache / "ffmpeg").exists()
+
+
 def test_when_the_host_is_down_the_cached_copy_is_used(tmp_path):
     cache = tmp_path / "cache"
-    write_tool(cache, "ffmpeg", "cached")
-    write_tool(cache, "ffprobe", "cached")
-    result, dest = run(tmp_path, cache=cache, works=False)
+    for name in TOOLS:
+        write_tool(cache, name, "pinned")
+    result, dest = run(tmp_path, cache=cache, host=None)
     assert result.returncode == 0, result.stderr
-    assert "cached" in (dest / "ffmpeg").read_text()
+    assert "pinned" in (dest / "ffmpeg").read_text()
     assert "cache" in (result.stdout + result.stderr).lower()
     assert not (cache / ".fresh").exists()
 
 
+def test_a_cached_copy_with_another_checksum_is_not_used(tmp_path):
+    cache = tmp_path / "cache"
+    write_tool(cache, "ffmpeg", "pinned")
+    write_tool(cache, "ffprobe", "changed")
+    result, dest = run(tmp_path, cache=cache, host=None, fallback="fallback")
+    assert result.returncode == 0, result.stderr
+    assert "fake-fallback" in (dest / "ffmpeg").read_text()
+    assert "fake-fallback" in (dest / "ffprobe").read_text()
+
+
 def test_a_down_host_with_no_cache_still_fails(tmp_path):
-    result, _dest = run(tmp_path, cache=tmp_path / "empty-cache", works=False)
+    result, _dest = run(tmp_path, cache=tmp_path / "empty-cache", host=None)
     assert result.returncode != 0
 
 
@@ -94,42 +129,34 @@ def test_without_a_cache_folder_it_behaves_as_before(tmp_path):
     assert (dest / "ffprobe").exists()
 
 
-@pytest.mark.parametrize("works", [True, False])
-def test_a_given_ffmpeg_dir_skips_everything(tmp_path, works):
+@pytest.mark.parametrize("host", ["pinned", None])
+def test_a_given_ffmpeg_dir_skips_everything(tmp_path, host):
     given = tmp_path / "given"
-    write_tool(given, "ffmpeg", "given")
-    write_tool(given, "ffprobe", "given")
-    result, dest = run(tmp_path, works=works, extra_env={"KUULAS_FFMPEG_DIR": str(given)})
+    for name in TOOLS:
+        write_tool(given, name, "given")
+    result, dest = run(tmp_path, host=host, extra_env={"KUULAS_FFMPEG_DIR": str(given)})
     assert result.returncode == 0, result.stderr
     assert "given" in (dest / "ffmpeg").read_text()
 
 
-def shim_curl_fallback(bin_dir: Path) -> None:
-    """The main host fails (521); any other URL serves a zip holding both tools."""
-    bin_dir.mkdir(parents=True, exist_ok=True)
-    curl = bin_dir / "curl"
-    curl.write_text(
-        "#!/bin/sh\n"
-        "out=\"\"; url=\"\"\n"
-        "while [ $# -gt 0 ]; do case \"$1\" in -o) out=\"$2\"; shift;; http*) url=\"$1\";; esac; shift; done\n"
-        "case \"$url\" in *martin-riedl*) echo 'curl: (56) 521' >&2; exit 56;; esac\n"
-        "python3 -c \"import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],'w')\n"
-        "for n in ('ffmpeg','ffprobe'):\n"
-        "    i=zipfile.ZipInfo(n); i.external_attr=0o755<<16; z.writestr(i,'#!/bin/sh\\necho '+n+' version fake-fallback\\n')\" \"$out\"\n")
-    curl.chmod(0o755)
-
-
 def test_with_no_cache_the_release_asset_is_the_last_resort(tmp_path):
-    shim_curl_fallback(tmp_path / "bin")
-    env = {**os.environ, "PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}",
-           "KUULAS_FFMPEG_FALLBACK_URL": "https://example.invalid/ffmpeg-arm64-macos.zip"}
-    env.pop("KUULAS_FFMPEG_DIR", None)
-    env.pop("KUULAS_FFMPEG_CACHE", None)
-    dest = tmp_path / "dest"
-    result = subprocess.run(  # noqa: S603
-        ["bash", str(SCRIPT), str(dest)],  # noqa: S607
-        env=env, capture_output=True, text=True, check=False)
+    result, dest = run(tmp_path, host=None, fallback="fallback")
     assert result.returncode == 0, result.stderr
     assert "fake-fallback" in (dest / "ffmpeg").read_text()
     assert "fake-fallback" in (dest / "ffprobe").read_text()
     assert "fallback" in (result.stdout + result.stderr).lower()
+
+
+def test_a_release_asset_with_another_checksum_stops_the_build(tmp_path):
+    result, dest = run(tmp_path, host=None, fallback="changed")
+    assert result.returncode != 0
+    assert "checksum" in result.stderr
+    assert not (dest / "ffmpeg").exists()
+
+
+def test_the_real_list_names_a_fixed_version_and_all_three_files():
+    names = [line.split() for line in
+             (SCRIPT.parent / "ffmpeg.sha256").read_text().splitlines()]
+    assert [name for _sum, name in names] == [*TOOLS, FALLBACK]
+    assert all(len(digest) == 64 for digest, _name in names)
+    assert "/latest/" not in SCRIPT.read_text()
