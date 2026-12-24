@@ -3456,8 +3456,10 @@ class Session(SyncSession):
             previous=previous, names=names, model=model if colab else (model or (
                 "large-v3-turbo" if local_engine == "whisper" else "small")),
             language=language, cpu_threads=bgjobs.transcription_threads(os.cpu_count()),
-            settings=colab_module.resolve_settings(colab_module.load_settings())
-            if colab else None, forced=force, allow_low_memory=allow_low_memory,
+            # Only the choice, never the command: the project may be shared.
+            settings={"align": colab_module.resolve_settings(
+                colab_module.load_settings())["align"]} if colab else None,
+            forced=force, allow_low_memory=allow_low_memory,
             local_engine=local_engine if not colab else None)
         self._launch_background(job_id)
         return [job_id]
@@ -3690,7 +3692,7 @@ class Session(SyncSession):
             raise bgjobs.BackgroundJobError("error.transcribe.not_restartable")
         with self.lock:
             self.history._check_writable()
-            previous = {}
+            previous, items = {}, []
             music = (set() if job.get("forced")
                      else transcribable.music_only_ids(self.history.state))
             for item in job["items"]:
@@ -3703,6 +3705,10 @@ class Session(SyncSession):
                         "error.edit.no_media", media_id=item["id"]) from None
                 previous[item["id"]] = self.history.material["transcripts"].get(
                     item["id"])
+                # Where the recording is now, as for a new job: a path in the job file
+                # of a received project could name any file on this computer.
+                items.append({**item, "path": str(
+                    self.store.transcription_path(item["id"]))})
         # No poll may see the job half done: it would read the old result without its
         # marker, record the old conflict again, and skip the new result for good. So
         # the files are replaced under the lock the poll holds (not while launching).
@@ -3711,7 +3717,7 @@ class Session(SyncSession):
                 if path != bgjobs.job_file(folder, job_id):
                     path.unlink(missing_ok=True)
             package.write_json_atomic(bgjobs.job_file(folder, job_id),
-                                      {**job, "previous": previous,
+                                      {**job, "items": items, "previous": previous,
                                        "allow_low_memory": False})
             package.write_json_atomic(bgjobs.status_file(folder, job_id), {
                 "state": "queued", "progress": 0.0, "message": "",

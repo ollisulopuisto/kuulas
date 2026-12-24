@@ -4,8 +4,11 @@ A job is a few files in ``<project>.kuulas/jobs/``, so it lives with the project
 and outlives the editor:
 
 * ``<id>.json``: what to do (written once, before anything starts): backend,
-  audio paths as resolved, model, language, the Colab settings as they were,
-  the host that owns it and the transcript revision each media had at submit.
+  audio paths as resolved, model, language, whether Colab corrects the word
+  starts, the host that owns it and the transcript revision each media had at
+  submit. Never the Colab command: this file travels with the project, so the
+  worker takes the command from this user's own settings
+  (``colab_transcribe.settings_for_job``).
 * ``<id>.status.json``: the worker's own progress, replaced atomically. Its
   ``host``, ``machine``, ``pid`` and ``boot`` say who runs it; a
   ``queued``/``running`` job whose boot token is not this machine's current one

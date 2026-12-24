@@ -194,17 +194,17 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                           updated=bgjobs.now_iso())
 
         params = {"model": job.get("model"), "language": job.get("language")}
-        settings = dict(job.get("settings") or {})
+        settings = colab_transcribe.settings_for_job(job)
         # A selected cloud job must not inherit a local backend from the environment
         # or old settings. Append last so argparse selects this authoritative route.
-        settings["extra_args"] = [*settings.get("extra_args", []), "--backend", "colab"]
+        settings["extra_args"] = [*settings["extra_args"], "--backend", "colab"]
         # WP88 (owner, 2026-12-16: the transcript as soon as possible, exact word starts
         # afterwards): with the correction on, transcribe without it first, then an align
         # job of its own runs --align-only on the same Colab session.
         if job["backend"] == "colab-align":
             params.update(mode="align", fast_files={
                 i["id"]: str(bgjobs.fast_file(folder, job_id, i["id"])) for i in items})
-        elif settings.get("align") is True:
+        elif (job.get("settings") or {}).get("align") is True:
             params["mode"] = "fast"
         found = engine(items, params, settings, report, cancel)
         _stop_if_cancelled(cancel)

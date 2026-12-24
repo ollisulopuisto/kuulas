@@ -110,7 +110,10 @@ The repo is **public** (since 2026-10-19), and unsigned `.dmg` releases are publ
     controlled if a project comes from someone else.
 6. **Settings that name a command** (`colab.json`, `automixer.json`: `command`, `cwd`, `extra_args`): anyone who
    can write these files can run code as the user; check file permissions and that a project file can never
-   set them (they live per user, not in the project).
+   set them (they live per user, not in the project). **Fixed 2026-12-24 for Colab:** a job file in the project
+   used to carry the command, and a restart ran it. The worker now reads it only from the user's settings
+   (`colab_transcribe.settings_for_job`). Rule: a file inside a project never names a command, its folder, its
+   extra arguments or a path outside the project.
 7. **`uvx colab-transcribe` fetches code from git at run time**: a trust decision; document it, pin a commit,
    and show the command before the first run.
 8. **WebSocket live channel**: Origin check applies? (`ws.headers` is used for language; verify the upgrade is

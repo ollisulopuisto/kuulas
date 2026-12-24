@@ -49,7 +49,7 @@ from .automix import _signal
 from .automix import run_process as _run_process
 from .clock import FLICKS
 from .jobs import JobCancelledError
-from .messages import KuulasError, t
+from .messages import KuulasError, config_dir, t
 from .processes import kill_process_group
 
 log = logging.getLogger("kuulas.colab_transcribe")
@@ -216,8 +216,6 @@ def settings_path() -> Path:
     override = os.environ.get("KUULAS_COLAB_FILE")
     if override:
         return Path(override)
-    from .desktop import config_dir  # noqa: PLC0415 - desktop imports the session
-
     return config_dir() / "colab.json"
 
 
@@ -228,6 +226,22 @@ def load_settings() -> dict:
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def settings_for_job(job: dict) -> dict[str, Any]:
+    """The settings a job runs with: this user's own, resolved. The job file lies in the
+    project, and a project can come from someone else, so only the correction choice
+    (``align``) is read from it: never the command, its folder, its extra arguments or
+    whether the audio goes through Drive. Raises ``ColabError`` when the job's model or
+    language would be read as an option."""
+    for key in ("model", "language"):
+        value = job.get(key)
+        if value is not None and (not isinstance(value, str) or value.startswith("-")):
+            raise ColabError("error.colab.bad_settings")
+    settings = resolve_settings(load_settings())
+    stored = job.get("settings")
+    align = stored.get("align") if isinstance(stored, dict) else None
+    return {**settings, "align": align} if isinstance(align, bool) else settings
 
 
 def save_settings(settings: dict) -> dict:
