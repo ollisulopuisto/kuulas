@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+- **A project with a link that leads out of its folder is not opened.** Such a link in a project someone sent could make Kuulas write or tidy up in another folder of yours. The message names the link. A project folder you reach through a link of your own, such as one in Dropbox, opens as before.
+
+- **Text in a project can never run as a program in the window.** The window now runs only Kuulas's own script files and talks only to Kuulas, as a second protection behind showing all text as text.
+
 ## [v26.12.24.2] - 2026-12-24
 
 - **Another account on the same computer cannot reach an open project.** Kuulas's window and `kuulas ctl` now show a secret that only your account can read, for reading as well as for changes. An address copied from the window no longer opens in another browser. `kuulas open` still opens your browser itself, and prints the address of a private file that opens the project.

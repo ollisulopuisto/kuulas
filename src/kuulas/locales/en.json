@@ -194,6 +194,7 @@
   "error.package.not_found": "{path} does not exist.",
   "error.package.not_a_project": "{path} is not a kuulas project.",
   "error.package.corrupt_manifest": "The project information in {path} is damaged ({error}); the project was not opened.",
+  "error.package.link": "{path} was not opened: “{name}” in it is a link to somewhere outside the project. Replace the link with the real folder or file, or ask the sender for a new copy.",
   "error.package.too_new": "This project was made by a newer kuulas ({written_by}); update kuulas to open it.",
   "error.package.needs_migration": "This project is in an older format and must be opened as a project folder to be upgraded.",
   "error.package.upgrade_locked": "This project is in an older format and is open on {host}; it can be upgraded once it is closed there.",

@@ -117,3 +117,45 @@ def test_a_jobs_model_or_language_is_never_an_option_of_the_tool(given):
             {"command": ["tool"]}, [Path("/a.wav")], Path("/out"),
             **{"model": None, "language": None, **given})
     assert error.value.key == "error.colab.bad_option"
+
+
+@pytest.mark.parametrize("where", ["media", "backups", "project.sqlite", "caches/peaks",
+                                   "recordings"])
+def test_a_project_with_a_link_out_of_its_folder_is_not_opened(tmp_path, where):
+    """Kuulas writes and prunes in these folders: through a link that is someone else's
+    choice of folder on this computer."""
+    theirs = tmp_path / "Theirs.kuulas"
+    package.create(theirs).close()
+    mine = tmp_path / "Mine"
+    mine.mkdir()
+    link = theirs / where
+    link.parent.mkdir(exist_ok=True)
+    if link.is_dir():
+        link.rename(mine / "was")
+    link.unlink(missing_ok=True)
+    link.symlink_to(mine, target_is_directory=True)
+    before = sorted(tmp_path.rglob("*"))
+    with pytest.raises(package.PackageError) as refused:
+        Session(theirs)
+    assert refused.value.key == "error.package.link"
+    assert where in str(refused.value)
+    assert sorted(tmp_path.rglob("*")) == before  # not even a lock was written
+
+
+def test_restoring_a_backup_writes_nothing_through_a_link(tmp_path):
+    theirs = tmp_path / "Theirs.kuulas"
+    package.create(theirs).close()
+    (theirs / "media" / "x").parent.mkdir(exist_ok=True)
+    (theirs / "extra").symlink_to(tmp_path)
+    with pytest.raises(package.PackageError) as refused:
+        package.restore_backup(theirs, theirs / "backups" / "none.sqlite")
+    assert refused.value.key == "error.package.link"
+
+
+def test_a_link_inside_the_project_and_a_link_to_the_project_still_open(tmp_path):
+    real = tmp_path / "Mine.kuulas"
+    package.create(real).close()
+    (real / "media").mkdir(exist_ok=True)
+    (real / "media" / "again").symlink_to(real / "media", target_is_directory=True)
+    (tmp_path / "Dropbox.kuulas").symlink_to(real, target_is_directory=True)
+    Session(tmp_path / "Dropbox.kuulas").close()

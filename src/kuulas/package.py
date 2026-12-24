@@ -571,6 +571,7 @@ def restore_backup(folder: str | Path, backup: str | Path,
     src = Path(backup)
     if not src.is_absolute():
         src = folder / "backups" / src
+    _refuse_links_out(folder)
     if not src.is_file():
         raise PackageError("error.package.not_found", path=str(src))
     for _path, lock in _all_locks(folder):
@@ -889,6 +890,24 @@ def create(path: str | Path, rate: int = Project().rate, *,
                    instance=instance)
 
 
+def _refuse_links_out(folder: Path) -> None:
+    """A project someone sent may hold a link to any folder of this computer, and Kuulas
+    writes and prunes in the project's folders. The project's own folder may be reached
+    through a link: the user chose that one."""
+    root = folder.resolve()
+    waiting = [folder]
+    while waiting:
+        with os.scandir(waiting.pop()) as entries:
+            for entry in entries:
+                if entry.is_symlink():
+                    if not Path(entry.path).resolve().is_relative_to(root):
+                        raise PackageError(
+                            "error.package.link", path=str(folder),
+                            name=str(Path(entry.path).relative_to(folder)))
+                elif entry.is_dir(follow_symlinks=False):
+                    waiting.append(Path(entry.path))
+
+
 def open_package(path: str | Path, *, author: str | None = None,
                  now: datetime | None = None) -> Package:
     """Open a project, migrating an older format after a backup.
@@ -898,6 +917,7 @@ def open_package(path: str | Path, *, author: str | None = None,
     folder = Path(path)
     if not folder.is_dir():
         raise PackageError("error.package.not_found", path=str(folder))
+    _refuse_links_out(folder)
     manifest = read_manifest(folder)
     if manifest is None and not (folder / "project.sqlite").exists():
         raise PackageError("error.package.not_a_project", path=str(folder))

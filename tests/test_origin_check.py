@@ -99,7 +99,7 @@ def test_responses_include_security_headers(tmp_path: Path):
         res = client.get(path)
         assert res.headers.get("x-frame-options") == "DENY"
         assert res.headers.get("x-content-type-options") == "nosniff"
-        assert res.headers.get("content-security-policy") == "frame-ancestors 'none'"
+        assert "frame-ancestors 'none'" in res.headers["content-security-policy"]
 
 
 def test_error_responses_include_security_headers(tmp_path: Path):
@@ -108,4 +108,18 @@ def test_error_responses_include_security_headers(tmp_path: Path):
     assert res.status_code == 403
     assert res.headers.get("x-frame-options") == "DENY"
     assert res.headers.get("x-content-type-options") == "nosniff"
-    assert res.headers.get("content-security-policy") == "frame-ancestors 'none'"
+    assert "frame-ancestors 'none'" in res.headers["content-security-policy"]
+
+
+def test_the_page_runs_only_its_own_script_files(tmp_path: Path):
+    """The second wall behind the text-only rule: text of a project that ends up as
+    markup still runs nothing and sends nothing out."""
+    page = _client(tmp_path).get("/", headers={"Host": "127.0.0.1:8765"})
+    policy = dict(part.strip().split(" ", 1)
+                  for part in page.headers["content-security-policy"].split(";"))
+    assert policy["default-src"] == "'self'"
+    # pywebview calls eval for the window's messages; no inline script, no other origin.
+    assert policy["script-src"] == "'self' 'unsafe-eval'"
+    # Named in full: older WebKit does not count ws: as 'self'.
+    assert policy["connect-src"] == "'self' ws://127.0.0.1:8765"
+    assert policy["object-src"] == policy["base-uri"] == "'none'"

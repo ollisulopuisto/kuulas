@@ -194,6 +194,7 @@
   "error.package.not_found": "Kansiota {path} ei ole.",
   "error.package.not_a_project": "{path} ei ole kuulas-projekti.",
   "error.package.corrupt_manifest": "Projektin {path} tiedot ovat vioittuneet ({error}); projektia ei avattu.",
+  "error.package.link": "Projektia {path} ei avattu: sen ”{name}” on linkki projektin ulkopuolelle. Korvaa linkki oikealla kansiolla tai tiedostolla tai pyydä lähettäjältä uusi kopio.",
   "error.package.too_new": "Projekti on tehty uudemmalla kuulaksella ({written_by}); päivitä kuulas avataksesi sen.",
   "error.package.needs_migration": "Projekti on vanhemmassa muodossa, ja se pitää avata projektikansiona, jotta se voidaan päivittää.",
   "error.package.upgrade_locked": "Projekti on vanhemmassa muodossa ja auki koneella {host}; sen voi päivittää, kun se on suljettu siellä.",
