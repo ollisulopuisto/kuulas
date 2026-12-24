@@ -46,25 +46,31 @@ def chapters(markers, rate: int, first: int = 0, end: int | None = None,
     """The chapter markers as ``(frame, title)`` counted from the mix's first sample, for
     a mix of ``[first, end)``. A range that starts inside a chapter starts with it.
     A chapter without a name, or two at one place, is an error that says where: it is
-    checked before the run, not found out from the finished file."""
+    checked before the run, not found out from the finished file. Places are compared in
+    milliseconds, as the file holds them: the automixer refuses a run with a chapter at
+    the very end."""
+
+    def ms(frame: int) -> int:
+        return round((frame - first) * 1000 / rate)
+
     found: list[tuple[int, str]] = []
     under: tuple[int, str] | None = None
     seen: set[int] = set()
     for frame, name in markers_module.chapters(markers):
-        if end is not None and frame >= end:
+        if end is not None and ms(frame) >= ms(end):
             continue
         title = name.strip()
         where = chapters_module._stamp(frame, rate)
         if not title:
             raise KuulasError("error.automix.chapter_unnamed", time=where)
-        if frame in seen:
+        if ms(frame) in seen:
             raise KuulasError("error.automix.chapter_twice", time=where)
-        seen.add(frame)
+        seen.add(ms(frame))
         if frame < first:
             under = (0, title)
         else:
             found.append((frame - first, title))
-    if under and not (found and found[0][0] == 0):
+    if under and not (found and ms(first + found[0][0]) == 0):
         found.insert(0, under)
     return found
 
