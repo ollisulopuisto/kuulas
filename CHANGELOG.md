@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [v26.12.24.2] - 2026-12-24
+
 - **Another account on the same computer cannot reach an open project.** Kuulas's window and `kuulas ctl` now show a secret that only your account can read, for reading as well as for changes. An address copied from the window no longer opens in another browser. `kuulas open` still opens your browser itself, and prints the address of a private file that opens the project.
 
 - **The helper programs are installed only as checked files.** Orukeet, the uhm finder and Colab transcription, with every package they need, now have a fixed version and a checksum, and a file that does not match is refused. The first use of each after the update may fetch some packages again. An installed model stays as it is.
