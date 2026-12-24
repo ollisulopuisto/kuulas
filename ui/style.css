@@ -5907,7 +5907,11 @@ legend.form-heading {
   overflow-wrap: anywhere;
 }
 .mat-meta,
+.mat-note > p {
+  margin: 0 0 var(--space-2);
+}
 .mat-note {
+  margin: var(--space-3) 0;
   color: var(--text-secondary);
   font-size: var(--text-sm);
 }

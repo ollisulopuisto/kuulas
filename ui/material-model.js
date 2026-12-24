@@ -65,3 +65,39 @@ export function lengthText(seconds) {
 export function stateKey(row) {
   return `ui.material.state.${row.missing ? "missing" : row.state}`;
 }
+
+/**
+ * Why the list is empty, null when it is not: { key, action, value, labelKey } with the message
+ * and the way out of it (no action while loading). The most particular reason wins: a search
+ * before a filter. "Not on the timeline" with nothing in it is good news, not a failed search.
+ */
+export function emptyReason(rows, filter, text, failed = false) {
+  if (rows === null) {
+    return failed ? FAILED : { key: "ui.material.loading", action: null };
+  }
+  if (rows.length === 0) {
+    return { key: "ui.material.empty", action: "import", labelKey: "cmd.app.import" };
+  }
+  if (filterRows(rows, filter, text).length > 0) return null;
+  if (String(text ?? "").trim() !== "") {
+    return {
+      key: "ui.material.no_match",
+      action: "text",
+      value: "",
+      labelKey: "ui.material.clear_search",
+    };
+  }
+  return {
+    key: `ui.material.none.${filter}`,
+    action: "filter",
+    value: "all",
+    labelKey: "ui.material.show_all",
+  };
+}
+
+/** The list could not be read: also shown over the rows that were already there. */
+export const FAILED = {
+  key: "ui.material.failed",
+  action: "retry",
+  labelKey: "ui.material.try_again",
+};

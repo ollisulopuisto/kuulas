@@ -39,6 +39,14 @@ of WP12e and BUGS #82. A design note, nothing built. Recommended as its own side
 All, On the timeline, Not on the timeline, Takes. Newest first by default; name and length as
 alternatives. A text filter on the name.
 
+## When the list is empty
+
+Each reason has its own text and its own way out (Selkeä, Messages, Empty views; built
+2026-12-24, `emptyReason` in `ui/material-model.js`): nothing in the project (Import), a search
+without a match (Clear search), a filter that leaves nothing (Show all; for "Not on the
+timeline" that is good news) and a list that could not be read (Try again; rows already shown
+stay). A search is named before a filter.
+
 ## Not decided
 
 - Whether Material and the Cut/Unused hits of the transcript search ("Not in this edit") share

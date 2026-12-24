@@ -4,6 +4,8 @@
 import { formatClock, t } from "./i18n.js";
 import {
   barShares,
+  emptyReason,
+  FAILED,
   FILTERS,
   filterRows,
   lengthText,
@@ -24,8 +26,9 @@ const el = (tag, props = {}, ...children) => {
 };
 
 /**
- * `actions`: filter(name), text(value), copy(id), place(id), restore(take, seconds). The state it reads: `material`
- * ({ status, rows } or null while loading), `materialFilter` and `materialText`.
+ * `actions`: filter(name), text(value), copy(id), place(id), restore(take, seconds), import()
+ * and retry(). The state it reads: `material` ({ status, rows } or null while loading),
+ * `materialFailed` (the last read failed), `materialFilter` and `materialText`.
  */
 export function createMaterialPanel({ root, actions }) {
   let signature = "";
@@ -129,6 +132,28 @@ export function createMaterialPanel({ root, actions }) {
   const filtersBox = el("div", { class: "mat-top" });
   const search = el("input", { type: "search", class: "mat-search" });
   search.addEventListener("input", () => actions.text(search.value));
+  // A note with the way out of it: why there is nothing here, or that the list is not fresh.
+  const note = ({ key, action, value, labelKey }, text) => {
+    const box = el("div", { class: "mat-note" });
+    box.append(
+      el("p", { textContent: action === "text" ? t(key, { text: text.trim() }) : t(key) }),
+    );
+    if (!action) return box;
+    const node = el("button", {
+      type: "button",
+      class: "button",
+      textContent: t(labelKey),
+      dataset: { action: "way-out", ...(action === "import" ? { cmd: "app.import" } : {}) },
+    });
+    node.addEventListener("click", () => {
+      if (value === undefined) actions[action]();
+      else actions[action](value);
+      // The button goes away with the note: the focus moves to what is there to use next.
+      if (action === "text" || action === "filter") search.focus();
+    });
+    box.append(node);
+    return box;
+  };
   const bodyBox = el("div", { class: "mat-body" });
   let built = false;
 
@@ -137,7 +162,8 @@ export function createMaterialPanel({ root, actions }) {
       const filter = state.materialFilter ?? "all";
       const text = state.materialText ?? "";
       const rows = state.material?.rows ?? null;
-      const key = JSON.stringify([filter, text, rows]);
+      const failed = Boolean(state.materialFailed);
+      const key = JSON.stringify([filter, text, rows, failed]);
       if (key === signature) return;
       signature = key;
       if (!built) {
@@ -148,16 +174,15 @@ export function createMaterialPanel({ root, actions }) {
       search.setAttribute("aria-label", t("ui.material.search"));
       if (search.value !== text) search.value = text;
       filtersBox.replaceChildren(filters(filter));
-      const shown = rows === null ? [] : filterRows(rows, filter, text);
-      let body;
-      if (rows === null)
-        body = el("p", { class: "mat-note", textContent: t("ui.material.loading") });
-      else if (rows.length === 0)
-        body = el("p", { class: "mat-note", textContent: t("ui.material.empty") });
-      else if (shown.length === 0)
-        body = el("p", { class: "mat-note", textContent: t("ui.material.no_match") });
-      else body = el("ul", { class: "mat-list" }, ...takeGroups(shown).map(groupNode));
-      bodyBox.replaceChildren(body);
+      const empty = emptyReason(rows, filter, text, failed);
+      const list = empty
+        ? note(empty, text)
+        : el(
+            "ul",
+            { class: "mat-list" },
+            ...takeGroups(filterRows(rows, filter, text)).map(groupNode),
+          );
+      bodyBox.replaceChildren(...(failed && rows !== null ? [note(FAILED, text)] : []), list);
     },
   };
 }
