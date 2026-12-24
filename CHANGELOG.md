@@ -2,6 +2,20 @@
 
 - **Find uhms from the audio.** Text > Cut candidates > Find uhms from audio, or the button in the Cut candidates panel, listens to each speaker's recording and lists the uhms as cut candidates, also those the transcript left out. Nothing is cut until you accept it. An uhm that several mics picked up is listed once, on the mic where it is loudest, and the edges of each cut move to a quieter point but never into a word. A recording is listened to once; after that the uhms stay in the list when you find candidates again. Music tracks are skipped. The first use asks before it downloads a model (2.3 GB, 1.2 GB on disk). The audio stays on the computer. Apple silicon Macs only. Tried on 20 minutes of Finnish: 41 candidates in 44 seconds. How many uhms it misses has not been measured.
 
+- **A project from someone else can no longer run a program.** An unfinished Colab transcription in a project carried the command to run, so restarting one in a crafted project ran whatever its sender had written there. Kuulas now takes the command only from your own settings, and the recording from the project itself.
+
+- **A crafted project cannot reach files outside its own folder** by giving a recording a name such as `../../file`: Kuulas does not open it, and says why. Upgrading an old project no longer deletes files through a link to another folder.
+
+- **Another program's page on your computer cannot control Kuulas.** Only Kuulas's own page can; any page served from `localhost` could before.
+
+- **The transcript no longer stays empty now and then when a project opens.** Two parts of Kuulas that read the project at the same moment could spoil each other's answer.
+
+- **A recording found again is heard at once.** When you opened a project whose recording had moved, and the file was found just while Kuulas was still checking the recordings, the clip could stay silent although the file was in place.
+
+- **Enter that confirms composed text no longer runs a command.** With an input method (Japanese or Chinese, for example), the Enter that accepts the composed text also picked a row in the command palette, the command search, the toolbar picker and the plug-in field, and saved the placeholder text.
+
+- **Recordings imported together keep one order** in the project's lists. It depended on which file was read first.
+
 ## [v26.12.23.2] - 2026-12-23
 
 - **A calmer timeline.** A clip no longer repeats its track's name. The name, the anchor tag, the open padlock, the gain line, and the padlock and dashed ends of a stretch Auto-Silence closed now show on the clip you point at or select. A muted clip still shows its speaker icon, and a clip with its own name still shows it.

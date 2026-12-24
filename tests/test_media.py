@@ -9,6 +9,7 @@ import pytest
 import soundfile as sf
 from pedalboard.io import AudioFile
 
+from kuulas import db as dbm
 from kuulas import media as media_module
 from kuulas.clock import FLICKS
 from kuulas.media import MediaError, MediaStore
@@ -574,3 +575,43 @@ def test_rebuild_fails_when_no_original_found(tmp_path):
     with pytest.raises(MediaError) as exc_info:
         store.rebuild(media.id)
     assert exc_info.value.key == "error.media.no_original"
+
+
+def test_files_imported_together_have_one_order_whichever_is_read_first(
+        tmp_path, monkeypatch):
+    """``added_utc`` orders a project's media. Files of one import share it, so their
+    order does not depend on which file a worker finished first."""
+    paths = []
+    for i in range(3):
+        paths.append(tmp_path / f"{i}.wav")
+        write_wav(paths[-1], np.full((1, 480), 0.1 * (i + 1), dtype=np.float32), 48000)
+    seconds = iter(range(60))
+    monkeypatch.setattr(dbm, "utc_now", lambda: f"2026-12-24T00:00:{next(seconds):02}Z")
+    store = MediaStore(tmp_path / "media", rate=48000)
+    media = [r.media for r in store.import_batch(paths)]
+    assert len({store.meta(m.id)["added_utc"] for m in media}) == 1
+
+
+def test_a_file_found_while_its_check_is_under_way_is_heard(tmp_path, monkeypatch):
+    """Opening a project checks the linked files in the background. A file found again
+    during that check stays found: the check's older answer must not silence it."""
+    src = tmp_path / "voice.wav"
+    write_int16(src, np.full((1, 4800), 0.25, dtype=np.float32), 48000)
+    media = MediaStore(tmp_path / "media", rate=48000).import_file(src)
+    moved = tmp_path / "moved.wav"
+    src.rename(moved)
+    store = MediaStore(tmp_path / "media", rate=48000, resolve=False)
+    check = store._valid
+    answers = []
+
+    def found_meanwhile(media_id):
+        answer = check(media_id)
+        answers.append(answer)
+        if len(answers) == 1:
+            assert store.relink_one(media_id, moved)
+        return answer
+
+    monkeypatch.setattr(store, "_valid", found_meanwhile)
+    assert store.missing() == []
+    assert answers[0] is False
+    assert store.read(media.id, 0, 10)[0, 0] == pytest.approx(0.25)

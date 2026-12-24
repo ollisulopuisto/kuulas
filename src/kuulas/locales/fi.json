@@ -172,6 +172,7 @@
   "error.media.decode_timeout": "{name}: purkaja ei vastannut {seconds} sekuntiin ja se pysäytettiin. Tästä tiedostosta ei tuotu mitään.",
   "error.media.disk_full": "{name} tarvitsee noin {needed_mb} Mt, mutta projektin levyllä on vapaana vain {free_mb} Mt. Vapauta tilaa ja tuo tiedosto uudelleen; mitään ei jäänyt jäljelle.",
   "error.media.source_vanished": "{name} katosi tuonnin aikana: onko {drive} yhä kiinni? Puoliksi tuotu tiedosto poistettiin; tuo se uudelleen, kun asema on takaisin.",
+  "error.media.unsafe_id": "Projektissa on äänite, jonka tunniste ei ole pelkkä nimi ({media_id}). Kuulas ei avannut projektia, koska sellainen nimi voi osoittaa tiedostoihin sen ulkopuolella.",
   "error.media.failed": "Tiedostoa {name} ei voitu tuoda: {error}",
   "error.media.all_failed": "Yhtäkään tiedostoa ({count}) ei voitu tuoda. {details}",
   "warn.media.partial": "{name} on vioittunut tai katkennut: vain {got} / {of} saatiin luettua. Se osa tuotiin.",

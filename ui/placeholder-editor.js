@@ -61,11 +61,12 @@ export function createPlaceholderEditor({ root, t }) {
     };
     area.addEventListener("input", refresh);
     area.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         close(null);
-      } else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      } else if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         event.stopPropagation();
         if (!save.disabled) close(area.value);

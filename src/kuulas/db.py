@@ -107,13 +107,19 @@ def utc_now() -> str:
 
 
 def connect(path: str | Path, *, read_only: bool = False) -> sqlite3.Connection:
-    """A connection in autocommit mode; transactions are explicit (``tx``)."""
+    """A connection in autocommit mode; transactions are explicit (``tx``).
+
+    Many threads read through one connection. No statement cache: with it, two threads
+    asking the same thing share one prepared statement, and the second resets the first
+    one's answer (None, or "another row available"). Preparing anew costs 1.5 us."""
     path = Path(path)
     if read_only:
         db = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True,
-                             check_same_thread=False, isolation_level=None)
+                             check_same_thread=False, isolation_level=None,
+                             cached_statements=0)
     else:
-        db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        db = sqlite3.connect(path, check_same_thread=False, isolation_level=None,
+                             cached_statements=0)
     db.execute(f"pragma busy_timeout={BUSY_TIMEOUT_MS}")
     if not read_only:
         db.execute("pragma journal_mode=wal")

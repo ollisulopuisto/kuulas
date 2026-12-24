@@ -290,6 +290,33 @@ class MainRunsTheTestsTests(unittest.TestCase):
                 == "${{ github.event_name == 'pull_request' }}")
 
 
+class PullRequestsTestWhatTheyTouchTests(unittest.TestCase):
+    """Python tests also read the page, the viewer and two documents. A pull request
+    that changes only those ran no Python test before 2026-12-24."""
+
+    def setUp(self):
+        ci = ROOT / ".github/workflows/ci.yml"
+        self.jobs = yaml.safe_load(ci.read_text())["jobs"]
+
+    def test_files_that_python_tests_read_start_the_linux_suite(self):
+        steps = {step.get("id"): step for step in self.jobs["changes"]["steps"]}
+        filters = yaml.safe_load(steps["filter"]["with"]["filters"])
+        reads = filters["python_reads"]
+        require({"ui/**", "viewer/**", "CHANGELOG.md", "docs/SCRIPTING.md"} <= set(reads))
+        require("python_reads == 'true'" in self.jobs["python-tests"]["if"])
+        require("python_reads" not in self.jobs["python-tests-mac"]["if"])
+        for step in self.jobs["python-tests"]["steps"]:
+            condition = step.get("if", "")
+            if "uv run pytest" in step.get("run", "") and "'Windows' &&" not in condition:
+                require("outputs.python" not in condition)
+
+    def test_the_real_documents_are_checked_on_every_pull_request(self):
+        guards = self.jobs["release-workflow-guards"]
+        require("if" not in guards)
+        require(any("scripts/check_docs.py" in step.get("run", "")
+                    for step in guards["steps"]))
+
+
 class CiShardTests(unittest.TestCase):
     """The Linux Python test shards must cover the whole suite and stay consistent."""
 

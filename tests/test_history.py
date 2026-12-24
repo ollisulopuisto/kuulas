@@ -1,6 +1,7 @@
 import json
 import socket
 import sqlite3
+import threading
 import uuid
 import zlib
 
@@ -461,3 +462,27 @@ def test_state_dict_follows_a_material_step(tmp_path):
     h.set_material("person", root)
     assert h.state.to_dict()["media"][0]["person"] == "p1"
     assert h.state_dict() == h.state.to_dict()
+
+
+def test_threads_that_read_one_project_at_once_get_whole_answers(tmp_path):
+    """The page asks for the state, the words and the history together, each on a thread
+    of its own. Python kept one prepared statement per SQL text, so one thread's read
+    reset another's: a 500 for the transcript when a project was opened."""
+    h = History(tmp_path / "p.kuulas")
+    edit(h, -3.0)
+    wrong = []
+
+    def read() -> None:
+        try:
+            for _ in range(1500):
+                assert gain(h) == -3.0
+                assert h.material["transcripts"] == {}
+        except Exception as e:  # noqa: BLE001 - whatever it is, it is the bug
+            wrong.append(repr(e))
+
+    threads = [threading.Thread(target=read) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert wrong == []
