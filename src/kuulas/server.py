@@ -1265,6 +1265,8 @@ def create_app(session, engine, *, language: str | None = None,
         if not remote["enabled"]:
             return {**automix.capabilities(resolved["command"], resolved["cwd"]),
                     "keep_music_level": automix.supports_keep_music_level(
+                        resolved["command"], resolved["cwd"]),
+                    "deliver": automix.supports_deliver(
                         resolved["command"], resolved["cwd"])}
         try:  # the tool that will render is the one on the other Mac
             automix_remote.check(remote)
@@ -1273,6 +1275,9 @@ def create_app(session, engine, *, language: str | None = None,
         wrapped = automix_remote.runner(remote, automix.run_process)
         return {**automix.remote_capabilities(remote),
                 "keep_music_level": automix.supports_keep_music_level(
+                    remote["command"], remote["cwd"], run_process=wrapped,
+                    scope=remote["host"]),
+                "deliver": automix.supports_deliver(
                     remote["command"], remote["cwd"], run_process=wrapped,
                     scope=remote["host"])}
 

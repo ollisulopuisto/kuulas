@@ -5,8 +5,12 @@
 import {
   advancedBody,
   DEFAULT_AUTOMIX,
+  DELIVER_FORMATS,
+  DELIVER_KBPS,
+  deliverRequest,
   fileNamePreview,
   formatWords,
+  hasKbps,
   LUFS_PRESETS,
   migrateForm,
   parseWords,
@@ -562,7 +566,37 @@ export function createAutomixDialog({
   const formatNote = el("p", "automix-hint form-help", t("ui.automix.format_note"));
   // Both say where the file goes: under the folder field, at its left edge.
   outRow.lastChild.append(preview, formatNote);
-  out.append(outRow);
+  // The finished file: only offered when the automixer that will run can make it.
+  const choices = (name, entries) => {
+    const select = el("select");
+    for (const [value, label] of entries) {
+      const option = el("option", "", label);
+      option.value = value;
+      select.append(option);
+    }
+    inputs[name] = select;
+    return select;
+  };
+  const deliverRow = row(
+    "deliver",
+    "ui.automix.deliver",
+    choices(
+      "deliver",
+      ["", ...DELIVER_FORMATS].map((f) => [f, t(`ui.automix.deliver.${f || "none"}`)]),
+    ),
+    "ui.automix.deliver_hint",
+  );
+  const kbpsRow = row(
+    "deliverKbps",
+    "ui.automix.deliver_kbps",
+    choices(
+      "deliverKbps",
+      DELIVER_KBPS.map((n) => [n, t("ui.automix.deliver_kbps_value", { kbps: n })]),
+    ),
+  );
+  deliverRow.hidden = true;
+  kbpsRow.hidden = true;
+  out.append(deliverRow, kbpsRow, outRow);
 
   // -- Run on another Mac ------------------------------------------------------------------
   const remote = el("details", "automix-advanced automix-remote");
@@ -687,6 +721,8 @@ export function createAutomixDialog({
     // While the marks make no range the box is off and disabled: the remembered choice
     // is kept for the next time they do (withRange sends nothing then).
     onlyRange: range.enabled ? (rangeBox.checked ? "1" : "") : rememberedRange,
+    deliver: inputs.deliver.value,
+    deliverKbps: inputs.deliverKbps.value,
   });
 
   /** The installed plug-ins for the suggestions; none (a plain text field) when the scan
@@ -745,6 +781,8 @@ export function createAutomixDialog({
       inputs[name].setAttribute("aria-invalid", key ? "true" : "false");
     }
     adGroup.hidden = !form_.adBreak;
+    deliverRow.hidden = capabilities.deliver !== true;
+    kbpsRow.hidden = deliverRow.hidden || !hasKbps(form_.deliver);
     rangeBox.disabled = !range.enabled;
     rangeRow.classList.toggle("automix-off", !range.enabled);
     rangeHint.textContent = range.enabled
@@ -806,7 +844,10 @@ export function createAutomixDialog({
       saveForm(values());
       dialog.close();
       const sent = requestOptions(optionSpecs, optionValues(), doneNow);
-      const body = withRange(request.body, values().onlyRange, range);
+      const body = {
+        ...withRange(request.body, values().onlyRange, range),
+        ...deliverRequest(values(), capabilities),
+      };
       await onStart(sent ? { ...body, options: sent } : body);
     } catch (e) {
       advanced.open = true;

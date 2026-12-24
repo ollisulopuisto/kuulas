@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A finished MP3, M4A or FLAC from the automixer, with chapters in it.** Mix with the automixer can also make the file you publish. The chapters from the Markers tab go into it, and it is opened and checked before you get it. If something is wrong, the message says what, and the WAV is there either way. The choice appears when the installed automixer can do this; a coming version will.
+
 - **A project with a link that leads out of its folder is not opened.** Such a link in a project someone sent could make Kuulas write or tidy up in another folder of yours. The message names the link. A project folder you reach through a link of your own, such as one in Dropbox, opens as before.
 
 - **Text in a project can never run as a program in the window.** The window now runs only Kuulas's own script files and talks only to Kuulas, as a second protection behind showing all text as text.

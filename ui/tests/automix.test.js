@@ -6,6 +6,7 @@ import {
   automixNotice,
   automixRequest,
   DEFAULT_AUTOMIX,
+  deliverRequest,
   fileNamePreview,
   formatTimestamp,
   formatWords,
@@ -283,5 +284,29 @@ describe("fileNamePreview", () => {
       fileNamePreview("Episode 12", when),
       "Episode 12 automixer 2026-10-19 14-30-05.wav",
     );
+  });
+});
+
+describe("the finished file", () => {
+  const can = { deliver: true };
+  const form = (extra) => ({ ...DEFAULT_AUTOMIX, ...extra });
+
+  test("nothing is asked for by default, or of an automixer that cannot make it", () => {
+    assert.deepEqual(deliverRequest(DEFAULT_AUTOMIX, can), {});
+    assert.deepEqual(deliverRequest(form({ deliver: "mp3" }), {}), {});
+    assert.deepEqual(deliverRequest(form({ deliver: "mp3" }), { deliver: false }), {});
+  });
+
+  test("the bit rate goes along only where it means something", () => {
+    assert.deepEqual(deliverRequest(form({ deliver: "mp3" }), can), {
+      deliver: "mp3",
+      deliver_kbps: 128,
+    });
+    assert.deepEqual(deliverRequest(form({ deliver: "flac" }), can), { deliver: "flac" });
+  });
+
+  test("a remembered form from before the choice asks for no file", () => {
+    assert.deepEqual(deliverRequest(migrateForm({ targetLufs: "-16" }), can), {});
+    assert.deepEqual(deliverRequest(migrateForm({ deliver: "ogg" }), can), {});
   });
 });

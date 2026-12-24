@@ -252,6 +252,29 @@ ssh (the lines come through ssh live), so no second channel is needed. Protocol:
   track events drive the step text and a time estimate, balance and bed events fill the
   results panel) and keep parsing the old text as a fallback.
 
+## The finished file: `--deliver` and `--chapters` (agreed with the podcast session 2026-12-24)
+
+Owner, 2026-12-24: everything after the edit belongs in the automixer. So the automixer
+encodes the mastered WAV, writes the chapters into the file, opens it again and checks it.
+Kuulas collects the chapters, shifts them for a range, offers the choice and says what came
+of it (`automix_delivery.py`). The Kuulas side is built; the podcast side is not merged yet.
+
+- `--deliver mp3|m4a|flac` (repeatable; Kuulas sends one), `--deliver-kbps N` (mp3 and m4a;
+  ignored for flac), `--chapters FILE` (Podcasting 2.0 JSON, `startTime` in seconds from the
+  mix's first sample; an error without `--deliver`). Stems and session route only.
+- The finished file is the `-o` path with the new suffix. The WAV is never touched.
+- Event `delivered`, one per format, before `done`: `path`, `format`, `ok`, `checks`
+  (`[{name, ok, detail}]`; names `decodes`, `length`, `rate`, `channels`, `audible`,
+  `chapters`). When the encoding itself fails: `error` and no checks.
+- A failed delivery has `path` null and the run still ends with `done` and exit code 0: read
+  `ok`, not the exit code. A malformed chapters file stops the run before any mixing.
+- The mix never changes length or start on this route, so chapters need no further shift.
+- Kuulas probes `--help` for `--deliver` and hides the choice without it. It removes a file
+  that has no `ok` event, so an unchecked file is never taken for a finished one.
+- The library side is `speechmix.delivery.deliver(wav, target, chapters=(), kbps=None)`.
+  **Open:** the plain "Export mix" is to use it too, once it is merged and the podcast pin
+  has moved.
+
 ## Owner confirmed requests (2026-10-21), for the podcast session
 
 Owner said yes to asking the podcast side for all of these; Kuulas-side switches follow when they exist:

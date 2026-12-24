@@ -19,7 +19,27 @@ export const DEFAULT_AUTOMIX = Object.freeze({
   adDuration: "",
   // "1": mix only the In/Out range (a quick preview), while the marks allow it.
   onlyRange: "",
+  // The finished file beside the WAV ("" none) and its bit rate in kbps.
+  deliver: "",
+  deliverKbps: "128",
 });
+/** The finished files the automixer can make (src/kuulas/automix_delivery.py FORMATS). */
+export const DELIVER_FORMATS = Object.freeze(["mp3", "m4a", "flac"]);
+/** Bit rates offered: speech in mono, a usual podcast, music. */
+export const DELIVER_KBPS = Object.freeze(["96", "128", "192", "256"]);
+/** Whether a bit rate means something for this choice. */
+export const hasKbps = (format) => format === "mp3" || format === "m4a";
+
+/** The finished-file part of the request: {} for the WAV alone, and when the installed
+ * automixer cannot make one (`capabilities.deliver`; unknown counts as cannot). */
+export function deliverRequest(form, capabilities = {}) {
+  if (capabilities.deliver !== true || !DELIVER_FORMATS.includes(form.deliver)) return {};
+  const body = { deliver: form.deliver };
+  if (hasKbps(form.deliver) && DELIVER_KBPS.includes(form.deliverKbps)) {
+    body.deliver_kbps = Number(form.deliverKbps);
+  }
+  return body;
+}
 
 const number = (text) => {
   const trimmed = String(text ?? "")
