@@ -1,19 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: "uv"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-      timezone: "Europe/Helsinki"
-    # A hijacked release is usually found within days. Security fixes do not wait.
-    cooldown:
-      default-days: 7
-    groups:
-      all-uv:
-        patterns:
-          - "*"
+  # Python packages: python-updates.yml. Dependabot fails on the path dependencies.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

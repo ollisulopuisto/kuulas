@@ -1,0 +1,72 @@
+name: python updates
+
+# What Dependabot cannot do here: it does not see the podcast checkout beside this one that
+# pyproject.toml's path dependencies need. Once a week this looks for newer packages and
+# keeps one issue that lists them, or closes it. GitHub's security alerts read uv.lock and
+# work without this. Nothing is changed: the update is a pull request someone makes.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 1'
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  report:
+    name: List newer Python packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: kuulas
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ollisulopuisto/podcast
+          path: podcast
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      # A hijacked release is usually found within days, so one waits a week.
+      - name: Look for updates
+        working-directory: kuulas
+        run: |
+          set -euo pipefail
+          uv lock --upgrade --exclude-newer "7 days" --dry-run 2>&1 | tee "$RUNNER_TEMP/look.txt"
+          grep -E '^(Update|Add|Remove) ' "$RUNNER_TEMP/look.txt" > "$RUNNER_TEMP/updates.txt" || true
+      - name: Keep one issue up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="Python packages with newer versions"
+          number=$(gh issue list --state open --author "app/github-actions" --limit 100 \
+            --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ ! -s "$RUNNER_TEMP/updates.txt" ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "All packages are up to date."; fi
+            exit 0
+          fi
+          {
+            echo "Released at least a week ago. To take them: \`uv lock --upgrade --exclude-newer \"7 days\"\`, then a pull request."
+            echo "Packages with an exact version in pyproject.toml are not listed."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/updates.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
