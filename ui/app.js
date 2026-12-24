@@ -4403,8 +4403,9 @@ function loadMaterial() {
   clearTimeout(materialTimer);
   materialTimer = setTimeout(async () => {
     try {
-      setState({ material: await api.getMaterial() });
+      setState({ material: await api.getMaterial(), materialFailed: false });
     } catch (error) {
+      setState({ materialFailed: true }); // the panel says it, with Try again
       showError(error);
     }
   }, 150);
@@ -4427,6 +4428,8 @@ const materialPanel = createMaterialPanel({
     filter: (name) => setState({ materialFilter: name }),
     text: (value) => setState({ materialText: value }),
     copy: (id) => void copyMaterialRecording(id),
+    import: () => void keyboard.registry.run("app.import", null, getState()),
+    retry: loadMaterial,
     async restore(take, seconds) {
       try {
         apply(await api.restoreTake(take));
@@ -5274,7 +5277,7 @@ function render(state, patch, previous = null) {
     markersPanel.update(state);
   if (state.sidebarTab === "material" && touched("project", "sidebarTab")) loadMaterial();
   if (touched("project")) void musicReportDialog?.projectChanged();
-  if (touched("material", "materialFilter", "materialText", "sidebarTab"))
+  if (touched("material", "materialFailed", "materialFilter", "materialText", "sidebarTab"))
     materialPanel.update(state);
   if (state.head && touched("head")) void refreshCandidates();
   if (state.head && touched("head")) void refreshSync();

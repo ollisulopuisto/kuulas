@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **An empty Material list says why.** With every recording on the timeline it said "No recording matches", as if a search had failed. A search, a filter, a new project and a list that could not be read now each have their own text and a button that helps. A list that could not be read no longer says it is still looking.
+
 ## [v26.12.24.1] - 2026-12-24
 
 - **Find uhms from the audio.** Text > Cut candidates > Find uhms from audio, or the button in the Cut candidates panel, listens to each speaker's recording and lists the uhms as cut candidates, also those the transcript left out. Nothing is cut until you accept it. An uhm that several mics picked up is listed once, on the mic where it is loudest, and the edges of each cut move to a quieter point but never into a word. A recording is listened to once; after that the uhms stay in the list when you find candidates again. Music tracks are skipped. The first use asks before it downloads a model (2.3 GB, 1.2 GB on disk). The audio stays on the computer. Apple silicon Macs only. Tried on 20 minutes of Finnish: 41 candidates in 44 seconds. How many uhms it misses has not been measured.
