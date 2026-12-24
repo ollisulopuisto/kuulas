@@ -12,6 +12,7 @@ opens the browser.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import hmac
 import html
 import os
@@ -37,6 +38,15 @@ def _same(secret: str, given: str) -> bool:
     return hmac.compare_digest(secret.encode(), given.encode("utf-8", "surrogateescape"))
 
 
+def _window_pass(secret: str) -> str:
+    """What the cookie holds: made from the secret, but no use as the header or the key."""
+    return hmac.new(secret.encode(), b"kuulas window", hashlib.sha256).hexdigest()
+
+
+def _has_cookie(request: HTTPConnection, secret: str) -> bool:
+    return _same(_window_pass(secret), request.cookies.get(_cookie(request), ""))
+
+
 def _cookie(request: HTTPConnection) -> str:
     # Cookies do not know ports, so each project's is named by its own.
     return f"kuulas-{request.url.port or 80}"
@@ -55,7 +65,7 @@ def holds(request: HTTPConnection, secret: str) -> bool:
         return _same(secret, given)
     if headers.get("sec-fetch-site") in ("same-site", "cross-site"):
         return False
-    return _same(secret, request.cookies.get(_cookie(request), ""))
+    return _has_cookie(request, secret)
 
 
 def refusal(request: HTTPConnection, secret: str) -> Response | None:
@@ -78,9 +88,10 @@ def _front_page(request: HTTPConnection, secret: str) -> Response | None:
         answer = RedirectResponse("/", status_code=303,
                                   headers={"Cache-Control": "no-store"})
         # Lax, not Strict: the browser comes here from a file (``opener``).
-        answer.set_cookie(_cookie(request), secret, httponly=True, samesite="lax")
+        answer.set_cookie(_cookie(request), _window_pass(secret), httponly=True,
+                          samesite="lax")
         return answer
-    if given is None and _same(secret, request.cookies.get(_cookie(request), "")):
+    if given is None and _has_cookie(request, secret):
         return None
     return HTMLResponse(
         f'<!doctype html><html lang="{html.escape(messages.language())}"><head>'

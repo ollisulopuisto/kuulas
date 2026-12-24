@@ -74,6 +74,18 @@ def test_the_address_the_window_opens_gives_it_the_cookie(stranger):
         assert ws.receive_json()["type"] == "hello"
 
 
+def test_the_cookie_does_not_hold_the_secret_itself(app, stranger):
+    """A browser stores cookies and sends them to other ports: what it holds must not
+    work as the token of ``kuulas ctl`` or as the key of the address."""
+    opened(stranger)
+    value = stranger.cookies["kuulas-8765"]
+    assert TOKEN not in value
+    with TestClient(app, base_url=HOST) as other:
+        assert other.get("/api/state",
+                         headers={"X-Kuulas-Token": value}).status_code == 403
+        assert other.get("/", params={"key": value}).status_code == 403
+
+
 @pytest.mark.parametrize("key", ["", "wrong", "ä"])
 def test_a_wrong_key_gives_no_cookie_and_says_what_to_do(stranger, key):
     answer = stranger.get("/", params={"key": key})
