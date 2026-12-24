@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 from test_automix import FAKE, Reports, voice
+from test_automix_delivery import SCRIPT as DELIVER
 
 from kuulas import automix, automix_remote
 from kuulas.jobs import JobCancelledError
@@ -140,6 +141,24 @@ def test_the_flags_file_comes_back_beside_the_mix(
     flags = Path(result["flags"])
     assert flags.name == Path(result["path"]).stem + " flags.txt"
     assert "check this" in flags.read_text()
+
+
+def test_the_finished_file_and_its_chapters_travel_both_ways(
+        session, remote, temp_root, tmp_path):
+    (tmp_path / "fake_automixer.py").write_text(DELIVER, encoding="utf-8")
+    automix.clear_capability_cache()
+    session.edit("add_marker", {"marker_id": None, "name": "Loppu", "start": 48000,
+                                "kind": "chapter"})
+    result = automix.run(session, {"deliver": "mp3"}, {"remote": remote["remote"]},
+                         Reports(), threading.Event())
+    call = json.loads((tmp_path / "call.json").read_text())
+    asked = call["argv"][call["argv"].index("--chapters") + 1]
+    assert asked.startswith(str(remote["work"]))  # the path on the Mac that renders
+    assert call["chapters"]["chapters"] == [{"startTime": 1.0, "title": "Loppu"}]
+    made = Path(result["delivered"]["path"])
+    assert made == Path(result["path"]).with_suffix(".mp3")
+    assert made.read_bytes() == b"finished"
+    automix.clear_capability_cache()
 
 
 def test_progress_has_upload_and_download_steps(session, remote, temp_root):

@@ -1722,6 +1722,7 @@ class Session(SyncSession):
         automix_module.validate_range(params)
         automix_module.validate_tracks(params, self.state)
         automix_module.check_rate(self)
+        automix_module.check_chapters(params, self.state)
         with self.lock:
             self.history._check_writable()
         settings = automix_module.load_settings()

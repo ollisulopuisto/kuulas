@@ -45,6 +45,7 @@ from typing import Any, NoReturn
 import soundfile as sf
 
 from . import (
+    automix_delivery,
     automix_remote,
     block_level,
     bundle,
@@ -56,6 +57,9 @@ from . import (
     plugins,
     processes,
     toolpath,
+)
+from . import (
+    chapters as chapters_module,
 )
 from . import (
     eta as eta_module,
@@ -382,14 +386,18 @@ def build_command(settings: dict, folder: Path, output: Path, *,
                   target_lufs: float, ad_spot: float | None,
                   ad_duration: float | None,
                   supported: dict[str, bool] | None = None,
-                  events: bool = False) -> list[str]:
+                  events: bool = False,
+                  deliver: tuple[str, int | None] | None = None,
+                  chapters: Path | None = None) -> list[str]:
     """The argument list (never a shell string): the command, the stems FOLDER (the
     one with ``tracks.json``; a list of files would take the automixer's in-memory
     route), ``-o``, the options of this run, ``--progress``, the switches that differ from
     the tool's defaults (``settings["options"]``), then the user's extra arguments.
     ``supported`` (``capabilities``) leaves out gated options the tool does not know.
     ``events`` (``supports_events``) adds ``--events``: the tool also prints structured
-    ``@@kuulas`` lines (``parse_event``). It is not a user option."""
+    ``@@kuulas`` lines (``parse_event``). It is not a user option. ``deliver`` is the
+    finished file to make beside the WAV and ``chapters`` its chapters file
+    (``automix_delivery``)."""
     cmd = [*settings["command"], str(folder), "-o", str(output),
            "--target-lufs", _shown(target_lufs), "--progress"]
     if events:
@@ -398,6 +406,13 @@ def build_command(settings: dict, folder: Path, output: Path, *,
         cmd += ["--ad-spot", _shown(ad_spot)]
         if ad_duration is not None:
             cmd += ["--ad-duration", _shown(ad_duration)]
+    if deliver is not None:
+        kind, kbps = deliver
+        cmd += ["--deliver", kind]
+        if kbps is not None:
+            cmd += ["--deliver-kbps", str(kbps)]
+        if chapters is not None:
+            cmd += ["--chapters", str(chapters)]
     cmd += option_flags(settings.get("options") or {}, supported)
     return [*cmd, *settings["extra_args"]]
 
@@ -740,6 +755,7 @@ _capability_cache: dict[tuple, dict[str, bool]] = {}
 _capability_lock = threading.Lock()
 _EVENTS_FLAG = re.compile(r"(?<![\w-])--events(?![\w-])")
 _KEEP_FLAG = re.compile(r"(?<![\w-])--keep-music-level(?![\w-])")
+_DELIVER_FLAG = re.compile(r"(?<![\w-])--deliver(?![\w-])")
 
 
 def clear_capability_cache() -> None:
@@ -788,6 +804,15 @@ def supports_keep_music_level(command: list[str], cwd: str | None, *,
     (the same cached probe; never raises, False when unknown)."""
     return _probe(command, cwd, run_process=run_process, timeout=timeout,
                   scope=scope)["keep_music_level"]
+
+
+def supports_deliver(command: list[str], cwd: str | None, *,
+                     run_process: RunProcess | None = None,
+                     timeout: float = PROBE_SECONDS, scope: str = "") -> bool:
+    """Whether the installed automixer makes the finished file (``--deliver``; the same
+    cached probe; never raises, False when unknown)."""
+    return _probe(command, cwd, run_process=run_process, timeout=timeout,
+                  scope=scope)["deliver"]
 
 
 def resolve_music_level(options: dict[str, Any], keep_supported: bool,
@@ -844,6 +869,7 @@ def _probe(command: list[str], cwd: str | None, *,
     found = {k: OPTIONS[k]["flag"] in help_text for k in GATED}
     found["events"] = _EVENTS_FLAG.search(help_text) is not None
     found["keep_music_level"] = _KEEP_FLAG.search(help_text) is not None
+    found["deliver"] = _DELIVER_FLAG.search(help_text) is not None
     if scope and not help_text:
         return found
     with _capability_lock:
@@ -1101,6 +1127,33 @@ def _write_log(target: Path, *, project: str, cmd: list[str], cwd: str | None,
     return str(kept)
 
 
+def check_chapters(params: dict, project) -> None:
+    """Raise when a chapter of this run cannot go into the finished file."""
+    span = validate_range(params)
+    if automix_delivery.parse(params):
+        automix_delivery.chapters(project.markers, project.rate, *(span or ()))
+
+
+def _keep_delivered(partial: Path, final: Path, kind: str, event: Any, *,
+                    supported: bool) -> dict:
+    """Name the finished file after the mix, but only one the automixer has checked: any
+    other is removed, so that an unchecked file is never taken for a finished one."""
+    if not supported:
+        return automix_delivery.outcome(
+            {"error": t("automix.delivered.unsupported")}, kind, None)
+    made = partial.with_suffix(f".{kind}")
+    kept = None
+    if isinstance(event, dict) and event.get("ok") is True and made.is_file():
+        kept = _unique(final.parent, f"{final.stem}.{kind}")
+        try:
+            os.replace(made, kept)
+        except OSError as e:
+            event, kept = {"error": str(e)}, None
+    with contextlib.suppress(OSError):
+        made.unlink(missing_ok=True)
+    return automix_delivery.outcome(event, kind, kept)
+
+
 def _unique(folder: Path, name: str) -> Path:
     target = folder / name
     n = 2
@@ -1296,6 +1349,8 @@ def run(session, params: dict, settings: dict, report: Report,
     "command"}``. ``params``: ``target_lufs`` (default -16), ``ad_spot``,
     ``ad_duration`` (seconds), ``extra_args`` (replaces the setting for this
     run), ``track_ids`` (only these tracks are mixed; ``validate_tracks``),
+    ``deliver`` and ``deliver_kbps`` (also a finished MP3, M4A or FLAC with the chapters
+    in it; ``automix_delivery``; the result's ``delivered`` says what came of it),
     ``range`` (``[start, end]`` timeline frames: only that part is mixed, a quick
     preview; ``validate_range``). A range run's stems start at the range (``tracks.json``
     says ``start_frame`` 0), its file is named ``... preview mm.ss-mm.ss.wav`` and its
@@ -1315,6 +1370,10 @@ def run(session, params: dict, settings: dict, report: Report,
     span = validate_range(params)
     only = validate_tracks(params, session.state)
     check_rate(session)
+    wanted = automix_delivery.parse(params)
+    marks = session.state.markers
+    if wanted:  # a chapter that cannot be written is said now, not after the mix
+        check_chapters(params, session.state)
     settings = resolve_settings(settings)
     if isinstance(params.get("extra_args"), list):
         settings["extra_args"] = [str(x) for x in params["extra_args"]]
@@ -1423,19 +1482,35 @@ def run(session, params: dict, settings: dict, report: Report,
         if rendered_range:
             done.insert(0, t("automix.range_line",
                              span=_span(*rendered_range, MANIFEST_RATE, ":")))
+        deliver = wanted if wanted and events_on and supports_deliver(
+            settings["command"], settings["cwd"], run_process=probe,
+            scope=host_scope) else None
+        found_chapters = automix_delivery.chapters(
+            marks, MANIFEST_RATE, exported["first"],
+            exported["first"] + exported["frames"]) if deliver else []
+        if found_chapters:
+            (stems / automix_delivery.CHAPTERS_FILE).write_text(
+                chapters_module.format_chapters(found_chapters, MANIFEST_RATE, "json"),
+                encoding="utf-8")
         lines.extend(f"kuulas: {w}" for w in warnings)
         for w in warnings:
             emit(f"kuulas: {w}")
+        def chapters_at(folder: Path) -> Path | None:
+            """The chapters file in the stems folder, as the Mac that renders sees it."""
+            return folder / automix_delivery.CHAPTERS_FILE if found_chapters else None
+
         if remote:
             run_dir = automix_remote.new_run_dir(remote)
             cmd = build_command(settings, Path(f"{run_dir}/stems"),
                                 Path(f"{run_dir}/out.wav"), target_lufs=lufs,
                                 ad_spot=ad_spot, ad_duration=ad_duration,
-                                events=events_on)
+                                events=events_on, deliver=deliver,
+                                chapters=chapters_at(Path(f"{run_dir}/stems")))
         else:
             cmd = build_command(settings, stems, partial, target_lufs=lufs,
                                 ad_spot=ad_spot, ad_duration=ad_duration,
-                                events=events_on)
+                                events=events_on, deliver=deliver,
+                                chapters=chapters_at(stems))
         report(stems_share, "", indeterminate=True)
         started = datetime.now(UTC).astimezone()
         stems_took = time.monotonic() - began
@@ -1451,6 +1526,7 @@ def run(session, params: dict, settings: dict, report: Report,
         seen = {"progress": False, "stage": False}  # which event kinds arrived
         kept_events: dict[str, Any] = {}
         event_warnings: list[str] = []
+        delivered_lines: list[str] = []  # the finished file, when it was made
 
         def advance(percent: Any, message: str) -> None:
             if isinstance(percent, bool) or not isinstance(percent, int | float):
@@ -1482,6 +1558,9 @@ def run(session, params: dict, settings: dict, report: Report,
                     lines.append(text)
                     emit(text)
                     event_warnings.append(message.strip())
+            elif kind == "delivered":
+                if deliver and event.get("format") == deliver[0]:
+                    kept_events[kind] = event
             elif kind in ("bed", "mastered"):
                 kept_events[kind] = event
                 text = event_log_line(event)
@@ -1626,7 +1705,9 @@ def run(session, params: dict, settings: dict, report: Report,
             if down != 0:
                 transfer_failed(down)
             # Only into the partial names: nothing final exists until the mix is whole.
-            for source, target in ((incoming / "out.wav", partial),
+            arrived = [(incoming / f"out.{deliver[0]}", partial.with_suffix(
+                f".{deliver[0]}"))] if deliver else []
+            for source, target in (*arrived, (incoming / "out.wav", partial),
                                    (_flags_file(incoming / "out.wav"),
                                     _flags_file(partial))):
                 if source.is_file():
@@ -1636,6 +1717,14 @@ def run(session, params: dict, settings: dict, report: Report,
                               tail="\n".join(list(lines)[-TAIL_LINES:])))
         flags = _keep_flags(partial, final)
         os.replace(partial, final)
+        delivered = None
+        if wanted:
+            delivered = _keep_delivered(
+                partial, final, wanted[0], kept_events.get("delivered"),
+                supported=deliver is not None)
+            said = automix_delivery.line(delivered, len(found_chapters))
+            lines.append(f"kuulas: {said}")
+            (delivered_lines if delivered["ok"] else event_warnings).append(said)
         partial = None
         kept_log = _write_log(
             final.with_name(f"{final.stem} log.txt"), project=project_name, cmd=cmd,
@@ -1650,7 +1739,9 @@ def run(session, params: dict, settings: dict, report: Report,
         return {"path": str(final), "name": final.name, "log": list(lines),
                 "command": cmd, "flags": flags, "log_file": kept_log,
                 "warnings": [*warnings, *event_warnings],
-                "summary": [*warnings, *event_warnings, *key_lines(lines)],
+                "summary": [*warnings, *event_warnings, *delivered_lines,
+                            *key_lines(lines)],
+                "delivered": delivered,
                 "ran_on": host, "events": kept_events,
                 # What it was rendered from, for listening to it (render_listen).
                 "range": rendered_range, "edit_key": exported["audio_key"],
@@ -1661,6 +1752,9 @@ def run(session, params: dict, settings: dict, report: Report,
                 partial.unlink(missing_ok=True)
             with contextlib.suppress(OSError):
                 _flags_file(partial).unlink(missing_ok=True)
+            if wanted:
+                with contextlib.suppress(OSError):
+                    partial.with_suffix(f".{wanted[0]}").unlink(missing_ok=True)
         if remote and run_dir:
             # Best effort, and only this run's own folder (remove_remote refuses others).
             if remote_running:
