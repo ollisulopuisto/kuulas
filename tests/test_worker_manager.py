@@ -354,6 +354,7 @@ ORPHAN_PARENT = textwrap.dedent("""
     from kuulas import offload
     proc = subprocess.Popen(sys.argv[1:], **offload.spawn_options())
     os.kill(proc.pid, signal.SIGSTOP)
+    os.waitpid(proc.pid, os.WUNTRACED)  # stopped now: the signal alone only asks
     print(proc.pid, flush=True)
     os._exit(0)
 """)

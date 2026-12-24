@@ -194,7 +194,11 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                           updated=bgjobs.now_iso())
 
         params = {"model": job.get("model"), "language": job.get("language")}
-        settings = colab_transcribe.settings_for_job(job)
+        # What is run comes from this user's own settings, never from the job file: the
+        # job lies in the project folder, and a project can come from anyone.
+        settings = colab_transcribe.resolve_settings(colab_transcribe.load_settings())
+        asked = job.get("settings")
+        settings["align"] = isinstance(asked, dict) and asked.get("align") is True
         # A selected cloud job must not inherit a local backend from the environment
         # or old settings. Append last so argparse selects this authoritative route.
         settings["extra_args"] = [*settings["extra_args"], "--backend", "colab"]
@@ -204,7 +208,7 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
         if job["backend"] == "colab-align":
             params.update(mode="align", fast_files={
                 i["id"]: str(bgjobs.fast_file(folder, job_id, i["id"])) for i in items})
-        elif (job.get("settings") or {}).get("align") is True:
+        elif settings["align"]:
             params["mode"] = "fast"
         found = engine(items, params, settings, report, cancel)
         _stop_if_cancelled(cancel)

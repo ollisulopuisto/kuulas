@@ -71,6 +71,7 @@ export function createToolbarPicker({ t, choices, add }) {
   }
   input.addEventListener("input", draw);
   input.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
     if (!["Enter", "ArrowDown"].includes(event.key)) return;
     event.preventDefault();
     event.stopPropagation();

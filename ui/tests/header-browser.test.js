@@ -8,7 +8,8 @@ import { openPage } from "./browser-page.js";
 
 const MIN_NAME_PX = 28;
 
-const measure = (query) => openPage(`headers.html?${query}`, { size: "800,700" });
+// Tall enough for the second of two 240 px lanes: elementFromPoint sees only the window.
+const measure = (query) => openPage(`headers.html?${query}`, { size: "800,900" });
 
 const overlap = (a, b) =>
   a.left < b.left + b.width &&

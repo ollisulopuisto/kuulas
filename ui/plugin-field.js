@@ -139,6 +139,7 @@ export function createPluginField({ t, placeholder, onChange = () => {} }) {
     onChange();
   });
   input.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
     const stop = () => {
       event.preventDefault();
       event.stopPropagation();

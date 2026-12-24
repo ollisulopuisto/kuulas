@@ -46,6 +46,11 @@ def english():
     messages.set_language("en")
 
 
+@pytest.fixture(autouse=True)
+def colab_file(tmp_path, monkeypatch):
+    monkeypatch.setenv("KUULAS_COLAB_FILE", str(tmp_path / "colab.json"))
+
+
 @pytest.fixture
 def folder(tmp_path):
     return tmp_path / "P.kuulas"
@@ -54,6 +59,8 @@ def folder(tmp_path):
 def make(folder, backend="local", names=("a", "b"), settings=None):
     items = [{"id": f"m{i}", "name": f"{n}.wav", "path": str(folder / f"{n}.wav")}
              for i, n in enumerate(names)]
+    if settings is not None:  # the command is the user's own setting, not the job's
+        Path(os.environ["KUULAS_COLAB_FILE"]).write_text(json.dumps(settings))
     return bgjobs.create_job(
         folder, backend=backend, items=items, previous={i["id"]: None for i in items},
         names=[i["name"] for i in items], model="small", language="fi",
@@ -117,13 +124,11 @@ def test_local_success_writes_one_result_per_media_in_the_contract_shape(folder)
 
 
 def test_colab_success_keeps_timing_and_language(folder):
-    # The command is the user's own setting; one in the job file is not used.
-    colab_transcribe.save_settings({"command": ["mine"]})
-    job_id = make(folder, "colab", settings={"command": ["x"], "extra_args": ["--x"]})
+    job_id = make(folder, "colab", settings={"command": ["x"]})
 
     def colab(items, params, settings, report, cancel):
         assert params == {"model": "small", "language": "fi"}
-        assert settings["command"] == ["mine"]
+        assert settings["command"] == ["x"]
         assert settings["extra_args"] == ["--backend", "colab"]
         report(0.5, "halfway", False)
         return {"results": {i["id"]: {"words": WORDS, "timing": "ctc-v1",
@@ -141,7 +146,7 @@ def test_colab_success_keeps_timing_and_language(folder):
 
 
 def test_colab_reports_stamp_the_time_of_the_last_news(folder):
-    job_id = make(folder, "colab", settings=None)
+    job_id = make(folder, "colab", settings={"command": ["x"]})
 
     def colab(items, params, settings, report, cancel):
         report(0.5, "halfway", False)
@@ -288,11 +293,8 @@ def start_worker(folder, tmp_path, mode="ok"):
     script = tmp_path / "fake_colab.py"
     script.write_text(FAKE, encoding="utf-8")
     job_id = make(folder, "colab", names=("a",),
-                  settings=None)
-    colab = tmp_path / "colab.json"
-    colab.write_text(json.dumps({"command": [sys.executable, str(script)]}),
-                     encoding="utf-8")
-    env = {**os.environ, "FAKE_MODE": mode, "KUULAS_COLAB_FILE": str(colab)}
+                  settings={"command": [sys.executable, str(script)]})
+    env = {**os.environ, "FAKE_MODE": mode}
     proc = subprocess.Popen(  # noqa: S603 - our own module and a fake script
         [sys.executable, "-m", "kuulas.transcribe_worker", "run",
          str(bgjobs.job_file(folder, job_id))],
@@ -369,7 +371,7 @@ def _two_step_engine(calls):
 
 
 def test_with_alignment_on_the_fast_words_come_first_and_an_align_job_follows(folder):
-    job_id = make(folder, "colab", settings={"align": True})
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": True})
     calls = []
     assert run_job(bgjobs.job_file(folder, job_id),
                    colab=_two_step_engine(calls)) == "completed"
@@ -394,7 +396,7 @@ def test_with_alignment_on_the_fast_words_come_first_and_an_align_job_follows(fo
 
 
 def test_a_failed_fast_run_starts_no_align_job(folder):
-    job_id = make(folder, "colab", settings={"align": True})
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": True})
 
     def colab(*_args):
         raise colab_transcribe.ColabError("error.colab.failed", code=2, tail="no GPU")
@@ -404,7 +406,7 @@ def test_a_failed_fast_run_starts_no_align_job(folder):
 
 
 def test_a_failed_align_run_leaves_the_fast_result_alone(folder):
-    job_id = make(folder, "colab", settings={"align": True})
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": True})
 
     def colab(items, params, settings, report, cancel):
         if params.get("mode") == "align":
@@ -418,7 +420,7 @@ def test_a_failed_align_run_leaves_the_fast_result_alone(folder):
 
 
 def test_with_alignment_off_there_is_one_run(folder):
-    job_id = make(folder, "colab", settings={"align": False})
+    job_id = make(folder, "colab", settings={"command": ["x"], "align": False})
     calls = []
     run_job(bgjobs.job_file(folder, job_id), colab=_two_step_engine(calls))
     assert calls == [None]

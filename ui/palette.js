@@ -247,6 +247,7 @@ export function createPalette({ getRows, run, t, root = document.body }) {
     draw();
   });
   input.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
     const take = () => {
       event.preventDefault();
       event.stopPropagation();

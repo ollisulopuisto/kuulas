@@ -251,7 +251,7 @@ def test_ctl_token_is_required_for_originless_api_mutations(session, engine, tmp
 
         # Browser UI calls are authorized by the local-origin check.
         browser = c.post("/api/transport", json={"action": "stop"},
-                         headers={"Origin": "http://127.0.0.1"})
+                         headers={"Origin": "http://testserver"})
         assert browser.status_code == 200
 
 
@@ -965,15 +965,16 @@ def test_live_sends_one_zero_meter_frame_when_playback_stops_then_none(
         while msg["type"] != "meter":
             msg = ws.receive_json()
         engine.playing = False
-        while True:
+        # The round that was under way still says playing and may read the meter after the
+        # stop, so what counts starts at the anchor that says stopped.
+        while msg["type"] != "anchor" or msg["playing"]:
             msg = ws.receive_json()
-            if msg["type"] == "meter" and msg["meter"] == METER_FLOOR:
-                break
-        # nothing more about the meter while stopped: the next message is the notice
         engine.notices.append({"id": 1, "key": "k", "params": {}, "text": "t"})
+        after = []
         while msg["type"] != "notice":
             msg = ws.receive_json()
-            assert msg["type"] != "meter" or msg["meter"] != METER_FLOOR
+            after.append(msg)
+        assert [m["meter"] for m in after if m["type"] == "meter"] == [METER_FLOOR]
 
 
 def test_live_meter_waits_for_its_period_between_frames(session, engine, tmp_path):

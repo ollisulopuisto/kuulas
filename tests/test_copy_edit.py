@@ -16,7 +16,7 @@ from kuulas.server import create_app
 from kuulas.session import Session
 
 REPO = Path(__file__).resolve().parents[1]
-ORIGIN = {"origin": "http://127.0.0.1:8000"}
+ORIGIN = {"origin": "http://testserver"}
 
 
 @pytest.fixture

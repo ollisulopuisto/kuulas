@@ -45,7 +45,9 @@ import json
 import logging
 import os
 import platform
+import re
 import shutil
+import sqlite3
 import struct
 import subprocess
 import tempfile
@@ -507,6 +509,7 @@ class MediaStore:
         self.db = dbm.connect(self.db_path, read_only=read_only)
         if not read_only:
             dbm.ensure_schema(self.db, rate)
+        self._refuse_unsafe_ids()
         self._lock = threading.Lock()
         self._db_lock = threading.RLock()
         #: One lock per media id, held while a file is imported: two cores
@@ -519,6 +522,9 @@ class MediaStore:
         #: if the mtime moved, a re-hash) here, in ``missing`` and in
         #: ``relink``, never in ``read``: that runs on the audio thread.
         self._linked_ok: dict[str, bool] = {}
+        #: How many times a file was accepted for each media: a check that was
+        #: under way meanwhile looked at the old path, so its answer is dropped.
+        self._accepted: dict[str, int] = {}
         if not resolve:
             self._resolution_done.set()
             return
@@ -572,6 +578,18 @@ class MediaStore:
     @staticmethod
     def media_id(digest: str) -> str:
         return f"m{digest[:12]}"
+
+    def _refuse_unsafe_ids(self) -> None:
+        """A media id names files in ``media/`` (``working_file``) and goes into globs.
+        Ours are ``m`` and hex digits; a crafted project's "../../x" is x outside it."""
+        try:
+            ids = [str(row[0]) for row in self.db.execute("select id from media")]
+        except sqlite3.OperationalError:
+            return  # a read-only look at a project from before this table
+        for media_id in ids:
+            if not re.fullmatch(r"[\w-][\w.-]*", media_id):
+                self.db.close()
+                raise MediaError("error.media.unsafe_id", media_id=media_id[:80])
 
     def working_file(self, media_id: str) -> Path:
         return self.folder / f"{media_id}.flac"
@@ -715,14 +733,17 @@ class MediaStore:
 
         One bad file never fails the batch: every outcome is an
         ``ImportResult``, in the order of ``paths``, with the reason for a
-        failure and any warnings for a success.
+        failure and any warnings for a success. They share one ``added_utc``, so
+        the project's order of them does not depend on which was read first.
         """
         paths = [Path(p) for p in paths]
         if not paths:
             return []
+        added = dbm.utc_now()
+
         def attempt(path: Path) -> ImportResult:
             priority.checkpoint()  # a background import starts no file while playing
-            return self._attempt(path, copy)
+            return self._attempt(path, copy, added)
 
         with priority.executor(min(len(paths), workers()), "kuulas-import") as pool:
             return list(pool.map(attempt, paths))
@@ -762,11 +783,12 @@ class MediaStore:
             raise MediaError("error.media.not_a_file", name=raw[:200]) from None
         return p
 
-    def _attempt(self, path: Path, copy: bool) -> ImportResult:
+    def _attempt(self, path: Path, copy: bool, added: str) -> ImportResult:
         notes: list[Note] = []
         try:
             valid_path = self._validate_path(path)
-            return ImportResult(path, self._import(valid_path, copy, notes), None, notes)
+            return ImportResult(path, self._import(valid_path, copy, notes, added),
+                                None, notes)
         except KuulasError as e:
             err: Exception = e
         except Exception as e:  # noqa: BLE001 - whatever it is, it costs this file only
@@ -787,7 +809,8 @@ class MediaStore:
         """
         return self._import(Path(path), copy, [])
 
-    def _import(self, path: Path, copy: bool, notes: list[Note]) -> Media:
+    def _import(self, path: Path, copy: bool, notes: list[Note],
+                added: str | None = None) -> Media:
         self._check_writable()
         path = path.resolve()
         digest = _sha256(path)
@@ -795,20 +818,20 @@ class MediaStore:
         with self._lock:
             once = self._import_locks.setdefault(media_id, threading.Lock())
         with once:
-            media = self._import_once(path, digest, media_id, copy, notes)
+            media = self._import_once(path, digest, media_id, copy, notes, added)
         # Remembered only once it is in: a refused file leaves no trace.
         self._remember(digest, path)
         return media
 
     def _import_once(self, path: Path, digest: str, media_id: str, copy: bool,
-                     notes: list[Note]) -> Media:
+                     notes: list[Note], added: str | None = None) -> Media:
         row = self._row(media_id)
         if row is not None and row["sha256"] != digest:
             # Two different files share the first 12 hex digits of their hash.
             raise MediaError("error.media.id_collision", name=path.name,
                              media_id=media_id)
         if row is None:
-            self._import_new(path, digest, media_id, copy, notes)
+            self._import_new(path, digest, media_id, copy, notes, added)
         meta = self.meta(media_id)
         extra = json.loads(meta["extra"] or "{}")
         if row is not None and "partial" in extra:
@@ -818,10 +841,11 @@ class MediaStore:
                      time_ref_flicks=meta["time_ref_flicks"], extra=extra)
 
     def _import_new(self, path: Path, digest: str, media_id: str, copy: bool,
-                    notes: list[Note]) -> None:
+                    notes: list[Note], added: str | None = None) -> None:
         pr = probe(path)
         self._check_source_rate(path)
         new = {"id": media_id, "sha256": digest, "name": path.name,
+               "added_utc": added or dbm.utc_now(),
                "time_ref_flicks": self._time_reference(path, notes),
                "extra": json.dumps({"music_info": _music_tags(path)},
                                    ensure_ascii=False)}
@@ -1232,12 +1256,28 @@ class MediaStore:
         """Linked media whose file is gone, moved or changed."""
         lost = []
         for m in self.ids():
-            if self.is_linked(m):
-                ok = self._linked_ok[m] = self._valid(m)
-                if not ok:
-                    self.budget.discard_prefix("chunks", f"{m}:")
-                    lost.append(m)
+            if self.is_linked(m) and not self._check_linked(m):
+                self.budget.discard_prefix("chunks", f"{m}:")
+                lost.append(m)
         return lost
+
+    def _check_linked(self, media_id: str) -> bool:
+        """``_valid``, remembered for ``read``. Several threads check (the resolver, the
+        page) while another may find the file: then the check starts again."""
+        while True:
+            with self._lock:
+                before = self._accepted.get(media_id, 0)
+            ok = self._valid(media_id)
+            with self._lock:
+                if self._accepted.get(media_id, 0) == before:
+                    self._linked_ok[media_id] = ok
+                    return ok
+
+    def _accepted_at(self, media_id: str, where: str) -> None:
+        with self._lock:
+            self._resolved_paths[media_id] = where
+            self._linked_ok[media_id] = True
+            self._accepted[media_id] = self._accepted.get(media_id, 0) + 1
 
     def _accept_path(self, media_id: str, path: Path, *, persist: bool = True) -> str:
         try:
@@ -1251,8 +1291,7 @@ class MediaStore:
         if not exact and not self._wav_flac_match(media_id, path):
             return ""
         where = str(path)
-        self._resolved_paths[media_id] = where
-        self._linked_ok[media_id] = True
+        self._accepted_at(media_id, where)
         if persist and not self.read_only:
             self._update(media_id, linked_path=where, linked_size=st.st_size,
                          linked_mtime_ns=st.st_mtime_ns,
@@ -1416,8 +1455,7 @@ class MediaStore:
                      linked_package_rel=_relative(path, self.package_root),
                      linked_series_rel=_relative(path, self.series_root),
                      lossless=1, extra=json.dumps(extra, ensure_ascii=False))
-        self._resolved_paths[media_id] = str(path)
-        self._linked_ok[media_id] = True
+        self._accepted_at(media_id, str(path))
         self._remember(self.meta(media_id)["sha256"], path)
         with self._lock:
             old = self._handles.pop(media_id, None)
