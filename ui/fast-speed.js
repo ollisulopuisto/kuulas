@@ -1,4 +1,4 @@
-// Fast listening: a port of src/kuulas/fast_speed.py. A toggle between normal speed and a
+// Fast listening: a toggle between normal speed and a
 // chosen speed; the chosen speed is stepless from 1.0x to 2.0x (owner, 2026-10-18), nudged by
 // 0.05x or set from the slider. Both read ui/tests/fixtures/fast-speed-cases.json, so they
 // cannot drift apart.
@@ -26,10 +26,6 @@ export function toggle(state) {
 export const stepUp = (state) => ({ ...state, fast: clamp(state.fast + STEP) });
 export const stepDown = (state) => ({ ...state, fast: clamp(state.fast - STEP) });
 export const setFast = (state, value) => ({ ...state, fast: clamp(value) });
-/** Pixels of a horizontal drag on the speed display for one step (120 px cover 1.0 to 2.0). */
-export const PX_PER_STEP = 6;
-/** The speed after dragging the display `dx` pixels from `start`: right is faster. */
-export const dragSpeed = (start, dx) => clamp(start + (dx / PX_PER_STEP) * STEP);
 /** Back to normal: chosen speed 1.0 and off. */
 export const reset = () => ({ fast: MIN_FAST, active: false });
 
@@ -39,16 +35,4 @@ export function fromStored(value) {
   const fast = Number(value.fast);
   if (!Number.isFinite(fast)) return { ...NORMAL };
   return { fast: clamp(fast), active: value.active === true };
-}
-
-/**
- * The chip's number ("1.35", "1,35" through `format`, the UI's number formatter), or null
- * when fast listening is off or the chosen speed is 1.0.
- */
-export function chipFast(state, format) {
-  const speed = effective(state);
-  if (speed === 1) return null;
-  const hundredths = Math.round(speed * 100);
-  const digits = hundredths % 100 === 0 ? 0 : hundredths % 10 === 0 ? 1 : 2;
-  return format(speed, { digits });
 }

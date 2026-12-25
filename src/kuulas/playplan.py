@@ -41,7 +41,7 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from . import mixer
+from . import gate, mixer
 from .messages import KuulasError
 
 #: The crossfade across a skipped range: 15 ms, inside the 10-20 ms that
@@ -89,16 +89,7 @@ def check_skip(skip: object) -> tuple[tuple[int, int], ...]:
 def normalise_skip(skip: object, lo: int, hi: int) -> tuple[tuple[int, int], ...]:
     """The skip list sorted, overlapping and touching ranges merged, clipped
     to ``[lo, hi)``; empty ranges dropped."""
-    ranges = sorted((max(lo, a), min(hi, b)) for a, b in check_skip(skip))
-    merged: list[list[int]] = []
-    for a, b in ranges:
-        if b <= a:
-            continue
-        if merged and a <= merged[-1][1]:
-            merged[-1][1] = max(merged[-1][1], b)
-        else:
-            merged.append([a, b])
-    return tuple((a, b) for a, b in merged)
+    return gate.normalise((max(lo, a), min(hi, b)) for a, b in check_skip(skip))
 
 
 def _pieces_of(lo: int, hi: int,

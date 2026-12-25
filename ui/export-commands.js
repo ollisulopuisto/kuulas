@@ -98,9 +98,6 @@ export function exportNotice(job, t, what = "tracks", selectionText = "") {
   };
 }
 
-/** The "Export all tracks" notice (see exportNotice). */
-export const tracksNotice = (job, t) => exportNotice(job, t, "tracks");
-
 /**
  * The file name the save dialog suggests: the typed name, else `title` (the project and the
  * edit, GET /api/export-folder), with the format's extension when known. A slash or a

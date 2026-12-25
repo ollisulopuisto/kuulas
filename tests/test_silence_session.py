@@ -1,17 +1,13 @@
 """Auto-Silence through the session: options, the preview job, Open all gates."""
 
-import threading
 import time
 from pathlib import Path
 
 import numpy as np
 import pytest
 import soundfile as sf
-from fastapi.testclient import TestClient
 
-from kuulas import session as session_module
 from kuulas.ops import EditError
-from kuulas.server import create_app
 from kuulas.session import Session
 
 RATE = 48000
@@ -82,41 +78,6 @@ def test_a_bad_option_is_refused_and_changes_nothing(session, tmp_path):
         session.command("auto_silence", {"margin_db": "loud"})
     assert e.value.key == "error.silence.bad_option"
     assert len(session.history.nodes()) == steps
-    with pytest.raises(EditError):
-        session.auto_silence_preview({"margin_db": "loud"})
-
-
-def test_the_preview_is_a_job_that_changes_nothing(session, tmp_path):
-    talkers(session, tmp_path)
-    before = session.state
-    steps = len(session.history.nodes())
-    [job_id] = session.auto_silence_preview({"margin_db": 8})
-    job = wait_job(session, job_id)
-    assert job["state"] == "completed"
-    rows = job["result"]["tracks"]
-    assert len(rows) == 2
-    assert all(r["close_s"] > 0 and r["now_s"] == 0 for r in rows)
-    assert session.state == before
-    assert len(session.history.nodes()) == steps
-
-
-def test_the_preview_does_not_hold_the_session_lock(session, tmp_path, monkeypatch):
-    talkers(session, tmp_path)
-    started, release = threading.Event(), threading.Event()
-    real = session_module.analysis.preview_silence
-
-    def slow(*a, **k):
-        started.set()
-        release.wait(10)
-        return real(*a, **k)
-
-    monkeypatch.setattr(session_module.analysis, "preview_silence", slow)
-    [job_id] = session.auto_silence_preview({})
-    assert started.wait(10)
-    assert session.lock.acquire(timeout=1)  # the analysis does not hold it
-    session.lock.release()
-    release.set()
-    assert wait_job(session, job_id)["state"] == "completed"
 
 
 def test_open_gates_clears_the_named_tracks_in_one_undo_step(session, tmp_path):
@@ -138,19 +99,6 @@ def test_open_gates_clears_the_named_tracks_in_one_undo_step(session, tmp_path):
 class IdleEngine:
     def __getattr__(self, name):
         raise AssertionError(name)
-
-
-def test_the_preview_route_answers_a_job_and_refuses_bad_options(session, tmp_path):
-    talkers(session, tmp_path)
-    ui = tmp_path / "ui"
-    ui.mkdir()
-    with TestClient(create_app(session, IdleEngine(), language="en", ui_dir=ui)) as c:
-        r = c.post("/api/auto-silence/preview", json={"margin_db": 9})
-        assert r.status_code == 202
-        job = wait_job(session, r.json()["jobs"][0])
-        assert job["state"] == "completed"
-        r = c.post("/api/auto-silence/preview", json={"margin_db": "x"})
-        assert r.status_code == 400
 
 
 def test_open_gates_without_names_opens_every_gated_track(session, tmp_path):

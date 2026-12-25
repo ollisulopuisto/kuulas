@@ -3,14 +3,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from kuulas import clock, messages
+from kuulas import clock
 from kuulas.edit_points import (
-    MODES,
     EditPointsError,
     edit_points,
-    next_mode,
-    next_point,
-    previous_point,
 )
 from kuulas.model import Clip, Media, Project, Track
 
@@ -171,47 +167,6 @@ def test_track_filter():
     assert edit_points(p, transcripts, {}, mode="words", track_id="t1") == [1400]
     assert edit_points(p, transcripts, {}, mode="words", track_id="t2") == [5100]
     assert edit_points(p, transcripts, {}, mode="words", track_id=None) == [1400, 5100]
-
-
-def test_next_and_previous_point():
-    points = [100, 200, 300, 400]
-
-    # next_point: strictly after, None at ends
-    assert next_point(points, 50) == 100
-    assert next_point(points, 100) == 200
-    assert next_point(points, 150) == 200
-    assert next_point(points, 300) == 400
-    assert next_point(points, 400) is None
-    assert next_point(points, 500) is None
-    assert next_point([], 100) is None
-
-    # previous_point: strictly before, None at ends
-    assert previous_point(points, 500) == 400
-    assert previous_point(points, 400) == 300
-    assert previous_point(points, 250) == 200
-    assert previous_point(points, 200) == 100
-    assert previous_point(points, 100) is None
-    assert previous_point(points, 50) is None
-    assert previous_point([], 100) is None
-
-
-def test_mode_cycle():
-    assert MODES == ("edges", "transients", "words")
-    assert next_mode("edges") == "transients"
-    assert next_mode("transients") == "words"
-    assert next_mode("words") == "edges"
-
-    with pytest.raises(EditPointsError) as exc_info:
-        next_mode("other")
-    assert exc_info.value.key == "error.edit_points.unknown_mode"
-    assert "Unknown edit point mode: other." in str(exc_info.value)
-
-    # Check Finnish translation
-    messages.set_language("fi")
-    try:
-        assert "Tuntematon leikkauspistetila: other." in str(exc_info.value)
-    finally:
-        messages.set_language("en")
 
 
 def test_invalid_mode_raises():

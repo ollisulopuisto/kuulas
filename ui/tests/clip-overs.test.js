@@ -1,39 +1,19 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { CLIP_LIMIT_DB, columnOvers, maxOverDb, overLabel, overs } from "../clip-overs.js";
-
-// The same cases tests/test_gain_overs_fixture.py reads: this must match clip_overs.py.
-const cases = JSON.parse(
-  readFileSync(fileURLToPath(new URL("./fixtures/gain-overs-cases.json", import.meta.url)), "utf8"),
-);
-
-describe("clip overs agree with clip_overs.py", () => {
-  for (const c of cases.overs) {
-    test(`overs ${JSON.stringify(c.peaks)} at ${c.gain} dB`, () => {
-      assert.deepEqual(overs(c.peaks, c.gain, c.limit), c.result);
-    });
-  }
-  for (const c of cases.max_over) {
-    test(`max over ${JSON.stringify(c.peaks)} at ${c.gain} dB`, () => {
-      assert.ok(Math.abs(maxOverDb(c.peaks, c.gain) - c.result) < 1e-3);
-    });
-  }
-});
+import { CLIP_LIMIT_DB, columnOvers, overLabel } from "../clip-overs.js";
 
 describe("clip overs edge cases", () => {
   test("the limit is -0.1 dBFS (a future setting)", () => {
     assert.equal(CLIP_LIMIT_DB, -0.1);
   });
-  test("a positive limit and a non-finite gain are refused", () => {
-    assert.throws(() => overs([], 0, 1));
-    assert.throws(() => overs([], Number.NaN));
-    assert.throws(() => maxOverDb([], Number.POSITIVE_INFINITY));
+  test("each column is judged at its own gain, either side of zero", () => {
+    // Peaks 0.5, -0.8 and 0.99 at +6, +3 and 0 dB: just under full scale, over, over the limit.
+    const { over, maxOver } = columnOvers([-0.1, 0.45, -0.8, 0.2, 0, 0.99], [6, 3, 0]);
+    assert.deepEqual([...over], [0, 1, 1]);
+    assert.ok(Math.abs(maxOver - (20 * Math.log10(0.8) + 3)) < 1e-9);
   });
-  test("NaN peak values retain the original Math.max behavior", () => {
-    assert.deepEqual(overs([[Number.NaN, 2]], 0), []);
-    assert.ok(Number.isNaN(maxOverDb([[Number.NaN, 2]], 0)));
+  test("nothing over full scale reports no level", () => {
+    assert.equal(columnOvers([-0.2, 0.2], [0]).maxOver, 0);
   });
 });
 

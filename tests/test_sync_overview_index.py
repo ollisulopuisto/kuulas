@@ -169,8 +169,6 @@ def test_overview_matches_the_per_clip_answer():
     for p in projects:
         want = brute_overview(p)
         assert sync_state.overview(p) == want
-        assert sync_state.drifts(p) == [d for d in want
-                                        if d.state == sync_state.DRIFT]
 
 
 def test_overview_does_not_rescan_per_clip(monkeypatch):

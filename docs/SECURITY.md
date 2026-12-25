@@ -26,7 +26,7 @@ The repo is **public** (since 2026-10-19), and unsigned `.dmg` releases are publ
 | Boundary | Hostile input |
 |---|---|
 | Any web page the user visits | requests to the local server (CSRF, DNS rebinding) |
-| Imported media and Hindenburg `.nhsx` sessions | malformed audio/video, XML, huge or crafted files; file names |
+| Imported media, Hindenburg `.nhsx` and Audition `.sesx` sessions | malformed audio/video, XML, huge or crafted files; file names |
 | A `.kuulas` project from someone else ("Send a copy") | crafted SQLite/JSON, paths, symlinks, huge fields |
 | Take sidecars and job files (`*.take.json`, `jobs/*.json`) | oversized or wrong-typed JSON |
 | The recorder socket and worker processes | any local process on the same account |

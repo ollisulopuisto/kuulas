@@ -227,7 +227,7 @@ describe("BUTTON_KEYS", () => {
       [
         ["open", "Mod+O"],
         ["new", "Mod+N"],
-        ["import-nhsx", "Alt+Mod+I"],
+        ["import-session", "Alt+Mod+I"],
       ],
     );
   });
@@ -276,17 +276,17 @@ describe("buttonForKey", () => {
   test("Alt+Cmd+I imports a Hindenburg session", () => {
     assert.equal(
       buttonForKey(keyEvent("KeyI", { metaKey: true, altKey: true }), "mac"),
-      "import-nhsx",
+      "import-session",
     );
     assert.equal(
       buttonForKey(keyEvent("KeyI", { ctrlKey: true, altKey: true }), "other"),
-      "import-nhsx",
+      "import-session",
     );
   });
   test("the letter is read by position: a dead-key Option+i still matches", () => {
     assert.equal(
       buttonForKey({ ...keyEvent("KeyI", { metaKey: true, altKey: true }), key: "Dead" }, "mac"),
-      "import-nhsx",
+      "import-session",
     );
   });
   test("the wrong platform's modifier does nothing", () => {

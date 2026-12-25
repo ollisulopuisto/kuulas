@@ -30,8 +30,6 @@ from kuulas_recorder.wavfile import WavRepairError, repair_wav, sync_dir
 # Frames per second to flicks (1/705 600 000 s): exact for 48 kHz and every
 # common rate. The editor's recording clock (WP30) counts in flicks.
 FLICKS = 705_600_000
-# Overflow positions are kept up to this many; the count goes on.
-MAX_OVERFLOW_POSITIONS = 1000
 
 
 def utc_iso(ns: int | None = None) -> str:

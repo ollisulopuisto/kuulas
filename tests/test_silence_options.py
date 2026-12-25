@@ -1,7 +1,7 @@
 """Auto-Silence options: validation, bit-identical defaults, the preview."""
 
 import pytest
-from gate_fixtures import RATE, conversation
+from gate_fixtures import RATE, conversation, preview, silenced
 from speechmix import grid, masks
 
 from kuulas import analysis, ops, silence_options
@@ -51,14 +51,13 @@ def test_explicit_defaults_give_bit_identical_results():
     p, store = conversation(seconds=90)
     assert analysis.silence_ranges(p, store) == analysis.silence_ranges(
         p, store, SilenceOptions())
-    assert analysis.auto_silence(p, store) == analysis.auto_silence(
-        p, store, options=SilenceOptions())
+    assert silenced(p, store) == silenced(p, store, options=SilenceOptions())
 
 
 def test_a_lower_margin_closes_less():
     p, store = conversation(seconds=90)
-    base = analysis.preview_silence(p, store)
-    gentle = analysis.preview_silence(p, store, SilenceOptions(margin_db=4.0))
+    base = preview(p, store)
+    gentle = preview(p, store, SilenceOptions(margin_db=4.0))
     assert sum(r["close_s"] for r in gentle) < sum(r["close_s"] for r in base)
 
 
@@ -71,8 +70,8 @@ def test_the_dominance_changes_the_result():
 
 def test_longer_open_padding_closes_less():
     p, store = conversation(seconds=90)
-    base = analysis.preview_silence(p, store)
-    padded = analysis.preview_silence(
+    base = preview(p, store)
+    padded = preview(
         p, store, SilenceOptions(open_before_s=0.5, open_after_s=1.0))
     assert sum(r["close_s"] for r in padded) < sum(r["close_s"] for r in base)
 
@@ -80,7 +79,7 @@ def test_longer_open_padding_closes_less():
 def test_preview_commits_nothing_and_reports_per_track():
     p, store = conversation(seconds=60)
     gated = ops.set_gate(p, "T0", [(0, 10 * RATE)])
-    rows = analysis.preview_silence(gated, store)
+    rows = preview(gated, store)
     assert [r["track_id"] for r in rows] == ["T0", "T1", "T2", "T3"]
     t0 = rows[0]
     assert t0["now_s"] == 10.0
@@ -111,10 +110,10 @@ def test_the_compensated_method_needs_hand_mutes():
 
 def test_the_compensated_method_learns_from_the_hand_mutes_and_leaves_them_out():
     p, store = conversation(seconds=120, bleed=0.3)
-    plain = analysis.preview_silence(p, store)
+    plain = preview(p, store)
     marked = _hand_muted(p, store, 60)
     assert analysis.calibration_end(marked) > 0
-    rows = analysis.preview_silence(marked, store, SilenceOptions(method="compensated"))
+    rows = preview(marked, store, SilenceOptions(method="compensated"))
     assert [r["track_id"] for r in rows] == ["T0", "T1", "T2", "T3"]
     got = sum(r["close_s"] for r in rows)
     want = sum(r["close_s"] for r in plain)

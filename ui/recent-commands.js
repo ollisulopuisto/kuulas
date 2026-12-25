@@ -34,12 +34,6 @@ export function recordRecent(list, id) {
   return [id, ...kept.filter((entry) => entry !== id)].slice(0, MAX_RECENT);
 }
 
-/** The remembered ids that are still commands and can apply to this state. */
-export function recentIds(list, { registry, state }) {
-  if (!Array.isArray(list)) return [];
-  return list.filter((id) => typeof id === "string" && registry.has(id) && registry.can(id, state));
-}
-
 /** Load the list; any damage is an empty one. */
 export function loadRecent(prefs) {
   const list = prefs.getJson(KEY, []);

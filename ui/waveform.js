@@ -21,18 +21,6 @@ export function pickLevel(framesPerPixel) {
   return chosen;
 }
 
-/** Indexes of the tiles that hold source frames [first, last] at `level`. */
-export function clipTiles(firstFrame, lastFrame, level) {
-  const span = level * TILE_PEAKS;
-  const first = Math.max(0, Math.floor(firstFrame / span));
-  const last = Math.max(first, Math.floor(lastFrame / span));
-  // Preallocate array without Array.from closure/object overhead (~19x faster).
-  const length = last - first + 1;
-  const tiles = new Array(length);
-  for (let i = 0; i < length; i += 1) tiles[i] = first + i;
-  return tiles;
-}
-
 /**
  * Min/max per pixel column from tiles. `lookup(tileIndex)` returns the tile's
  * Float32Array or undefined (not loaded yet). Returns { data, missing }:

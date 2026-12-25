@@ -11,14 +11,13 @@ Windows of different projects share it; the last write wins per key.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import re
-import tempfile
 import threading
 from pathlib import Path
 
+from . import whole_file
 from .messages import KuulasError, config_dir
 
 MAX_BYTES = 256 * 1024
@@ -79,15 +78,5 @@ def update(set_: object = None, remove: object = None) -> dict[str, str]:
         text = json.dumps(data, indent=1, sort_keys=True)
         if len(text.encode("utf-8")) > MAX_BYTES:
             raise PrefsError("error.prefs.too_large")
-        path = prefs_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".ui-prefs-", suffix=".tmp")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write(text)
-            os.replace(tmp, path)
-        except OSError:
-            with contextlib.suppress(OSError):
-                os.unlink(tmp)
-            raise
+        whole_file.write_text(prefs_path(), text, make_folder=True)
         return data

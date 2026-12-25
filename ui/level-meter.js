@@ -8,8 +8,6 @@ import { t } from "./i18n.js";
 /** The scale: -60 dBFS (empty) to 0 dBFS (full), linear in dB. */
 export const METER_MIN_DB = -60;
 export const METER_MAX_DB = 0;
-/** Reference marks on the scale. */
-export const TICKS_DB = [-18, -6];
 /** Green below -6, amber from -6, red from -1 (hot enough to be worth a look). */
 export const WARN_DB = -6;
 export const HOT_DB = -1;
@@ -30,23 +28,6 @@ export function zoneOf(db) {
   if (db >= HOT_DB) return "hot";
   if (db >= WARN_DB) return "warn";
   return "ok";
-}
-
-/** The coloured pieces of a bar of `db`: `[{ zone, from, to }]` in pixels, meeting end to end. */
-export function zoneSegments(db, width) {
-  const end = dbToX(db, width);
-  if (end <= 0) return [];
-  const edges = [
-    ["ok", 0],
-    ["warn", dbToX(WARN_DB, width)],
-    ["hot", dbToX(HOT_DB, width)],
-  ];
-  const out = [];
-  edges.forEach(([zone, from], i) => {
-    const to = i + 1 < edges.length ? Math.min(edges[i + 1][1], end) : end;
-    if (to > from) out.push({ zone, from, to });
-  });
-  return out;
 }
 
 /** Full scale or beyond on either channel. */
@@ -88,11 +69,6 @@ export function advance(state, message, seconds) {
 }
 
 export const clearClip = (state) => ({ ...state, clip: false });
-
-/** The bars only while playing; the clip light also while stopped, until it is clicked. */
-export function meterVisible(state, meter) {
-  return { bars: Boolean(state.playing), clip: Boolean(meter.clip) };
-}
 
 /** Three-second K-weighted loudness, with peak clipping kept separately. */
 export const LUFS_TICKS = [-23, -16];

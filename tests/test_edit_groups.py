@@ -10,7 +10,7 @@ import pytest
 import soundfile as sf
 from fastapi.testclient import TestClient
 
-from kuulas import ops, sync_state
+from kuulas import ops
 from kuulas.model import Clip
 from kuulas.server import create_app
 from kuulas.session import Session
@@ -58,6 +58,11 @@ def span(s, key):
 GAP = (4 * RATE, 5 * RATE + RATE // 5)  # 1.2 s
 
 
+def drifting(s):
+    """The clips in undecided drift, in timeline order; free ones are not."""
+    return [d for d in s.sync_overview() if d["state"] == "drift"]
+
+
 def test_scene1_range_cut_acts_on_the_tracks_it_names_and_shows_drift(s):
     s.edit("cut_range", {"start": GAP[0], "end": GAP[1], "track_ids": [s.names["A"]]})
     cut = GAP[1] - GAP[0]
@@ -65,7 +70,7 @@ def test_scene1_range_cut_acts_on_the_tracks_it_names_and_shows_drift(s):
     late = clips_on(s, "A")[-1]
     state = s.sync_state(late.id)
     assert (state.state, state.offset) == ("drift", -cut)
-    assert [d["clip_id"] for d in s.drift_list()] == [late.id]
+    assert [d["clip_id"] for d in drifting(s)] == [late.id]
     cause = s.sync_cause(late.id)
     assert cause["op"] == "cut_range"
     assert cause["track_id"] == s.names["A"]
@@ -76,7 +81,7 @@ def test_scene2_a_range_cut_with_no_tracks_cuts_all_tracks(s):
     cut = GAP[1] - GAP[0]
     for k in "AVZM":
         assert clips_on(s, k)[-1].end == SEC * RATE - cut
-    assert sync_state.drifts(s.state) == []
+    assert drifting(s) == []
 
 
 def test_scene3_gain_on_chosen_clips_touches_exactly_those(s):
@@ -90,7 +95,7 @@ def test_scene4_nudging_one_clip_never_moves_its_sync_partners(s):
     a = s.clip_of["A"]
     s.edit("nudge_clips", {"clip_ids": [a], "delta": 2400})
     assert clips_on(s, "V")[0].start == 0
-    assert [(d["clip_id"], d["offset"]) for d in s.drift_list()] == [(a, 2400)]
+    assert [(d["clip_id"], d["offset"]) for d in drifting(s)] == [(a, 2400)]
 
 
 def test_scene4_an_explicit_group_nudges_together_and_stays_in_sync(s):
@@ -99,7 +104,7 @@ def test_scene4_an_explicit_group_nudges_together_and_stays_in_sync(s):
     s.edit("nudge_clips", {"clip_ids": [ids[0]], "delta": 2400})
     assert [clips_on(s, k)[0].start for k in "AVZ"] == [2400] * 3
     assert clips_on(s, "M")[0].start == 0
-    assert sync_state.drifts(s.state) == []
+    assert drifting(s) == []
 
 
 def test_scene5_backspace_leaves_a_gap_and_shifts_nothing(s):
@@ -110,7 +115,7 @@ def test_scene5_backspace_leaves_a_gap_and_shifts_nothing(s):
     s.edit("delete_clips", {"clip_ids": [cough]})
     assert (span(s, "V"), span(s, "Z")) == before
     assert span(s, "A") == [(0, GAP[0]), (GAP[1], SEC * RATE)]
-    assert s.drift_list() == []
+    assert drifting(s) == []
 
 
 def test_scene6_resync_then_close_gap_equals_the_group_wide_cut(s):
@@ -118,7 +123,7 @@ def test_scene6_resync_then_close_gap_equals_the_group_wide_cut(s):
     s.edit("cut_range", {"start": GAP[0], "end": GAP[1], "track_ids": [s.names["A"]]})
     s.command("resync_from", {"frame": GAP[0]})
     assert s.last_resync["resynced"] == 1
-    assert s.drift_list() == []
+    assert drifting(s) == []
     # Anna is back, with the hole where her cut was.
     assert span(s, "A")[-1] == (GAP[1], SEC * RATE)
     s.edit("ripple_delete", {"start": GAP[0], "end": GAP[1],
@@ -147,18 +152,6 @@ def test_scene6_reference_equals_scene1(s, tmp_path):
                              "track_ids": [s.names[k] for k in "AVZ"]})
     mine = [[(c.start, c.end, c.offset) for c in clips_on(s, k)] for k in "AVZ"]
     assert mine == group_wide
-
-
-def test_partners_are_found_by_recording_time_not_timeline_overlap(s):
-    # Move Ville's clip far away in time; it is still Anna's partner.
-    s.edit("nudge_clips", {"clip_ids": [s.clip_of["V"]], "delta": 3 * RATE})
-    got = s.partners_of([s.clip_of["A"]])[s.clip_of["A"]]
-    assert s.clip_of["V"] in got
-    # A clip of the same group on another stretch of the recording is not.
-    s.edit("split_clips", {"at": 5 * RATE, "clip_ids": [s.clip_of["Z"]]})
-    s.edit("split_clips", {"at": 5 * RATE, "clip_ids": [s.clip_of["A"]]})
-    late_z = clips_on(s, "Z")[1].id
-    assert late_z not in s.partners_of([s.clip_of["A"]])[s.clip_of["A"]]
 
 
 def test_ripple_trim_shifts_only_the_tracks_it_is_given(s):
@@ -191,12 +184,12 @@ def test_cut_words_cuts_the_given_tracks_or_all(s):
     idx = next(i for i, w in enumerate(s.timeline_words()) if w["w"] == "two")
     s.command("cut_words", {"indices": [idx], "track_ids": [s.names["A"]]})
     assert clips_on(s, "V")[-1].end == SEC * RATE  # only Anna's track was cut
-    assert [d["track_id"] for d in s.drift_list()] == [s.names["A"]]
+    assert [d["track_id"] for d in drifting(s)] == [s.names["A"]]
     s.undo()
     s.command("cut_words", {"indices": [idx]})
     assert clips_on(s, "V")[-1].end == clips_on(s, "A")[-1].end < SEC * RATE
     assert clips_on(s, "M")[-1].end == clips_on(s, "A")[-1].end
-    assert s.drift_list() == []
+    assert drifting(s) == []
 
 
 # -- R51: free vs drift ----------------------------------------------------------
@@ -214,16 +207,9 @@ def test_u_toggles_free_and_a_free_clip_never_shows_drift(s):
     s.edit("set_free", {"clip_ids": [a]})
     st = s.sync_state(a)
     assert (st.state, st.offset) == ("free", 14400)  # "+300 ms · free"
-    assert s.drift_list() == []
+    assert drifting(s) == []
     s.edit("set_free", {"clip_ids": [a]})  # U again re-links it
     assert s.sync_state(a).state == "drift"
-
-
-def test_a_free_clip_is_no_ones_partner(s):
-    a = s.clip_of["A"]
-    s.edit("set_free", {"clip_ids": [a]})
-    assert a not in s.partners_of([s.clip_of["V"]])[s.clip_of["V"]]
-    assert s.partners_of([a])[a] == []
 
 
 def test_pieces_split_from_a_free_clip_stay_free(s):
@@ -253,13 +239,13 @@ def test_nothing_resyncs_by_itself(s):
     assert clips_on(s, "A")[0].start == 14400
 
 
-def test_drift_list_is_in_timeline_order_and_has_causes(s):
+def test_drift_is_in_timeline_order_and_has_a_cause(s):
     s.edit("nudge_clips", {"clip_ids": [s.clip_of["V"]], "delta": 2400})
     s.edit("nudge_clips", {"clip_ids": [s.clip_of["A"]], "delta": 4800})
-    rows = s.drift_list(with_cause=True)
+    rows = drifting(s)
     assert [r["track_id"] for r in rows] == [s.names["V"], s.names["A"]]
     assert [r["offset"] for r in rows] == [2400, 4800]
-    assert rows[0]["cause"]["op"] == "nudge_clips"
+    assert s.sync_cause(rows[0]["clip_id"])["op"] == "nudge_clips"
 
 
 def test_the_free_flag_round_trips_and_is_not_written_when_off(s):
@@ -282,20 +268,17 @@ def test_the_page_can_read_drift_and_sync(s, tmp_path):
         assert c.get("/api/group-editing").status_code == 404  # retired (WP83)
         a = s.clip_of["A"]
         s.edit("nudge_clips", {"clip_ids": [a], "delta": 2400})
-        rows = c.get("/api/drift", params={"cause": True}).json()["drift"]
-        assert [(r["clip_id"], r["offset"]) for r in rows] == [(a, 2400)]
+        rows = c.get("/api/sync").json()["clips"]
+        assert [(r["clip_id"], r["state"], r["offset"]) for r in rows] == [
+            (a, "drift", 2400)]
         r = c.post("/api/command", json={"name": "resync", "args": {"clip_ids": [a]}})
         assert r.json()["resync"]["resynced"] == 1
-        assert c.get("/api/drift").json() == {"drift": []}
+        assert c.get("/api/sync").json()["clips"] == []
         s.edit("nudge_clips", {"clip_ids": [a], "delta": 2400})
         s.edit("set_free", {"clip_ids": [a]})
         sync = c.get("/api/sync").json()["clips"]
         assert [(r["clip_id"], r["state"], r["offset"]) for r in sync] == [
             (a, "free", 2400)]
-        v = s.clip_of["V"]
-        got = c.get("/api/partners", params={"ids": f"{v},nope"}).json()["partners"]
-        assert got[v] == [s.clip_of["Z"]]  # A is free: no partner
-        assert got["nope"] == []
         # A free clip is not drifting, so it has no cause.
         assert c.get(f"/api/sync-cause/{a}").json() == {"cause": None}
 
@@ -309,12 +292,3 @@ def test_sync_overview_lists_drift_and_free_clips_for_the_badges(s):
     assert rows == {a: ("drift", 14400), v: ("free", 4800)}
     # The same head asked twice is the same answer (memoized on the edit state).
     assert s.sync_overview() == s.sync_overview()
-
-
-def test_partners_of_is_knowledge_only(s):
-    a = s.clip_of["A"]
-    got = s.partners_of([a])
-    assert set(got[a]) == {s.clip_of["V"], s.clip_of["Z"]}
-    s.edit("set_free", {"clip_ids": [s.clip_of["V"]]})
-    assert s.partners_of([a])[a] == [s.clip_of["Z"]]
-    assert s.partners_of([s.clip_of["M"]]) == {s.clip_of["M"]: []}

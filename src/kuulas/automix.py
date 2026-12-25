@@ -57,6 +57,7 @@ from . import (
     plugins,
     processes,
     toolpath,
+    whole_file,
 )
 from . import (
     chapters as chapters_module,
@@ -90,7 +91,6 @@ _PROGRESS = re.compile(r"PROGRESS\s+(\d{1,3})(?:\s+(.*))?$")
 #: The tool reports these stages per track even when the stage is switched off
 #: ("Olli: debleed" with ``--no-debleed``): stage word -> the option that runs it.
 _STAGE_OPTION = {"debleed": "speech_debleed", "duck": "speech_mic_duck"}
-_STAGE_LINE = re.compile(r"(?:^|:\s*)(debleed|duck)\s*$")
 #: What ssh exits with when the connection fails or breaks.
 SSH_LOST = 255
 #: How long a terminated automixer gets to exit before it is killed.
@@ -214,10 +214,7 @@ def save_settings(settings: dict) -> dict:
 def _write_settings(clean: dict) -> None:
     path = settings_path()
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(clean, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
+        whole_file.write_text(path, json.dumps(clean, indent=2), make_folder=True)
     except OSError as e:
         raise AutomixError("error.export.cannot_write", path=str(path),
                            error=str(e)) from e
@@ -1301,20 +1298,6 @@ class StepTracker:
         if kind != "stage" or name is None or stage not in TRACK_STAGES or key is None:
             return None
         return self._track_text(name, stage, key)
-
-
-def mark_skipped(message: str, options: dict) -> str:
-    """``message`` as the progress line says it, marked "skipped" when it names a
-    stage whose option is off (the tool still reports the stage then)."""
-    found = _STAGE_LINE.search(message)
-    if not found:
-        return message
-    key = _STAGE_OPTION[found.group(1)]
-    spec = OPTIONS[key]
-    on = options.get(key, spec["default"])
-    if options.get("minimal") and spec.get("minimal"):
-        on = False
-    return message if on else t("ui.automix.stage_skipped", message=message)
 
 
 def _eta_json(seconds: int | None) -> list | None:

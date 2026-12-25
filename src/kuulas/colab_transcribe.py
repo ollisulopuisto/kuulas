@@ -45,6 +45,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NoReturn
 
+from . import whole_file
 from .automix import _signal
 from .automix import run_process as _run_process
 from .clock import FLICKS
@@ -263,10 +264,7 @@ def save_settings(settings: dict) -> dict:
     clean = {k: settings[k] for k in keys if settings.get(k) is not None}
     path = settings_path()
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(clean, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
+        whole_file.write_text(path, json.dumps(clean, indent=2), make_folder=True)
     except OSError as e:
         raise ColabError("error.export.cannot_write", path=str(path),
                          error=str(e)) from e

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { createRegistry } from "../commands.js";
-import { MAX_RECENT, recentIds, recordRecent } from "../recent-commands.js";
+import { MAX_RECENT, recordRecent } from "../recent-commands.js";
 
 describe("recordRecent", () => {
   test("newest first, no duplicates", () => {
@@ -39,19 +39,6 @@ describe("recordRecent", () => {
   test("junk is ignored", () => {
     assert.deepEqual(recordRecent(["a.b"], 5), ["a.b"]);
     assert.deepEqual(recordRecent("junk", "a.b"), ["a.b"]);
-  });
-});
-
-describe("recentIds", () => {
-  test("drops unknown commands and ones that cannot apply", () => {
-    const registry = createRegistry();
-    registry.register("edit.cut", () => {}, { can: (s) => s.sel });
-    registry.register("edit.split", () => {});
-    const ids = recentIds(["gone", "edit.cut", "edit.split"], { registry, state: { sel: false } });
-    assert.deepEqual(ids, ["edit.split"]);
-  });
-  test("a non-list is empty", () => {
-    assert.deepEqual(recentIds(null, { registry: createRegistry(), state: {} }), []);
   });
 });
 

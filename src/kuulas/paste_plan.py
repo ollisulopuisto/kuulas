@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from . import gate
 from .clipboard import Entry
 from .messages import KuulasError
 from .model import Project
@@ -142,15 +143,9 @@ def plan_paste(project: Project, entry: Entry, at: int,
         return PastePlan(tuple(placements), length, (), missing)
     removed = []
     for track in project.tracks:
-        intervals = sorted((start, start + clip_length)
-                           for target, _, start, _, clip_length, *_ in placements
-                           if target == track.id)
-        merged = []
-        for start, end in intervals:
-            if merged and start <= merged[-1][1]:
-                merged[-1] = (merged[-1][0], max(merged[-1][1], end))
-            else:
-                merged.append((start, end))
+        merged = gate.normalise((start, start + clip_length)
+                                for target, _, start, _, clip_length, *_ in placements
+                                if target == track.id)
         removed.extend(
             (track.id, start, end) for start, end in merged
             if any(clip.start < end and clip.end > start for clip in track.clips))

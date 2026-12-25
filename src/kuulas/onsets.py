@@ -138,25 +138,6 @@ def detect_from_peaks(
     return np.array(found_flicks, dtype=np.int64)
 
 
-def detect(audio: np.ndarray, rate: int) -> np.ndarray:
-    """Detect transient onsets in ``audio`` at ``rate``.
-
-    Returns a 1D ``int64`` array of onset positions in flicks from the start.
-    """
-    if audio.ndim == 2:
-        mono = audio.mean(axis=0) if audio.shape[0] > 1 else audio[0]
-    else:
-        mono = audio
-
-    peaks = peak_envelope(mono, rate)
-    mono_abs = np.abs(mono)
-    return detect_from_peaks(
-        peaks,
-        rate,
-        sample_getter=lambda start, length: mono_abs[start : start + length],
-    )
-
-
 def timeline_onsets(
     p: Project,
     onsets_by_media: dict[str, np.ndarray | list[int]],

@@ -14,6 +14,7 @@ Taglines (use either, not together): *"A podcast editor where nothing is ever lo
 - **Contextual help and command palette**: Docked F1 help panel with topic search and "Show me" ring highlights, Mod+K palette, and in-window menu bar with live modifier previews.
 - **Clipboard with persistent history**: Mod+C / X copy, Mod+V insert paste (sync groups follow), Alt+Mod+V overwrite, and sidebar Clipboard tab with cross-project history, pin, rename, and delete.
 - **Auto-Silence and non-destructive gates**: Speech activity analysis marks closed-mic stretches as gates with smooth 30 ms boundaries; visible in the editor and reopenable stretch by stretch.
+- **Sessions from other editors**: Hindenburg (`.nhsx`) and Adobe Audition (`.sesx`) sessions come in with their tracks, clips, levels, fades and markers, the recordings linked where they are.
 - **Batch import with flexible placement**: Import multiple files side by side (aligned by BWF recording clocks into sync groups) or sequentially on one track, with natural name sorting and track naming by file or person.
 - **Sync groups and edit expansion**: Tracks recorded together stay locked; edits time-shift the entire sync group; subclips can be resynced to the main clip.
 - **Music reporting**: Session royalty reports (CSV with formula injection protection, HTML) via CLI and `/api/music-report`.

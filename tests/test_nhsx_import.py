@@ -120,7 +120,7 @@ def test_import_nhsx_invalid_xml_is_translated_and_changes_nothing(tmp_path):
     try:
         with pytest.raises(KuulasError) as exc:
             session.command("import_nhsx", {"path": str(path)})
-        assert exc.value.key == "error.import.nhsx_failed"
+        assert exc.value.key == "error.import.session_failed"
         assert not session.state.media
         assert not session.state.tracks
     finally:
@@ -139,7 +139,7 @@ def test_import_nhsx_missing_audio_is_reported_without_failing_the_project(tmp_p
         assert not session.state.media
         assert len(session.last_import_report) == 1
         key = session.last_import_report[0].error.key
-        assert key == "error.import.nhsx_missing_media"
+        assert key == "error.import.session_missing_media"
     finally:
         session.close()
 
@@ -175,7 +175,7 @@ def test_import_nhsx_command_endpoint_returns_translated_bad_file(tmp_path):
             response = client.post("/api/command", json={
                 "name": "import_nhsx", "args": {"path": str(path)}})
         assert response.status_code == 400
-        assert response.json()["error"]["key"] == "error.import.nhsx_failed"
+        assert response.json()["error"]["key"] == "error.import.session_failed"
     finally:
         session.close()
 
@@ -334,12 +334,12 @@ def test_nhsx_marker_response_has_marks_and_does_not_reuse_previous_import(
             result = client.post("/api/command", json={
                 "name": "import_nhsx", "args": {"path": str(path)}})
             assert result.status_code == 200
-            assert result.json()["nhsx_marks"] == {"inPoint": RATE, "outPoint": None}
-            assert result.json()["nhsx_markers"] == 1
+            assert result.json()["import_marks"] == {"inPoint": RATE, "outPoint": None}
+            assert result.json()["import_markers"] == 1
             path.write_text('<Session><AudioPool/><Tracks/></Session>', encoding="utf-8")
             result = client.post("/api/command", json={
                 "name": "import_nhsx", "args": {"path": str(path)}})
-            assert result.json()["nhsx_marks"] == {}
+            assert result.json()["import_marks"] == {}
     finally:
         session.close()
 

@@ -8,11 +8,8 @@ import {
   isClipping,
   METER_MAX_DB,
   METER_MIN_DB,
-  meterVisible,
   rmsFrame,
-  TICKS_DB,
   zoneOf,
-  zoneSegments,
 } from "../level-meter.js";
 
 describe("dbToX", () => {
@@ -26,10 +23,6 @@ describe("dbToX", () => {
     assert.equal(dbToX(+6, 140), 140);
     assert.equal(dbToX(Number.NaN, 140), 0);
   });
-  test("the two tick marks sit where the owner asked for them", () => {
-    assert.deepEqual(TICKS_DB, [-18, -6]);
-    assert.ok(dbToX(-18, 140) < dbToX(-6, 140));
-  });
 });
 
 describe("zoneOf", () => {
@@ -40,25 +33,6 @@ describe("zoneOf", () => {
     assert.equal(zoneOf(-1.1), "warn");
     assert.equal(zoneOf(-1), "hot");
     assert.equal(zoneOf(0), "hot");
-  });
-});
-
-describe("zoneSegments", () => {
-  test("a level inside the green is one segment of its width", () => {
-    assert.deepEqual(zoneSegments(-30, 100), [{ zone: "ok", from: 0, to: dbToX(-30, 100) }]);
-  });
-  test("a level in the red is three segments that meet", () => {
-    const segs = zoneSegments(-0.5, 100);
-    assert.deepEqual(
-      segs.map((s) => s.zone),
-      ["ok", "warn", "hot"],
-    );
-    assert.equal(segs[0].to, segs[1].from);
-    assert.equal(segs[1].to, segs[2].from);
-    assert.equal(segs[2].to, dbToX(-0.5, 100));
-  });
-  test("silence draws nothing", () => {
-    assert.deepEqual(zoneSegments(-90, 100), []);
   });
 });
 
@@ -111,23 +85,6 @@ describe("advance (the display's fall-off and the clip latch)", () => {
     assert.equal(s.l, METER_MIN_DB);
     assert.equal(s.holdL, METER_MIN_DB);
     assert.equal(s.clip, true);
-  });
-});
-
-describe("meterVisible", () => {
-  test("the bars show only while playing; a latched clip shows alone", () => {
-    assert.deepEqual(meterVisible({ playing: true }, { clip: false }), {
-      bars: true,
-      clip: false,
-    });
-    assert.deepEqual(meterVisible({ playing: false }, { clip: false }), {
-      bars: false,
-      clip: false,
-    });
-    assert.deepEqual(meterVisible({ playing: false }, { clip: true }), {
-      bars: false,
-      clip: true,
-    });
   });
 });
 

@@ -26,6 +26,10 @@ SECONDS = 20.0
 # -- the pure part -------------------------------------------------------------
 
 
+#: The automixer's fixed rule (``stems_mix.BED_UNDER_SPEECH_DB``).
+AUTOMIXER_OFFSET_DB = 1.0
+
+
 def measured(**over):
     base = {"speech_lufs": -20.0, "bed_lufs": -15.0, "mode": "common",
             "balance": {"m1": 0.0, "m2": -6.0}, "beds": {}, "key": "k", "reason": None}
@@ -40,7 +44,7 @@ def test_the_change_puts_the_loudest_moment_offset_under_the_speech():
 
 
 def test_the_automixer_rule_is_the_same_formula_at_plus_one():
-    plan = music_level.solve(measured(), music_level.AUTOMIXER_OFFSET_DB)
+    plan = music_level.solve(measured(), AUTOMIXER_OFFSET_DB)
     assert plan.change_db == -4.0
 
 
@@ -69,7 +73,7 @@ def test_the_offset_default_and_a_comma_decimal():
 
 
 def test_user_offset_includes_the_automixer_target():
-    assert music_level.parse_offset(music_level.AUTOMIXER_OFFSET_DB) == 1.0
+    assert music_level.parse_offset(AUTOMIXER_OFFSET_DB) == 1.0
 
 
 def test_no_music_and_no_speech_are_refused_with_their_reason():

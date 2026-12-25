@@ -110,11 +110,6 @@ def test_opus_and_vorbis_need_their_libraries():
     assert encoder_of(HEADER + BASE + VORBIS, "ogg") == "libvorbis"
 
 
-def test_only_aac_at_is_hardware_accelerated():
-    assert {f.id: f.encoder for f in found(FULL) if f.accelerated} == {"m4a": "aac_at"}
-    assert not [f for f in found(HEADER + BASE) if f.accelerated]
-
-
 def test_every_format_describes_itself():
     got = found(FULL)
     assert [f.id for f in got] == ["wav", "flac", "mp3", "aiff", "m4a", "opus", "ogg"]

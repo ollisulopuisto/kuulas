@@ -14,9 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
-import json
 import logging
-import math
 import os
 import sqlite3
 import tempfile
@@ -31,17 +29,6 @@ from typing import Any
 
 import numpy as np
 import soundfile as sf
-from lxml import etree
-from nhsx import NhsxError
-from nhsx import locate as nhsx_locate
-from nhsx import read as read_nhsx
-from nhsx import tracks as nhsx_tracks
-from nhsx.mix import level_at as nhsx_level_at
-from nhsx.mix import plan as nhsx_mix_plan
-from nhsx.read import children as nhsx_children
-from nhsx.read import descendants as nhsx_descendants
-from nhsx.read import localname as nhsx_localname
-from nhsx.read import time_to_seconds as nhsx_time_to_seconds
 from speechmix import chain as voice_chain
 
 from . import (
@@ -115,19 +102,20 @@ from .clipboard import (
 from .clipboard_preview import preview_project
 from .clipboard_store import ClipboardStore, entry_dict, project_path
 from .clipboard_text import entry_text
-from .clock import FLICKS, frames_to_flicks
+from .clock import frames_to_flicks
 from .excerpt_plan import excerpt_ranges
 from .history import History, UndoInfo
+from .import_session import ImportSession, truth
 from .jobs import JobCancelledError, Jobs
 from .loudness import gain_to_target, is_balanced, measure_clip, track_target_lufs
 from .media import ImportResult, MediaError, MediaStore, file_sha256
 from .messages import KuulasError, t
-from .model import Project, SyncGroup
+from .model import Project
 from .part_versions import distinct_versions, gate_snapshot, snapshot
 from .paste_apply import apply_paste
 from .paste_plan import _targets, plan_paste
-from .people import Interview, Passage, Person
-from .resume import ResumeWriter, merge_view, now_iso, read_resume
+from .people import Interview, Person
+from .resume import ResumeWriter, now_iso
 from .view_memory import ViewMemory
 
 log = logging.getLogger("kuulas.session")
@@ -135,10 +123,6 @@ log = logging.getLogger("kuulas.session")
 
 def _source_media_ended() -> None:
     raise OSError
-
-
-class NhsxImportError(KuulasError, ValueError):
-    """A Hindenburg session could not be parsed or mapped safely."""
 
 
 class NoSuchEntryError(ops.EditError):
@@ -196,119 +180,6 @@ INLINE_REFERENCE_S = 120.0
 CLIPBOARD_EDITS = ("clipboard_cut", "clipboard_lift_cut", "clipboard_paste")
 
 
-def _db_value(value: str | None) -> float:
-    try:
-        result = float(value) if value is not None else 0.0
-    except ValueError:
-        return 0.0
-    return result if math.isfinite(result) else 0.0
-
-
-def _time_value(value: str | None) -> float:
-    try:
-        return max(0.0, nhsx_time_to_seconds(value))
-    except ValueError:
-        return 0.0
-
-
-def _truth(value: str | None) -> bool:
-    return (value or "").strip().lower() in {"true", "1", "yes"}
-
-
-def _region_levels(elem, rate: int) -> dict:
-    """The gain, pan, fades and mute a Hindenburg region element carries, in
-    the keyword names clips and clipboard references share."""
-    clip_gain = elem.get("ClipGain")
-    gain = _db_value(clip_gain) if clip_gain is not None else _db_value(elem.get("Gain"))
-    return {"gain_db": gain,
-            "pan": max(-1.0, min(1.0, _db_value(elem.get("Pan")))),
-            "fade_in": round(_time_value(elem.get("FadeIn")) * rate),
-            "fade_out": round(_time_value(elem.get("FadeOut")) * rate),
-            "muted": _truth(elem.get("Muted"))}
-
-
-def _nhsx_clipboard_clips(root) -> list[tuple[int, Any]]:
-    """``(clipboard number, Clip element)`` for every clip in the session's
-    ``<Clipboard>``; the number counts groups from 1, empty ones included."""
-    out = []
-    for board in nhsx_children(root, "Clipboard"):
-        for number, group in enumerate(
-                (g for g in board if nhsx_localname(g) == "Group"), start=1):
-            out.extend((number, clip) for clip in nhsx_children(group, "Clip"))
-    return out
-
-
-
-def _nhsx_markers(project: Project, root) -> tuple[Project, dict]:
-    """Hindenburg IDs 1/2 are transport marks, not numbered sidebar markers.
-
-    Bad optional marker times must not discard valid audio or land at zero.
-    The untouched source XML still carries every vendor field for round trips.
-    """
-    marks = {}
-    for group in nhsx_children(root, "Markers"):
-        for element in nhsx_children(group, "Marker"):
-            raw = element.get("Time")
-            if raw is None:
-                continue
-            try:
-                seconds = nhsx_time_to_seconds(raw)
-            except ValueError:
-                continue
-            if not math.isfinite(seconds * project.rate) or seconds < 0:
-                continue
-            frame = round(seconds * project.rate)
-            identity = element.get("Id")
-            if identity in {"1", "2"}:
-                marks["inPoint" if identity == "1" else "outPoint"] = frame
-            else:
-                project = ops.add_marker(project, None, element.get("Name", ""), frame)
-    if marks:
-        marks = {"inPoint": marks.get("inPoint"), "outPoint": marks.get("outPoint")}
-        if (marks["inPoint"] is not None and marks["outPoint"] is not None
-                and marks["outPoint"] < marks["inPoint"]):
-            marks = {}
-    return project, marks
-
-
-def _element_xml(elem) -> str:
-    if elem is None:
-        return ""
-    return etree.tostring(elem, encoding="unicode", with_tail=False)
-
-
-def _ramp_points(ramps, offset: float, rate: int) -> tuple[tuple[int, float], ...]:
-    """Sample nhsx's raised-cosine ramps for kuulas's source-clock envelope."""
-    if not ramps:
-        return ()
-    points = {}
-    for ramp in ramps:
-        steps = max(2, math.ceil(ramp.length * 50))
-        for index in range(steps + 1):
-            when = ramp.start + ramp.length * index / steps
-            level = max(1e-6, nhsx_level_at(ramps, when))
-            frame = round((offset + when) * rate)
-            points[frame] = 20 * math.log10(level)
-    return tuple(sorted(points.items()))
-
-
-def _nhsx_words(file_info) -> list[dict]:
-    node = file_info.transcription
-    if node is None:
-        return []
-    words = []
-    for elem in nhsx_descendants(node, "w"):
-        text = (elem.text or "").strip()
-        if not text:
-            continue
-        try:
-            start = round(nhsx_time_to_seconds(elem.get("s")) * FLICKS)
-            length = round(nhsx_time_to_seconds(elem.get("l")) * FLICKS)
-        except ValueError:
-            continue
-        words.append({"w": text, "s": start, "e": max(start + 1, start + length),
-                      "spk": elem.get("sp", "")})
-    return words
 
 #: Edit names whose clicks coalesce (WP24.1): one key for solo, so clicking
 #: through the tracks to listen to each is one undo step, not twenty...
@@ -321,16 +192,6 @@ MUTE_FIELDS = {"mute", "solo"}
 
 #: How many selected words a "cut" label quotes before it stops.
 LABEL_WORDS = 5
-
-
-def _sync_partners(groups: tuple[SyncGroup, ...]) -> dict[str, tuple[str, ...]]:
-    """Media id -> the other media that ran on the same clock."""
-    out: dict[str, tuple[str, ...]] = {}
-    for g in groups:
-        ids = sorted(m for m, _ in g.members)
-        for m in ids:
-            out[m] = tuple(o for o in ids if o != m)
-    return out
 
 
 def _coalesce_key(name: str, args: dict) -> str | None:
@@ -379,7 +240,7 @@ def _replaced_by(before: Project, after: Project, track_ids: list[str],
     return out
 
 
-class Session(SyncSession):
+class Session(SyncSession, ImportSession):
     """``folder`` is the ``Name.kuulas`` package; it is created if it does not
     exist. ``rate`` applies to a new project only: an existing one keeps its own."""
 
@@ -453,6 +314,7 @@ class Session(SyncSession):
         self.last_import_clipboard = 0
         self.last_import_marks: dict = {}
         self.last_import_marker_count = 0
+        self.last_import_notes = []
         #: The interview the latest import made (WP41), or None.
         self.last_import_interview: str | None = None
         #: New stereo speech tracks of the latest import, ``[{id, name}]``: the
@@ -649,28 +511,6 @@ class Session(SyncSession):
             return [{"clip_id": c.id, "track_id": tr.id, "name": tr.name, "group": g.id}
                     for g in p.sync_groups for tr in p.tracks for c in tr.clips
                     if c.media == g.main]
-
-    def partners_of(self, clip_ids: list[str]) -> dict[str, list[str]]:
-        """Clip id -> its sync partners' ids (free clips are no one's partner).
-        Knowledge only: no edit takes a partner along (WP83)."""
-        with self.lock:
-            state = self.history.state
-            return {cid: [c.id for c in edit_scope.partners(state, None, cid)]
-                    for cid in clip_ids}
-
-    def drift_list(self, with_cause: bool = False) -> list[dict]:
-        """Clips in undecided drift, in timeline order: the markers panel's
-        list (] and [ step through it). Free clips are not on it. ``with_cause``
-        adds ``sync_cause`` to each (it reads history, so it costs more)."""
-        out = []
-        for d in self.sync_overview():
-            if d["state"] != sync_state.DRIFT:
-                continue
-            row = {k: d[k] for k in ("clip_id", "track_id", "start", "offset")}
-            if with_cause:
-                row["cause"] = self.sync_cause(d["clip_id"])
-            out.append(row)
-        return out
 
     def sync_cause(self, clip_id: str) -> dict | None:
         """The history step that put ``clip_id`` out of sync, read from history:
@@ -1193,19 +1033,11 @@ class Session(SyncSession):
         elif start is None or end is None:
             raise ops.EditError("error.edit.no_selection")
         else:
-            track_ids = self._range_scope(project, track_ids)
+            track_ids = ops.range_tracks(project, track_ids)
             entry = make_entry_range(project, int(start), int(end), track_ids, name=name)
         entry = self._describe(entry)
         self.clipboard.update(lambda h: h.add(entry))
         return {"entry": self._entry_view(entry, project)}
-
-    @staticmethod
-    def _range_scope(project: Project, track_ids) -> list[str]:
-        """``edit_scope.range_tracks`` with an unknown track as an ``EditError``."""
-        try:
-            return edit_scope.range_tracks(project, track_ids)
-        except KeyError as e:
-            raise ops.EditError("error.edit.no_track", track_id=e.args[0]) from None
 
     def clipboard_cut(self, *, start: int, end: int, track_ids=None,
                       name: str = "", label: str | None = None) -> dict:
@@ -1231,7 +1063,7 @@ class Session(SyncSession):
         start, end = int(start), int(end)
         with self.lock:
             project = self.history.state
-            scope = self._range_scope(project, track_ids)
+            scope = ops.range_tracks(project, track_ids)
             entry, problem = None, None
             try:
                 entry = self._describe(
@@ -1771,31 +1603,6 @@ class Session(SyncSession):
         except Exception:  # the mix exists; only the record is lost
             log.exception("could not remember the render %s", found["path"])
 
-    def auto_silence_preview(self, args: dict | None = None) -> list[str]:
-        """Queue ONE job that says what Auto-Silence with these options WOULD
-        close, per speech track, without changing anything (no history step).
-        The session lock is held only to take the snapshot; the analysis runs
-        on the snapshot in the job (ground rule 14). The job's ``result`` is
-        ``{"tracks": [{track_id, name, close_s, stretches, now_s}], "options"}``.
-        Bad options fail now."""
-        args = dict(args or {})
-        options = silence_options.parse(args)
-        track_ids = args.get("track_ids")
-        with self.lock:
-            snapshot = self.history.state
-
-        def run(progress):
-            progress(0.0, "", True)
-            # In the analysis worker (offload): its own GIL, stopped while playing.
-            rows = offload.call("preview_silence", snapshot, self.store, options,
-                                track_ids, cancel=progress.cancelled_event)
-            if progress.cancelled:
-                raise JobCancelledError
-            return {"tracks": rows, "options": options.as_dict()}
-
-        return [self.jobs.submit("auto_silence_preview",
-                                 t("job.auto_silence_preview"), run, keep_result=True)]
-
     # -- the Auto-Silence live preview -----------------------------------------
     #
     # Two stages (analysis: measure once, decide per options). The measure is a
@@ -2162,17 +1969,6 @@ class Session(SyncSession):
         with self.lock:
             state = self.history.state
         return send_copy_module.plan(self.store, state)
-
-    def consolidate_plan(self) -> dict:
-        """Estimate the used ranges and space saved by used-only consolidation."""
-        with self.lock:
-            state = self.history.state
-            frames = {media_id: self.store.meta(media_id)["source_frames"]
-                      for media_id in self.store.ids()}
-            ranges = send_copy_module.consolidation_ranges(
-                state, self.history.edit_states(), frames
-            )
-        return send_copy_module.consolidate_plan(self.store, state, ranges)
 
     def send_copy(self, folder: str, media: str = "used") -> dict:
         """File > Send a copy… (WP32): write a copy of the project into ``folder`` with
@@ -2919,218 +2715,6 @@ class Session(SyncSession):
             name = self.store.meta(media_id)["name"]
         return t("media.rebuilt", name=name, path=str(target))
 
-    def import_nhsx(self, path: str | Path) -> Project:
-        """Import a Hindenburg session with regions and words on source clocks."""
-        source = Path(path)
-        try:
-            nhsx_session = read_nhsx(source)
-            pipeline_tracks = nhsx_tracks(nhsx_session, with_probe=False)
-            mix_clips = nhsx_mix_plan(nhsx_session).clips
-            source_xml = _element_xml(nhsx_session.tree.getroot())
-        except (NhsxError, OSError, ValueError):
-            raise NhsxImportError("error.import.nhsx_failed", path=str(source)) from None
-
-        available = {str(Path(track.path).resolve()) for track in pipeline_tracks}
-        # A clipboard clip may use a recording that no track plays ("kari intro"):
-        # those files come in too, so the clip can become a clipboard entry.
-        clipboard_refs = {
-            region.get("Ref", "")
-            for _, clip in _nhsx_clipboard_clips(nhsx_session.tree.getroot())
-            for region in nhsx_children(clip, "Region")
-        }
-        paths = {}
-        missing = []
-        for file_info in nhsx_session.files:
-            found = nhsx_locate(nhsx_session, file_info)
-            if (found and file_info.id in clipboard_refs
-                    and Path(found).is_file()):
-                available.add(str(Path(found).resolve()))
-            if found and str(Path(found).resolve()) in available:
-                paths[file_info.id] = str(Path(found).resolve())
-            else:
-                missing.append(ImportResult(
-                    Path(file_info.path or file_info.name),
-                    error=MediaError("error.import.nhsx_missing_media",
-                                     name=file_info.name)))
-
-        resolved_paths = list(dict.fromkeys(paths.values()))
-        imported = (self.store.import_batch(resolved_paths, copy=False)
-                    if resolved_paths else [])
-        self.last_import_report = [*missing, *imported]
-        media_by_path = {str(Path(result.path).resolve()): result.media
-                         for result in imported if result.ok and result.media is not None}
-        media_by_file = {file_id: media_by_path[file_path]
-                         for file_id, file_path in paths.items()
-                         if file_path in media_by_path}
-
-        p = self.history.state
-        for file_info in nhsx_session.files:
-            media = media_by_file.get(file_info.id)
-            if media is None:
-                continue
-            enriched = replace(media, extra={**media.extra, "nhsx": {
-                "source_xml": _element_xml(file_info.elem)}})
-            stored_extra = json.loads(self.store.meta(media.id)["extra"] or "{}")
-            stored_extra["nhsx"] = enriched.extra["nhsx"]
-            self.store.set_extra(media.id, stored_extra)
-            media_by_file[file_info.id] = enriched
-            media_by_path[paths[file_info.id]] = enriched
-
-        for media in media_by_path.values():
-            if not any(item.id == media.id for item in p.media):
-                p = ops.add_media(p, media)
-
-        mix_by_region = {}
-        for clip in mix_clips:
-            key = (clip.speaker, str(Path(clip.path).resolve()), clip.start,
-                   clip.length, clip.file_offset)
-            mix_by_region.setdefault(key, []).append(clip)
-
-        for source_track in nhsx_session.tracks:
-            track_id = None
-            track_elem = source_track.elem
-            track_gain = (_db_value(track_elem.get("Gain"))
-                          + _db_value(track_elem.get("Volume")))
-            track_pan = max(-1.0, min(1.0, _db_value(track_elem.get("Pan"))))
-            track_muted = _truth(track_elem.get("Muted"))
-            for region in source_track.regions:
-                file_path = paths.get(region.ref)
-                media = media_by_file.get(region.ref)
-                if file_path is None or media is None:
-                    continue
-                start = round(region.start * self.history.rate)
-                offset = round(region.offset * self.history.rate)
-                length = round(region.length * self.history.rate)
-                if offset < 0 or offset >= media.frames or length <= 0:
-                    continue
-                length = min(length, media.frames - offset)
-                if length <= 0:
-                    continue
-                if track_id is None:
-                    track_id = ops.new_id("t")
-                    kind = import_plan.guess_kind(source_track.name or "")
-                    p = ops.add_track(p, track_id, source_track.name or "Track", kind)
-                    p = ops.set_track(p, track_id, gain_db=track_gain, pan=track_pan,
-                                      mute=track_muted)
-                    p = ops.set_track_extra(p, track_id, "nhsx", {
-                        "source_xml": _element_xml(track_elem)})
-                clip_id = ops.new_id("c")
-                p = ops.add_clip(p, track_id, media.id, start=start, offset=offset,
-                                 length=length, clip_id=clip_id)
-                elem = region.elem
-                levels = _region_levels(elem, self.history.rate)
-                p = ops.set_clip(p, clip_id, gain_db=levels["gain_db"],
-                                 pan=levels["pan"], fade_in=levels["fade_in"],
-                                 fade_out=levels["fade_out"], muted=levels["muted"])
-                p = ops.set_clip_extra(p, clip_id, "nhsx", {
-                    "source_xml": _element_xml(elem)})
-                key = (source_track.name, file_path, region.start, region.length,
-                       region.offset)
-                ramps = mix_by_region.get(key, [])
-                if ramps:
-                    ramp = ramps.pop(0)
-                    points = _ramp_points(ramp.ramps, region.offset, self.history.rate)
-                    if points:
-                        p = ops.set_clip_envelope(p, clip_id, points)
-
-        root = self.history.material
-        with dbm.tx(self.history.db):
-            for file_id, media in media_by_file.items():
-                if media.id in root["transcripts"]:
-                    continue
-                file_info = nhsx_session.file_by_id(file_id)
-                words = _nhsx_words(file_info)
-                if not words:
-                    continue
-                digest = dbm.put_blob(self.history.db, "words", words)
-                cur = self.history.db.execute(
-                    "insert into transcript_revs(media, parent, words, engine, "
-                    "created_utc)"
-                    " values (?,?,?,?,?)",
-                    (media.id, None, digest, '{"tool":"nhsx"}', dbm.utc_now()))
-                root["transcripts"][media.id] = int(cur.lastrowid)
-
-        self.last_import_clipboard = self._import_nhsx_clipboard(
-            nhsx_session, media_by_file)
-        marker_count = len(p.markers)
-        p, self.last_import_marks = _nhsx_markers(p, nhsx_session.tree.getroot())
-        self.last_import_marker_count = len(p.markers) - marker_count + sum(
-            value is not None for value in self.last_import_marks.values())
-        p = replace(p, extra={**p.extra, "nhsx": {"source_xml": source_xml}})
-        self.last_import_interview = None
-        self.last_import_stereo = []
-        if p != self.history.state or root != self.history.material:
-            p = self._commit(t("history.nhsx_import", name=source.name), p,
-                             "import_nhsx", {"path": str(source)}, material=root)
-        if self.last_import_marks:
-            # The launcher/CLI imports before a page exists. Seed its remembered
-            # transport marks too; these are view state, not another undo step.
-            view = self.resume.view or merge_view(
-                ViewMemory().get(self.package.manifest["id"]),
-                read_resume(self.package.path)) or {}
-            self.resume.remember({**view, **self.last_import_marks}, now=True)
-            self.flush_view()
-        return p
-
-    def _import_nhsx_clipboard(self, nhsx_session, media_by_file: dict) -> int:
-        """Turn the session's non-empty clipboard clips into pinned entries of
-        the user's clipboard history; return how many came in. A clip that
-        cannot become an entry is skipped with a log line, never an error."""
-        entries = []
-        for number, clip in _nhsx_clipboard_clips(nhsx_session.tree.getroot()):
-            name = t("clipboard.nhsx_entry", number=number, name=clip.get("Name", ""))
-            try:
-                entries.append(self._nhsx_clipboard_entry(
-                    clip, name, media_by_file, nhsx_session))
-            except ValueError as e:
-                reason = str(e)
-                if reason.startswith("log.import."):
-                    reason = t(reason)
-                log.warning(t("log.import.nhsx_clipboard_skipped", name=name,
-                              error=reason))
-        if not entries:
-            return 0
-        try:
-            # The first group ends up on top of the history.
-            for entry in reversed(entries):
-                self.clipboard.update(lambda h, e=entry: h.add(e))
-        except OSError as e:
-            log.warning(t("log.clipboard.copy_failed", error=str(e)))
-            return 0
-        return len(entries)
-
-    def _nhsx_clipboard_entry(self, clip, name: str, media_by_file: dict,
-                              nhsx_session) -> Entry:
-        rate = self.history.rate
-        tracks = sorted({r.get("Track", "0") for r in nhsx_children(clip, "Region")})
-        refs = []
-        for region in nhsx_children(clip, "Region"):
-            media = media_by_file.get(region.get("Ref", ""))
-            if media is None:
-                raise ValueError("log.import.nhsx_clipboard_unknown_ref")
-            offset = round(nhsx_time_to_seconds(region.get("Offset", "0")) * rate)
-            length = round(nhsx_time_to_seconds(region.get("Length")) * rate)
-            if offset < 0 or offset >= media.frames or length <= 0:
-                raise ValueError("log.import.nhsx_clipboard_bad_region")
-            levels = _region_levels(region, rate)
-            refs.append(ClipRef(
-                media.sha256, offset, min(length, media.frames - offset),
-                rel_start=round(nhsx_time_to_seconds(region.get("Start", "0")) * rate),
-                track_slot=tracks.index(region.get("Track", "0")), **levels))
-        if not refs:
-            raise ValueError("log.import.nhsx_clipboard_bad_region")
-        end = max(ref.rel_start + ref.length for ref in refs)
-        end = max(end, round(_time_value(clip.get("Length")) * rate))
-        names = []
-        for index in tracks:
-            try:
-                names.append(nhsx_session.tracks[int(index)].name)
-            except (ValueError, IndexError):
-                names.append("")
-        return entry_from_refs(refs, name=name, span=(0, end), pinned=True,
-                               source_project=str(self.package.path),
-                               extra={"tracks": names})
-
     def _with_import_interview(self, p: Project, media: list, want: bool | None,
                                title: str | None, made_group: bool) -> dict | None:
         """The material root with the import's interview in it, or None."""
@@ -3183,16 +2767,6 @@ class Session(SyncSession):
     def speaker_map(self, media_id: str) -> dict[str, str]:
         with self.lock:
             return self.history.speaker_map(media_id)
-
-    def passages(self, person_id: str) -> list[Passage]:
-        """Every passage by a person in this project (``History.passages``).
-
-        TODO(WP37/WP38): across a series, read each project's usage file for
-        the usage marks; until those exist ``series.passages_in_projects``
-        gives the passages of several projects without marks.
-        """
-        with self.lock:
-            return self.history.passages(person_id)
 
     def _known_person(self, person_id: str) -> dict:
         try:
@@ -3755,11 +3329,6 @@ class Session(SyncSession):
                 log.exception("background job poll failed")
             collector.tick()
 
-    def correct_word(self, media_id: str, index: int, text: str) -> Project:
-        """Correct the text of one word of one media's transcript: a new
-        transcript revision, one undo step. Its timing and speaker stay."""
-        return self.correct_words(media_id, index, index, text)
-
     def correct_words(self, media_id: str, start: int, end: int, text: str) -> Project:
         """Replace a contiguous source word range as one transcript revision.
 
@@ -3869,7 +3438,7 @@ class Session(SyncSession):
                 raise ops.EditError("error.edit.no_word", media_id=media, index=last,
                                     count=len(words))
             start, end = put_back.choose_range(state, media, words, first, last)
-        scope = self._range_scope(state, track_ids)
+        scope = ops.range_tracks(state, track_ids)
         plan = put_back.plan(state, media, start, end, scope=scope, at=at)
         site = plan.site
         return {
@@ -3911,15 +3480,6 @@ class Session(SyncSession):
             return edit_points.edit_points(state, transcripts, found, mode, track_id)
 
         return list(self._memo("edit_points", key, compute, 8))
-
-    def sync_partners(self) -> dict[str, tuple[str, ...]]:
-        """Media id -> the media recorded on the same clock, memoized on the
-        material revision (sync groups are material)."""
-        with self.lock:
-            key = self._view_key(self.history.material_head)
-            return dict(self._memo(
-                "sync_partners", key,
-                lambda: _sync_partners(self.history.state.sync_groups), 100))
 
     def _memo(self, name: str, key: str, compute: Callable[[], object],
               bytes_per_item: int):
@@ -4021,7 +3581,7 @@ def _cut_words(s: Session, args: dict) -> Project:
     start, end = transcript.cut_range(words, chosen)
     # The tracks given (the track scope of WP83), else all tracks, so the speakers
     # stay together.
-    scope = s._range_scope(s.history.state, args.get("track_ids"))
+    scope = ops.range_tracks(s.history.state, args.get("track_ids"))
     new = ops.ripple_delete(s.history.state, start, end, scope)
     quoted = " ".join(words[i]["w"] for i in chosen[:LABEL_WORDS])
     if len(chosen) > LABEL_WORDS:
@@ -4051,7 +3611,7 @@ def _put_back(s: Session, args: dict) -> Project:
     state = s.history.state
     if media not in {m.id for m in state.media}:
         raise ops.EditError("error.edit.no_media", media_id=media)
-    scope = s._range_scope(state, args.get("track_ids"))
+    scope = ops.range_tracks(state, args.get("track_ids"))
     at = args.get("at")
     plan = put_back.plan(state, media, start, end, scope=scope,
                          at=None if at is None else int(at))
@@ -4336,6 +3896,14 @@ def _import_nhsx(s: Session, args: dict) -> Project:
     return s.import_nhsx(args["path"])
 
 
+def _import_sesx(s: Session, args: dict) -> Project:
+    return s.import_sesx(args["path"])
+
+
+def _import_session(s: Session, args: dict) -> Project:
+    return s.import_session(args["path"])
+
+
 def _rebuild_media(s: Session, args: dict) -> Project:
     media_id = args.get("media") or args.get("id")
     if not media_id:
@@ -4370,7 +3938,7 @@ def _candidates_detect(s: Session, args: dict) -> Project:
 
 
 def _truth_arg(value) -> bool:
-    return value is True or (isinstance(value, str) and _truth(value))
+    return value is True or (isinstance(value, str) and truth(value))
 
 
 def _candidate_id(args: dict) -> str:
@@ -4540,6 +4108,8 @@ COMMANDS: dict[str, Callable[[Session, dict], Project]] = {
     "set_music_info": _set_music_info,
     "map_speakers": _map_speakers,
     "import_nhsx": _import_nhsx,
+    "import_sesx": _import_sesx,
+    "import_session": _import_session,
     "rebuild_media": _rebuild_media,
     "candidates_detect": _candidates_detect,
     "candidate_set_state": _candidate_set_state,

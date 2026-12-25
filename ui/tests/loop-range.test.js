@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { activeLoop, loopRange, previewLoop, rangeAvailable } from "../loop-range.js";
+import { activeLoop, loopRange, rangeAvailable } from "../loop-range.js";
 
 describe("loopRange", () => {
   test("marks win over the selection", () => {
@@ -106,33 +106,6 @@ describe("loopRange", () => {
       }),
       null,
     );
-  });
-});
-
-describe("previewLoop", () => {
-  test("widens by seconds each side and clamps at 0 and total", () => {
-    assert.deepEqual(previewLoop({ start: 100, end: 200 }, { rate: 48000, total: 1000 }), {
-      start: 0,
-      end: 1000,
-    });
-  });
-
-  test("rate 44100 widens by 88200 frames each side", () => {
-    assert.deepEqual(previewLoop({ start: 100000, end: 110000 }, { rate: 44100, total: 300000 }), {
-      start: 11800,
-      end: 198200,
-    });
-  });
-
-  test("a custom seconds value is respected", () => {
-    assert.deepEqual(
-      previewLoop({ start: 1000, end: 2000 }, { rate: 1000, total: 5000, seconds: 0.5 }),
-      { start: 500, end: 2500 },
-    );
-  });
-
-  test("null in gives null out", () => {
-    assert.equal(previewLoop(null, { rate: 48000, total: 1000 }), null);
   });
 });
 

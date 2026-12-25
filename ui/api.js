@@ -54,8 +54,6 @@ export const getBuild = () => json("/api/build");
 export const getLanguage = () => json("/api/language");
 export const putLanguage = (setting) =>
   json("/api/language", { method: "PUT", body: JSON.stringify({ setting }) });
-/** Preferences > Audio buffer: { mode: "low" | "auto" | "safe", blocksize }. */
-export const getBuffer = () => json("/api/engine/buffer");
 export const putBuffer = (mode) =>
   json("/api/engine/buffer", { method: "PUT", body: JSON.stringify({ mode }) });
 /** Help > Log level: { level, setting, levels, from_environment }. */
@@ -203,12 +201,6 @@ export const exportRegions = (options = {}) => post("/api/export-regions", optio
 /** Queue the export of every track (`options.format`: a format id, default WAV); answers
  * { jobs: [job id] }. */
 export const exportTracks = (options = {}) => post("/api/export-tracks", options);
-/** Queue the export of the mix as one file (`options.format`); answers { jobs: [job id] }. */
-/** Queue the mix with the automixer (WP68): { target_lufs, ad_spot?, ad_duration? }; answers
- * { jobs: [job id] }. */
-/** What Auto-Silence with these options would close, per track; changes nothing. Answers
- * { jobs: [job id] }; the finished job's `result` is { tracks: [{ name, close_s, stretches, now_s }] }. */
-export const autoSilencePreview = (options = {}) => post("/api/auto-silence/preview", options);
 // The Auto-Silence live preview panel (silence-panel.js). Measure once: { ready, jobs, key }.
 export const silenceMeasure = () => post("/api/silence/measure", {});
 /** The closed ranges these options give, and the engine plays them (409: measure first):
@@ -274,7 +266,6 @@ export const getCandidatePreview = (id, mode = "soft") =>
 // copying changes no project, so it has its own route. Each answer carries `entries`.
 export const getClipboard = () => json("/api/clipboard");
 export const recordCartEnd = (clipIds) => post("/api/record/cart/end", { clip_ids: clipIds });
-export const recordCartLog = (entryId) => post("/api/record/cart", { entry_id: entryId });
 export const getMaterial = () => json("/api/material");
 export const copyMaterial = (id) => post(`/api/material/${encodeURIComponent(id)}/copy`, {});
 export const setClipboardCart = (id, slot) =>
@@ -289,8 +280,6 @@ export const previewClipboardEntry = (id, limit = true, cartTrim = 0) =>
   });
 // The chip's Stop while the timeline plays: only the mixed-in preview ends.
 export const stopClipboardPreview = () => post("/api/clipboard/preview/stop", {});
-export const pinClipboardEntry = (id, pinned) =>
-  post(`/api/clipboard/${encodeURIComponent(id)}/pin`, { pinned });
 export const renameClipboardEntry = (id, name) =>
   post(`/api/clipboard/${encodeURIComponent(id)}/rename`, { name });
 export const deleteClipboardEntry = (id) =>

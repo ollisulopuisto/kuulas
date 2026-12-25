@@ -64,9 +64,9 @@ Grouped from the build order in `docs/PLAN.md` (Triage) and updated by the owner
 
 ✓ WP28, ◐ WP43, ◐ WP18, ◐ WP19f, ◐ WP24.2, WP21, ◐ WP40, ◐ WP31, WP32, ◐ WP20, ✓ WP39, ✓ WP37, ◐ WP19c, WP19d, WP19b, ◐ WP19h, ◐ WP19g, WP19e, WP45, ◐ WP51, WP60, ✓ WP65, WP80, WP64, ◐ WP82.
 
-**M4 · Pipeline depth** (2 of 6 done, 3 partly): Voice chain, music report, Hindenburg import, rendered FX.
+**M4 · Pipeline depth** (3 of 7 done, 3 partly): Voice chain, music report, Hindenburg and Audition import, rendered FX.
 
-✓ WP14, ◐ WP10, ◐ WP25, ✓ WP13, WP23b, ◐ WP68.
+✓ WP14, ◐ WP10, ◐ WP25, ✓ WP13, ✓ WP13b, WP23b, ◐ WP68.
 
 **M5 · Recording and alignment** (3 of 10 done, 3 partly): Foolproof recording, clip bin, align by sound.
 
@@ -410,7 +410,7 @@ sizes: `docs/PLAN.md`, section "Triage".
 - Built in v26.10.19.6 (owner 2026-10-19): WP70 session statistics (File > Statistics…, `kuulas stats`, /api/stats). **Not seen on screen yet.** Open: keep a snapshot per saved version to chart a series; whether mutes count as time cut out; no undo count (not recorded).
 - Built in v26.10.19.4 (owner 2026-10-19): WP69 words drawn inside the clips on the timeline when zoomed in, as Hindenburg does (View > Words in clips). **Not seen on screen yet.** Open: speaker-change mark in the row; whether the row replaces the first words in the label at close zoom; text colour (clip label colour at 70 percent for now).
 - Built in v26.10.19.3 (owner 2026-10-19): selecting words in the transcript sets the in/out marks, so the range shows on the timeline and can be fine-tuned. Not seen on screen yet. Open: whether the pop-up should then act on the fine-tuned marks instead of the words.
-- Pure building blocks merged 2026-10-19, not wired to anything yet: series templates (anchor, schema, build, media match, next episode name), recent projects list, chapter list from markers, filler words, safe file names, stem names, gain suggestion and loudness number formats, ruler ticks. Agents: glm 18 of 19 first deliveries accepted, opencode 28 of 31 (agy and kimi pending). The Go quota is at STOP (7-day 91 percent): Go tasks go to agy.
+- Pure building blocks merged 2026-10-19, not wired to anything yet: series templates (anchor, schema, build, media match, next episode name), recent projects list, chapter list from markers, filler words, safe file names, stem names, gain suggestion and loudness number formats, ruler ticks. Agents: glm 18 of 19 first deliveries accepted, opencode 28 of 31 (agy and kimi pending). The Go quota is at STOP (7-day 91 percent): Go tasks go to agy. **2026-12-25: the ones that something else had replaced, or that no plan names, were removed** (the interface has its own snap, ruler ticks, shuttle and gain maths; speechmix has the levels). Kept: series templates (WP66), take names (WP12e, WP12f), word search, `ab_match` (WP24), `changes` (WP31), `status` (WP51), `gap_kinds`, `speaker_turns`, `silence_runs`, `rate_convert` (WP27).
 - Removed in v26.10.19.2 (owner 2026-10-19): the `speech-mix` track kind; old projects open it as speech.
 - Requested (owner 2026-10-19): WP66 series templates: save tracks, buses and chosen standing clips (anchored to start, end or a marker) and start new episodes from them. Plan in `docs/PLAN.md`.
 - WP68 mixing with the automixer from inside kuulas (owner 2026-10-19). Step 1 built in v26.10.19.1 (File > "Mix with the automixer…", palette `export.automix`, dialog, Help topic, background job with Cancel): **not yet run against the real automixer**, only a fake script; the CLI flags in `automix.py` come from its README. Open: run it once for real; a "range only" option; resampling for projects that are not 48000 Hz (refused for now). Step 2 (in-process call without WAV files) is open and needs an importable mixing entry point in the podcast repo. Step 3, a finished MP3, M4A or FLAC with chapters in it and checked: built on both sides and run together on made-up audio (2026-12-24); open: a real episode, and the same for the plain Export mix. Plan in `docs/PLAN.md`.
@@ -563,7 +563,13 @@ sizes: `docs/PLAN.md`, section "Triage".
   processed media, toggleable per clip.
 - Export with mastering (`speechmix.programme.master`, target LUFS), rendered
   in parallel blocks.
-- Hindenburg `.nhsx` import via `nhsx`.
+- Hindenburg `.nhsx` import via `nhsx`; Adobe Audition `.sesx` import (WP13b, built 2026-12-25, `sesx.py`).
+- **Logic Pro import** (owner idea 2026-12-25; looked into, not started). Logic's own project (`.logicx`) is a
+  folder around an undocumented binary file whose layout changes between versions; the public attempts at it cover
+  one Logic version each, so Kuulas should not build on it. The way in is what Logic itself writes: File > Export >
+  Project to Final Cut Pro XML, a documented format that FCPXML import (below) needs a reader for anyway. Needed
+  first: one real export from Logic, to see whether its regions and volume come along or are bounced (users'
+  reports differ). Until then Logic's "All Tracks as Audio Files" comes in as ordinary files that all start at 0.
 - Video files with several audio streams: choose the stream (today: first).
 - Desktop wrapper (pywebview or Tauri) so it is an app, not a browser tab.
 ## Done

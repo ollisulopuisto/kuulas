@@ -305,7 +305,7 @@ def test_local_transcription_stores_orukeet_timing(session, client, tool,
 def test_correcting_a_word_keeps_the_timing(session, client, tool):
     wait_job(client, start(client, session)[0])
     first = ids(session)[0]
-    session.correct_word(first, 0, "fixed")
+    session.correct_words(first, 0, 0, "fixed")
     assert {m.id: m.timing for m in session.state.media}[first] == "whisper"
 
 

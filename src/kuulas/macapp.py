@@ -151,11 +151,6 @@ def launch_prefix(repo: str | Path, uvx: str) -> str:
     return f"{shlex.quote(uvx)} --from {spec} --with-editable {spec} kuulas"
 
 
-def launch_command(repo: str | Path, project: str | Path, uvx: str) -> str:
-    """The full shell line that opens ``project`` in its own window."""
-    return f"{launch_prefix(repo, uvx)} open {shlex.quote(str(project))} --window"
-
-
 def tool_path(uvx: str) -> str:
     """PATH for the applet (it starts with almost none): where uv lives, the usual
     Homebrew and user bins (ffmpeg), then the system's."""

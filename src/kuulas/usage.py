@@ -34,7 +34,7 @@ class Use:
     audible: bool
 
 
-def _recording(media: Media, media_by_id: dict[str, Media]) -> tuple[str, int]:
+def original_recording(media: Media, media_by_id: dict[str, Media]) -> tuple[str, int]:
     """Return original hash and frame-zero clock offset for nested excerpts."""
     origin = 0
     seen: set[str] = set()
@@ -158,7 +158,7 @@ def extract(project: Project, *, merge_gap: int = DEFAULT_MERGE_GAP) -> tuple[Us
             if media is None:
                 raise UsageError("error.usage.media_missing", clip_id=clip.id,
                                  media_id=clip.media)
-            digest, origin = _recording(media, media_by_id)
+            digest, origin = original_recording(media, media_by_id)
             for timeline_from, timeline_to, audible in _audibility_ranges(track, clip):
                 source_from = clip.offset + timeline_from - clip.start
                 source_to = source_from + timeline_to - timeline_from

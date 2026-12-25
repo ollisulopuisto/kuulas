@@ -1398,7 +1398,7 @@ Hardware test `tests/hardware/test_record.py` for Mac, then Windows.
 **Sub-packages named 2026-10-19 (owner requests):**
 - **WP12d** voiceover take notes (marks and notes while recording, per-take notes, notes anchored to words).
 - **WP12e** (**the default restore built 2026-12-24:** `RecordSession.takes`/`restore_take`, `POST /api/record/restore`, the Material tab's "Put the take back", takes with no recording in the project listed; seen in Chromium, not on a Mac. The other restore places are not built: Copy and Place cover the clipboard and the playhead) Recordings list: every take of the project is listed (File menu), used or not, and can be put back at any time; Restore: to a new track at its original position (default, never replaces anything), to the playhead, to the original position, or to the clipboard. Needs the take's timeline position and track in its `.take.json` (`take_position.py`, built), the list model (`take_list.py`, built) and the placement plan (`take_restore.py`, built). Ground rule 17.
-- **WP12f** Self-describing take file names (`take_filename.py` built: `YYYY-MM-DD HH-MM-SS <project> - <track> - <take>`, only for new takes, never renaming existing files) and live waveforms while recording (`ui/live-wave.js` built; the drawing on the timeline lanes built 2026-10-23, `ui/live-take.js` + `drawLiveTake` in `ui/timeline.js`: peaks from the recorder's level events, not seen on screen).
+- **WP12f** Self-describing take file names (`take_filename.py` built: `YYYY-MM-DD HH-MM-SS <project> - <track> - <take>`, only for new takes, never renaming existing files) and live waveforms while recording (the drawing on the timeline lanes built 2026-10-23, `ui/live-take.js` + `drawLiveTake` in `ui/timeline.js`: peaks from the recorder's level events, not seen on screen).
 
 ### WP13 — Hindenburg session import
 
@@ -1410,6 +1410,32 @@ length in frames), region gain to `gain_db`, region fades to fades, and
 track names. Words stored in the session become transcripts. Read
 `packages/nhsx/README.md` and the app `CLAUDE.md` files about the `.nhsx`
 word clock before starting. Test against the fixtures under `podcast/packages/nhsx/tests`.
+
+---
+
+### WP13b — Adobe Audition session import
+
+Status: built 2026-12-25 (`sesx.py`, `import_session.py`); **not tried on a session of the owner's own or on a Mac**.
+
+Command `import_sesx` `{path}`, and `import_session`, which picks the reader by the file's ending; the menu, the
+start page and `kuulas import-session` use the latter. Adobe documents nothing of the format. The rules in `sesx.py`
+were read from 281 sessions in public repositories (251 different ones, written by Audition 5 to 25; the test
+files are made up, none of those sessions is in this repo). How sure each rule is:
+
+| Rule | Evidence |
+|---|---|
+| A volume point's value is the fader's place: 0.65 is 0 dB, 1 is +15 dB, `44.67 * log10(v / 0.65)` below | 106 of 106 clips that carry both a point and the gain it gives |
+| Volume points are on the recording's clock | the points of trimmed and split clips fit their place in the file, never the clip's or the timeline's |
+| A stretched clip counts its place in the file in stretched samples | 9 clips that end where their file does: file length x ratio, to the sample |
+| Linked clips overlap by exactly their two fades | 168 of 168 |
+| The mute's first parameter is another track's solo, not a mute | 59 of 59 |
+| `relativePath` is from the session's folder | 71 of 72 files |
+| Overlapping clips without a link: only the top one is heard | Audition's "Play overlapping clips" is off by default and in every session seen; **not checked by ear** |
+| A track's own volume line is on the timeline | no session seen has one; an assumption |
+
+Left behind, and said so: effects and EQ, time stretch and pitch (the clip plays at its own speed from the same
+words), damaged clips. Left behind silently: pan moves (the clip keeps its first place), the curve of a fade (its
+length stays), sends and buses, the master track. The session's XML is not kept, as no export back is planned.
 
 ---
 
@@ -1641,7 +1667,7 @@ Tests first (`tests/test_markers.py`):
 
 ### WP19 — Borrowed from other editors
 
-Status: open. 19h markers, regions, chapter export and regions as files done in v26.10.18.20 (the formatter and file-name helpers earlier). 19a partners and edit targets (`edit_scope.py`) done in v26.10.17.6; 19a engine done in v26.10.19.5 (`Session.edit_target` wired into cut_range, ripple_delete, ripple_trim, nudge/move, cut_words; R51 `Clip.free`, `sync_state.py`, `drift_list`, `sync_cause`, `resync`/`resync_from` skipping free clips; `tests/test_edit_groups.py`), 19a UI done in v26.10.19.6 (Mod+G chip, dashed partners, free icon and drift badge, U, Alt+Cmd-drag prompt, drift list in the Markers tab with ] [, Resync all / Free all; `ui/sync-state.js`, `ui/sync-commands.js`); NOT yet seen on screen. 19i onset detection (backend) done in v26.10.17.4; 19h chapter-list formatter (`chapters.py`) done in v26.10.17.5; 19f typed-time parser (`spot.py`, not yet bound to a key) done in v26.10.17.9. Each part is its own small WP (19a–19i), commit each separately.
+Status: open. 19h markers, regions, chapter export and regions as files done in v26.10.18.20 (the formatter and file-name helpers earlier). 19a partners and edit targets (`edit_scope.py`) done in v26.10.17.6; 19a engine done in v26.10.19.5 (`Session.edit_target` wired into cut_range, ripple_delete, ripple_trim, nudge/move, cut_words; R51 `Clip.free`, `sync_state.py`, `drift_list`, `sync_cause`, `resync`/`resync_from` skipping free clips; `tests/test_edit_groups.py`), 19a UI done in v26.10.19.6 (Mod+G chip, dashed partners, free icon and drift badge, U, Alt+Cmd-drag prompt, drift list in the Markers tab with ] [, Resync all / Free all; `ui/sync-state.js`, `ui/sync-commands.js`); NOT yet seen on screen. 19i onset detection (backend) done in v26.10.17.4; 19h chapter-list formatter (`chapters.py`) done in v26.10.17.5; 19f typed-time parser (now `ui/spot.js`) done in v26.10.17.9. Each part is its own small WP (19a–19i), commit each separately.
 Needs WP1, WP4, WP5. Every key below goes into `ui/keymap.js`, and the
 keymap collision test (WP5) must still pass.
 
@@ -3451,8 +3477,7 @@ Needs: WP18 (cut candidates), WP19i (transient stops), real marked recordings fr
 
 Status: built in v26.10.18.66 (not seen by eye; bus gain and master not included, the inspector's gain field is not tinted). Two requests:
 1. **Waveform size reflects the channel gain setting.** The drawn waveform is scaled by clip gain, the
-   clip's envelope and the track gain (a pure scale function in `ui/waveform-scale.js`, which exists for
-   the display scale), so turning a track up makes its waveform taller. Pan and mute do not change the size.
+   clip's envelope and the track gain (`ui/gain-scale.js`), so turning a track up makes its waveform taller. Pan and mute do not change the size.
 2. **Clipping is marked visually, in red.** Where the level after clip gain, envelope and track gain would
    pass full scale (0 dBFS; the limit to be a setting, default -0.1 dBFS), that stretch of the waveform is
    drawn red. Computed from the cached peak pyramid (WP36), so it costs nothing at draw time. A tooltip or
@@ -3898,7 +3923,7 @@ timestamp to system clipboard? kb shortcuts for moving forwards and backwards a 
   Enter jumps to that time and Esc cancels. Reuse the editable-readout pattern already used for gain and pan
   (`ui/value-edit.js`, `editableReadout` in `ui/tracks.js`) and `parseTime` (`ui/time-parse.js`).
 - **Typed offsets, FCP style:** in that edit field, and in the Spot command (Cmd+J: jump to a typed time; see
-  `spot.py` and its UI), a number with a leading `+` or `-` is relative to the play cursor: `+100` jumps 100
+  `ui/spot.js`), a number with a leading `+` or `-` is relative to the play cursor: `+100` jumps 100
   seconds forward, `-30` 30 seconds back, `+1:30` 90 seconds forward (`parseOffset` already parses the sign).
   The unit is seconds (a unit suffix `f` for frames or `ms` can be allowed if cheap). Clamp at 0 and at the end.
   Typing `+` or `-` into the clock/Spot field must not trigger the zoom keys (`=` and `-` are zoom keys): while a
@@ -4047,7 +4072,7 @@ range on any track.
 
 ### WP82 — Search for cut passages, and the clipboard's loudness (owner, 2026-10-19)
 
-Status: pure-logic parts built (`word_search.py`: find words/phrases in a media's transcript and say whether each hit is `in`, `cut` or `partly` in the edit; `ui/history-filter.js`: filter and highlight for the History list); the panels are open.
+Status: pure-logic parts built (`word_search.py`: find words/phrases in a media's transcript and say whether each hit is `in`, `cut` or `partly` in the edit; `ui/history-filter.js`: the filter of the History list); the panels are open.
 
 **Search for cut passages.** Search the transcript for words; for each hit say whether it is in the current edit (a clip covers it) or cut; a cut hit has one click to bring it back (restore options as WP12e: new track at its original position by default, the playhead, the clipboard) and, from History, the step that removed it. The Clipboard panel gets the same search over the words of its saved pieces, and the History list a text filter. One search field and one word index serve all three.
 

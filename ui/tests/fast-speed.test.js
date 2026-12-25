@@ -3,13 +3,10 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  chipFast,
-  dragSpeed,
   effective,
   fromStored,
   MAX_FAST,
   MIN_FAST,
-  PX_PER_STEP,
   reset,
   STEP,
   setFast,
@@ -18,13 +15,12 @@ import {
   toggle,
 } from "../fast-speed.js";
 
-// The same cases tests/test_fast_speed.py reads: this must match fast_speed.py.
 const cases = JSON.parse(
   readFileSync(fileURLToPath(new URL("./fixtures/fast-speed-cases.json", import.meta.url)), "utf8"),
 );
 const ops = { toggle, up: stepUp, down: stepDown, reset };
 
-describe("fast listening agrees with fast_speed.py", () => {
+describe("fast listening", () => {
   for (const c of cases.ops) {
     test(`${JSON.stringify(c.state)} ${c.op}${c.arg === undefined ? "" : ` ${c.arg}`}`, () => {
       const got = c.op === "set" ? setFast(c.state, c.arg) : ops[c.op](c.state);
@@ -67,34 +63,5 @@ describe("what is remembered", () => {
     for (const bad of [null, undefined, "x", 3, { fast: "fast" }]) {
       assert.deepEqual(fromStored(bad), { fast: 1.5, active: false });
     }
-  });
-});
-
-describe("the chip", () => {
-  const format = (v, { digits }) => v.toFixed(digits);
-  test("hidden when off or at 1.0", () => {
-    assert.equal(chipFast({ fast: 1.5, active: false }, format), null);
-    assert.equal(chipFast({ fast: 1, active: true }, format), null);
-  });
-  test("exact to the step, without trailing zeros", () => {
-    assert.equal(chipFast({ fast: 1.35, active: true }, format), "1.35");
-    assert.equal(chipFast({ fast: 1.5, active: true }, format), "1.5");
-    assert.equal(chipFast({ fast: 2, active: true }, format), "2");
-  });
-});
-
-describe("dragging the speed display (owner, 2026-10-18)", () => {
-  test("every PX_PER_STEP pixels to the right is one step faster, to the left slower", () => {
-    assert.equal(dragSpeed(1.5, PX_PER_STEP), 1.55);
-    assert.equal(dragSpeed(1.5, -5 * PX_PER_STEP), 1.25);
-    assert.equal(dragSpeed(1.5, 0), 1.5);
-  });
-  test("a part of a step rounds to the nearest step, with no float dust", () => {
-    assert.equal(dragSpeed(1.35, PX_PER_STEP * 0.4), 1.35);
-    assert.equal(dragSpeed(1.35, PX_PER_STEP * 0.6), 1.4);
-  });
-  test("stays within 1.0 and 2.0", () => {
-    assert.equal(dragSpeed(1.9, 100 * PX_PER_STEP), MAX_FAST);
-    assert.equal(dragSpeed(1.1, -100 * PX_PER_STEP), MIN_FAST);
   });
 });

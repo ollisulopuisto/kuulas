@@ -11,8 +11,6 @@ export const PANELS = [
   "material",
   "candidates",
 ];
-export const HOME = "timeline";
-
 /** The panel after `current` (direction 1) or before it (-1), wrapping around. */
 export function nextPanel(current, direction) {
   const at = PANELS.includes(current) ? PANELS.indexOf(current) : 0;

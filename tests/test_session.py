@@ -12,7 +12,6 @@ import pytest
 import soundfile as sf
 
 from kuulas import bgjobs, messages, transcript
-from kuulas import session as session_module
 from kuulas.clock import FLICKS, flicks_to_frames
 from kuulas.history import HistoryError
 from kuulas.media import MediaError
@@ -519,6 +518,7 @@ def test_the_command_table_is_the_plans(session):
         "delete_person", "create_interview",
         "edit_interview", "delete_interview",
         "set_media_person", "set_music_info", "map_speakers", "import_nhsx",
+        "import_sesx", "import_session",  # WP13b: Audition; by the file's ending
         "rebuild_media",
         "candidates_detect", "candidate_set_state", "candidate_apply", "candidate_mark",
         "match_loudness", "placeholder_take", "save_backup", "save_checkpoint",
@@ -718,26 +718,6 @@ def test_a_caller_cannot_poison_the_memo(session, tmp_path):
     session.set_transcript(media_id, words(("one", 0.5, 0.9)), "t")
     session.timeline_words().clear()
     assert len(session.timeline_words()) == 1
-
-
-def test_sync_partners_are_memoized_and_follow_the_material(
-        session, tmp_path, monkeypatch):
-    session.import_media([str(p) for p in two_files(tmp_path)])
-    a, b = (m.id for m in session.state.media)
-    assert session.sync_partners() == {a: (b,), b: (a,)}
-    calls = []
-    real = session_module._sync_partners
-    monkeypatch.setattr(session_module, "_sync_partners",
-                        lambda groups: calls.append(1) or real(groups))
-    session.sync_partners()
-    session.sync_partners()
-    assert calls == []  # already memoized before the patch
-    session.undo()  # the import, and its sync group, are gone
-    assert session.sync_partners() == {}
-    assert len(calls) == 1
-    session.redo()
-    assert session.sync_partners() == {a: (b,), b: (a,)}
-    assert len(calls) == 1  # seen before
 
 
 def test_closing_a_session_logs_the_cache_hit_rates(tmp_path, caplog):

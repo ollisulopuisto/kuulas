@@ -12,7 +12,7 @@ import json
 import logging
 from collections.abc import Mapping
 
-from . import messages
+from . import messages, whole_file
 
 LEVELS = ("DEBUG", "INFO", "WARNING")
 DEFAULT = "INFO"
@@ -48,20 +48,12 @@ def save_level_setting(value: str) -> None:
     if not isinstance(data, dict):
         data = {}
     data["log_level"] = level
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    whole_file.write_text(path, json.dumps(data, indent=2), make_folder=True)
 
 
 def resolve(env: Mapping[str, str], setting: str | None) -> str:
     """Environment, then setting, then INFO; an unknown value falls through."""
     return parse(env.get(ENV, "")) or parse(setting) or DEFAULT
-
-
-def source(env: Mapping[str, str], setting: str | None) -> str:
-    """Where ``resolve`` got its answer: ``env``, ``setting`` or ``default``."""
-    if parse(env.get(ENV, "")):
-        return "env"
-    return "setting" if parse(setting) else "default"
 
 
 def apply(level: str, *, console: bool = False) -> None:

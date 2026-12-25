@@ -19,9 +19,6 @@ export function themeAttribute(choice) {
   return choice === "light" || choice === "dark" ? choice : null;
 }
 
-/** Two densities (owner, 2026-10-18): comfortable (the roomy default) and compact. */
-export const DENSITIES = ["comfortable", "compact"];
-
 /** The value of <html data-density>, or null for the default (comfortable). */
 export function densityAttribute(choice) {
   return choice === "compact" ? "compact" : null;

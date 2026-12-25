@@ -18,18 +18,6 @@ export function implicitSilenceRanges(clip) {
   return out;
 }
 
-export function implicitSilenceAt(project, trackId, frame, zoom = 1) {
-  const track = project?.tracks?.find((candidate) => candidate.id === trackId);
-  for (const clip of track?.clips ?? []) {
-    const ranges = implicitSilenceRanges(clip);
-    const index = gateAt(ranges, frame, zoom);
-    if (index >= 0) {
-      return { trackId, clipId: clip.id, index, range: ranges[index], implicit: true };
-    }
-  }
-  return null;
-}
-
 /** Alternating audible/closed portions, clipped to this parent. Explicit clips opt out. */
 export function implicitPortions(clip, legacyGate = []) {
   if (clip.ungated || clip.muted) return [];

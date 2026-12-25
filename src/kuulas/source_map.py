@@ -7,35 +7,23 @@ out.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
+from kuulas import gate
 from kuulas.clock import frames_to_flicks
-from kuulas.model import Media, Project
-from kuulas.usage import _audibility_ranges
+from kuulas.model import Clip, Media, Project, Track
+from kuulas.usage import UsageError, _audibility_ranges, original_recording
 
 
 def _resolve_recording(
     media: Media, media_by_id: dict[str, Media],
 ) -> tuple[str, int] | None:
-    """Return (original_sha256, origin_flicks) for a media or its excerpt chain.
-
-    Returns ``None`` when the chain is cyclic or the original is missing, so
-    the caller treats the clip as belonging to no known recording.
-    """
-    origin = 0
-    seen: set[str] = set()
-    current = media
-    while current.excerpt_of and current.excerpt_of != current.id:
-        if current.id in seen:
-            return None
-        seen.add(current.id)
-        origin += current.excerpt_start_flicks
-        parent = media_by_id.get(current.excerpt_of)
-        if parent is None:
-            if (len(current.excerpt_of) == 64
-                    and all(char in "0123456789abcdef" for char in current.excerpt_of)):
-                return current.excerpt_of, origin
-            return None
-        current = parent
-    return current.sha256, origin
+    """``usage.original_recording``, or None when the chain of excerpts is cyclic or its
+    original is missing, so the caller treats the clip as of no known recording."""
+    try:
+        return original_recording(media, media_by_id)
+    except UsageError:
+        return None
 
 
 def _track_index(project: Project, track_id: str) -> int:
@@ -45,74 +33,52 @@ def _track_index(project: Project, track_id: str) -> int:
     raise KeyError(track_id)
 
 
+def _clips_of(project: Project, media_sha256: str) -> Iterator[tuple[Track, Clip, int]]:
+    """Every clip that plays the recording, straight or through an excerpt of it, with
+    its track and where the clip's file starts in the recording (flicks). A clip whose
+    chain of excerpts is broken belongs to no known recording."""
+    media_by_id = {media.id: media for media in project.media}
+    for track in project.tracks:
+        for clip in track.clips:
+            media = media_by_id.get(clip.media)
+            if media is None:
+                continue
+            resolved = _resolve_recording(media, media_by_id)
+            if resolved is not None and resolved[0] == media_sha256:
+                yield track, clip, resolved[1]
+
+
 def recording_clips(project: Project, media_sha256: str):
     """Clips playing ``media_sha256`` sorted by source start, then track order.
 
     Returns tuples of ``(track_id, clip_id, from_flicks, to_flicks, muted)``.
     ``muted`` is the clip's own ``muted`` flag.
     """
-    media_by_id = {media.id: media for media in project.media}
     results = []
-    for track in project.tracks:
-        for clip in track.clips:
-            media = media_by_id.get(clip.media)
-            if media is None:
-                continue
-            resolved = _resolve_recording(media, media_by_id)
-            if resolved is None:
-                continue
-            digest, origin = resolved
-            if digest != media_sha256:
-                continue
-            from_flicks = origin + frames_to_flicks(clip.offset, project.rate)
-            to_flicks = origin + frames_to_flicks(clip.offset + clip.length,
-                                                  project.rate)
-            results.append((track.id, clip.id, from_flicks, to_flicks,
-                            clip.muted))
+    for track, clip, origin in _clips_of(project, media_sha256):
+        from_flicks = origin + frames_to_flicks(clip.offset, project.rate)
+        to_flicks = origin + frames_to_flicks(clip.offset + clip.length,
+                                              project.rate)
+        results.append((track.id, clip.id, from_flicks, to_flicks,
+                        clip.muted))
     results.sort(key=lambda item: (item[2], _track_index(project, item[0])))
     return results
 
 
-def _merge_ranges(ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    """Merge overlapping or touching ranges."""
-    if not ranges:
-        return []
-    ordered = sorted(ranges)
-    merged = [ordered[0]]
-    for start, end in ordered[1:]:
-        last_start, last_end = merged[-1]
-        if start <= last_end:
-            merged[-1] = (last_start, max(last_end, end))
-        else:
-            merged.append((start, end))
-    return merged
-
-
 def _source_intervals(project: Project, media_sha256: str):
     """Return (audible_intervals, inaudible_intervals) for the recording."""
-    media_by_id = {media.id: media for media in project.media}
     audible: list[tuple[int, int]] = []
     inaudible: list[tuple[int, int]] = []
-    for track in project.tracks:
-        for clip in track.clips:
-            media = media_by_id.get(clip.media)
-            if media is None:
-                continue
-            resolved = _resolve_recording(media, media_by_id)
-            if resolved is None:
-                continue
-            digest, origin = resolved
-            if digest != media_sha256:
-                continue
-            for timeline_from, timeline_to, is_audible in _audibility_ranges(track, clip):
-                source_from = clip.offset + timeline_from - clip.start
-                source_to = source_from + timeline_to - timeline_from
-                from_flicks = origin + frames_to_flicks(source_from, project.rate)
-                to_flicks = origin + frames_to_flicks(source_to, project.rate)
-                if is_audible:
-                    audible.append((from_flicks, to_flicks))
-                else:
-                    inaudible.append((from_flicks, to_flicks))
+    for track, clip, origin in _clips_of(project, media_sha256):
+        for timeline_from, timeline_to, is_audible in _audibility_ranges(track, clip):
+            source_from = clip.offset + timeline_from - clip.start
+            source_to = source_from + timeline_to - timeline_from
+            from_flicks = origin + frames_to_flicks(source_from, project.rate)
+            to_flicks = origin + frames_to_flicks(source_to, project.rate)
+            if is_audible:
+                audible.append((from_flicks, to_flicks))
+            else:
+                inaudible.append((from_flicks, to_flicks))
     return audible, inaudible
 
 
@@ -134,8 +100,8 @@ def coverage(project: Project, media_sha256: str):
     """
     length = _recording_length_flicks(project, media_sha256)
     audible, inaudible = _source_intervals(project, media_sha256)
-    used = _merge_ranges(audible)
-    all_covered = _merge_ranges(audible + inaudible)
+    used = list(gate.normalise(audible))
+    all_covered = list(gate.normalise(audible + inaudible))
 
     # cut = covered ranges that are not used
     cut: list[tuple[int, int]] = []
@@ -157,7 +123,7 @@ def coverage(project: Project, media_sha256: str):
             else:
                 cut.append((current, cover_end))
                 current = cover_end
-    cut = _merge_ranges(cut)
+    cut = list(gate.normalise(cut))
 
     # unused = gaps in [0, length] outside all covered ranges
     unused: list[tuple[int, int]] = []

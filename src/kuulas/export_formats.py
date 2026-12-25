@@ -26,8 +26,6 @@ from dataclasses import dataclass, replace
 
 #: Written by the exporter itself (soundfile), not by ffmpeg.
 INTERNAL = "internal"
-#: Encoders that are hardware or OS accelerated, not software.
-HARDWARE_ENCODERS = frozenset({"aac_at"})
 
 
 @dataclass(frozen=True)
@@ -56,10 +54,6 @@ class Format:
     @property
     def label_key(self) -> str:
         return f"export.format.{self.id}"
-
-    @property
-    def accelerated(self) -> bool:
-        return self.encoder in HARDWARE_ENCODERS
 
     @property
     def internal(self) -> bool:

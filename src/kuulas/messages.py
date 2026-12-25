@@ -23,6 +23,8 @@ from typing import Any
 
 import speechmix
 
+from . import whole_file
+
 SOURCE = "en"
 LANGUAGES = ("en", "fi")
 _LOCALES = Path(__file__).resolve().parent / "locales"
@@ -113,8 +115,7 @@ def save_language_setting(value: str) -> None:
     if not isinstance(data, dict):
         data = {}
     data["language"] = value
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    whole_file.write_text(path, json.dumps(data, indent=2), make_folder=True)
 
 
 def default_language() -> str:

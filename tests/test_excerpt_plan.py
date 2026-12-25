@@ -5,7 +5,7 @@ stretches the edit uses, each widened by a handle on both sides. All times
 are seconds.
 """
 
-from kuulas.excerpt_plan import covers, excerpt_ranges, savings, total_seconds
+from kuulas.excerpt_plan import excerpt_ranges
 
 # -- excerpt_ranges ---------------------------------------------------------
 
@@ -104,80 +104,10 @@ def test_the_same_uses_in_any_order_give_the_same_plan():
 # -- total_seconds ----------------------------------------------------------
 
 
-def test_total_seconds_sums_all_ranges_of_all_media():
-    plan = {"m1": ((8.0, 22.0), (28.0, 42.0)), "m2": ((100.0, 110.0),)}
-    assert total_seconds(plan) == 14.0 + 14.0 + 10.0
-
-
-def test_total_seconds_of_an_empty_plan_is_zero():
-    assert total_seconds({}) == 0
-
-
 # -- savings ----------------------------------------------------------------
 
 
-def test_savings_numbers():
-    duration = {"m1": 100.0, "m2": 100.0}
-    # Half of m1 travels, m2 not at all: a quarter of the media carries,
-    # so three quarters are saved.
-    assert savings({"m1": ((0.0, 50.0),)}, duration) == 0.75
-    # Everything travels: nothing saved.
-    full = {"m1": ((0.0, 100.0),), "m2": ((0.0, 100.0),)}
-    assert savings(full, duration) == 0.0
-    # Nothing travels: all saved.
-    assert savings({}, duration) == 1.0
-
-
-def test_a_media_the_plan_does_not_carry_is_fully_saved():
-    # m2 never travels, and its whole duration counts toward the total:
-    # half of the media is saved.
-    plan = {"m1": ((0.0, 100.0),)}
-    assert savings(plan, {"m1": 100.0, "m2": 100.0}) == 0.5
-
-
-def test_carried_seconds_are_capped_at_the_media_duration():
-    # A plan built without durations can overshoot a file's end; carrying
-    # a whole file twice is still carrying it once. Without the cap this
-    # would say 0.25 while the caller ships all of m1.
-    plan = {"m1": ((0.0, 150.0),)}
-    assert savings(plan, {"m1": 100.0, "m2": 100.0}) == 0.5
-
-
-def test_a_plan_media_without_a_duration_is_outside_the_accounting():
-    # The total is the durations given; m2 travels but is not of it.
-    plan = {"m1": ((0.0, 50.0),), "m2": ((0.0, 10.0),)}
-    assert savings(plan, {"m1": 100.0}) == 0.5
-
-
-def test_zero_total_duration_is_zero_savings():
-    assert savings({"m1": ((0.0, 10.0),)}, {}) == 0
-    assert savings({}, {"m1": 0.0}) == 0
-
-
 # -- covers -----------------------------------------------------------------
-
-
-def test_covers_at_the_edges():
-    plan = {"m1": ((8.0, 22.0),)}
-    # The whole stretch inside one range, edges included.
-    assert covers(plan, "m1", 8.0, 22.0) is True
-    assert covers(plan, "m1", 10.0, 20.0) is True
-    # Just outside on either side: not carried.
-    assert covers(plan, "m1", 7.9, 22.0) is False
-    assert covers(plan, "m1", 8.0, 22.1) is False
-
-
-def test_a_media_the_plan_does_not_have_covers_nothing():
-    assert covers({}, "m1", 0.0, 1.0) is False
-    assert covers({"m2": ((0.0, 10.0),)}, "m1", 0.0, 1.0) is False
-
-
-def test_two_ranges_that_meet_do_not_cover_the_whole_stretch():
-    # Each part lies in its own range, but no single range spans it all.
-    # (A plan built by excerpt_ranges would have merged these two.)
-    plan = {"m1": ((8.0, 22.0), (22.0, 30.0))}
-    assert covers(plan, "m1", 10.0, 25.0) is False
-    assert covers(plan, "m1", 10.0, 20.0) is True
 
 
 def test_a_use_that_starts_exactly_at_the_media_end_is_dropped():

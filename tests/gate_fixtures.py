@@ -3,10 +3,24 @@ conversation, a heard-silence helper. Not a test module."""
 
 import numpy as np
 
-from kuulas import ops
+from kuulas import analysis, ops
 from kuulas.model import Media, Project
 
 RATE = 8000
+
+
+def silenced(p, store, track_ids=None, options=None):
+    """``p`` after Auto-Silence, by the same two steps as the command."""
+    return analysis.apply_silence(
+        p, analysis.silence_ranges(p, store, options), track_ids)
+
+
+def preview(p, store, options=None):
+    """The rows the live preview shows for ``options``."""
+    measure = analysis.measure_silence(p, store)
+    ranges = analysis.silence_ranges_from(measure, options)
+    return analysis.silence_rows(measure, ranges,
+                                 current=analysis.current_silence_ranges(p))
 
 
 class MemoryStore:

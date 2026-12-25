@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from kuulas import edit_scope, ops, sync_state
+from kuulas import ops, sync_state
 from kuulas.model import Clip
 from kuulas.session import Session
 
@@ -79,7 +79,7 @@ def test_set_anchor_keeps_what_is_in_sync_in_sync(s):
 def test_resync_after_a_new_anchor_goes_relative_to_it(s):
     s.edit("set_sync_anchor", {"clip_id": s.clip_of["V"]})
     drift(s, "V", 9600)
-    drifting = {d.clip_id for d in sync_state.drifts(s.state)}
+    drifting = {d["clip_id"] for d in s.sync_overview() if d["state"] == "drift"}
     assert drifting == {s.clip_of["A"], s.clip_of["Z"]}
     s.command("resync", {"clip_ids": [s.clip_of["A"], s.clip_of["Z"]]})
     assert s.state.clip(s.clip_of["A"]).start == 9600
@@ -224,14 +224,6 @@ def _moved_onto_z(s):
     a = s.clip_of["A"]
     p = ops.nudge_clips(s.state, [a], 20 * RATE)
     return ops.move_clip(p, a, p.clip(a).start, s.names["Z"])
-
-
-def test_a_clip_moved_onto_its_partners_track_is_still_a_partner(s):
-    z, a = s.clip_of["Z"], s.clip_of["A"]
-    p = _moved_onto_z(s)
-    assert {c.id for c in edit_scope.partners(p, None, a)} == {z, s.clip_of["V"]}
-    assert a in [c.id for c in edit_scope.partners(p, None, z)]
-    assert edit_scope.expand_clips(p, [a]) == [a]  # WP83: partners never move with it
 
 
 def test_drift_of_a_clip_on_the_anchors_track_is_measured_against_the_anchor(s):

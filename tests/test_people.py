@@ -8,7 +8,7 @@ import pytest
 import soundfile as sf
 
 from kuulas import db as dbm
-from kuulas import messages, package, people, series
+from kuulas import messages, package, people
 from kuulas.clock import FLICKS
 from kuulas.history import History
 from kuulas.ops import EditError
@@ -346,68 +346,6 @@ def test_a_single_file_import_makes_no_interview_by_default(session, tmp_path):
 
 
 # -- passages -------------------------------------------------------------------
-
-
-def test_passages_of_a_person_across_the_project(session, tmp_path):
-    session.import_media(three_files(tmp_path), interview=False)
-    anna_mic, _ville_mic, zoom = (m.id for m in session.state.media)
-    anna, ville = session.create_person("Anna"), session.create_person("Ville")
-    session.set_transcript(anna_mic, words(("good", 1.0, 1.3, ""),
-                                           ("morning", 1.4, 1.9, "")), "a")
-    session.set_media_person(anna_mic, anna)
-    session.set_transcript(zoom, words(
-        ("hi", 0.0, 0.3, "S0"), ("welcome", 0.4, 0.9, "S1"),
-        ("to", 1.0, 1.2, "S1"), ("you", 2.0, 2.2, "S0")), "z")
-    session.map_speakers(zoom, {"S0": anna, "S1": ville})
-    found = session.passages(anna)
-    assert sorted((p.media, p.text) for p in found) == sorted([
-        (zoom, "hi"), (anna_mic, "good morning"), (zoom, "you")])
-    first = next(p for p in found if p.media == anna_mic)
-    assert (first.start, first.end) == (round(1.0 * FLICKS), round(1.9 * FLICKS))
-    assert (first.first_word, first.last_word) == (0, 1)
-    assert first.person == anna
-    assert [p.text for p in session.passages(ville)] == ["welcome to"]
-    assert session.passages("nobody") == []
-    # Recording ranges: the clock the media's sync group runs on (origin + time).
-    group = session.state.sync_groups[0]
-    origin = dict(group.members)[anna_mic]
-    assert first.group == group.id
-    assert first.recording_start == origin + first.start
-    assert first.recording_end == origin + first.end
-
-
-def test_a_passage_splits_when_the_speaker_changes_and_not_otherwise(session, tmp_path):
-    session.import_media(three_files(tmp_path)[2:])
-    mid = session.state.media[0].id
-    session.set_transcript(mid, words(("a", 0, .1, "S0"), ("b", .2, .3, "S0"),
-                                      ("c", .4, .5, "S1"), ("d", .6, .7, "S0")), "t")
-    anna, ville = session.create_person("Anna"), session.create_person("Ville")
-    session.map_speakers(mid, {"S0": anna, "S1": ville})
-    assert [p.text for p in session.passages(anna)] == ["a b", "d"]
-
-
-def build_project(folder, files, labels, person):
-    s = Session(folder)
-    s.import_media(files, interview=False)
-    mid = s.state.media[0].id
-    s.set_transcript(mid, words(*labels), "t")
-    s.history.commit("map", s.state, material={
-        **s.history.material,
-        "speakers": {str(s.history.transcript_rev(mid)): {"S0": person}}})
-    s.close()
-
-
-def test_passages_span_the_projects_of_a_series(tmp_path):
-    anna = "00000000-0000-7000-8000-000000000001"  # a series-level person id
-    for n in (1, 2):
-        wav(tmp_path / f"ep{n}.wav", seed=n)
-        build_project(tmp_path / f"Ep{n}.kuulas", [str(tmp_path / f"ep{n}.wav")],
-                      [(f"episode {n}", 0.0, 0.5, "S0")], anna)
-    found = series.passages_in_projects(
-        [tmp_path / "Ep1.kuulas", tmp_path / "Ep2.kuulas"], anna)
-    assert [(p.project.name, p.text) for p in found] == [
-        ("Ep1.kuulas", "episode 1"), ("Ep2.kuulas", "episode 2")]
-    assert series.passages_in_projects([tmp_path / "Ep1.kuulas"], "nobody") == []
 
 
 # -- format ---------------------------------------------------------------------

@@ -607,6 +607,12 @@ def add_clip(p: Project, track_id: str, media_id: str, start: int = 0,
     return _replace_track(p, replace(track, clips=_sorted((*track.clips, clip))))
 
 
+def put_clips(p: Project, track_id: str, clips) -> Project:
+    """Add ready-made clips to a track at once (a session import's hundreds of them)."""
+    track = _find_track(p, track_id)
+    return _replace_track(p, replace(track, clips=_sorted((*track.clips, *clips))))
+
+
 def delete_clip(p: Project, clip_id: str) -> Project:
     """Delete a clip."""
     _, track = _find_clip(p, clip_id)
@@ -936,12 +942,6 @@ def clips_from(p: Project, frame: int, track_id: str | None = None) -> list[str]
             for c in t.clips if c.end > frame]
 
 
-def clips_until(p: Project, frame: int, track_id: str | None = None) -> list[str]:
-    """Clips that play at or before ``frame``: Shift(+Option)+Home."""
-    return [c.id for t in p.tracks if track_id in (None, t.id)
-            for c in t.clips if c.start <= frame]
-
-
 def shift_clips(p: Project, clip_ids, delta: int) -> Project:
     """Move several clips by the same amount, keeping their spacing.
 
@@ -1109,12 +1109,12 @@ def mute_range(p: Project, start: int, end: int, track_ids=None) -> Project:
     start, end = int(start), int(end)
     if end <= start:
         raise EditError("error.edit.empty_range")
-    for track_id in _range_tracks(p, track_ids):
+    for track_id in range_tracks(p, track_ids):
         p = mute_ranges(p, track_id, [(start, end)])
     return p
 
 
-def _range_tracks(p: Project, track_ids) -> list[str]:
+def range_tracks(p: Project, track_ids) -> list[str]:
     """``edit_scope.range_tracks`` with an unknown track as an ``EditError``."""
     try:
         return edit_scope.range_tracks(p, track_ids)
@@ -1130,7 +1130,7 @@ def clear_range(p: Project, start: int, end: int, track_ids=None) -> Project:
     start, end = int(start), int(end)
     if end <= start:
         raise EditError("error.edit.empty_range")
-    scope = set(_range_tracks(p, track_ids))
+    scope = set(range_tracks(p, track_ids))
     tracks = []
     for track in p.tracks:
         if track.id not in scope:
@@ -1201,7 +1201,7 @@ def cut_range(p: Project, start: int, end: int, track_ids=None) -> Project:
     start, end = int(start), int(end)
     if end <= start:
         raise EditError("error.edit.empty_range")
-    return ripple_delete(p, start, end, _range_tracks(p, track_ids))
+    return ripple_delete(p, start, end, range_tracks(p, track_ids))
 
 
 def nudge_clips(p: Project, clip_ids, delta: int, overwrite: bool = True) -> Project:
@@ -2358,7 +2358,7 @@ def replace_placeholder(p: Project, placeholder_id: str, media_id: str,
     p = delete_placeholder(p, placeholder_id)
     delta = take - h.length
     if delta > 0:
-        scope = _range_tracks(p, track_ids)
+        scope = range_tracks(p, track_ids)
         for track in p.tracks:
             if track.id in scope:
                 p = _open_gap(p, track.id, h.end, delta)
@@ -2366,7 +2366,7 @@ def replace_placeholder(p: Project, placeholder_id: str, media_id: str,
             p = replace(p, markers=markersm.open_gap(p.markers, h.end, delta))
     elif delta < 0:
         cut_from, cut_to = h.start + take, h.end
-        scope = _range_tracks(p, track_ids)
+        scope = range_tracks(p, track_ids)
         p = ripple_delete(p, cut_from, cut_to, scope)
     return add_clip(p, h.track, media_id, h.start, offset, take)
 

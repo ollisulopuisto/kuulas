@@ -16,7 +16,6 @@ Three separate ideas, never mixed:
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import replace
 from typing import Any
 
 from . import clock, history
@@ -46,47 +45,6 @@ def _recorded_range(p: Project, clip: Clip) -> tuple[int, int] | None:
     origin_frames = clock.flicks_to_frames(origin_flicks, p.rate)
     start = clip.offset + origin_frames
     return start, start + clip.length
-
-
-def partners(project: Project, material: Any, clip_id: str) -> list[Clip]:
-    """Return clips of the same sync group on other tracks that play the same stretch
-    of recording.
-
-    Partners are found by recording time, not by timeline position.
-    """
-    groups = _sync_groups(project, material)
-    p = replace(project, sync_groups=groups) if project.sync_groups != groups else project
-
-    try:
-        clip, _track = p.clip_and_track(clip_id)
-    except (KeyError, ValueError):
-        return []
-
-    group = p.sync_group(clip.media)
-    if group is None or clip.free:
-        return []
-
-    c_rec = _recorded_range(p, clip)
-    if c_rec is None:
-        return []
-    c_start, c_end = c_rec
-
-    res: list[Clip] = []
-    for other_track in p.tracks:
-        for other_clip in other_track.clips:
-            # Never itself; a clip dragged onto its partner's track is still a partner.
-            if (other_clip.id == clip.id or other_clip.free
-                    or p.sync_group(other_clip.media) != group):
-                continue
-            o_rec = _recorded_range(p, other_clip)
-            if o_rec is None:
-                continue
-            o_start, o_end = o_rec
-            # Overlap in recording time
-            if max(c_start, o_start) < min(c_end, o_end):
-                res.append(other_clip)
-
-    return sorted(res, key=lambda c: (c.start, c.id))
 
 
 def range_tracks(project: Project,

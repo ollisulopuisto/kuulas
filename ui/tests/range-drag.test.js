@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  canStartRangeDrag,
   DRAG_PX,
   dragRange,
   isDrag,
@@ -94,31 +93,6 @@ describe("trackRowsTouched", () => {
       const folded = { rows: [trackRow("x", 0), busRow(80, true), trackRow("y", 112)] };
       assert.deepEqual(trackRowsTouched(folded, 90, 100, tracks), ["m1", "m2"]);
     });
-  });
-});
-
-describe("canStartRangeDrag", () => {
-  const lane = { area: "lane", row: trackRow("a", 0), clip: null, edge: null, point: null };
-  test("an empty lane starts a drag; over a clip only with Shift", () => {
-    assert.equal(canStartRangeDrag(lane), true);
-    assert.equal(canStartRangeDrag({ ...lane, clip: { id: "x" } }), false);
-    assert.equal(canStartRangeDrag({ ...lane, clip: { id: "x" } }, true), true);
-  });
-  test("Alt over a clip body starts a drag too, but not on an edge or an envelope point", () => {
-    const over = { ...lane, clip: { id: "x" } };
-    assert.equal(canStartRangeDrag(over, false, true), true);
-    assert.equal(canStartRangeDrag({ ...over, edge: "end" }, false, true), false);
-    assert.equal(canStartRangeDrag({ ...over, point: 1 }, false, true), false);
-  });
-  test("a bus row starts a drag too (owner 2026-12-14)", () => {
-    assert.equal(canStartRangeDrag({ ...lane, row: { kind: "bus", id: "b" } }), true);
-  });
-  test("not on the ruler, a trim edge or an envelope point", () => {
-    assert.equal(canStartRangeDrag({ ...lane, area: "ruler", row: null }), false);
-    assert.equal(canStartRangeDrag({ ...lane, row: null }), false);
-    assert.equal(canStartRangeDrag({ ...lane, clip: { id: "x" }, edge: "start" }, true), false);
-    assert.equal(canStartRangeDrag({ ...lane, clip: { id: "x" }, point: 0 }, true), false);
-    assert.equal(canStartRangeDrag(null), false);
   });
 });
 

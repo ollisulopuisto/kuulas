@@ -18,9 +18,3 @@ export function frameToX(frame, scroll, zoom) {
 export function xToFrame(x, scroll, zoom) {
   return Math.round(scroll + x * zoom);
 }
-
-/** New zoom and scroll that keep the frame under column `x` where it is. */
-export function zoomAround({ zoom, scroll, x, nextZoom }) {
-  const anchor = scroll + x * zoom;
-  return { zoom: nextZoom, scroll: Math.max(0, Math.round(anchor - x * nextZoom)) };
-}

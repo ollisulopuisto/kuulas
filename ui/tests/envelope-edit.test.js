@@ -1,67 +1,6 @@
 import assert from "node:assert/strict";
 import test, { describe } from "node:test";
-import {
-  addPoint,
-  lineValueAt,
-  movePoint,
-  nearestPoint,
-  nearPoint,
-  removePoint,
-  togglePoint,
-} from "../envelope-edit.js";
-
-describe("addPoint", () => {
-  test("inserts into an empty envelope", () => {
-    const env = addPoint([], 100, -6.0);
-    assert.deepEqual(env, [[100, -6.0]]);
-  });
-
-  test("inserts in sorted frame order at start, middle, and end", () => {
-    let env = [[100, 0]];
-    env = addPoint(env, 50, -3);
-    assert.deepEqual(env, [
-      [50, -3],
-      [100, 0],
-    ]);
-
-    env = addPoint(env, 200, -12);
-    assert.deepEqual(env, [
-      [50, -3],
-      [100, 0],
-      [200, -12],
-    ]);
-
-    env = addPoint(env, 75, -1.5);
-    assert.deepEqual(env, [
-      [50, -3],
-      [75, -1.5],
-      [100, 0],
-      [200, -12],
-    ]);
-  });
-
-  test("replaces db when frame already exists", () => {
-    const original = [
-      [50, -3],
-      [100, 0],
-    ];
-    const env = addPoint(original, 50, -10);
-    assert.deepEqual(env, [
-      [50, -10],
-      [100, 0],
-    ]);
-  });
-
-  test("does not mutate original envelope", () => {
-    const original = Object.freeze([Object.freeze([100, 0])]);
-    const env = addPoint(original, 50, -6);
-    assert.deepEqual(original, [[100, 0]]);
-    assert.deepEqual(env, [
-      [50, -6],
-      [100, 0],
-    ]);
-  });
-});
+import { lineValueAt, movePoint, nearPoint, removePoint, togglePoint } from "../envelope-edit.js";
 
 describe("movePoint", () => {
   test("moves point within neighbours", () => {
@@ -206,50 +145,6 @@ describe("removePoint", () => {
       [200, -6],
     ]);
     assert.deepEqual(result, [[200, -6]]);
-  });
-});
-
-describe("nearestPoint", () => {
-  test("finds index of nearest point within radius", () => {
-    const env = [
-      [100, 0],
-      [200, -6],
-      [300, 0],
-    ];
-    assert.equal(nearestPoint(env, 102, 5), 0);
-    assert.equal(nearestPoint(env, 97, 5), 0);
-    assert.equal(nearestPoint(env, 205, 5), 1);
-    assert.equal(nearestPoint(env, 300, 0), 2);
-  });
-
-  test("breaks ties in favor of earlier index", () => {
-    const env = [
-      [100, 0],
-      [110, -6],
-    ];
-    assert.equal(nearestPoint(env, 105, 5), 0);
-  });
-
-  test("returns -1 when no point within radius", () => {
-    const env = [
-      [100, 0],
-      [200, -6],
-    ];
-    assert.equal(nearestPoint(env, 106, 5), -1);
-    assert.equal(nearestPoint(env, 150, 10), -1);
-  });
-
-  test("handles empty or invalid inputs", () => {
-    assert.equal(nearestPoint([], 100, 10), -1);
-    assert.equal(nearestPoint(null, 100, 10), -1);
-    assert.equal(nearestPoint([[100, 0]], 100, -1), -1);
-    assert.equal(nearestPoint([[100, 0]], 100, Number.NaN), -1);
-    assert.equal(nearestPoint([[100, 0]], Number.NaN, 10), -1);
-  });
-
-  test("does not mutate input envelope", () => {
-    const original = Object.freeze([Object.freeze([100, 0])]);
-    assert.equal(nearestPoint(original, 100, 5), 0);
   });
 });
 

@@ -19,7 +19,6 @@ GRAIN_S = 0.060
 XFADE_S = 0.010
 """Crossfade between neighbouring grains (shorter than half a grain)."""
 
-MIN_SPEED = 2.0
 """The grain renderer serves |speed| above this; tape resampling serves less."""
 
 Read = Callable[[int, int], np.ndarray]
@@ -58,25 +57,3 @@ class GrainStream:
         self._tail = block[self.step:].copy() if x else None
         self.position += self.step * self.speed
         return block[:self.step]
-
-
-def render_grains(read: Read, *, start: int, speed: float, frames: int, rate: int,
-                  fade: bool = True) -> tuple[np.ndarray, float]:
-    """Render ``frames`` output frames of grains from ``read(first, count)``.
-
-    ``read`` returns a ``(count, 2)`` float32 block of the finished mix (zeros
-    outside the programme). Returns ``(audio, end)``: the audio and the
-    programme position after it, ``frames * speed`` away from ``start``.
-    Grains always play forward; a negative speed only moves the read position
-    back between them.
-    """
-    if speed == 0.0:
-        msg = "grain speed must not be zero"
-        raise ValueError(msg)
-    stream = GrainStream(read, start=start, speed=speed, rate=rate, fade=fade)
-    parts, have = [], 0
-    while have < frames:
-        u = stream.unit()
-        parts.append(u)
-        have += len(u)
-    return np.concatenate(parts)[:frames], float(start) + frames * speed

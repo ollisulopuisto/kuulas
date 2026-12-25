@@ -129,16 +129,6 @@ export function truncateMiddle(text, max) {
   return `${text.slice(0, keepStart)}…${text.slice(text.length - keepEnd)}`;
 }
 
-/** Each clip of a recording, numbered by its position in the source: id -> {n, of}. */
-export function recordingParts(project, mediaId) {
-  const clips = [];
-  for (const track of project?.tracks ?? []) {
-    for (const clip of track.clips) if (clip.media === mediaId) clips.push(clip);
-  }
-  clips.sort((a, b) => a.offset - b.offset || a.start - b.start);
-  return new Map(clips.map((clip, i) => [clip.id, { n: i + 1, of: clips.length }]));
-}
-
 /** The other clips of the selected clips' recordings, on any track (the "sibling" signal). */
 export function siblingsOf(project, selection) {
   const media = new Set();

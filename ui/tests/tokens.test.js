@@ -356,3 +356,25 @@ test("no text is smaller than --text-xs and no heading is in capitals", () => {
     for (const m of capitals) assert.match(m[1], /\.slider-caption\s*$/, file);
   }
 });
+
+test("every custom property a style uses is defined somewhere", () => {
+  // An undefined one makes the whole declaration void: a sticky table head with no
+  // background, a text without its colour. A fallback in var() hides it just as well.
+  const dir = at("..");
+  const files = readdirSync(dir).filter((name) => /\.(css|js|html)$/.test(name));
+  const text = files.map((name) => read(`../${name}`)).join("\n");
+  const css = files
+    .filter((name) => name.endsWith(".css"))
+    .map((name) => read(`../${name}`).replace(/\/\*[\s\S]*?\*\//g, ""))
+    .join("\n");
+  const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  // Set from code: setProperty("--name", …) or a style attribute in a page.
+  for (const m of text.matchAll(/["'`](--[\w-]+)["'`]|style="[^"]*(--[\w-]+)\s*:/g)) {
+    defined.add(m[1] ?? m[2]);
+  }
+  const used = new Set([...css.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
+  assert.deepEqual(
+    [...used].filter((name) => !defined.has(name)),
+    [],
+  );
+});

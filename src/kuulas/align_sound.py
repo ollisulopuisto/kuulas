@@ -12,11 +12,39 @@ import numpy as np
 
 from . import priority
 from .align_errors import SyncError
-from .align_measure import _slide_correlation
 
 ENVELOPE_RATE = 1000
 _MIN_CORRELATION = 0.35
 _MIN_RATIO = 1.5
+
+
+def _slide_correlation(region: np.ndarray, win: np.ndarray) -> np.ndarray:
+    """Normalised correlation of ``win`` at every position inside ``region``."""
+    w = win.size
+    count = region.size - w + 1
+    if count <= 0:
+        return np.zeros(0)
+    win_z = win - win.mean()
+    win_norm = float(np.sqrt((win_z**2).sum()))
+    c1 = np.concatenate([[0.0], np.cumsum(region)])
+    c2 = np.concatenate([[0.0], np.cumsum(region**2)])
+    sums = c1[w:] - c1[:-w]
+    sq_sums = c2[w:] - c2[:-w]
+    means = sums / w
+    var = np.maximum(sq_sums / w - means**2, 0.0)
+    # Direct convolution becomes quadratic when searching an hour-long call.
+    # Zero-pad the FFT so this is linear, not circular, convolution.
+    size = 1 << (region.size + w - 2).bit_length()
+    conv = np.fft.irfft(np.fft.rfft(region, size)
+                        * np.fft.rfft(win[::-1], size), size)[w - 1:region.size]
+    numerator = conv - sums * win.mean()
+    # numerator holds dot products of the centred signals; divide by the two
+    # norms (the window's sqrt(w) factor turns its variance into the norm).
+    denom = np.sqrt(var) * win_norm * np.sqrt(w)
+    out = np.zeros(count)
+    ok = denom > 1e-12
+    out[ok] = numerator[ok] / denom[ok]
+    return out
 
 
 def envelope(audio: np.ndarray, rate: int) -> np.ndarray:

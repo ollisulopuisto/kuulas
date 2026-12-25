@@ -9,6 +9,7 @@ clipped to ``[0, frames)``.
 
 from collections.abc import Iterable
 
+from kuulas import gate
 from kuulas.model import Track
 
 
@@ -16,17 +17,8 @@ def on_stem_clock(ranges: Iterable[tuple[int, int]], first: int,
                   frames: int) -> list[list[int]]:
     """Timeline ranges as merged stem-clock ranges, clipped to the export.
     Overlapping and touching ranges become one; empty ones are dropped."""
-    out: list[list[int]] = []
-    clipped = sorted((max(0, int(a) - first), min(frames, int(b) - first))
-                     for a, b in ranges)
-    for start, end in clipped:
-        if end <= start:
-            continue
-        if out and start <= out[-1][1]:
-            out[-1][1] = max(out[-1][1], end)
-        else:
-            out.append([start, end])
-    return out
+    clipped = ((max(0, int(a) - first), min(frames, int(b) - first)) for a, b in ranges)
+    return [list(r) for r in gate.normalise(clipped)]
 
 
 def muted_ranges(track: Track, first: int, frames: int) -> list[list[int]]:

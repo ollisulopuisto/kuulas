@@ -154,14 +154,6 @@ def test_apply_dispatches_by_name():
         ops.apply(p, "__class__", {})
 
 
-def test_clips_from_a_moment_onwards_on_every_track():
-    p = ops.split_clip(project_with_two_tracks(), "c1", at=4 * RATE, new_id="c1b")
-    # The clip under the playhead counts: it is "from this moment on".
-    assert ops.clips_from(p, 5 * RATE) == ["c1b", "c2"]
-    assert ops.clips_from(p, 5 * RATE, track_id="t1") == ["c1b"]
-    assert ops.clips_until(p, 3 * RATE, track_id="t1") == ["c1"]
-
-
 def test_shift_clips_moves_a_selection_as_one_edit():
     p = ops.split_clip(project_with_two_tracks(), "c1", at=4 * RATE, new_id="c1b")
     p = ops.shift_clips(p, ["c1b", "c2"], 2 * RATE)

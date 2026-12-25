@@ -5,8 +5,6 @@ Pure logic over the word dicts ``transcript.timeline_words`` returns.
 
 from __future__ import annotations
 
-from itertools import pairwise
-
 #: A new turn is counted when the gap between consecutive unmuted words
 #: exceeds this many seconds.
 TURN_GAP_SECONDS = 1.5
@@ -52,36 +50,6 @@ def speaker_stats(
         stats["wpm"] = round(int(stats["words"]) * 60 / seconds, 1) if seconds > 0 else 0
 
     return raw
-
-
-def shares(stats: dict[str, dict[str, float | int]]) -> dict[str, float]:
-    """Return each speaker's share of total speaking time as a float 0 to 1.
-
-    Shares sum to 1.  An empty input returns an empty dict.
-    """
-    total = sum(float(v.get("seconds", 0)) for v in stats.values())
-    if total == 0:
-        return {}
-    return {k: float(v.get("seconds", 0)) / total for k, v in stats.items()}
-
-
-def longest_silences(
-    words: list[dict], n: int = 5, *, rate: int = 48_000
-) -> list[tuple[float, float]]:
-    """Return the ``n`` longest gaps between consecutive unmuted words.
-
-    Each gap is returned as ``(start_seconds, end_seconds)``, longest first.
-    """
-    heard = sorted(
-        (w for w in words if not w.get("muted")), key=lambda w: (w["s"], w["track"])
-    )
-    gaps: list[tuple[float, float, float]] = []
-    for prev, cur in pairwise(heard):
-        gap = (cur["s"] - prev["e"]) / rate
-        if gap > 0:
-            gaps.append((gap, prev["e"] / rate, cur["s"] / rate))
-    gaps.sort(reverse=True)
-    return [(start, end) for _gap, start, end in gaps[: max(0, n)]]
 
 
 def _speaker(w: dict) -> str:

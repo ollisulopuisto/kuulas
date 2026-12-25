@@ -5,13 +5,6 @@
 import { frameToX } from "./format.js";
 import { RULER_HEIGHT } from "./lanes.js";
 
-/** Pointer travel (px) before a press on an edge becomes a drag; less is a click. */
-export const DRAG_PX = 4;
-
-export function isDrag(dx, dy, threshold = DRAG_PX) {
-  return Math.hypot(dx, dy) >= threshold;
-}
-
 const endOf = (clip) => clip.start + clip.length;
 
 /** Clamp an implicit edge to a serialized clip range (start + length). */

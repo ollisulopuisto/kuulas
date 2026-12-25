@@ -90,7 +90,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `app.clear_recent` | Clear menu | File > Open Recent |  | global |  | rare |  |  |
 | `app.close_project` | Close project | File | Mod+W | global |  | occasional |  |  |
 | `app.import` | Import… | File; Help > Getting started | Mod+I | global | Mod+T | occasional |  |  |
-| `app.import_nhsx` | Import Hindenburg session… | File | Alt+Mod+I | global |  | occasional |  |  |
+| `app.import_nhsx` | Import session… | File | Alt+Mod+I | global |  | occasional |  |  |
 | `app.locate_media` | Locate media… | File |  | global |  | rare |  |  |
 | `app.save` | Save | File | Mod+S | global |  | frequent |  |  |
 | `app.save_named` | Save a named version | File | Shift+Mod+S | global |  | occasional |  |  |

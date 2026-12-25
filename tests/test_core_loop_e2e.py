@@ -552,9 +552,8 @@ def test_a_second_session_on_the_same_folder_is_read_only_with_a_clear_error(env
 
 
 def export(env: Env, tmp_path: Path, kind: str, name: str):
-    r = env.post("/api/export", folder=str(tmp_path / name), format="wav", bit_depth=32,
-                 kind=kind, processing="dry")
-    return r["export"]
+    return env.session.export({"folder": str(tmp_path / name), "format": "wav",
+                               "bit_depth": 32, "kind": kind, "processing": "dry"})
 
 
 def stems(result) -> dict[str, np.ndarray]:

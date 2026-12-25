@@ -19,9 +19,6 @@ export const SIDEBAR_KEY = "sidebar";
 /** Shown unless the remembered value says hidden (so a missing or odd value shows it). */
 export const sidebarShown = (pref) => pref !== "hidden";
 
-/** The value to remember. */
-export const sidebarPref = (shown) => (shown ? "shown" : "hidden");
-
 export const toggleSidebar = (shown) => !shown;
 
 /** Commands that put something in the sidebar or move the focus there. */
@@ -39,9 +36,6 @@ const NEEDS_SIDEBAR = new Set([
 ]);
 
 export const opensSidebar = (id) => NEEDS_SIDEBAR.has(id);
-
-/** Whether the sidebar shows after command `id` runs. */
-export const sidebarAfter = (shown, id) => shown || opensSidebar(id);
 
 /** Reveal a copy without hiding the sidebar panel that still owns keyboard focus. */
 export function clipboardReveal(state) {

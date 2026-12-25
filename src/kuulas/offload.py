@@ -76,10 +76,8 @@ MODE = os.environ.get("KUULAS_ANALYSIS", "process")
 #: the snapshot. A name, so the task file never names code.
 TASKS: dict[str, str] = {
     "automatic_sync_tracks": "kuulas.align_tracks:analyze_tracks",
-    "automatic_sync": "kuulas.align_job:analyze",
     "silence_ranges": "kuulas.analysis:silence_ranges",
     "raw_silence_ranges": "kuulas.analysis:raw_silence_ranges",
-    "preview_silence": "kuulas.analysis:preview_silence",
     "silence_track_levels": "kuulas.analysis:measure_silence_track",
     "silence_learn": "kuulas.silence_learn:calibrate_tracks",
     "speech_lanes": "kuulas.analysis:speech_lanes",

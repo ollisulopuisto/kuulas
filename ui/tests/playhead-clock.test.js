@@ -6,7 +6,6 @@ import {
   createPlayheadClock,
   MAX_AHEAD_MS,
   project,
-  SNAP_S,
 } from "../playhead-clock.js";
 
 const RATE = 48_000;
@@ -92,15 +91,6 @@ describe("createPlayheadClock", () => {
     assert.ok(c.frameAt(1201) >= 9600);
     assert.ok(c.frameAt(1201) < 9600 + 48); // slower than the sound
     assert.ok(c.frameAt(1250) > 9600); // and moves on
-  });
-
-  it("snaps when a correction is far off", () => {
-    const c = clock();
-    c.accept(msg(0, 1), 1000);
-    c.frameAt(1200);
-    const behind = 9600 - Math.round(SNAP_S * RATE) - 4800;
-    c.accept(msg(behind, 1.2), 1200);
-    assert.equal(c.frameAt(1200), behind);
   });
 
   it("follows a new sequence at once (a seek, a loop wrap restart)", () => {

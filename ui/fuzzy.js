@@ -32,14 +32,3 @@ export function fuzzyMatch(query, text) {
   }
   return { score, indices };
 }
-
-/** Rank items by their text; ties keep the original order. [{ item, score, indices }] */
-export function fuzzyFilter(items, query, text = (item) => item) {
-  const rows = [];
-  items.forEach((item, order) => {
-    const match = fuzzyMatch(query, text(item));
-    if (match) rows.push({ item, score: match.score, indices: match.indices, order });
-  });
-  rows.sort((a, b) => b.score - a.score || a.order - b.order);
-  return rows.map(({ item, score, indices }) => ({ item, score, indices }));
-}

@@ -124,9 +124,6 @@ MAX_WAV_BYTES = 0xFFFFFFFF - 4096
 MUSIC_WORDS = ("MUSIC", "THEME", "TUNNARI", "MUSA", "MUSIIKKI", "TUNNUS", "JINGLE")
 
 KINDS = ("mix", "selection", "tracks")
-#: Every format id the registry knows; which of them this machine can write is
-#: ``export_formats.available_formats()``, checked in ``_settings``.
-FORMATS = tuple(f.id for f in export_formats.ALL_FORMATS)
 #: ``bit_depth`` 32 is float: what a bit-exact copy of the mix needs.
 BIT_DEPTHS = (16, 24, 32)
 PROCESSING = ("dry", "as_heard")

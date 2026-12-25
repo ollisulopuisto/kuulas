@@ -1,7 +1,6 @@
 // Slow hold-to-play listening (WP26): Shift+J plays backward and Shift+L forward at a slow
 // tape speed (pitch follows the speed) only while the key is held. A pure state machine; the
 // app wires keydown/keyup/blur/commands to it and the transport to start and stop.
-// Mirrors src/kuulas/shuttle.py (SLOW_SPEEDS, slow_hold_speed).
 
 export const SLOW_SPEEDS = [0.25, 0.5, 0.75];
 export const DEFAULT_SLOW = 0.5;

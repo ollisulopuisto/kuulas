@@ -14,14 +14,13 @@ a convenience and must never stop the editor from opening a project.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import logging
 import os
-import tempfile
 import threading
 from pathlib import Path
 
+from . import whole_file
 from .messages import KuulasError, t
 
 log = logging.getLogger("kuulas.view_memory")
@@ -115,19 +114,5 @@ class ViewMemory:
             projects[project_id] = view
             while len(projects) > MAX_PROJECTS:
                 del projects[next(iter(projects))]
-            self._write(json.dumps(data, ensure_ascii=False))
-
-    def _write(self, text: str) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, name = tempfile.mkstemp(dir=self.path.parent, prefix=self.path.name + ".",
-                                    suffix=".partial")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as out:
-                out.write(text)
-                out.flush()
-                os.fsync(out.fileno())
-            os.replace(name, self.path)
-        except BaseException:
-            with contextlib.suppress(OSError):
-                os.unlink(name)
-            raise
+            whole_file.write_text(self.path, json.dumps(data, ensure_ascii=False),
+                                  make_folder=True)

@@ -14,7 +14,7 @@ from kuulas.paths import find_ui_dir
 
 def test_start_page_marks_each_button_with_its_key():
     page = desktop.launcher_html([])
-    for button in ("open", "new", "import-nhsx"):
+    for button in ("open", "new", "import-session"):
         assert f'id="{button}"' in page
     # Chips and aria-keyshortcuts come from the shared BUTTON_KEYS data, and a
     # button's key clicks it.
@@ -29,11 +29,11 @@ def test_button_keys_match_the_keymap():
     keymap = (ui / "keymap-default.js").read_text(encoding="utf-8")
     model = (ui / "launcher-model.js").read_text(encoding="utf-8")
     mirrored = dict(re.findall(r'\{ button: "(\S+)", combo: "(\S+)" \}', model))
-    assert set(mirrored) == {"open", "new", "import-nhsx"}
+    assert set(mirrored) == {"open", "new", "import-session"}
     for button, command in (
         ("open", "app.open"),
         ("new", "app.new"),
-        ("import-nhsx", "app.import_nhsx"),
+        ("import-session", "app.import_nhsx"),
     ):
         match = re.search(
             rf'id: "{command}",\s*keys: \{{ mac: (?P<keys>"[^"]+"|\[.*?\]|null)',

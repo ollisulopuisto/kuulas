@@ -157,7 +157,7 @@ const wire = (id, icon, method) => {
 };
 wire("open", "import", "choose_project");
 wire("new", "follow", "new_project");
-wire("import-nhsx", "import", "import_nhsx_project");
+wire("import-session", "import", "import_session_project");
 // Each button shows and owns its key (BUTTON_KEYS in launcher-model.js mirrors
 // keymap-default.js: app.open, app.new, app.import_nhsx).
 for (const { button, combo } of BUTTON_KEYS) {
@@ -411,7 +411,7 @@ def launcher_html(recent: list) -> str:
     tidy_tip = html.escape(t("cmd.app.remove_missing_recents.hint"))
     new = html.escape(t("desktop.launcher.new"))
     open_ = html.escape(t("desktop.launcher.open"))
-    import_nhsx = html.escape(t("desktop.launcher.import_nhsx"))
+    import_session = html.escape(t("desktop.launcher.import_session"))
     recent_heading = html.escape(t("desktop.launcher.recent"))
     mark = base64.b64encode((ICON_DIR / "kuulas-icon.svg").read_bytes()).decode()
     return f"""<!doctype html><html lang="{html.escape(lang)}">
@@ -425,7 +425,7 @@ src="data:image/svg+xml;base64,{mark}"> kuulas</h1>
 <div class="actions">
 <button type="button" class="button primary" id="open">{open_}</button>
 <button type="button" class="button" id="new">{new}</button>
-<button type="button" class="button" id="import-nhsx">{import_nhsx}</button>
+<button type="button" class="button" id="import-session">{import_session}</button>
 </div>
 <h2 id="recent-heading">{recent_heading}</h2>{empty}
 <ul id="recent-list" aria-labelledby="recent-heading"></ul>

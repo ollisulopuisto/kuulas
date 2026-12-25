@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { columnGainsDb, envelopeDbAt, totalGainDb, waveformScale } from "../gain-scale.js";
+import { columnGainsDb, envelopeDbAt, waveformScale } from "../gain-scale.js";
 
-// The same cases tests/test_gain_overs_fixture.py reads: this must match gain_scale.py.
 const cases = JSON.parse(
   readFileSync(fileURLToPath(new URL("./fixtures/gain-overs-cases.json", import.meta.url)), "utf8"),
 );
@@ -15,12 +14,7 @@ const near = (got, want) => {
   else assert.ok(Math.abs(got - want) < 1e-9, `${got} vs ${want}`);
 };
 
-describe("gain scale agrees with gain_scale.py", () => {
-  for (const c of cases.total) {
-    test(`total ${JSON.stringify(c.args)}`, () => {
-      near(totalGainDb(...c.args.map(num)), num(c.result));
-    });
-  }
+describe("gain scale cases", () => {
   for (const c of cases.scale) {
     test(`scale ${c.db} dB`, () => {
       near(waveformScale(num(c.db), c.max), c.result);
@@ -34,10 +28,6 @@ describe("gain scale agrees with gain_scale.py", () => {
 });
 
 describe("gain scale edge cases", () => {
-  test("nan and +inf are refused", () => {
-    assert.throws(() => totalGainDb(Number.NaN, 0));
-    assert.throws(() => totalGainDb(0, Number.POSITIVE_INFINITY));
-  });
   test("an envelope is not mutated", () => {
     const points = [
       [200, 6],

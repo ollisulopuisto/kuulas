@@ -9,8 +9,10 @@ per-speaker sum (0.0 for everyone when that sum is 0). Errors are plain
 
 from __future__ import annotations
 
+from kuulas import gate
 
-def _merge(ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
+
+def _merge(ranges: list[tuple[int, int]]) -> gate.Gate:
     """Validate ranges and merge overlapping or touching ones."""
     normalized: list[tuple[int, int]] = []
     for r in ranges:
@@ -23,14 +25,7 @@ def _merge(ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
             msg = f"range end must be greater than start, got {r!r}"
             raise ValueError(msg)
         normalized.append((start, end))
-    normalized.sort()
-    merged: list[list[int]] = []
-    for start, end in normalized:
-        if merged and start <= merged[-1][1]:
-            merged[-1][1] = max(merged[-1][1], end)
-        else:
-            merged.append([start, end])
-    return [(s, e) for s, e in merged]
+    return gate.normalise(normalized)
 
 
 def talk_share(

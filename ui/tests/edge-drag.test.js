@@ -2,13 +2,11 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   clampImplicitEdge,
-  DRAG_PX,
   edgeChange,
   edgeGhost,
   edgeLimits,
   edgePressKeepsSelection,
   ghostGeometry,
-  isDrag,
   resolveEdge,
   touchingNeighbour,
 } from "../edge-drag.js";
@@ -42,17 +40,6 @@ const project = {
 const track = project.tracks[0];
 const [a, b] = track.clips;
 const d = project.tracks[1].clips[0];
-
-describe("isDrag", () => {
-  test("4 px of travel in any direction starts a drag, less is a click", () => {
-    assert.equal(DRAG_PX, 4);
-    assert.equal(isDrag(0, 0), false);
-    assert.equal(isDrag(3, 0), false);
-    assert.equal(isDrag(4, 0), true);
-    assert.equal(isDrag(-4, 0), true);
-    assert.equal(isDrag(3, 3), true);
-  });
-});
 
 describe("touchingNeighbour", () => {
   test("the clip on the same track that meets the edge exactly", () => {

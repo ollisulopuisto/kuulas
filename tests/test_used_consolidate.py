@@ -46,24 +46,7 @@ def add_used_clip(session, media_id):
     })
 
 
-def test_consolidate_plan_reports_used_ranges_and_estimated_savings(session, tmp_path):
-    source = tmp_path / "voice.wav"
-    source_wav(source)
-    media = session.store.import_file(source)
-    add_used_clip(session, media.id)
-
-    plan = session.consolidate_plan()
-
-    row = next(item for item in plan["media"] if item["id"] == media.id)
-    assert row["ranges"] == [[2 * RATE, 7 * RATE]]
-    assert row["source_bytes"] == source.stat().st_size
-    assert row["estimated_bytes"] == round(source.stat().st_size * 0.5)
-    assert row["estimated_savings_bytes"] == row["source_bytes"] - row["estimated_bytes"]
-    assert plan["handle_seconds"] == 2.0
-    assert plan["estimated_savings_bytes"] == row["estimated_savings_bytes"]
-
-
-def test_consolidate_plan_matches_history_aware_ranges_written_by_command(
+def test_used_only_consolidation_keeps_what_an_earlier_step_used(
     session, tmp_path,
 ):
     source = tmp_path / "voice.wav"
@@ -73,14 +56,9 @@ def test_consolidate_plan_matches_history_aware_ranges_written_by_command(
     media_id = clip.media
     session.edit("trim_clip", {"clip_id": clip.id, "start": 5 * RATE})
 
-    plan = session.consolidate_plan()
-    row = next(item for item in plan["media"] if item["id"] == media_id)
     session.command("consolidate", {"used_only": True})
 
-    assert row["ranges"] == [[0, len(want)]]
-    assert row["estimated_bytes"] == row["source_bytes"]
-    assert row["estimated_savings_bytes"] == 0
-    assert session.store.partial_info(media_id)["ranges"] == row["ranges"]
+    assert session.store.partial_info(media_id)["ranges"] == [[0, len(want)]]
 
 
 def test_used_only_consolidation_preserves_timeline_audio_and_full_source_relink(

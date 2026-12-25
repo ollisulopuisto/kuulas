@@ -35,6 +35,7 @@ from . import (
     native_menu,
     offload,
     updater,
+    whole_file,
     window_key,
 )
 from .bgjobs import jobs_dir
@@ -187,10 +188,8 @@ def _write_records(file: Path, records: list[dict]) -> None:
     rather than half of a new one. A failure to write is swallowed: not
     remembering a project must not stop opening it."""
     try:
-        file.parent.mkdir(parents=True, exist_ok=True)
-        partial = file.with_name(file.name + ".tmp")
-        partial.write_text(json.dumps(records[:MAX_RECENT], indent=1), encoding="utf-8")
-        partial.replace(file)
+        whole_file.write_text(file, json.dumps(records[:MAX_RECENT], indent=1),
+                              make_folder=True)
     except OSError:
         return
 
@@ -246,13 +245,6 @@ def window_title(folder: str | None) -> str:
     name = folder.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
     name = name.removesuffix(".kuulas")
     return t("desktop.title", name=name)
-
-
-def menu_model() -> list[dict[str, Any]]:
-    """pywebview's own menu list: empty. Our menus are drawn on macOS by
-    ``native_menu.install`` (via ``Bridge.set_native_menu``), after pywebview builds the
-    app menu, Edit and View."""
-    return []
 
 
 # -- the server behind a window -------------------------------------
@@ -382,7 +374,12 @@ _MEDIA_TYPES = ("Audio and video (*.wav;*.flac;*.mp3;*.m4a;*.aac;*.ogg;*.opus;*.
                 "*.aiff;*.mp4;*.mov;*.mkv;*.webm)", "All files (*.*)")
 
 
-_NHSX_TYPES = ("Hindenburg session (*.nhsx)", "All files (*.*)")
+def _session_types() -> tuple[str, ...]:
+    """pywebview takes only words and spaces before the brackets: a hyphen there made the
+    Finnish start page's import fail without a word."""
+    return t("desktop.import_session.file_type"), "All files (*.*)"
+
+
 
 
 def load_webview():
@@ -532,11 +529,11 @@ class Bridge:
         return self._dialog(self._webview.FileDialog.OPEN, allow_multiple=True,
                             file_types=_MEDIA_TYPES)
 
-    def pick_nhsx(self) -> str | None:
-        """Native chooser for File > Import Hindenburg session: the one .nhsx file, or
+    def pick_session(self) -> str | None:
+        """Native chooser for File > Import session: the one .nhsx or .sesx file, or
         None when cancelled. It only names a file; the server reads it and finds the
         recordings."""
-        got = self._dialog(self._webview.FileDialog.OPEN, file_types=_NHSX_TYPES)
+        got = self._dialog(self._webview.FileDialog.OPEN, file_types=_session_types())
         return got[0] if got else None
 
     def pick_save(self, name: str = "") -> str | None:
@@ -663,12 +660,12 @@ class Bridge:
         folder = got[0] if got[0].endswith(".kuulas") else got[0] + ".kuulas"
         return self.open_project(folder)
 
-    def import_nhsx_project(self) -> bool:
+    def import_session_project(self) -> bool:
         """Start screen: import a session into a new project, then open it."""
-        from .cli import import_nhsx  # noqa: PLC0415 - reuse the headless import path
+        from .cli import import_session  # noqa: PLC0415 - reuse the headless import
 
         got = self._dialog(self._webview.FileDialog.OPEN,
-                           file_types=(t("desktop.nhsx.file_type"),))
+                           file_types=_session_types())
         if not got:
             return False
         source = Path(got[0])
@@ -682,11 +679,14 @@ class Bridge:
             # Exclusive creation: the native Save dialog must never append to an
             # existing project, even if another process created it meanwhile.
             target.mkdir()
-            import_nhsx(str(source), str(target))
+            left_behind = import_session(str(source), str(target))
         except (KuulasError, OSError, ValueError) as error:
             if self._window is not None:
                 self._window.evaluate_js(f"alert({json.dumps(str(error))})")
             return False
+        if left_behind and self._window is not None:
+            # The new window knows nothing of the import: say it here, before it opens.
+            self._window.evaluate_js(f"alert({json.dumps(chr(10).join(left_behind))})")
         return self._open_in_window(str(target))
 
     def _open_in_window(self, folder: str) -> bool:

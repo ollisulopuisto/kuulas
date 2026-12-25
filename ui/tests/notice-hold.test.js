@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { chipText, copiesToastText, createNoticeHold, toastStaysOpen } from "../notice-hold.js";
+import {
+  chipText,
+  copiesToastText,
+  createNoticeHold,
+  noticeMs,
+  toastStaysOpen,
+} from "../notice-hold.js";
 
 const note = (text, kind = "ok") => ({ text, kind, options: {} });
 
@@ -97,5 +104,26 @@ describe("copiesToastText: Cmd+C with the toast's text selected copies the text"
       copiesToastText({ ...base, selection: { isCollapsed: true, anchorNode: "in" } }),
       false,
     );
+  });
+});
+
+describe("how long a toast stays", () => {
+  test("every kind the page uses can be read before it goes", () => {
+    const used = new Set(["error", "ok"]);
+    for (const name of readdirSync(new URL("..", import.meta.url)).filter((n) =>
+      n.endsWith(".js"),
+    )) {
+      const source = readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
+      for (const [, kind] of source.matchAll(/[nN]otice(?:\?\.)?\([^;]*?"(ok|warn|error|info)"/g))
+        used.add(kind);
+    }
+    assert.ok(used.has("warn"), "the page still warns");
+    for (const kind of used) assert.ok(noticeMs(kind) >= 4000, kind);
+  });
+
+  test("a warning stays as long as an error, and so does a kind without a name", () => {
+    assert.equal(noticeMs("warn"), noticeMs("error"));
+    assert.equal(noticeMs(undefined), noticeMs("error"));
+    assert.ok(noticeMs("ok") < noticeMs("error"));
   });
 });

@@ -83,16 +83,3 @@ def remaining_parts(seconds):
     hours = int(seconds // 3600)
     minutes = int((seconds % 3600) // 60)
     return ("hours_minutes", (hours, minutes))
-
-
-def format_remaining(seconds):
-    """Return a plain English estimate string for ``seconds`` or ``""`` for None."""
-    if seconds is None:
-        return ""
-    if seconds < 60:
-        return "under a minute"
-    if seconds <= 90 * 60:
-        return f"about {round(seconds / 60)} min"
-    hours = int(seconds // 3600)
-    minutes = int((seconds % 3600) // 60)
-    return f"about {hours} h {minutes} min"

@@ -2,7 +2,7 @@
 // a gate is a track property, but it must be possible to unset it per clip or for several).
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { gateUnderClips, underClipsEdit } from "../gate.js";
+import { underClipsEdit } from "../gate.js";
 import { timelineMenuItems, timelineTarget } from "../timeline-menu.js";
 
 const project = {
@@ -18,23 +18,6 @@ const project = {
     { id: "b", gate: [], clips: [{ id: "c3", start: 0, length: 500 }] },
   ],
 };
-
-describe("gateUnderClips", () => {
-  test("a selected clip over a closed stretch", () => {
-    assert.equal(gateUnderClips(project, new Set(["c2"])), true);
-  });
-  test("a selected clip clear of the gate", () => {
-    assert.equal(gateUnderClips(project, new Set(["c1"])), false);
-  });
-  test("a clip on a track without a gate", () => {
-    assert.equal(gateUnderClips(project, new Set(["c3"])), false);
-  });
-  test("nothing selected, or arrays and junk", () => {
-    assert.equal(gateUnderClips(project, new Set()), false);
-    assert.equal(gateUnderClips(project, ["c2"]), true);
-    assert.equal(gateUnderClips(null, null), false);
-  });
-});
 
 describe("the context menus offer it", () => {
   const state = { project, selection: new Set(["c2"]), inPoint: null, outPoint: null };

@@ -104,9 +104,3 @@ export function withLayout(layouts, workspace, patch) {
   const current = layouts[name] ?? DEFAULT_LAYOUTS[name];
   return { ...layouts, [name]: cleanLayout({ ...current, ...patch }, DEFAULT_LAYOUTS[name]) };
 }
-
-/** Back to the defaults for one workspace (the user's other workspaces stay). */
-export const resetLayout = (layouts, workspace) => ({
-  ...layouts,
-  [workspace]: { ...DEFAULT_LAYOUTS[workspace] },
-});

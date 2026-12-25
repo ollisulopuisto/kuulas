@@ -40,7 +40,3 @@ export function bindDialRange(input, isDial) {
   });
   return paint;
 }
-
-export function controlLines(height) {
-  return height < 60 ? 1 : height < 100 ? 2 : 3;
-}

@@ -980,7 +980,8 @@ Importing `.nhsx` (WP13) stores the source session XML in project
 with the corresponding media, track, and clip under each object's
 `extra["nhsx"]["source_xml"]`. This keeps attributes and child elements that
 kuulas does not model for a future exporter. Hindenburg export is not
-implemented yet.
+implemented yet. An Audition session (`.sesx`, WP13b) leaves nothing of its own
+in the project.
 
 ## Portability
 

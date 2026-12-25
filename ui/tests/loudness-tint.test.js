@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { curveRuns, loudnessState } from "../loudness-tint.js";
+import { loudnessState } from "../loudness-tint.js";
 
 describe("loudnessState", () => {
   test("within 2 LUFS of target is ok, boundary inclusive", () => {
@@ -40,85 +40,5 @@ describe("loudnessState", () => {
     assert.equal(loudnessState(-16, undefined), "none");
     assert.equal(loudnessState(-16, NaN), "none");
     assert.equal(loudnessState(-16, Infinity), "none");
-  });
-});
-
-describe("curveRuns", () => {
-  test("empty input gives an empty array", () => {
-    assert.deepEqual(curveRuns([], -16), []);
-  });
-
-  test("a single point is one run with start === end", () => {
-    assert.deepEqual(curveRuns([[42, -18]], -16), [{ start: 42, end: 42, state: "ok" }]);
-  });
-
-  test("a curve that goes ok, notice, warn, ok gives four runs", () => {
-    assert.deepEqual(
-      curveRuns(
-        [
-          [0, -18],
-          [1, -20],
-          [2, -22],
-          [3, -17],
-        ],
-        -16,
-      ),
-      [
-        { start: 0, end: 0, state: "ok" },
-        { start: 1, end: 1, state: "notice" },
-        { start: 2, end: 2, state: "warn" },
-        { start: 3, end: 3, state: "ok" },
-      ],
-    );
-  });
-
-  test("consecutive points with the same state merge into one run", () => {
-    assert.deepEqual(
-      curveRuns(
-        [
-          [0, -18],
-          [1, -17.5],
-          [2, -20],
-          [3, -19],
-        ],
-        -16,
-      ),
-      [
-        { start: 0, end: 1, state: "ok" },
-        { start: 2, end: 3, state: "notice" },
-      ],
-    );
-  });
-
-  test("none points are kept as runs of state none, consecutive ones merged", () => {
-    assert.deepEqual(
-      curveRuns(
-        [
-          [0, -18],
-          [1, null],
-          [2, undefined],
-          [3, -17],
-        ],
-        -16,
-      ),
-      [
-        { start: 0, end: 0, state: "ok" },
-        { start: 1, end: 2, state: "none" },
-        { start: 3, end: 3, state: "ok" },
-      ],
-    );
-  });
-
-  test("a null target makes every point none, merged into one run", () => {
-    assert.deepEqual(
-      curveRuns(
-        [
-          [0, -18],
-          [1, -20],
-        ],
-        null,
-      ),
-      [{ start: 0, end: 1, state: "none" }],
-    );
   });
 });

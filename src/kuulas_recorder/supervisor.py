@@ -324,10 +324,6 @@ class Supervisor:
         """A take left ``recording`` by a killed recorder is repaired at start."""
         _recover(self)
 
-    def serve_forever(self) -> None:
-        self.open()
-        self.wait_for_shutdown()
-
     def wait_for_shutdown(self) -> None:
         self.shutdown_requested.wait()
         self.close()

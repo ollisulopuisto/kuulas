@@ -140,7 +140,7 @@ export function rowForKey(event, platform, count) {
 export const BUTTON_KEYS = [
   { button: "open", combo: "Mod+O" },
   { button: "new", combo: "Mod+N" },
-  { button: "import-nhsx", combo: "Alt+Mod+I" },
+  { button: "import-session", combo: "Alt+Mod+I" },
 ];
 
 const MOD_GLYPH = { Mod: "\u2318", Alt: "\u2325", Shift: "\u21e7", Control: "\u2303" };

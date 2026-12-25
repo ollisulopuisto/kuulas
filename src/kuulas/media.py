@@ -63,7 +63,7 @@ import numpy as np
 import soundfile as sf
 from speechmix.binaries import get_binary_path
 
-from . import caches, levels, onsets, priority
+from . import caches, levels, onsets, priority, whole_file
 from . import db as dbm
 from . import peaks as peak_pyramid
 from .clock import RateError, check_rate, frames_to_flicks
@@ -81,9 +81,6 @@ PEAKS_ALGORITHM = "peaks@1"
 CHUNK_SEC = 10
 #: Maximum audio block held while writing a sparse consolidation.
 CONSOLIDATE_BLOCK = 1 << 20
-#: Decoded chunks kept in memory: 48 x 10 s of stereo float32 at 48 kHz
-#: is about 180 MB, enough for every track of a session around the playhead.
-CACHE_CHUNKS = 48
 #: Source sample formats FLAC holds without loss (libsndfile subtypes).
 PCM_SUBTYPES = {"PCM_16", "PCM_24"}
 #: libsndfile subtypes whose frame count is exact and whose header can be
@@ -556,13 +553,10 @@ class MediaStore:
     def _save_preferences(self) -> None:
         if self.read_only:
             return
-        self.preferences.parent.mkdir(parents=True, exist_ok=True)
-        temp = self.preferences.with_suffix(".tmp")
-        temp.write_text(json.dumps({
+        whole_file.write_text(self.preferences, json.dumps({
             "media_folders": [str(p) for p in self._media_folders],
             "path_rewrites": self._rewrites,
-        }, indent=2), encoding="utf-8")
-        temp.replace(self.preferences)
+        }, indent=2), make_folder=True)
 
     def set_media_folders(self, folders) -> None:
         self._media_folders = [Path(folder).expanduser().resolve() for folder in folders]

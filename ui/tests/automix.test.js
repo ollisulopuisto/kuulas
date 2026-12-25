@@ -4,11 +4,9 @@ import { describe, test } from "node:test";
 import {
   advancedBody,
   automixNotice,
-  automixRequest,
   DEFAULT_AUTOMIX,
   deliverRequest,
   fileNamePreview,
-  formatTimestamp,
   formatWords,
   LUFS_PRESETS,
   migrateForm,
@@ -20,42 +18,6 @@ import { createRegistry } from "../commands.js";
 import { registerExportCommands } from "../export-commands.js";
 
 const t = (key, values = {}) => `${key}${JSON.stringify(values)}`;
-
-describe("automixRequest", () => {
-  test("defaults send only the loudness", () => {
-    assert.deepEqual(automixRequest(DEFAULT_AUTOMIX), { ok: true, body: { target_lufs: -16 } });
-  });
-
-  test("an ad spot brings its duration along", () => {
-    const form = { targetLufs: "-14.5", adBreak: "1", adSpot: "1200", adDuration: "45" };
-    assert.deepEqual(automixRequest(form), {
-      ok: true,
-      body: { target_lufs: -14.5, ad_spot: 1200, ad_duration: 45 },
-    });
-  });
-
-  test("a duration without a spot is ignored", () => {
-    const form = { targetLufs: "-16", adBreak: "", adSpot: "1200", adDuration: "45" };
-    assert.deepEqual(automixRequest(form).body, { target_lufs: -16 });
-  });
-
-  test("bad numbers name the field", () => {
-    assert.deepEqual(automixRequest({ ...DEFAULT_AUTOMIX, targetLufs: "loud" }), {
-      ok: false,
-      field: "targetLufs",
-      key: "ui.automix.bad_target_lufs",
-    });
-    assert.equal(automixRequest({ ...DEFAULT_AUTOMIX, targetLufs: "-90" }).ok, false);
-    assert.equal(
-      automixRequest({ ...DEFAULT_AUTOMIX, adBreak: "1", adSpot: "-3" }).field,
-      "adSpot",
-    );
-    assert.equal(
-      automixRequest({ ...DEFAULT_AUTOMIX, adBreak: "1", adSpot: "10", adDuration: "0" }).field,
-      "adDuration",
-    );
-  });
-});
 
 describe("command words", () => {
   test("split on spaces, quotes keep a word together", () => {
@@ -185,12 +147,6 @@ describe("timestamps", () => {
       assert.equal(parseTimestamp(bad), null, bad);
     }
   });
-
-  test("formatTimestamp reads back", () => {
-    assert.equal(formatTimestamp(1200), "20:00");
-    assert.equal(formatTimestamp(3723), "1:02:03");
-    assert.equal(formatTimestamp(7.5), "0:07.5");
-  });
 });
 
 describe("validateAutomix", () => {
@@ -229,10 +185,6 @@ describe("validateAutomix", () => {
   test("ad fields are not checked while the box is off", () => {
     const result = validateAutomix({ ...DEFAULT_AUTOMIX, adSpot: "junk", adDuration: "junk" });
     assert.equal(result.ok, true);
-  });
-
-  test("automixRequest agrees on the first error", () => {
-    assert.equal(automixRequest({ ...DEFAULT_AUTOMIX, targetLufs: "" }).field, "targetLufs");
   });
 });
 

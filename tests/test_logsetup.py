@@ -49,12 +49,6 @@ def test_unknown_values_fall_through(bad):
     assert logsetup.resolve({"KUULAS_LOG_LEVEL": bad}, bad) == "INFO"
 
 
-def test_source_names_where_the_level_came_from():
-    assert logsetup.source({"KUULAS_LOG_LEVEL": "DEBUG"}, "INFO") == "env"
-    assert logsetup.source({}, "INFO") == "setting"
-    assert logsetup.source({}, None) == "default"
-
-
 def test_setting_round_trip(settings):
     assert logsetup.level_setting() is None
     logsetup.save_level_setting("DEBUG")

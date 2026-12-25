@@ -407,9 +407,6 @@ class Profiler:
     def set_facts(self, provider: Callable[[], list[tuple[str, str]]] | None) -> None:
         self._facts = provider
 
-    def set_reveal(self, reveal: Callable[[Path], Any] | None) -> None:
-        self._reveal = reveal
-
     # -- control --
 
     def start(self, seconds: object, interval: float = INTERVAL_S) -> None:

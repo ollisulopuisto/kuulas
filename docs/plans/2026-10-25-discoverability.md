@@ -94,7 +94,7 @@ teaching moment for a keyboard tool is "you just did that with the mouse; the ke
   commands") once per session, then label + mute/fade state only.
 - Transport: play, record, loop, speed slider; the speed slider tip names fast/slow/shuttle keys.
 - Effort: M (model done; wiring + ~40 buttons). Files: `ui/tip-model.js`, `ui/tip.js` (new DOM),
-  `ui/index.html`, `ui/transport.js`, `ui/tracks.js`, `ui/clip-label.js`, `ui/style.css`,
+  `ui/index.html`, `ui/transport.js`, `ui/tracks.js`, `ui/style.css`,
   `ui/tests/tip-wiring.test.js` (new).
 - Clutter: none until hover; respects motion setting.
 - Deps: none. Unblocks 4 (strip buttons reuse the tip).

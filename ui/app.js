@@ -117,6 +117,8 @@ import {
   pickerPlacement,
 } from "./import-drop.js";
 import { createImportPanel, panelModel } from "./import-panel.js";
+import { importedMarks, importResult } from "./import-session.js";
+import { createImportSessionDialog } from "./import-session-dialog.js";
 import { dragHasFiles, nativeBridge, summariseImport } from "./importing.js";
 import { createInspector, processedEdit } from "./inspector.js";
 import { formatCombo } from "./keymap-config.js";
@@ -155,9 +157,7 @@ import { MUSIC_UNDER_KEY, normaliseMusicUnder } from "./music-level-model.js";
 import { createMusicReportDialog } from "./music-report-dialog.js";
 import { reportQuery } from "./music-report-model.js";
 import { createNameDialog } from "./name-dialog.js";
-import { createNhsxDialog } from "./nhsx-dialog.js";
-import { nhsxMarkPatch, nhsxResult } from "./nhsx-import.js";
-import { chipText, createNoticeHold, toastStaysOpen } from "./notice-hold.js";
+import { chipText, createNoticeHold, noticeMs, toastStaysOpen } from "./notice-hold.js";
 import { createOrukeetDialog } from "./orukeet-dialog.js";
 import { createOverview } from "./overview.js";
 import { panelStyle, shareOf } from "./panel-sizes.js";
@@ -314,7 +314,6 @@ let toolbarRail; // the toolbar rail (WP86); declared here because the keymap re
 const WAVEFORM_GAIN = { min: 1 / 8, max: 32, snap: 0.04 };
 const LANE_STEP = 8;
 const SETTLE_MS = 160;
-const NOTICE_MS = { error: 9000, ok: 4000 };
 const GAIN_DIGITS = (value) => (Number.isInteger(value) ? 0 : 1);
 
 // -- text -------------------------------------------------------------------
@@ -428,7 +427,7 @@ function showNotice(text, kind = "error", options = {}) {
     }
     notice.hidden = true;
   };
-  noticeTimer = setTimeout(expire, NOTICE_MS[kind]);
+  noticeTimer = setTimeout(expire, noticeMs(kind));
 }
 const NOTICE_RECHECK_MS = 1500;
 $("notice-action").addEventListener("click", () => noticeAction?.run());
@@ -1896,7 +1895,7 @@ const keyboard = setupKeyboard({
       }),
     now: () => performance.now(),
     chooseMedia: () => chooseMedia(),
-    importNhsx: () => void importNhsx(),
+    importSession: () => void importSession(),
     // The transcript's X: cut the words' stretch on every track.
     cutWords: (indices) => {
       const scope = resolveScope(getState());
@@ -3822,30 +3821,37 @@ function openExportDialog(what) {
   void exportDialog.open(what).catch(showError);
 }
 
-// File > Import Hindenburg session…: the desktop window's native dialog names the file; a plain
-// browser asks for its path. The server imports it (command import_nhsx) in one undo step.
-let nhsxDialog = null;
-async function importNhsx() {
+// File > Import session…: the desktop window's native dialog names the file; a plain browser asks
+// for its path. The server imports it (command import_session) in one undo step.
+let importSessionDialog = null;
+async function importSession() {
   const bridge = globalThis.pywebview?.api;
-  if (typeof bridge?.pick_nhsx !== "function") {
-    nhsxDialog ??= createNhsxDialog({ t, onPath: (path) => void runNhsxImport(path) });
-    nhsxDialog.open();
+  if (typeof bridge?.pick_session !== "function") {
+    importSessionDialog ??= createImportSessionDialog({
+      t,
+      onPath: (path) => void runSessionImport(path),
+    });
+    importSessionDialog.open();
     return;
   }
   try {
-    const path = await bridge.pick_nhsx();
-    if (path) await runNhsxImport(path);
+    const path = await bridge.pick_session();
+    if (path) await runSessionImport(path);
   } catch (error) {
     showError(error);
   }
 }
-async function runNhsxImport(path) {
+async function runSessionImport(path) {
   try {
-    const response = await api.command("import_nhsx", { path });
+    const response = await api.command("import_session", { path });
     apply(response);
-    setState(nhsxMarkPatch(response.nhsx_marks));
-    const result = nhsxResult(summariseImport(response.report), response.nhsx_markers);
-    showNotice(t(result.key, result.values), result.kind, { undo: result.kind !== "error" });
+    setState(importedMarks(response.import_marks));
+    const { key, values, kind, notes } = importResult(response);
+    // What did not come along stays until it is closed: it names files to look for.
+    showNotice([t(key, values), ...notes].join(" "), kind, {
+      undo: kind !== "error",
+      sticky: notes.length > 0,
+    });
   } catch (error) {
     showError(error);
   }

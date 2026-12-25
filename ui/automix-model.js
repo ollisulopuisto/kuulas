@@ -63,18 +63,6 @@ export function parseTimestamp(text) {
   return numbers.reduce((total, n) => total * 60 + n, 0);
 }
 
-/** Seconds as m:ss or h:mm:ss (a fraction is kept: 0:07.5). */
-export function formatTimestamp(seconds) {
-  const whole = Math.floor(seconds);
-  const fraction = seconds - whole;
-  const pad = (n) => String(n).padStart(2, "0");
-  const h = Math.floor(whole / 3600);
-  const m = Math.floor((whole % 3600) / 60);
-  const tail = fraction > 0 ? String(Math.round(fraction * 100) / 100).slice(1) : "";
-  const rest = pad(whole % 60) + tail;
-  return h > 0 ? `${h}:${pad(m)}:${rest}` : `${m}:${rest}`;
-}
-
 /**
  * The whole form checked at once (for inline messages): { ok, errors: { field: messageKey },
  * body }. The ad fields only count while the ad break box is on; the length is optional.
@@ -102,17 +90,6 @@ export function validateAutomix(form) {
     }
   }
   return { ok: Object.keys(errors).length === 0, errors, body };
-}
-
-/**
- * The request body for POST /api/automix from the form's texts, or { ok: false, field, key }
- * naming the first field to mark and the message key.
- */
-export function automixRequest(form) {
-  const { ok, errors, body } = validateAutomix(form);
-  if (ok) return { ok, body };
-  const [field] = Object.keys(errors);
-  return { ok: false, field, key: errors[field] };
 }
 
 /** A remembered form (any older shape, or null) as a full form. */

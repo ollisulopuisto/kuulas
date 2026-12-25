@@ -1,8 +1,6 @@
 """Names for takes.
 
-``take_name`` numbers a new take after the takes already in use,
-``file_stem`` builds a file stem from a take and a track name,
-``timestamp_stem`` stamps a stem with a datetime, and
+``take_name`` numbers a new take after the takes already in use, and
 ``unique_file_names`` makes stems unique as file names. Errors are plain
 ``ValueError``; there is no user-facing text.
 """
@@ -12,7 +10,6 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
-from kuulas.safe_filename import safe_filename
 from kuulas.unique_name import unique_name
 
 _TAKE = re.compile(r"take\s+(\d+)", re.IGNORECASE)
@@ -39,26 +36,6 @@ def take_name(existing: list[str], when: datetime) -> str:  # noqa: ARG001 - the
         if match:
             highest = max(highest, int(match.group(1)))
     return f"Take {highest + 1}"
-
-
-def file_stem(take: str, track_name: str) -> str:
-    """Return the file stem ``"<take> <track>"``, made safe (max 80 chars).
-
-    An empty track name leaves just the take.
-    """
-    _require_string(take, "take")
-    _require_string(track_name, "track name")
-    if not track_name:
-        return take
-    return safe_filename(f"{take} {track_name}", max_len=80)
-
-
-def timestamp_stem(when: datetime) -> str:
-    """Return ``"YYYY-MM-DD HHMMSS"`` from ``when``'s own fields, 24-hour."""
-    return (
-        f"{when.year:04d}-{when.month:02d}-{when.day:02d} "
-        f"{when.hour:02d}{when.minute:02d}{when.second:02d}"
-    )
 
 
 def unique_file_names(stems: list[str], existing_files: list[str]) -> list[str]:

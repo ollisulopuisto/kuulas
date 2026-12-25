@@ -17,17 +17,6 @@ export function syncIndex(clips) {
   return new Map((clips ?? []).map((row) => [row.clip_id, row]));
 }
 
-/**
- * What a clip wears, or null when it is in sync: `{ kind: "free" | "drift", offset }` with the offset in
- * frames. A free clip with no offset still wears the grey icon; a drifting one always has an offset.
- */
-export function badgeFor(row) {
-  if (!row) return null;
-  if (row.state === "free") return { kind: "free", offset: row.offset };
-  if (row.state === "drift") return { kind: "drift", offset: row.offset };
-  return null;
-}
-
 /** The compact timeline mark for a drift/free row, or null when hidden or in sync. */
 export function syncMark(row, show) {
   if (!show || !row) return null;

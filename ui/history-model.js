@@ -346,9 +346,6 @@ export function moveRow(rows, selected, direction) {
   return picks[Math.min(picks.length - 1, Math.max(0, at + direction))].id;
 }
 
-/** The steps Redo would walk, newest first. */
-export const redoSteps = (nodes) => nodes.filter((node) => node.side === "redo");
-
 /**
  * Add a page to the list. A step in both is taken from the page (its place relative to
  * the head may have changed). Newest first, each step once; ids sort by time (UUIDv7),
@@ -375,15 +372,6 @@ export function selectionAfterLoad(selected, nodes, head) {
   const current = currentStep(nodes, head);
   if (current) return current;
   return steps[0]?.id ?? null;
-}
-
-/** The next step in `direction` (1 older, -1 newer) skipping markers; stays at the ends. */
-export function moveSelection(nodes, selected, direction) {
-  const steps = nodes.filter(isStep);
-  if (steps.length === 0) return null;
-  const at = steps.findIndex((node) => node.id === selected);
-  if (at < 0) return steps[0].id;
-  return steps[Math.min(steps.length - 1, Math.max(0, at + direction))].id;
 }
 
 /** Restore applies to the History panel's pick, unless the pick already is the current state. */

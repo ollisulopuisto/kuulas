@@ -7,7 +7,6 @@ import {
   DEFAULT_LAYOUTS,
   DEFAULT_WORKSPACE,
   readLayouts,
-  resetLayout,
   WORKSPACE_COMMANDS,
   WORKSPACE_ICONS,
   WORKSPACES,
@@ -87,13 +86,5 @@ describe("the remembered layouts", () => {
     assert.equal(layouts.edit.dockHeight, 0.5);
     assert.equal(layouts.edit.sidebarWidth, 0.3);
     assert.equal(layouts.material.sidebarShown, true, "the other workspaces start fresh");
-  });
-
-  test("reset puts one workspace back, the others stay", () => {
-    let layouts = withLayout(readLayouts(null), "edit", { dockHeight: 0.6 });
-    layouts = withLayout(layouts, "sound", { dockShown: true });
-    layouts = resetLayout(layouts, "edit");
-    assert.deepEqual(layouts.edit, { ...DEFAULT_LAYOUTS.edit });
-    assert.equal(layouts.sound.dockShown, true);
   });
 });

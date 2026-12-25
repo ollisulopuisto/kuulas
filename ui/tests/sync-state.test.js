@@ -5,13 +5,11 @@ import { resolveKeymap } from "../keymap-config.js";
 import { DEFAULT_KEYMAP } from "../keymap-default.js";
 import { createKeymap } from "../keys.js";
 import {
-  badgeFor,
   driftInRange,
   driftingAmong,
   driftRows,
   formatOffset,
   stepDrift,
-  syncIndex,
   syncMark,
   syncPointAt,
 } from "../sync-state.js";
@@ -64,21 +62,6 @@ describe("formatOffset", () => {
       formatOffset(-57600, RATE, (n) => String(n).replace(".", ",")),
       "-1,2 s",
     );
-  });
-});
-
-describe("what a clip wears", () => {
-  const index = syncIndex([row("a", 0, 14400), row("b", 5, 4800, "free"), row("c", 9, 0, "free")]);
-  test("drift: a red badge with the offset", () => {
-    assert.deepEqual(badgeFor(index.get("a")), { kind: "drift", offset: 14400 });
-  });
-  test("free: the grey icon with its offset, also when it is zero", () => {
-    assert.deepEqual(badgeFor(index.get("b")), { kind: "free", offset: 4800 });
-    assert.deepEqual(badgeFor(index.get("c")), { kind: "free", offset: 0 });
-  });
-  test("in sync: nothing", () => {
-    assert.equal(badgeFor(index.get("nobody")), null);
-    assert.equal(badgeFor(undefined), null);
   });
 });
 

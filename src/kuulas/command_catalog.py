@@ -175,6 +175,12 @@ SESSION: dict[str, tuple[str, bool, list[dict]]] = {
     "import_nhsx": (
         "Import a Hindenburg session (.nhsx) into the project.", True,
         [_arg("path", "str", required=True)]),
+    "import_sesx": (
+        "Import an Adobe Audition session (.sesx) into the project.", True,
+        [_arg("path", "str", required=True)]),
+    "import_session": (
+        "Import another editor's session: Hindenburg (.nhsx) or Adobe Audition (.sesx).",
+        True, [_arg("path", "str", required=True)]),
     "rebuild_media": (
         "Rebuild a media file's derived data (peaks and the like).", False, [
             _arg("media", "str", required=True, note="also accepted as id"),

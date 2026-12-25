@@ -7,14 +7,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_KEYMAP } from "../keymap-default.js";
 import { CHECKED, MENU } from "../menu-model.js";
-import {
-  opensSidebar,
-  SIDEBAR_KEY,
-  sidebarAfter,
-  sidebarPref,
-  sidebarShown,
-  toggleSidebar,
-} from "../sidebar-model.js";
+import { opensSidebar, sidebarShown, toggleSidebar } from "../sidebar-model.js";
 
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
@@ -24,11 +17,6 @@ describe("sidebar state", () => {
     assert.equal(sidebarShown("shown"), true);
     assert.equal(sidebarShown("junk"), true);
     assert.equal(sidebarShown("hidden"), false);
-  });
-
-  test("the remembered value round-trips", () => {
-    for (const shown of [true, false]) assert.equal(sidebarShown(sidebarPref(shown)), shown);
-    assert.equal(SIDEBAR_KEY, "sidebar");
   });
 
   test("toggle flips", () => {
@@ -56,13 +44,6 @@ describe("which commands need the sidebar", () => {
   test("others, including the toggle itself, do not", () => {
     for (const id of ["view.toggle_sidebar", "transport.play", "view.fit", "edit.split"])
       assert.equal(opensSidebar(id), false, id);
-  });
-
-  test("a command that needs it shows a hidden sidebar; others leave it", () => {
-    assert.equal(sidebarAfter(false, "help.open"), true);
-    assert.equal(sidebarAfter(false, "transport.play"), false);
-    assert.equal(sidebarAfter(true, "transport.play"), true);
-    assert.equal(sidebarAfter(true, "help.open"), true);
   });
 });
 

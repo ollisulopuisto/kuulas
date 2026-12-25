@@ -10,40 +10,6 @@ from kuulas.media import MediaStore
 from kuulas.model import Clip, Project, Track
 
 
-def test_clicks_at_known_samples_in_noise_are_found_within_1ms():
-    rate = 48000
-    np.random.seed(42)
-    n_samples = rate * 2
-    # Background noise at -40 dB
-    noise = (np.random.randn(n_samples) * (10 ** (-40 / 20))).astype(np.float32)
-
-    click_samples = [24000, 72000]
-    for cs in click_samples:
-        noise[cs] = 0.5  # Click at -6 dB
-
-    result_flicks = onsets.detect(noise, rate)
-    assert len(result_flicks) == len(click_samples)
-
-    result_samples = [clock.flicks_to_frames(f, rate) for f in result_flicks]
-    for expected, found in zip(click_samples, result_samples, strict=True):
-        diff_samples = abs(expected - found)
-        diff_ms = diff_samples / rate * 1000
-        assert diff_ms < 1.0
-
-
-def test_steady_tone_yields_one_onset_at_its_start():
-    rate = 48000
-    t = np.arange(rate) / rate
-    tone = (0.5 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
-
-    result_flicks = onsets.detect(tone, rate)
-    assert len(result_flicks) == 1
-
-    first_sample = clock.flicks_to_frames(result_flicks[0], rate)
-    # The start of the tone is at bin 0 (first ms, within 48 samples)
-    assert first_sample < 48
-
-
 def test_timeline_onsets_skips_muted_or_trimmed_parts():
     rate = 48000
     # Media has onsets at 0.5s, 1.0s, 1.5s, 2.0s
@@ -129,39 +95,6 @@ def test_cache_key_parameters_and_algorithm():
     assert len(key) == 64
 
 
-def test_detect_stereo_audio():
-    rate = 48000
-    t = np.arange(rate) / rate
-    tone = (0.5 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
-    stereo = np.stack([tone, tone], axis=0)
-    result = onsets.detect(stereo, rate)
-    assert len(result) == 1
-
-
-def test_detect_empty_or_silence():
-    assert len(onsets.detect(np.array([], dtype=np.float32), 48000)) == 0
-    # Short audio under 1 ms
-    assert len(onsets.detect(np.ones(10, dtype=np.float32), 48000)) == 0
-    # Short audio between 1 ms and 20 ms (was crashing with ValueError on reshape)
-    assert len(onsets.detect(np.ones(500, dtype=np.float32), 48000)) == 0
-
-
-def test_non_max_suppression_keeps_strongest_within_50ms():
-    rate = 48000
-    audio = np.zeros(rate, dtype=np.float32)
-    # Click 1 at 0.500s with peak 0.4
-    c1 = 24000
-    audio[c1] = 0.4
-    # Click 2 at 0.520s (20 ms later) with peak 0.9 (stronger)
-    c2 = 24000 + int(rate * 0.020)
-    audio[c2] = 0.9
-
-    result_flicks = onsets.detect(audio, rate)
-    assert len(result_flicks) == 1
-    found_sample = clock.flicks_to_frames(result_flicks[0], rate)
-    assert abs(found_sample - c2) < 48  # c2 was stronger and kept
-
-
 def test_onsets_for_media_unkeyable_fails_closed(tmp_path, monkeypatch):
     store = MediaStore(tmp_path / "pkg" / "media", rate=48000)
     wav_path = tmp_path / "audio.wav"
@@ -174,44 +107,3 @@ def test_onsets_for_media_unkeyable_fails_closed(tmp_path, monkeypatch):
     monkeypatch.setattr(onsets, "cache_key", bad_key)
     # Fail closed: returns None rather than recomputing without cache
     assert store.onsets(m.id) is None
-
-
-def test_chunked_reading_matches_full_detect_and_limits_single_read(tmp_path):
-    rate = 48000
-    store = MediaStore(tmp_path / "pkg" / "media", rate=rate)
-    # Generate a 3-minute file (3 * 60 * rate samples) with clicks and noise
-    n_samples = 3 * 60 * rate
-    np.random.seed(123)
-    audio = (np.random.randn(n_samples) * 0.001).astype(np.float32)
-    # Add clicks across the file (at 10s, 65s, 120s, 175s)
-    click_frames = [10 * rate + 100, 65 * rate + 200, 120 * rate + 300, 175 * rate + 400]
-    for cf in click_frames:
-        audio[cf] = 0.8
-
-    wav_path = tmp_path / "three_min.wav"
-    sf.write(str(wav_path), audio, rate)
-    m = store.import_file(str(wav_path))
-
-    # Spy on store.read to check read chunk sizes
-    real_read = store.read
-    read_lengths: list[int] = []
-
-    def spy_read(media_id: str, start: int, length: int) -> np.ndarray:
-        read_lengths.append(length)
-        return real_read(media_id, start, length)
-
-    store.read = spy_read
-
-    # 4(a) on a generated 3-minute file onsets_for_media equals detect on same audio
-    direct_onsets = onsets.detect(audio, rate)
-    media_onsets = onsets.onsets_for_media(store, m.id)
-    assert media_onsets is not None
-    assert np.array_equal(media_onsets, direct_onsets)
-
-    # 4(b) a spy on store.read shows no single read longer than 60 s of frames
-    max_allowed = 60 * rate
-    assert read_lengths, "Expected store.read to be called"
-    msg = f"Reads exceeded 60s: {max(read_lengths)} > {max_allowed}"
-    assert all(length <= max_allowed for length in read_lengths), msg
-
-
