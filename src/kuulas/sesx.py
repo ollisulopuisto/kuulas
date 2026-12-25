@@ -35,6 +35,10 @@ MAX_SECONDS = 7 * 24 * 3600
 #: How many times a looped clip may repeat its recording.
 MAX_LOOPS = 2000
 FLOOR_DB = -120.0
+#: Audition's own controls end far below this; a level above it is damage, not a wish.
+CEILING_DB = 60.0
+#: Audition stretches between about a tenth and ten times.
+_STRETCH = (0.01, 100.0)
 #: How far a straight line in dB may stray from Audition's own line, in dB.
 _CURVE_DB = 0.05
 #: Volume points at or under this are silence: following the curve further says nothing.
@@ -209,7 +213,7 @@ class _Reader:
     def track(self, elem) -> Track:
         mixer = elem.find("trackAudioParameters")
         parts = _parts_by_id(mixer)
-        gain, automation = _volume(parts.get("trackFader"))
+        gain, automation = _volume(parts.get("trackFader"), self.last)
         clips = []
         for one in elem.findall("audioClip"):
             clip = self.clip(one)
@@ -230,7 +234,7 @@ class _Reader:
                 or not 0 <= start < end <= self.last or not 0 <= source <= self.last):
             return None
         parts = _parts_by_id(elem)
-        gain, envelope = _volume(parts.get("clipGain"))
+        gain, envelope = _volume(parts.get("clipGain"), self.last)
         fade_in, fade_out = elem.find("fadeIn"), elem.find("fadeOut")
         clip = Clip(
             id=elem.get("id", ""), file=elem.get("fileID", ""),
@@ -251,6 +255,8 @@ class _Reader:
         pitch = _number(stretch.get("pitchAdjustment")) if stretch is not None else None
         if ratio is None or ratio <= 0:
             ratio = 1.0
+        if not _STRETCH[0] <= ratio <= _STRETCH[1]:
+            return None
         if ratio != 1 or pitch:
             self.stretched += 1
         if ratio == 1:
@@ -293,15 +299,16 @@ def _pan(part) -> float:
     return max(-1.0, min(1.0, _value(part, "0", 0) / 100))
 
 
-def _volume(part) -> tuple[float, tuple[tuple[int, float], ...]]:
-    """A fader's steady gain in dB and its points; points replace the fader's place."""
+def _volume(part, last: float) -> tuple[float, tuple[tuple[int, float], ...]]:
+    """A fader's steady gain in dB and its points; points replace the fader's place.
+    A point past ``last`` frames is damage."""
     fader, steady = _value(part, "0", 1), _value(part, "1", 1)
     keys = {}
     if part is not None:
         for key in part.iterfind("parameter[@index='0']/parameterKeyframes"
                                  "/parameterKeyframe"):
             at, value = _number(key.get("sampleOffset")), _number(key.get("value"))
-            if at is not None and value is not None:
+            if at is not None and value is not None and abs(at) <= last:
                 keys[round(at)] = max(0.0, min(1.0, value))
     if len(set(keys.values())) > 1:
         return _db(steady), _curve(sorted(keys.items()))
@@ -311,7 +318,9 @@ def _volume(part) -> tuple[float, tuple[tuple[int, float], ...]]:
 
 
 def _db(gain: float) -> float:
-    return max(FLOOR_DB, 20 * math.log10(gain)) if gain > 0 else FLOOR_DB
+    if gain <= 0:
+        return FLOOR_DB
+    return min(CEILING_DB, max(FLOOR_DB, 20 * math.log10(gain)))
 
 
 def _add(a: float, b: float) -> float:

@@ -1707,7 +1707,7 @@
   "ui.transcript.backend.unknown": "lähde tuntematon",
   "ui.transcript.tool.whisper": "Whisper",
   "ui.transcript.tool.orukeet": "Orukeet",
-  "ui.transcript.tool.nhsx": "Tuotu NHSX-istunnosta",
+  "ui.transcript.tool.nhsx": "Tuotu Hindenburg-sessiosta",
   "ui.transcript.tool.unknown": "Tuotu tai vanha litteraatti",
   "ui.transcript.model_unknown": "malli tuntematon",
   "ui.transcript.language_unknown": "kieli tuntematon",

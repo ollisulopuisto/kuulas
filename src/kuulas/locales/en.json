@@ -1711,7 +1711,7 @@
   "ui.transcript.backend.unknown": "source unknown",
   "ui.transcript.tool.whisper": "Whisper",
   "ui.transcript.tool.orukeet": "Orukeet",
-  "ui.transcript.tool.nhsx": "Imported from NHSX",
+  "ui.transcript.tool.nhsx": "Imported from a Hindenburg session",
   "ui.transcript.tool.unknown": "Imported or older transcript",
   "ui.transcript.model_unknown": "model unknown",
   "ui.transcript.language_unknown": "language unknown",

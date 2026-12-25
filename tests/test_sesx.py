@@ -449,3 +449,25 @@ def test_a_clip_inside_its_recording_is_one_clip_looped_or_not():
 def test_a_loop_of_almost_nothing_is_not_repeated_without_end():
     click = piece(0, 10_000_000, source=0, looped=True)
     assert len(sesx.unroll(click, 1)) == sesx.MAX_LOOPS
+
+
+@pytest.mark.parametrize("gain", [1e6, 1e200])
+def test_a_level_nobody_could_set_is_held_down(tmp_path, gain):
+    parts = fader("clipGain", gain, gain)
+    got = read(tmp_path, document(track("A", clip(0, 0, 100, parts=parts))))
+    assert got.tracks[0].clips[0].gain_db == sesx.CEILING_DB
+
+
+@pytest.mark.parametrize("ratio", ["1e-320", "1e-9", "1e300"])
+def test_a_stretch_nobody_could_make_is_a_damaged_clip(tmp_path, ratio):
+    stretch = f'<clipStretch stretchRatio="{ratio}" pitchAdjustment="0"/>'
+    got = read(tmp_path, document(track("A", clip(0, 0, 100, stretch=stretch))))
+    assert got.tracks[0].clips == ()
+    assert got.unread == 1
+
+
+def test_a_volume_point_beyond_any_recording_is_left_out(tmp_path):
+    parts = fader("clipGain", 1, 1, [(1e300, 0.1), (5, 0.9), (50, 0.65)])
+    got = read(tmp_path, document(track("A", clip(0, 0, 100, parts=parts))))
+    points = got.tracks[0].clips[0].envelope
+    assert (points[0][0], points[-1][0]) == (5, 50)
