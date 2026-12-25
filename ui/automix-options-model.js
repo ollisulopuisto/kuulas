@@ -232,6 +232,22 @@ export function requestOptions(specs, form, status) {
   return validateOptions(specs, form).options;
 }
 
+/**
+ * The options of a run started without the dialog (Preview mix), from the settings answer
+ * (/api/settings/automixer): what the dialog would send if it were opened and accepted as it is.
+ */
+export function runOptions(answer) {
+  const specs = answer?.option_specs ?? [];
+  const capabilities = answer?.capabilities ?? {};
+  const done = answer?.done_in_kuulas ?? {};
+  const saved = answer?.resolved?.options ?? answer?.settings?.options ?? {};
+  const cap = balanceValue(balanceChoice(answer?.balance_cap ?? 6));
+  const filled = prefillOptions(specs, done, { ...saved, balance_speakers_max_db: cap });
+  const form = optionsToForm(specs, filled.options);
+  if (KEEP_KEY in form) form[KEEP_KEY] = keepFromOptions(saved, capabilities);
+  return requestOptions(specs, form, doneStatus(specs, done, form, filled.offered, capabilities));
+}
+
 /** The names of the changed items for a collapsed group's header; open groups show none
  * (the controls are right there). Cut to `max` characters with an ellipsis. */
 export function summaryText(items, collapsed, max) {

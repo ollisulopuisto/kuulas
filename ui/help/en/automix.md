@@ -2,7 +2,7 @@
 id: automix
 title: Mixing with the automixer
 applies-to: []
-commands: [export.automix, transport.render_listen]
+commands: [export.automix, transport.preview_mix, transport.render_listen, nav.home]
 related: [track, timeline]
 ---
 The automixer mixes the finished edit for you: speech levelled and polished, music ducked under it, the whole thing at a target loudness. Kuulas hands it the edit as separate tracks, so you do not export or move any files yourself.
@@ -20,7 +20,11 @@ Tracks that are muted, or not soloed while another is, are left out, as in any e
 
 **A finished file with chapters.** Under Output, "Finished file" also makes an MP3, M4A or FLAC beside the WAV. The chapters from the Markers tab are written into the file, so a podcast app can show them. The automixer then opens the file again and checks that it plays to the end, has the right length and sound in it, and holds every chapter. The message says "Made and checked", or what was wrong; an unchecked file is not kept, and the WAV is there either way. Every chapter needs a name. The choice is shown when the installed automixer can do this.
 
-**A quick preview of a range.** A whole automix takes about as long as the edit is long. To hear a change sooner, set In and Out around a stretch and tick "Only the In/Out range (a quick preview)": only that range is mixed, in a few minutes for a couple of minutes of edit. The file is named like a whole mix plus "preview" and the range, and never replaces a whole mix. Levels, speaker balance, the music bed's level and the mastering are measured on the excerpt alone, so the preview is an approximation for listening, not the final mix.
+**Preview the mix.** To hear how a stretch will sound, press {key:transport.preview_mix} (also Playback > Preview the mix). It takes the range between In and Out, else the selected clips' range, else half a minute from the playhead, always with every track. The stretch goes through the automixer with the settings of your last Export mix, and then plays in its place, over and over. {key:transport.preview_mix} again plays the edit, and once more the mix; so do Edit and Mix in the bar at the bottom of the timeline. {key:nav.home} closes the bar.
+
+You can go on editing while the bar is open. A change inside the stretch takes you back to the edit, and the bar offers Mix again; a change elsewhere does not matter. Playing somewhere else always plays the edit. No file is saved beside the project and no undo step is made: the preview goes away when you close the project. The levels, speaker balance and music level are measured from the stretch alone, so in the whole mix they can come out a little different.
+
+**A range as a file.** To keep the mix of one stretch as a file, set In and Out around it and tick "Only the selection (a quick preview)": only that range is mixed, in a few minutes for a couple of minutes of edit. The file is named like a whole mix plus "preview" and the range, and never replaces a whole mix. Levels, speaker balance, the music bed's level and the mastering are measured on the excerpt alone, so the preview is an approximation for listening, not the final mix.
 
 **Play the mix.** When a mix is done, the message has Play the mix. The same button is last in the Sound workspace's toolbar (also Playback > Listen to the rendered mix). It plays the file in place of the tracks, at its place on the timeline (a range preview where the range is), so Play, seek, loop and fast listening work as usual and you hear everything the automixer did. A band over the lanes says what is playing; Back to the edit in the band, or To the edit in the toolbar, returns. Mute, solo and gain are dimmed meanwhile: they do not change the file. The file is mastered (about -16 LUFS), so it sounds louder than the edit; levels are not matched.
 

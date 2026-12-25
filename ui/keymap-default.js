@@ -277,6 +277,13 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.transport.render_listen",
   },
   {
+    // The marked stretch (or half a minute) through the automixer, heard in place; again: the edit.
+    id: "transport.preview_mix",
+    keys: { mac: "E", other: "E" },
+    context: "global",
+    labelKey: "cmd.transport.preview_mix",
+  },
+  {
     id: "transport.shuttle_back",
     keys: { mac: "J", other: "J" },
     context: "global",

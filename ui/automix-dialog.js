@@ -51,7 +51,8 @@ const PLUGIN_FIELDS = {
   music_plugins: "ui.automix.plugin_placeholder_music",
 };
 
-function loadForm(storage = globalThis.localStorage) {
+/** The fields as they were at the last run, or the defaults. */
+export function loadForm(storage = globalThis.localStorage) {
   try {
     return migrateForm(JSON.parse(storage.getItem(KEY) ?? "null"));
   } catch {

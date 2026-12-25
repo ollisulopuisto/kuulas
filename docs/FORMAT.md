@@ -889,6 +889,11 @@ whose key cannot be computed is not used (fail closed), and every recompute is
 logged. `caches/` is excluded from archives and backups and may be deleted
 at any time.
 
+`caches/mix-preview/` is the exception to the naming: it holds the one stretch last
+previewed through the automixer (`mix_preview.py`) with its log, under the name an
+exported range would have. What it matches is remembered only while the project is open;
+closing the project empties the folder, and the next preview clears what a crash left.
+
 ## Compatibility and migrations
 
 - **Reader rules:**

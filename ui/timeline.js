@@ -88,7 +88,7 @@ import {
 } from "./lanes.js";
 import { leftOffFlag } from "./left-off.js";
 import { liveWaveformColumns } from "./live-take.js";
-import { activeLoop } from "./loop-range.js";
+import { loopBand } from "./loop-range.js";
 import {
   draggedMarkerStart,
   flagLayout,
@@ -1898,9 +1898,10 @@ export function createTimeline({
     overlay.stroke();
   }
 
-  // The loop range (WP50): an accent band over the ruler while the loop is on.
+  // The loop range (WP50): an accent band over the ruler while the loop is on, or while a stretch
+  // is previewed through the automixer.
   function drawLoop(state) {
-    const loop = activeLoop(state);
+    const loop = loopBand(state);
     if (!loop) return;
     const x1 = frameToX(loop[0], state.scroll, state.zoom);
     const x2 = frameToX(loop[1], state.scroll, state.zoom);

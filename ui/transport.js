@@ -27,8 +27,12 @@ export function createTransport({ post, getState, setState, onError, freeze, set
   // The newest seek asked for. Quick Alt+arrow presses send many seeks; their answers can
   // arrive out of order, and an older answer must not pull the playhead back.
   let seekSeq = 0;
+  // The loop the engine was last told to play, as text; what a change is compared with.
+  let sentLoop = "null";
+  const loopAt = (at) => JSON.stringify(activeLoop(getState(), at));
 
   async function run(action, at = null, until = null, skip = null, options = null, mine = null) {
+    if (action === "play") sentLoop = JSON.stringify(options?.loop ?? null);
     try {
       const status = await (options
         ? post(action, at, until, skip, options)
@@ -53,9 +57,9 @@ export function createTransport({ post, getState, setState, onError, freeze, set
     if (getState().clipboardPlaying) setState({ clipboardPlaying: null });
     return run("stop");
   };
-  const playOptions = () => {
+  const playOptions = (at = getState().playhead) => {
     const state = getState();
-    const loop = activeLoop(state);
+    const loop = activeLoop(state, at);
     const speed = state.fast ? effective(state.fast) : 1;
     if (!loop && speed === 1) return null;
     return { ...(loop ? { loop } : {}), ...(speed === 1 ? {} : { speed, preserve_pitch: true }) };
@@ -68,7 +72,7 @@ export function createTransport({ post, getState, setState, onError, freeze, set
         ? stopNow()
         : run("play", playhead, null, null, playOptions());
     },
-    play: (at) => run("play", at, null, null, playOptions()),
+    play: (at) => run("play", at, null, null, playOptions(at)),
     /**
      * The loop or its range changed while playing: tell the engine without stopping.
      * It plays on from the playhead; the engine takes the new range at the next wrap.
@@ -79,6 +83,10 @@ export function createTransport({ post, getState, setState, onError, freeze, set
       // Only a plain or fast run takes a loop; a shuttle (any other speed) does not.
       if (!playing || speed !== (state.fast ? effective(state.fast) : 1)) return Promise.resolve();
       return run("play", here?.() ?? state.playhead, null, null, playOptions());
+    },
+    /** Playing on where it is, with the loop that holds there now; nothing when it does already. */
+    ensureLoop() {
+      return loopAt(getState().playhead) === sentLoop ? Promise.resolve() : this.resendLoop();
     },
     stop: () => stopNow(),
     /**
@@ -158,8 +166,11 @@ export function createTransport({ post, getState, setState, onError, freeze, set
     seek(frame) {
       const at = Math.max(0, Math.round(frame));
       seekSeq += 1;
-      if (getState().playing) jump?.(at); // the drawn cursor moves now, playing on from there
+      const { playing, previewBar } = getState();
+      if (playing) jump?.(at); // the drawn cursor moves now, playing on from there
       setState({ playhead: at });
+      // In or out of the preview's stretch: its loop starts or ends there, which a seek cannot do.
+      if (playing && previewBar && loopAt(at) !== sentLoop) return this.play(at);
       return run("seek", at, null, null, null, seekSeq);
     },
   };

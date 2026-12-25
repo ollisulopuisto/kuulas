@@ -429,6 +429,16 @@ export const SYNONYMS = {
     "soita silmukkana",
   ],
   "app.preferences": ["preferences", "settings", "options", "asetukset", "valinnat"],
+  "transport.preview_mix": [
+    "preview",
+    "audition",
+    "automix preview",
+    "a/b",
+    "with effects",
+    "esikuuntelu",
+    "kuuntele miksattuna",
+    "tehosteet",
+  ],
   "transport.render_listen": [
     "a/b",
     "compare",

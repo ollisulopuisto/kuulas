@@ -165,6 +165,12 @@ export function registerAppCommands(registry, { actions, app }) {
       Boolean(state?.render?.available) &&
       (state.render.listening === true || state.render.current === true),
   );
+  // A stretch through the automixer, heard in place (mix-preview.js); with its bar open: A/B.
+  def(
+    "transport.preview_mix",
+    () => actions.previewMix(),
+    (state) => hasProject(state) && app.recordingFrame?.() == null,
+  );
   def("transport.shuttle_forward", () => actions.shuttle("l"), hasProject);
   def("transport.shuttle_back", () => actions.shuttle("j"), hasProject);
   def("transport.shuttle_stop", () => actions.shuttle("k"), hasProject);

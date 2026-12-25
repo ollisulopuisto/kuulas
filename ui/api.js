@@ -222,6 +222,10 @@ export const duckMusicMeasure = (options = {}) => post("/api/duck-music/measure"
 /** Level blocks: a job that measures each speaker's blocks and loud spots; changes nothing. */
 export const blockLevelMeasure = (options = {}) => post("/api/block-level/measure", options);
 export const automix = (options = {}) => post("/api/automix", options);
+/** Preview mix: { range, target_lufs?, options? } -> { jobs, range }; no job when it is there already. */
+export const mixPreview = (body) => post("/api/mix-preview", body);
+/** Play the preview in place of the edit, or the edit again: the state (409 when it is old). */
+export const mixPreviewListen = (on) => post("/api/mix-preview/listen", { on });
 /** What the automixer has printed: { running, lines, started } (the newest run, kept after it). */
 export const automixLive = () => json("/api/automix/live");
 /** The automixer command: { settings (as stored), resolved (defaults filled in) }. */

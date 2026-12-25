@@ -81,6 +81,17 @@
             <span id="render-banner-text" class="render-banner-text"></span>
             <button id="render-back" type="button" class="button small" data-i18n="ui.render.back"></button>
           </div>
+          <!-- Preview mix: the stretch, Edit | Mix, and Mix again when the edit changed there
+               (mix-preview-view.js). Not a dialog: editing goes on under it. -->
+          <div id="mix-bar" class="mix-bar" role="group" data-i18n-aria-label="ui.preview.label" hidden>
+            <span id="mix-bar-says" class="mix-says" role="status"><span id="mix-bar-text"></span> <span id="mix-bar-note" class="mix-note"></span></span>
+            <span id="mix-bar-sides" class="mix-sides" role="group" data-i18n-aria-label="ui.preview.sides">
+              <button id="mix-bar-edit" type="button" class="button small" data-i18n="ui.preview.edit"></button><button id="mix-bar-mix" type="button" class="button small" data-i18n="ui.preview.mix"></button>
+            </span>
+            <button id="mix-bar-again" type="button" class="button small" data-i18n="ui.render.again"></button>
+            <button id="mix-bar-cancel" type="button" class="button small" data-i18n="ui.export.cancel"></button>
+            <button id="mix-bar-close" type="button" class="button ghost icon small" data-icon="close" data-i18n-aria-label="ui.preview.close" data-i18n-title="ui.preview.close"></button>
+          </div>
           <!-- The commands that fit the selection, beside it (selection-bar.js). -->
           <div id="selection-bar" class="selection-bar" role="group" data-i18n-aria-label="ui.selbar.label" hidden></div>
           <!-- Core-loop onboarding (the owner's sketch v2): the five editing-loop keys, ticked as

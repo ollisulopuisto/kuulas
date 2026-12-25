@@ -842,7 +842,11 @@ Released in v26.10.20.5 to v26.10.20.14, in order of importance:
   (per-track WAVs, same length and start) which Hindenburg can import at time zero.
 - **Full-stack playback**: hear the mixed package (effects and loudness applied) inside
   kuulas, rendered in chunks ahead of the playhead on spare cores (WP23b). Owner:
-  later, not in the first version.
+  later, not in the first version. **A stretch at a time built 2026-12-25** (owner: "render a
+  selection of the session and hear it with auto mix and all the goodies"): Preview the mix, key E
+  (`src/kuulas/mix_preview.py`, `ui/mix-preview.js`). Tried in a browser against the real engine
+  and the real automixer (30 s of three made-up tracks: 7.8 s on 4 cloud cores). Not tried on a Mac, with real
+  voices or with voice plug-ins. The continuous version stays open.
 
 - **Focus history** (back to the previous focus) and **focus that follows
   whoever is talking** during playback. Parked from WP28.
