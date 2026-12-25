@@ -303,3 +303,13 @@ describe("another language's text (Help search finds both names)", () => {
     assert.equal(i18n.tIn("fi", "a"), "A in fi");
   });
 });
+
+test("English, current from the start, is drawn again when its catalog has come", async () => {
+  i18n.setCatalogs({});
+  i18n.setCatalogLoader(async () => ({ "ui.x": "Found" }));
+  const seen = [];
+  const stop = i18n.onLanguageChange((language) => seen.push([language, i18n.t("ui.x")]));
+  await i18n.initI18n({ language: "en" });
+  stop();
+  assert.deepEqual(seen, [["en", "Found"]]);
+});
