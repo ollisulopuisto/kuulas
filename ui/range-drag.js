@@ -41,20 +41,6 @@ export function trackRowsTouched(layout, y0, y1, tracks = []) {
   return ids;
 }
 
-/**
- * A press may start a range drag in a track's empty part, or over a clip with Shift held (a
- * plain drag on a clip moves it, as in Hindenburg; so does Alt), but not on a clip's trim zone or an
- * envelope point (those keep their own behaviour) or the ruler. A bus row starts one too: it
- * covers the bus's members (owner 2026-12-14).
- */
-export function canStartRangeDrag(hit, shift = false, alt = false) {
-  if (!hit || hit.area !== "lane") return false;
-  if (hit.row?.kind === "bus") return true;
-  if (hit.row?.kind !== "track") return false;
-  if (hit.edge != null || hit.point != null) return false;
-  return hit.clip == null || shift === true || alt === true;
-}
-
 /** Ids of the clips the range touches on the given tracks (what holding Alt highlights). */
 export function touchedClips(project, range, trackIds) {
   return clipsInRange(project, range, trackIds);

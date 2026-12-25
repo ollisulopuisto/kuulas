@@ -20,8 +20,6 @@ from typing import Any
 
 from .messages import KuulasError
 
-KINDS = ("peaks", "onsets", "analysis", "render")
-
 
 class CacheKeyError(KuulasError, ValueError):
     """A cache key could not be computed; the caller recomputes without the cache."""

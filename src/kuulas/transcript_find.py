@@ -85,29 +85,3 @@ def _match_from(
         if not word.startswith(part):
             return False
     return True
-
-
-def next_match(
-    matches: tuple[tuple[int, ...], ...],
-    position: int,
-) -> tuple[int, ...] | None:
-    """The first match that starts after *position*, wrapping around."""
-    if not matches:
-        return None
-    for match in matches:
-        if match[0] > position:
-            return match
-    return matches[0]
-
-
-def prev_match(
-    matches: tuple[tuple[int, ...], ...],
-    position: int,
-) -> tuple[int, ...] | None:
-    """The last match that starts before *position*, wrapping around."""
-    if not matches:
-        return None
-    for match in reversed(matches):
-        if match[0] < position:
-            return match
-    return matches[-1]

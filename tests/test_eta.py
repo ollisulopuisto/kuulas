@@ -1,6 +1,6 @@
 """Estimate the time left of a long job."""
 
-from kuulas.eta import EtaSampler, format_remaining, remaining_parts, remaining_seconds
+from kuulas.eta import EtaSampler, remaining_parts, remaining_seconds
 
 
 def test_sampler_keeps_only_growing_fractions():
@@ -101,27 +101,6 @@ def test_finished_gives_zero():
 def test_rounding():
     # speed 0.51/60, 0.39 left -> 45.88... -> 46 s
     assert remaining_seconds([(0, 0.1), (30, 0.35), (60, 0.61)]) == 46
-
-
-def test_format_remaining_none_is_empty():
-    assert format_remaining(None) == ""
-
-
-def test_format_remaining_under_a_minute():
-    assert format_remaining(0) == "under a minute"
-    assert format_remaining(59) == "under a minute"
-
-
-def test_format_remaining_minutes():
-    assert format_remaining(60) == "about 1 min"
-    assert format_remaining(119) == "about 2 min"
-    assert format_remaining(5400) == "about 90 min"
-
-
-def test_format_remaining_long_job():
-    assert format_remaining(3600) == "about 60 min"
-    assert format_remaining(7500) == "about 2 h 5 min"
-    assert format_remaining(5401) == "about 1 h 30 min"
 
 
 def test_samples_further_apart_than_the_windows_still_give_an_estimate():

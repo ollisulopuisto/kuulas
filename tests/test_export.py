@@ -665,23 +665,9 @@ def client(session, tmp_path):
         yield c
 
 
-def test_post_export_renders_and_answers_with_the_result(client, session, out):
-    r = client.post("/api/export", json={"kind": "mix", "folder": str(out),
-                                         "format": "wav", "bit_depth": 16})
-    assert r.status_code == 200, r.text
-    body = r.json()
-    assert Path(body["export"]["path"]).name == "Talk v1.wav"
-    assert (out / "Talk v1.wav").is_file()
-    assert body["export"]["skipped"] is False
-    assert body["head"] == session.history.head
-    again = client.post("/api/export", json={"kind": "mix", "folder": str(out),
-                                             "format": "wav", "bit_depth": 16}).json()
-    assert again["export"]["skipped"] is True
-
-
 def test_post_export_refuses_a_bad_request_with_a_translated_error(client, out):
-    r = client.post("/api/export", json={"kind": "mix", "folder": str(out),
-                                         "format": "not-a-format"},
+    r = client.post("/api/export-mix", json={"folder": str(out),
+                                             "format": "not-a-format"},
                     headers={"Accept-Language": "fi"})
     assert r.status_code == 400
     assert r.json()["error"]["key"] == "error.export.bad_format"

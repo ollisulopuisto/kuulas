@@ -2520,16 +2520,6 @@ function truncateMiddle(text, max) {
   return `${text.slice(0, keepStart)}…${text.slice(text.length - keepEnd)}`;
 }
 
-/** Each clip of a recording, numbered by its position in the source: id -> {n, of}. */
-function recordingParts(project, mediaId) {
-  const clips = [];
-  for (const track of project?.tracks ?? []) {
-    for (const clip of track.clips) if (clip.media === mediaId) clips.push(clip);
-  }
-  clips.sort((a, b) => a.offset - b.offset || a.start - b.start);
-  return new Map(clips.map((clip, i) => [clip.id, { n: i + 1, of: clips.length }]));
-}
-
 /** The other clips of the selected clips' recordings, on any track (the "sibling" signal). */
 function siblingsOf(project, selection) {
   const media = new Set();
@@ -3364,7 +3354,6 @@ const HELP_FILES = {
   "cmd.view.pause_never": "Break paragraphs at pauses over: never",
   "cmd.view.pause_never.hint": "Start a new transcript paragraph never at a pause (the same speaker); remembered for you",
   "ui.help.title": "Help",
-  "ui.help.about": "Help for {target}",
   "ui.help.show_me": "Show me",
   "ui.help.no_key": "no shortcut yet",
   "ui.help.search": "Search help",
@@ -3376,8 +3365,6 @@ const HELP_FILES = {
   "ui.help.no_results": "Nothing found for “{query}”.",
   "ui.help.topics": "Topics",
   "ui.help.commands": "Commands",
-  "ui.help.load_failed": "This help topic could not be loaded.",
-  "ui.help.hidden": "It is hidden right now: {how}.",
   "cmd.gate.open_stretch": "Open this stretch (closed mic)",
   "cmd.gate.open_stretch.hint": "Reopens the closed-mic stretch under the play cursor on the current track.",
   "cmd.edit.split_all": "Split on all tracks",
@@ -4128,7 +4115,6 @@ const HELP_FILES = {
   "cmd.view.pause_never": "Katkaise kappale tauosta, joka on yli: ei koskaan",
   "cmd.view.pause_never.hint": "Aloita litteraatissa uusi kappale ei koskaan tauon kohdalla (sama puhuja); muistetaan sinulle",
   "ui.help.title": "Ohje",
-  "ui.help.about": "Ohje: {target}",
   "ui.help.show_me": "Näytä missä",
   "ui.help.no_key": "ei pikanäppäintä vielä",
   "ui.help.search": "Hae ohjeista",
@@ -4140,8 +4126,6 @@ const HELP_FILES = {
   "ui.help.no_results": "Haulla ”{query}” ei löytynyt mitään.",
   "ui.help.topics": "Aiheet",
   "ui.help.commands": "Komennot",
-  "ui.help.load_failed": "Ohjeaihetta ei voitu ladata.",
-  "ui.help.hidden": "Se on nyt piilossa: {how}.",
   "cmd.gate.open_stretch": "Avaa tämä kohta (mikki kiinni)",
   "cmd.gate.open_stretch.hint": "Avaa kiinni olevan mikin kohdan toistokohdan alta nykyisellä raidalla.",
   "cmd.edit.split_all": "Jaa kaikilla raidoilla",

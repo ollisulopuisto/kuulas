@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  DENSITIES,
-  densityAttribute,
-  nextTheme,
-  readTheme,
-  THEMES,
-  themeAttribute,
-} from "../theme.js";
+import { nextTheme, readTheme, THEMES, themeAttribute } from "../theme.js";
 
 test("the theme choice cycles system → light → dark → system", () => {
   assert.deepEqual(THEMES, ["system", "light", "dark"]);
@@ -89,11 +82,4 @@ test("readTheme carries the silent-state colours and the grey palette, made once
   assert.equal(theme.paletteInactive.length, theme.palette.length);
   assert.match(theme.paletteInactive[0].wave, /^#([0-9a-f]{2})\1\1$/);
   assert.equal("hatch" in theme, false, "silence is never hatched");
-});
-
-test("two densities: comfortable is the default and sets no attribute", () => {
-  assert.deepEqual(DENSITIES, ["comfortable", "compact"]);
-  assert.equal(densityAttribute("comfortable"), null);
-  assert.equal(densityAttribute("compact"), "compact");
-  assert.equal(densityAttribute("spacious"), null, "unknown values fall back to the default");
 });

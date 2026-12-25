@@ -635,38 +635,6 @@ def without_ungated(p: Project, ranges: dict) -> dict:
     return out
 
 
-def preview_silence(p: Project, store: Store, options: SilenceOptions | None = None,
-                    track_ids: Iterable[str] | None = None) -> list[dict]:
-    """What Auto-Silence with ``options`` WOULD close, committing nothing: per
-    speech track ``{track_id, name, close_s, stretches, now_s}`` (``now_s``:
-    what the track's gate closes today). Pure on the snapshot ``p``, so the
-    caller can run it without any lock."""
-    only = None if track_ids is None else set(track_ids)
-    ranges = silence_ranges(p, store, options)
-    current = current_silence_ranges(p)
-    rows = []
-    for track in speech_tracks(p):
-        if track.id not in ranges or (only is not None and track.id not in only):
-            continue
-        closed = ranges[track.id]
-        rows.append({
-            "track_id": track.id, "name": track.name,
-            "close_s": sum(b - a for a, b in closed) / p.rate,
-            "stretches": len(closed),
-            "now_s": sum(b - a for a, b in current.get(track.id, ())) / p.rate})
-    return rows
-
-
-def auto_silence(p: Project, store: Store,
-                 track_ids: Iterable[str] | None = None,
-                 options: SilenceOptions | None = None) -> Project:
-    """Close each speech mic where it should be closed, as a merged gate on
-    the track (WP44). Clips are never split. ``track_ids`` limits
-    which tracks are changed; every mic is still measured, because whether
-    one is closed depends on the others (bleed)."""
-    return apply_silence(p, silence_ranges(p, store, options), track_ids)
-
-
 def apply_silence(p: Project, ranges_by_track: dict[str, gate.Gate],
                   track_ids: Iterable[str] | None = None) -> Project:
     """Attach each measured stretch to the source audio of the clip it covers.

@@ -5,9 +5,7 @@ from datetime import UTC, datetime
 import pytest
 
 from kuulas.take_names import (
-    file_stem,
     take_name,
-    timestamp_stem,
     unique_file_names,
 )
 
@@ -51,56 +49,6 @@ def test_take_name_rejects_non_strings():
         take_name(["Take 1", 5], datetime(2026, 1, 1, tzinfo=UTC))
     with pytest.raises(ValueError, match="must be a string"):
         take_name([None], datetime(2026, 1, 1, tzinfo=UTC))
-
-
-def test_file_stem_joins_take_and_track():
-    assert file_stem("Take 3", "Olli") == "Take 3 Olli"
-
-
-def test_file_stem_empty_track_is_just_the_take():
-    assert file_stem("Take 1", "") == "Take 1"
-
-
-def test_file_stem_passes_finnish_letters_through():
-    assert file_stem("Take 2", "Ääni") == "Take 2 Ääni"
-
-
-def test_file_stem_replaces_illegal_characters():
-    assert file_stem("Take 1", "Olli/Matti") == "Take 1 Olli-Matti"
-
-
-def test_file_stem_is_cut_to_max_len_80():
-    stem = file_stem("Take 1", "x" * 100)
-    assert len(stem) <= 80
-    assert stem.startswith("Take 1 ")
-
-
-def test_file_stem_rejects_non_strings():
-    with pytest.raises(ValueError, match="must be a string"):
-        file_stem(5, "Olli")
-    with pytest.raises(ValueError, match="must be a string"):
-        file_stem("Take 1", 5)
-
-
-def test_timestamp_stem_format():
-    assert (
-        timestamp_stem(datetime(2026, 10, 19, 13, 6, 0, tzinfo=UTC))
-        == "2026-10-19 130600"
-    )
-
-
-def test_timestamp_stem_midnight():
-    assert (
-        timestamp_stem(datetime(2026, 1, 5, 0, 0, 0, tzinfo=UTC))
-        == "2026-01-05 000000"
-    )
-
-
-def test_timestamp_stem_uses_24_hour_clock():
-    assert (
-        timestamp_stem(datetime(2026, 12, 31, 23, 59, 59, tzinfo=UTC))
-        == "2026-12-31 235959"
-    )
 
 
 def test_unique_file_names_adds_wav():

@@ -1,24 +1,7 @@
 // Waveform scale from clip, track and envelope gains (WP57). Pure, no DOM.
-// The JS twin of src/kuulas/gain_scale.py; ui/tests/fixtures/gain-overs-cases.json
-// is read by both test suites, so they cannot drift apart.
 
 /** A waveform never grows past 32x (+30 dB) however loud the gains: the lane has a ceiling. */
 export const MAX_WAVE_SCALE = 32;
-
-/**
- * Clip + track + envelope gain in dB; null or undefined count as 0. -Infinity
- * (silence) propagates; NaN and +Infinity throw.
- */
-export function totalGainDb(clipDb, trackDb, envelopeDb = 0) {
-  let total = 0;
-  for (const value of [clipDb, trackDb, envelopeDb]) {
-    if (value === null || value === undefined) continue;
-    if (Number.isNaN(value) || value === Number.POSITIVE_INFINITY)
-      throw new RangeError(`gain value (${value}) must be finite or -inf`);
-    total += value;
-  }
-  return total;
-}
 
 /** 10^(db/20) capped at `max`; -Infinity maps to 0 (silence). */
 export function waveformScale(db, max = MAX_WAVE_SCALE) {

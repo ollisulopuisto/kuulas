@@ -9,7 +9,6 @@ import {
   WORD_MIN_AVG_PX,
   wordStride,
   wordsRowTop,
-  wordsWideEnough,
 } from "../clip-words.js";
 
 // A fake text measure: 6 px per character.
@@ -24,15 +23,6 @@ test("averageWordFrames is the mean word length; 0 for no words", () => {
   assert.equal(averageWordFrames([]), 0);
   assert.equal(averageWordFrames(undefined), 0);
   assert.equal(averageWordFrames([word("a", 0, 100), word("b", 200, 500)]), 200);
-});
-
-test("words are drawn only when the average word is wide enough", () => {
-  // Zoom is frames per px: 10000 frames per word at 100 frames/px = 100 px.
-  assert.equal(wordsWideEnough(10000, 100), true);
-  assert.equal(wordsWideEnough(2800, 100), true);
-  assert.equal(wordsWideEnough(2799, 100), false);
-  assert.equal(wordsWideEnough(0, 100), false);
-  assert.equal(wordsWideEnough(10000, 0), false);
 });
 
 test("fitWord: whole word, then an ellipsis, then nothing", () => {

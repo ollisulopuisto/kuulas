@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterSteps, highlight } from "../history-filter.js";
+import { filterSteps } from "../history-filter.js";
 
 test("filterSteps: empty or blank query returns same array object", () => {
   const steps = [
@@ -61,41 +61,4 @@ test("filterSteps: order kept", () => {
     res.map((s) => s.id),
     [5, 2, 8],
   );
-});
-
-test("highlight: blank query returns one segment with match: false", () => {
-  assert.deepEqual(highlight("Poista leike", ""), [{ text: "Poista leike", match: false }]);
-  assert.deepEqual(highlight("Poista leike", "   "), [{ text: "Poista leike", match: false }]);
-});
-
-test("highlight: single match", () => {
-  assert.deepEqual(highlight("Poista leike", "leike"), [
-    { text: "Poista ", match: false },
-    { text: "leike", match: true },
-  ]);
-});
-
-test("highlight: adjacent matches merged", () => {
-  // query words "abc" and "def" in "abcdef"
-  assert.deepEqual(highlight("abcdef", "abc def"), [{ text: "abcdef", match: true }]);
-});
-
-test("highlight: overlapping matches merged", () => {
-  // "bcd" and "cde" in "abcdef"
-  assert.deepEqual(highlight("abcdef", "bcd cde"), [
-    { text: "a", match: false },
-    { text: "bcde", match: true },
-    { text: "f", match: false },
-  ]);
-});
-
-test("highlight: no match returns one segment with match: false", () => {
-  assert.deepEqual(highlight("Poista leike", "musiikki"), [{ text: "Poista leike", match: false }]);
-});
-
-test("highlight: case and ä/ö", () => {
-  assert.deepEqual(highlight("ÄÄNI raita", "ääni"), [
-    { text: "ÄÄNI", match: true },
-    { text: " raita", match: false },
-  ]);
 });

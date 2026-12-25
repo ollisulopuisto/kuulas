@@ -28,14 +28,6 @@ test("pan keeps the original rotary control without dotted styling", () => {
   assert.match(css, /--control-colour: var\(--control-pan\)/);
   assert.doesNotMatch(source, /pan-l|pan-r/);
 });
-test("collapsed tracks keep mute/solo and role icon beside the name", () => {
-  assert.match(css, /\[data-control-lines="1"\]\[data-track\] \.th-top > \.ms \{\s*display: flex/);
-  assert.match(
-    css,
-    /\[data-control-lines="1"\]\[data-track\] \.th-top > \.tag \{\s*display: block/,
-  );
-});
-
 test("the current track's name tag has its ring in the text colour, as a selected clip has its outline", () => {
   assert.match(
     css,

@@ -7,7 +7,6 @@ import {
   leftStaleRender,
   mixButton,
   mixStart,
-  rangeChoice,
   renderBanner,
   renderWhen,
   selectionChoice,
@@ -171,29 +170,6 @@ describe("selectionChoice (the automixer honours the selection)", () => {
 
 describe("rangeChoice", () => {
   const length = RATE * 60;
-
-  test("both marks, longer than 1 s and shorter than the project: enabled", () => {
-    assert.deepEqual(rangeChoice({ inPoint: RATE, outPoint: RATE * 3, length, rate: RATE }), {
-      enabled: true,
-      range: [RATE, RATE * 3],
-    });
-  });
-
-  test("marks in either order are a range", () => {
-    assert.deepEqual(rangeChoice({ inPoint: RATE * 3, outPoint: RATE, length, rate: RATE }).range, [
-      RATE,
-      RATE * 3,
-    ]);
-  });
-
-  test("a missing mark, 1 s or less, or the whole project: disabled", () => {
-    const off = { enabled: false, range: null };
-    assert.deepEqual(rangeChoice({ inPoint: null, outPoint: RATE, length, rate: RATE }), off);
-    assert.deepEqual(rangeChoice({ inPoint: RATE, outPoint: undefined, length, rate: RATE }), off);
-    assert.deepEqual(rangeChoice({ inPoint: RATE, outPoint: RATE * 2, length, rate: RATE }), off);
-    assert.deepEqual(rangeChoice({ inPoint: 0, outPoint: length, length, rate: RATE }), off);
-    assert.deepEqual(rangeChoice({ inPoint: 0, outPoint: length + 9, length, rate: RATE }), off);
-  });
 
   test("withRange adds the range only while the box is on and the range is allowed", () => {
     const body = { target_lufs: -16 };

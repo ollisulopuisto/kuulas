@@ -248,13 +248,6 @@ def window_title(folder: str | None) -> str:
     return t("desktop.title", name=name)
 
 
-def menu_model() -> list[dict[str, Any]]:
-    """pywebview's own menu list: empty. Our menus are drawn on macOS by
-    ``native_menu.install`` (via ``Bridge.set_native_menu``), after pywebview builds the
-    app menu, Edit and View."""
-    return []
-
-
 # -- the server behind a window -------------------------------------
 
 

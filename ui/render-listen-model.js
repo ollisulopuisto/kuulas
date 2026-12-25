@@ -95,20 +95,6 @@ export function leftStaleRender(before, after) {
 }
 
 /**
- * The automix dialog's "Only the In/Out range" box: { enabled, range }. Enabled with both
- * marks set, the range longer than MIN_RANGE_SECONDS and shorter than the project.
- */
-export function rangeChoice({ inPoint, outPoint, length, rate }) {
-  const off = { enabled: false, range: null };
-  if (!Number.isFinite(inPoint) || !Number.isFinite(outPoint)) return off;
-  const start = Math.round(Math.max(0, Math.min(inPoint, outPoint)));
-  const end = Math.round(Math.max(inPoint, outPoint));
-  const span = end - start;
-  if (span <= MIN_RANGE_SECONDS * rate || span >= length) return off;
-  return { enabled: true, range: [start, end] };
-}
-
-/**
  * The automix dialog's "Only the selection" choice from a resolved export selection
  * (export-selection-model.js): { enabled, range, trackIds, names }. Enabled when the span is
  * longer than MIN_RANGE_SECONDS; a null `trackIds` is all tracks.

@@ -1,14 +1,7 @@
 // Informative clip names and recording relations (owner, 2026-10-18).
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import {
-  clipLabel,
-  DEFAULT_TEMPLATES,
-  labelFacts,
-  recordingParts,
-  siblingsOf,
-  truncateMiddle,
-} from "../labels.js";
+import { clipLabel, DEFAULT_TEMPLATES, labelFacts, siblingsOf, truncateMiddle } from "../labels.js";
 
 const rate = 48_000;
 const project = {
@@ -154,13 +147,6 @@ describe("truncating file names", () => {
 });
 
 describe("clips of one recording", () => {
-  test("parts are numbered by their position in the source", () => {
-    const parts = recordingParts(project, "m1");
-    assert.deepEqual(parts.get("d"), { n: 1, of: 3 });
-    assert.deepEqual(parts.get("a"), { n: 2, of: 3 });
-    assert.deepEqual(parts.get("b"), { n: 3, of: 3 });
-  });
-
   test("siblings: the other clips of the same recording, on any track", () => {
     assert.deepEqual([...siblingsOf(project, new Set(["a"]))].sort(), ["b", "d"]);
     assert.equal(siblingsOf(project, new Set()).size, 0);

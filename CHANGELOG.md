@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+- **Colours that were missing are back.** The heading row of the music report was see-through over the rows you scroll, and a few other texts and fields had no colour of their own. The track's "…" card also has its spacing again. A test now checks that every colour a style names exists.
+
+- **Less code to go wrong.** About 14,000 lines that nothing in Kuulas used are gone, more than half of them tests of that code, and with them nine addresses the window never called.
+
 - **The app is built from exactly the package versions the project has locked.** Each one is checked against its checksum before it goes in, and so are the tools that build the app. Until now 12 of them, most for transcription, came in as whatever version was newest that day.
 
 - **A project from someone else can no longer touch your other files.** A second security audit found two ways left: importing a recording from a crafted project could change a WAV elsewhere on your Mac, and restarting a transcription in one could send another audio file to Colab. Both are closed, and so are four ways a crafted project could keep Kuulas from opening it or fill the memory.

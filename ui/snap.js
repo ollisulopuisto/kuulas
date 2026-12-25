@@ -38,32 +38,3 @@ export function snapToPoints(frame, points, radius) {
 
   return bestPoint;
 }
-
-/**
- * Snaps frame to the nearest grid line: Math.round(frame / step) * step (halves round up).
- * Returns frame unchanged when step is not a finite positive number.
- */
-export function snapToGrid(frame, step) {
-  if (typeof step !== "number" || !Number.isFinite(step) || step <= 0) {
-    return frame;
-  }
-  if (typeof frame !== "number" || !Number.isFinite(frame)) {
-    return frame;
-  }
-  const result = Math.round(frame / step) * step;
-  return Object.is(result, -0) ? 0 : result;
-}
-
-/**
- * Snaps frame to points or grid. Points win over the grid;
- * if neither applies, returns frame.
- * No input is mutated.
- */
-export function snap(frame, options = {}) {
-  const { points, radius, step } = options ?? {};
-  const point = snapToPoints(frame, points, radius);
-  if (point !== null) {
-    return point;
-  }
-  return snapToGrid(frame, step);
-}

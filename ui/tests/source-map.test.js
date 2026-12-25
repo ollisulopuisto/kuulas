@@ -3,7 +3,6 @@ import { describe, test } from "node:test";
 import {
   clipSpan,
   createSourceMaps,
-  neighbourClip,
   otherClips,
   partOf,
   segments,
@@ -79,14 +78,6 @@ describe("source map numbers", () => {
         ["c3", "t1", 3, 3, true],
       ],
     );
-  });
-
-  test("next and previous clip by source position", () => {
-    assert.equal(neighbourClip(map, "c2", 1), "c3");
-    assert.equal(neighbourClip(map, "c2", -1), "c1");
-    assert.equal(neighbourClip(map, "c1", -1), null);
-    assert.equal(neighbourClip(map, "c3", 1), null);
-    assert.equal(neighbourClip(map, "zz", 1), null);
   });
 });
 

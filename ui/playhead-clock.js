@@ -25,8 +25,6 @@
 // disagreement of JUMP_S or more, a new `seq` (seek, new run), a speed change or a
 // stop is taken at once. A reading older than the one in use (out of order) is dropped.
 
-/** Legacy: backward corrections up to this many seconds used to be held (see JUMP_S). */
-export const SNAP_S = 0.05;
 /** A correction of this many seconds or more, either way, is a jump and is taken at once. */
 export const JUMP_S = 0.15;
 /** A smaller correction is slewed in over this many milliseconds. */

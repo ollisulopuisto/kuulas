@@ -57,13 +57,6 @@ def resolve(env: Mapping[str, str], setting: str | None) -> str:
     return parse(env.get(ENV, "")) or parse(setting) or DEFAULT
 
 
-def source(env: Mapping[str, str], setting: str | None) -> str:
-    """Where ``resolve`` got its answer: ``env``, ``setting`` or ``default``."""
-    if parse(env.get(ENV, "")):
-        return "env"
-    return "setting" if parse(setting) else "default"
-
-
 def apply(level: str, *, console: bool = False) -> None:
     """Set the root logger's level now. ``console``: also log to stderr when nothing
     is attached yet (``kuulas open`` in a terminal; the bundle has its file handler)."""

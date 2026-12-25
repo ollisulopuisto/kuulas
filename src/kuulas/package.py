@@ -243,11 +243,6 @@ def _all_locks(folder: Path) -> list[tuple[Path, dict]]:
     return found
 
 
-def _is_mine(lock: dict) -> bool:
-    me = _me()
-    return lock.get("host") == me["host"] and lock.get("pid") == me["pid"]
-
-
 def _pid_alive(pid: object) -> bool:
     """Is process `pid` running on this machine? Unknown or odd pids count as alive,
     so a lock is only taken over early when we are sure its owner is gone."""
@@ -319,11 +314,6 @@ def auto_backups(folder: str | Path) -> list[tuple[datetime, list[Path]]]:
             when = datetime.strptime(m[1], _STAMP).replace(tzinfo=UTC)
             found.setdefault(when, []).append(path)
     return sorted(found.items(), reverse=True)
-
-
-def _best(paths: list[Path]) -> Path:
-    """The file that stands for a backup: the compressed one when there is one."""
-    return next((p for p in paths if p.name.endswith(XZ)), paths[0])
 
 
 def _kept(stamps: list[datetime], recent: int, days: int, now: datetime,

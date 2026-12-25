@@ -3,8 +3,7 @@
 import numpy as np
 import pytest
 
-from kuulas.align_math import fit_drift
-from kuulas.align_sound import envelope, measure
+from kuulas.align_sound import _slide_correlation, envelope, measure
 from kuulas.messages import t
 
 RATE = 8000
@@ -56,7 +55,8 @@ def test_small_clock_drift_is_measured_at_both_ends():
                       np.arange(ref.size), ref)
     points = measure(envelope(ref, RATE), envelope(local, RATE))
     assert len(points) >= 6
-    offset, slope = fit_drift(points)
+    slope, offset = np.polyfit([time for time, *_ in points],
+                               [lag for _, lag, _ in points], 1)
     assert offset == pytest.approx(0, abs=.002)
     assert slope == pytest.approx(.0001, abs=.00002)
 
@@ -91,3 +91,11 @@ def test_short_and_invalid_envelopes_cannot_make_a_plan():
     assert measure(np.zeros(1000), np.zeros(1000)) == []
     with pytest.raises(ValueError, match=t("error.sync.envelope")):
         measure(np.array([np.inf]), np.zeros(1000))
+
+
+def test_fft_valid_correlation_matches_direct_normalized_reference():
+    rng = np.random.default_rng(42)
+    region, window = rng.normal(size=137), rng.normal(size=31)
+    want = np.array([np.corrcoef(region[i:i + window.size], window)[0, 1]
+                     for i in range(region.size - window.size + 1)])
+    assert np.allclose(_slide_correlation(region, window), want, atol=1e-12)

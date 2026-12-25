@@ -122,11 +122,11 @@ from .jobs import JobCancelledError, Jobs
 from .loudness import gain_to_target, is_balanced, measure_clip, track_target_lufs
 from .media import ImportResult, MediaError, MediaStore, file_sha256
 from .messages import KuulasError, t
-from .model import Project, SyncGroup
+from .model import Project
 from .part_versions import distinct_versions, gate_snapshot, snapshot
 from .paste_apply import apply_paste
 from .paste_plan import _targets, plan_paste
-from .people import Interview, Passage, Person
+from .people import Interview, Person
 from .resume import ResumeWriter, merge_view, now_iso, read_resume
 from .view_memory import ViewMemory
 
@@ -321,16 +321,6 @@ MUTE_FIELDS = {"mute", "solo"}
 
 #: How many selected words a "cut" label quotes before it stops.
 LABEL_WORDS = 5
-
-
-def _sync_partners(groups: tuple[SyncGroup, ...]) -> dict[str, tuple[str, ...]]:
-    """Media id -> the other media that ran on the same clock."""
-    out: dict[str, tuple[str, ...]] = {}
-    for g in groups:
-        ids = sorted(m for m, _ in g.members)
-        for m in ids:
-            out[m] = tuple(o for o in ids if o != m)
-    return out
 
 
 def _coalesce_key(name: str, args: dict) -> str | None:
@@ -649,28 +639,6 @@ class Session(SyncSession):
             return [{"clip_id": c.id, "track_id": tr.id, "name": tr.name, "group": g.id}
                     for g in p.sync_groups for tr in p.tracks for c in tr.clips
                     if c.media == g.main]
-
-    def partners_of(self, clip_ids: list[str]) -> dict[str, list[str]]:
-        """Clip id -> its sync partners' ids (free clips are no one's partner).
-        Knowledge only: no edit takes a partner along (WP83)."""
-        with self.lock:
-            state = self.history.state
-            return {cid: [c.id for c in edit_scope.partners(state, None, cid)]
-                    for cid in clip_ids}
-
-    def drift_list(self, with_cause: bool = False) -> list[dict]:
-        """Clips in undecided drift, in timeline order: the markers panel's
-        list (] and [ step through it). Free clips are not on it. ``with_cause``
-        adds ``sync_cause`` to each (it reads history, so it costs more)."""
-        out = []
-        for d in self.sync_overview():
-            if d["state"] != sync_state.DRIFT:
-                continue
-            row = {k: d[k] for k in ("clip_id", "track_id", "start", "offset")}
-            if with_cause:
-                row["cause"] = self.sync_cause(d["clip_id"])
-            out.append(row)
-        return out
 
     def sync_cause(self, clip_id: str) -> dict | None:
         """The history step that put ``clip_id`` out of sync, read from history:
@@ -1771,31 +1739,6 @@ class Session(SyncSession):
         except Exception:  # the mix exists; only the record is lost
             log.exception("could not remember the render %s", found["path"])
 
-    def auto_silence_preview(self, args: dict | None = None) -> list[str]:
-        """Queue ONE job that says what Auto-Silence with these options WOULD
-        close, per speech track, without changing anything (no history step).
-        The session lock is held only to take the snapshot; the analysis runs
-        on the snapshot in the job (ground rule 14). The job's ``result`` is
-        ``{"tracks": [{track_id, name, close_s, stretches, now_s}], "options"}``.
-        Bad options fail now."""
-        args = dict(args or {})
-        options = silence_options.parse(args)
-        track_ids = args.get("track_ids")
-        with self.lock:
-            snapshot = self.history.state
-
-        def run(progress):
-            progress(0.0, "", True)
-            # In the analysis worker (offload): its own GIL, stopped while playing.
-            rows = offload.call("preview_silence", snapshot, self.store, options,
-                                track_ids, cancel=progress.cancelled_event)
-            if progress.cancelled:
-                raise JobCancelledError
-            return {"tracks": rows, "options": options.as_dict()}
-
-        return [self.jobs.submit("auto_silence_preview",
-                                 t("job.auto_silence_preview"), run, keep_result=True)]
-
     # -- the Auto-Silence live preview -----------------------------------------
     #
     # Two stages (analysis: measure once, decide per options). The measure is a
@@ -2162,17 +2105,6 @@ class Session(SyncSession):
         with self.lock:
             state = self.history.state
         return send_copy_module.plan(self.store, state)
-
-    def consolidate_plan(self) -> dict:
-        """Estimate the used ranges and space saved by used-only consolidation."""
-        with self.lock:
-            state = self.history.state
-            frames = {media_id: self.store.meta(media_id)["source_frames"]
-                      for media_id in self.store.ids()}
-            ranges = send_copy_module.consolidation_ranges(
-                state, self.history.edit_states(), frames
-            )
-        return send_copy_module.consolidate_plan(self.store, state, ranges)
 
     def send_copy(self, folder: str, media: str = "used") -> dict:
         """File > Send a copy… (WP32): write a copy of the project into ``folder`` with
@@ -3184,16 +3116,6 @@ class Session(SyncSession):
         with self.lock:
             return self.history.speaker_map(media_id)
 
-    def passages(self, person_id: str) -> list[Passage]:
-        """Every passage by a person in this project (``History.passages``).
-
-        TODO(WP37/WP38): across a series, read each project's usage file for
-        the usage marks; until those exist ``series.passages_in_projects``
-        gives the passages of several projects without marks.
-        """
-        with self.lock:
-            return self.history.passages(person_id)
-
     def _known_person(self, person_id: str) -> dict:
         try:
             return self.history.material["people"][person_id]
@@ -3755,11 +3677,6 @@ class Session(SyncSession):
                 log.exception("background job poll failed")
             collector.tick()
 
-    def correct_word(self, media_id: str, index: int, text: str) -> Project:
-        """Correct the text of one word of one media's transcript: a new
-        transcript revision, one undo step. Its timing and speaker stay."""
-        return self.correct_words(media_id, index, index, text)
-
     def correct_words(self, media_id: str, start: int, end: int, text: str) -> Project:
         """Replace a contiguous source word range as one transcript revision.
 
@@ -3911,15 +3828,6 @@ class Session(SyncSession):
             return edit_points.edit_points(state, transcripts, found, mode, track_id)
 
         return list(self._memo("edit_points", key, compute, 8))
-
-    def sync_partners(self) -> dict[str, tuple[str, ...]]:
-        """Media id -> the media recorded on the same clock, memoized on the
-        material revision (sync groups are material)."""
-        with self.lock:
-            key = self._view_key(self.history.material_head)
-            return dict(self._memo(
-                "sync_partners", key,
-                lambda: _sync_partners(self.history.state.sync_groups), 100))
 
     def _memo(self, name: str, key: str, compute: Callable[[], object],
               bytes_per_item: int):

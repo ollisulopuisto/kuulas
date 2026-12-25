@@ -24,15 +24,6 @@ export function loopRange({ inPoint, outPoint, selection, clip }) {
   return null;
 }
 
-/** Widen a loop range by `seconds` on each side for the candidate preview. */
-export function previewLoop(range, { rate, total, seconds = 2 }) {
-  if (!range) return null;
-  const pad = Math.round(seconds * rate);
-  const start = Math.max(0, range.start - pad);
-  const end = Math.min(total, range.end + pad);
-  return { start, end };
-}
-
 /** The range the loop toggle could loop now (marks, else selected clips), switch aside. */
 export function rangeAvailable(state) {
   if (!state?.project) return null;

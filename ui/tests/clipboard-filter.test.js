@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { entryDetails, filterEntries } from "../clipboard.js";
+import { filterEntries } from "../clipboard.js";
 
 const S = 48000;
 const t = (key, values = {}) => `${key}${JSON.stringify(values)}`;
@@ -42,21 +42,5 @@ describe("the filter box", () => {
 
   test("an unnamed entry is found by its automatic title", () => {
     assert.deepEqual(ids(filterEntries(list, "untitled", S, t)), ["2"]);
-  });
-});
-
-describe("the details line", () => {
-  test("source project, track names and length", () => {
-    assert.equal(
-      entryDetails(entry({ tracks: ["Olli", "Anna"], source_name: "Ep 5", length: 75 * S }), S, t),
-      'ui.clipboard.details{"source":"Ep 5","tracks":"Olli, Anna","duration":"1:15"}',
-    );
-  });
-
-  test("an entry from before the names were kept still has a line", () => {
-    assert.equal(
-      entryDetails(entry({ length: 5 * S }), S, t),
-      'ui.clipboard.details_short{"duration":"0:05"}',
-    );
   });
 });

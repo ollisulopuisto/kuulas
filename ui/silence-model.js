@@ -84,17 +84,3 @@ export function hasHandMutes(project) {
 export function methodAvailable(method, project) {
   return method !== "compensated" || hasHandMutes(project);
 }
-
-const seconds = (value) => (Math.round(value * 10) / 10).toString();
-
-/** One line per track of a finished preview job's result: "Anna: would close 41.2 s in 12 ...". */
-export function previewLines(result, t) {
-  return (result?.tracks ?? []).map((row) =>
-    t("ui.silence.preview_row", {
-      name: row.name,
-      close: seconds(row.close_s),
-      stretches: row.stretches,
-      now: seconds(row.now_s),
-    }),
-  );
-}

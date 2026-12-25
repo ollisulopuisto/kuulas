@@ -46,22 +46,6 @@ export function entryTitle(entry, rate, t = (key) => key) {
 }
 
 /**
- * The detail line under an entry: which project and tracks it came from, and how long it
- * is. Entries made before the track names were kept have the short form.
- */
-export function entryDetails(entry, rate, t = (key) => key) {
-  const duration = shortDuration(entry.length / rate);
-  const tracks = (entry.tracks ?? []).map((name) => name?.trim()).filter(Boolean);
-  if (tracks.length === 0 || !entry.source_name)
-    return t("ui.clipboard.details_short", { duration });
-  return t("ui.clipboard.details", {
-    source: entry.source_name,
-    tracks: tracks.join(", "),
-    duration,
-  });
-}
-
-/**
  * The views of the Clipboard tab (WP65, docs/design/CLIPBOARD-SHELVES.md): this project's
  * shelf, the series shelf (the series music), the shared shelf, other projects' clipboards.
  */

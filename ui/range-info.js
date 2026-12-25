@@ -66,9 +66,3 @@ export function rangeLine(state, rate, format, t) {
   const spanText = `${format(span.start, rate)}-${format(span.end, rate)}`;
   return [countText, spanText, `${t("ui.range.length")} ${format(total, rate)}`].join(" · ");
 }
-
-/** Timecodes for each side; `format(frame, rate)` is the app's own (frameToTime). */
-export function formatRangeInfo(info, rate, format) {
-  const at = (frame) => (frame == null ? null : format(frame, rate));
-  return { inText: at(info.start), outText: at(info.end), lengthText: at(info.length) };
-}

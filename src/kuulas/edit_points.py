@@ -10,8 +10,6 @@ counts as an edit point:
 
 from __future__ import annotations
 
-import bisect
-from collections.abc import Sequence
 from typing import Any
 
 from . import gate, onsets, transcript
@@ -104,23 +102,3 @@ def _silence_points(project: Project, track_id: str | None) -> list[int]:
                 edge for a, b in track.gate for edge in (a, b)
                 if clip.start <= edge <= clip.end)
     return sorted(points)
-
-
-def next_point(points: Sequence[int], frame: int) -> int | None:
-    """Return the nearest edit point strictly after ``frame``, or None at the end."""
-    idx = bisect.bisect_right(points, frame)
-    return points[idx] if idx < len(points) else None
-
-
-def previous_point(points: Sequence[int], frame: int) -> int | None:
-    """Return the nearest edit point strictly before ``frame``, or None at the start."""
-    idx = bisect.bisect_left(points, frame)
-    return points[idx - 1] if idx > 0 else None
-
-
-def next_mode(mode: str) -> str:
-    """Cycle edit point modes: edges -> transients -> words -> edges."""
-    if mode not in MODES:
-        raise EditPointsError("error.edit_points.unknown_mode", mode=mode)
-    idx = MODES.index(mode)
-    return MODES[(idx + 1) % len(MODES)]

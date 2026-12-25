@@ -63,27 +63,6 @@ def test_find_multiword_not_across_tracks():
     assert tf.find(words, "kiitos paljon") == ()
 
 
-def test_next_match_wraps():
-    matches = ((0,), (2,), (5,))
-    assert tf.next_match(matches, -1) == (0,)
-    assert tf.next_match(matches, 0) == (2,)
-    assert tf.next_match(matches, 4) == (5,)
-    assert tf.next_match(matches, 5) == (0,)
-
-
-def test_prev_match_wraps():
-    matches = ((0,), (2,), (5,))
-    assert tf.prev_match(matches, 6) == (5,)
-    assert tf.prev_match(matches, 5) == (2,)
-    assert tf.prev_match(matches, 1) == (0,)
-    assert tf.prev_match(matches, 0) == (5,)
-
-
-def test_next_prev_no_matches():
-    assert tf.next_match((), 0) is None
-    assert tf.prev_match((), 0) is None
-
-
 def test_find_is_fast():
     words = [_word(f"word{i}", index=i) for i in range(5000)]
     elapsed_ms, matches = cpu_ms(lambda: tf.find(words, "word4999"))

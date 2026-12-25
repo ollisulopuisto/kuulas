@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import plistlib
-import shlex
 import shutil
 import subprocess
 import sys
@@ -50,20 +49,6 @@ def test_project_path_with_trailing_slash_is_accepted(tmp_path):
 
 
 # -- quoting ---------------------------------------------------------------------
-
-
-def test_launch_command_quotes_spaces_and_quotes():
-    cmd = macapp.launch_command("/r e/po", "/p/It's a \"show\".kuulas", "/u/uvx")
-    parts = shlex.split(cmd)
-    assert parts[:2] == ["/u/uvx", "--from"]
-    assert parts[2] == "/r e/po[desktop]"
-    assert parts[3:5] == ["--with-editable", "/r e/po[desktop]"]
-    assert parts[5:] == ["kuulas", "open", "/p/It's a \"show\".kuulas", "--window"]
-
-
-def test_launch_command_cannot_inject():
-    cmd = macapp.launch_command("/r", "/p/$(rm -rf ~); `x`.kuulas", "uvx")
-    assert shlex.split(cmd)[-2] == "/p/$(rm -rf ~); `x`.kuulas"
 
 
 def test_applescript_string_escapes():

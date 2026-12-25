@@ -936,12 +936,6 @@ def clips_from(p: Project, frame: int, track_id: str | None = None) -> list[str]
             for c in t.clips if c.end > frame]
 
 
-def clips_until(p: Project, frame: int, track_id: str | None = None) -> list[str]:
-    """Clips that play at or before ``frame``: Shift(+Option)+Home."""
-    return [c.id for t in p.tracks if track_id in (None, t.id)
-            for c in t.clips if c.start <= frame]
-
-
 def shift_clips(p: Project, clip_ids, delta: int) -> Project:
     """Move several clips by the same amount, keeping their spacing.
 

@@ -2,27 +2,6 @@
 // Envelope points on a clip's gain line. Plain ES module, no DOM, no imports.
 
 /**
- * Inserts [frame, db] in sorted frame order.
- * If a point at an existing frame exists, replaces its db.
- * Returns a new array. Does not mutate the input.
- */
-export function addPoint(envelope, frame, db) {
-  const list = envelope ? envelope.map(([f, d]) => [f, d]) : [];
-  const existingIndex = list.findIndex(([f]) => f === frame);
-  if (existingIndex !== -1) {
-    list[existingIndex] = [frame, db];
-    return list;
-  }
-  const insertIndex = list.findIndex(([f]) => f > frame);
-  if (insertIndex === -1) {
-    list.push([frame, db]);
-  } else {
-    list.splice(insertIndex, 0, [frame, db]);
-  }
-  return list;
-}
-
-/**
  * Moves point at index to frame and db.
  * The frame is clamped between its neighbours' frames, never equal to or past them.
  * Throws Error for out-of-range index.
@@ -79,15 +58,6 @@ export function removePoint(envelope, index) {
   }
 
   return envelope.filter((_, i) => i !== index).map(([f, d]) => [f, d]);
-}
-
-/**
- * Returns index of the closest point within radiusFrames (inclusive).
- * Ties break in favor of the earlier index.
- * Returns -1 when none is in range or inputs are invalid.
- */
-export function nearestPoint(envelope, frame, radiusFrames) {
-  return nearPoint(envelope, frame, radiusFrames);
 }
 
 /**

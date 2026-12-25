@@ -156,16 +156,6 @@ def test_state_shape(client):
     assert body["missing"] == []
 
 
-def test_consolidate_plan(client):
-    response = client.get("/api/media/consolidate-plan")
-
-    assert response.status_code == 200
-    assert response.json() == {
-        "media": [], "handle_seconds": 2.0, "estimated_bytes": 0,
-        "estimated_savings_bytes": 0, "offline": [],
-    }
-
-
 def test_history_step_preview_is_read_only_geometry(client, loaded, session):
     node = session.history.head
     clip = session.state.tracks[0].clips[0]
@@ -725,7 +715,8 @@ def test_transcript_import_errors(client, loaded):
 def test_word_correction_is_a_new_revision(client, loaded):
     media = media_id(loaded)
     client.post(f"/api/transcript/{media}", json=WORDS)
-    r = client.put("/api/word", json={"media": media, "index": 1, "w": "world"})
+    r = client.put("/api/words", json={"media": media, "start": 1, "end": 1,
+                                      "w": "world"})
     assert r.status_code == 200
     assert [w["w"] for w in client.get("/api/words").json()["words"]] == [
         "hello", "world"]
@@ -737,10 +728,11 @@ def test_word_correction_is_a_new_revision(client, loaded):
 def test_word_correction_errors(client, loaded):
     media = media_id(loaded)
     client.post(f"/api/transcript/{media}", json=WORDS)
-    bad = client.put("/api/word", json={"media": media, "index": 9, "w": "x"})
+    bad = client.put("/api/words", json={"media": media, "start": 9, "end": 9, "w": "x"})
     assert bad.status_code == 400
     assert bad.json()["error"]["key"] == "error.edit.no_word"
-    unknown = client.put("/api/word", json={"media": "nope", "index": 0, "w": "x"})
+    unknown = client.put("/api/words", json={"media": "nope", "start": 0, "end": 0,
+                                            "w": "x"})
     assert unknown.status_code == 404
 
 
@@ -1618,11 +1610,10 @@ def test_solo_music_warning_is_in_api_and_downloads(client, session, monkeypatch
         "rows": []}
 
 
-def test_buffer_setting_round_trip_and_refuses_unknown_choices(client):
-    assert client.get("/api/engine/buffer").json() == {"mode": "auto", "blocksize": 1024}
+def test_buffer_setting_is_taken_and_an_unknown_choice_refused(client, engine):
     r = client.put("/api/engine/buffer", json={"mode": "safe"})
-    assert r.json()["mode"] == "safe"
-    assert client.get("/api/engine/buffer").json()["mode"] == "safe"
+    assert r.json() == {"mode": "safe", "blocksize": 1024}
+    assert engine.buffer_mode == "safe"
     r = client.put("/api/engine/buffer", json={"mode": "turbo"})
     assert r.status_code == 400
-    assert client.get("/api/engine/buffer").json()["mode"] == "safe"
+    assert engine.buffer_mode == "safe"

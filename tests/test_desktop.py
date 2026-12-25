@@ -100,12 +100,6 @@ def test_window_title_uses_the_project_name():
     assert desktop.window_title(None) == "kuulas"
 
 
-def test_the_native_menu_adds_no_top_level_menus_of_its_own():
-    """The in-window bar is the one real menu; the macOS bar keeps only pywebview's
-    app menu and standard Edit/View, so ours (Tiedosto, Muokkaa, ...) are not repeated."""
-    assert desktop.menu_model() == []
-
-
 class _Hook:
     def __iadd__(self, other):
         return self

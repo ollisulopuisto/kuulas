@@ -674,12 +674,7 @@ def test_jobs_endpoint_lists_background_jobs_and_drains_notices(session, client)
     assert "notices" not in client.get("/api/jobs").json()
 
 
-def test_delete_and_restart_endpoints(session, client, monkeypatch):
-    job_id, holder = interrupted(session, monkeypatch)
-    holder.hold = False
-    assert client.post(f"/api/jobs/{job_id}/restart").status_code == 202
-    wait(lambda: len(session.transcripts()) == 2)
-    assert client.post("/api/jobs/nope/restart").status_code == 404
+def test_deleting_an_unknown_job_is_refused(client):
     assert client.delete("/api/jobs/nope").status_code == 404
 
 
@@ -748,7 +743,7 @@ def align_job(session, media, state="completed", aligned=True):
 def test_aligned_times_replace_the_fast_ones_and_keep_a_correction(session):
     media = ids(session)[0]
     session.set_transcript(media, FAST, "fast", timing="whisper")
-    session.correct_word(media, 1, "kakkonen")
+    session.correct_words(media, 1, 1, "kakkonen")
     job_id = align_job(session, media)
     session.poll_background()
     words = session.transcripts()[media]

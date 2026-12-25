@@ -9,9 +9,7 @@ import {
   emptyKey,
   groupRows,
   mergePage,
-  moveSelection,
   needsMore,
-  redoSteps,
   relativeTime,
   selectionAfterLoad,
   undoNotice,
@@ -137,21 +135,6 @@ describe("the current step", () => {
   });
 });
 
-describe("the redo side", () => {
-  test("is what Redo would walk, newest first", () => {
-    const list = [
-      node("9", "2026-10-18T16:30:00Z", { side: "redo" }),
-      node("8", "2026-10-18T16:20:00Z", { side: "redo" }),
-      node("7", "2026-10-18T16:10:00Z", { side: "head", is_head: true }),
-      node("6", "2026-10-18T16:00:00Z", { side: "branch" }),
-    ];
-    assert.deepEqual(
-      redoSteps(list).map((n) => n.id),
-      ["9", "8"],
-    );
-  });
-});
-
 describe("paging", () => {
   test("a new page is appended below, a repeated step is not doubled", () => {
     const merged = mergePage([node("5", "x"), node("4", "x")], [node("4", "x"), node("3", "x")]);
@@ -208,13 +191,6 @@ describe("selection", () => {
   });
   test("a marker is never selected", () => {
     assert.equal(selectionAfterLoad("4", list, "5"), "5");
-  });
-  test("arrows move over steps and skip markers; they stop at the ends", () => {
-    assert.equal(moveSelection(list, "5", 1), "3");
-    assert.equal(moveSelection(list, "3", -1), "5");
-    assert.equal(moveSelection(list, "2", 1), "2");
-    assert.equal(moveSelection(list, "5", -1), "5");
-    assert.equal(moveSelection(list, null, 1), "5");
   });
   test("restore needs a pick that is not already the current state", () => {
     assert.equal(canRestore({ panel: "history", head: "5", historySelected: "3" }), true);

@@ -5,7 +5,6 @@ import {
   methodAvailable,
   normaliseSilence,
   parseNumber,
-  previewLines,
   SHOW_METHOD_SELECTOR,
   SILENCE_DEFAULTS,
   SILENCE_METHODS,
@@ -64,18 +63,6 @@ describe("the compensated method", () => {
     assert.equal(methodAvailable("threshold", none), true);
     assert.equal(methodAvailable("compensated", none), false);
     assert.equal(methodAvailable("compensated", { tracks: [speech(true)] }), true);
-  });
-});
-
-describe("the preview text", () => {
-  test("one line per track", () => {
-    const t = (key, p) => `${key} ${p.name} ${p.close} ${p.stretches} ${p.now}`;
-    const lines = previewLines(
-      { tracks: [{ name: "Anna", close_s: 41.23, stretches: 12, now_s: 9 }] },
-      t,
-    );
-    assert.deepEqual(lines, ["ui.silence.preview_row Anna 41.2 12 9"]);
-    assert.deepEqual(previewLines(null, t), []);
   });
 });
 

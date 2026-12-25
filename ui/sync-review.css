@@ -107,7 +107,7 @@
   cursor: default;
 }
 .sync-review-subset {
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 .sync-review-lanes .sync-clip.selected {
   fill: var(--accent-subtle);

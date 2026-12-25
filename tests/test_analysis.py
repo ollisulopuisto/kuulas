@@ -6,6 +6,7 @@ person as bleed 20 dB down, over a quiet noise floor.
 
 import numpy as np
 import pytest
+from gate_fixtures import silenced
 
 from kuulas import analysis, curves, ops
 from kuulas.model import Media, Project
@@ -73,7 +74,7 @@ def test_silence_ranges_close_each_mic_while_the_other_talks(room):
 
 def test_auto_silence_stores_closed_stretches_on_the_clips(room):
     p, store = room
-    q = analysis.auto_silence(p, store)
+    q = silenced(p, store)
     clip = q.track("A").clips[0]
     assert clip.id == p.track("A").clips[0].id
     assert clip.auto_silence == tuple(analysis.silence_ranges(p, store)["A"])
@@ -103,5 +104,5 @@ def test_stereo_music_tracks_never_count_as_talkers(room):
     assert "M" not in closed
     # Loud music everywhere must not close the voices.
     assert not covered(closed["A"], 2.0)
-    q = analysis.auto_silence(p, store)
+    q = silenced(p, store)
     assert q.track("M") == p.track("M")

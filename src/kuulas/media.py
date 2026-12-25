@@ -81,9 +81,6 @@ PEAKS_ALGORITHM = "peaks@1"
 CHUNK_SEC = 10
 #: Maximum audio block held while writing a sparse consolidation.
 CONSOLIDATE_BLOCK = 1 << 20
-#: Decoded chunks kept in memory: 48 x 10 s of stereo float32 at 48 kHz
-#: is about 180 MB, enough for every track of a session around the playhead.
-CACHE_CHUNKS = 48
 #: Source sample formats FLAC holds without loss (libsndfile subtypes).
 PCM_SUBTYPES = {"PCM_16", "PCM_24"}
 #: libsndfile subtypes whose frame count is exact and whose header can be

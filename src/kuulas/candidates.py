@@ -36,11 +36,7 @@ from .gate import split_by_gate
 from .messages import language, t
 from .model import Project
 
-KINDS = ("silence", "filler", "retake", "breath", "marked")
 STATES = ("open", "cut", "kept")
-#: ``track``: applies to the tracks that play the candidate's own recording
-#: (the speaker's mic). ``group``: to every track of its sync group (WP19a).
-SCOPES = ("track", "group")
 #: ``soft``: mute in place, the gap stays (the owner's Delete, 18.10.2026; the
 #: default). ``ripple``: remove and close the gap (Cut, X).
 MODES = ("soft", "ripple")

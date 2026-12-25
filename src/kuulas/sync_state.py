@@ -68,12 +68,6 @@ def overview(p: Project) -> list[Drift]:
     return sorted(found, key=lambda d: (d.start, d.clip_id))
 
 
-def drifts(p: Project) -> list[Drift]:
-    """Every clip in undecided drift, in timeline order (the list ] and [ step
-    through). Free clips are never on it."""
-    return [d for d in overview(p) if d.state == DRIFT]
-
-
 def cause(states: list[Project], clip_id: str) -> int | None:
     """Index into ``states`` (oldest first, the last is the current one) of the
     first state from which ``clip_id`` has drifted by its current offset without

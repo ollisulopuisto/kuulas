@@ -274,12 +274,6 @@ class ImportBody(BaseModel):
     onto_track: str | None = None
 
 
-class WordBody(BaseModel):
-    media: str
-    index: int
-    w: str
-
-
 class WordsBody(BaseModel):
     media: str
     start: int
@@ -789,12 +783,6 @@ def create_app(session, engine, *, language: str | None = None,
 
     # -- sync states (WP19a, R51; sync is knowledge only, WP83) ---------------------
 
-    @app.get("/api/drift")
-    def get_drift(cause: bool = False):
-        """Clips in undecided drift in timeline order, with their offset in
-        frames (and, with ``cause``, the history step that moved them)."""
-        return JSONResponse({"drift": session.drift_list(cause)})
-
     @app.get("/api/sync")
     def get_sync():
         """Every drifting or free clip with its offset: what the badges draw."""
@@ -805,13 +793,6 @@ def create_app(session, engine, *, language: str | None = None,
     def post_sync_preview(body: CommandBody):
         """What resync / resync_from / send_home would move, without moving it."""
         return JSONResponse(session.sync_preview(body.name, body.args))
-
-    @app.get("/api/partners")
-    def get_partners(ids: str = ""):
-        """The partners of each clip (``ids``: comma separated), for the dashed
-        outline."""
-        wanted = [i for i in ids.split(",") if i]
-        return JSONResponse({"partners": session.partners_of(wanted)})
 
     @app.get("/api/sync-cause/{clip_id}")
     def get_sync_cause(clip_id: str):
@@ -888,13 +869,6 @@ def create_app(session, engine, *, language: str | None = None,
         messages.set_language(request_language(None, default_language))
         return JSONResponse({"setting": messages.language_setting(),
                              "language": messages.language()})
-
-    @app.get("/api/engine/buffer")
-    def get_buffer():
-        """Preferences > Audio buffer: the choice (low, auto, safe), the size in use."""
-        status = engine.status()
-        return JSONResponse({"mode": status.get("buffer_mode", "auto"),
-                             "blocksize": status.get("blocksize")})
 
     @app.put("/api/engine/buffer")
     def put_buffer(body: BufferBody):
@@ -1102,10 +1076,6 @@ def create_app(session, engine, *, language: str | None = None,
     def post_redo():
         return state_response({"moved": moved_info("redo", session.redo())})
 
-    @app.post("/api/export")
-    def post_export(body: Annotated[dict[str, Any], Body()]):
-        return state_response({"export": session.export(body)})
-
     @app.post("/api/export-tracks", status_code=202)
     def post_export_tracks(body: Annotated[dict[str, Any], Body()]):
         return JSONResponse({"jobs": session.export_tracks(body)}, status_code=202)
@@ -1152,11 +1122,6 @@ def create_app(session, engine, *, language: str | None = None,
     def put_colab_settings(body: Annotated[dict[str, Any], Body()]):
         stored = colab_transcribe.save_settings(body)
         return {"settings": stored, "resolved": colab_transcribe.resolve_settings(stored)}
-
-    @app.post("/api/auto-silence/preview", status_code=202)
-    def post_auto_silence_preview(body: Annotated[dict[str, Any], Body()]):
-        # What Auto-Silence with these options would close; changes nothing.
-        return JSONResponse({"jobs": session.auto_silence_preview(body)}, status_code=202)
 
     # -- the Auto-Silence live preview (Track > Auto > Auto-Silence options…) ----
     # The panel measures once (a job), asks for ranges on every control change
@@ -1309,10 +1274,6 @@ def create_app(session, engine, *, language: str | None = None,
 
     # -- series: settings shared across episodes (docs/design/SERIES.md) ----------
 
-    @app.get("/api/series")
-    def get_series():
-        return series_actions.status(session)
-
     @app.post("/api/series/status")
     def post_series_status(body: Annotated[dict[str, Any], Body()]):
         """The status with the Auto-Silence options the page has now."""
@@ -1396,11 +1357,6 @@ def create_app(session, engine, *, language: str | None = None,
     def get_media_status():
         """File > Locate media… (WP39): what is missing, and what is only partly here."""
         return JSONResponse(session.media_status())
-
-    @app.get("/api/media/consolidate-plan")
-    def get_consolidate_plan():
-        """Estimate the used ranges and savings before used-only consolidation."""
-        return JSONResponse(session.consolidate_plan())
 
     @app.post("/api/media/locate")
     def post_locate_media(body: Annotated[dict[str, Any], Body()]):
@@ -1711,13 +1667,6 @@ def create_app(session, engine, *, language: str | None = None,
     def restart_interrupted_jobs():
         return JSONResponse({"restarted": session.restart_interrupted()}, status_code=202)
 
-    @app.post("/api/jobs/{job_id}/restart", status_code=202)
-    def restart_job(job_id: str):
-        if not session.is_background(job_id):
-            raise UnknownIdError("error.jobs.unknown", job_id=job_id)
-        session.restart_background(job_id)
-        return JSONResponse({"jobs": [job_id]}, status_code=202)
-
     @app.post("/api/transcribe", status_code=202)
     def post_transcribe(body: TranscribeBody):
         if not body.media_ids:
@@ -1883,12 +1832,6 @@ def create_app(session, engine, *, language: str | None = None,
             raise EditError("error.transcript.empty")
         session.set_transcript(media_id, words,
                                t("history.transcript", media_id=media_id))
-        return state_response()
-
-    @app.put("/api/word")
-    def put_word(body: WordBody):
-        require_media(body.media)
-        session.correct_word(body.media, body.index, body.w)
         return state_response()
 
     @app.put("/api/words")

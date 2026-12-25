@@ -25,11 +25,6 @@ export function averageWordFrames(words) {
   return total / words.length;
 }
 
-/** Whether the zoom (frames per px) shows the average word wide enough to read. */
-export function wordsWideEnough(avgFrames, zoom, minPx = WORD_MIN_AVG_PX) {
-  return avgFrames > 0 && zoom > 0 && avgFrames / zoom >= minPx;
-}
-
 /** The sparsest thinning of the zoom ladder: every word, every 2nd, every 3rd, then hidden. */
 export const WORD_STRIDE_MAX = 3;
 

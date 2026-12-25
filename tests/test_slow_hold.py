@@ -9,8 +9,9 @@ import pytest
 from test_engine import RATE, Clock, install_rig, make
 
 from kuulas import messages
-from kuulas.messages import KuulasError
-from kuulas.shuttle import DEFAULT_SLOW, SLOW_SPEEDS, slow_hold_speed
+
+#: ui/slow-hold.js: the speeds it asks for, backwards with Shift+J.
+SLOW_SPEEDS = (0.25, 0.5, 0.75)
 
 
 @pytest.fixture(autouse=True)
@@ -25,33 +26,12 @@ def rig(monkeypatch):
     return install_rig(monkeypatch)
 
 
-def test_the_slow_speeds_and_default():
-    assert SLOW_SPEEDS == (0.25, 0.5, 0.75)
-    assert DEFAULT_SLOW == 0.5
-
-
+@pytest.mark.parametrize("sign", [1, -1])
 @pytest.mark.parametrize("setting", SLOW_SPEEDS)
-def test_direction_sets_the_sign(setting):
-    assert slow_hold_speed("l", setting) == setting
-    assert slow_hold_speed("j", setting) == -setting
-
-
-def test_an_unknown_setting_falls_back_to_the_default():
-    assert slow_hold_speed("l", 0.6) == DEFAULT_SLOW
-    assert slow_hold_speed("j", None) == -DEFAULT_SLOW
-
-
-def test_an_unknown_direction_is_refused():
-    with pytest.raises(KuulasError):
-        slow_hold_speed("k", 0.5)
-
-
-@pytest.mark.parametrize("direction", ["l", "j"])
-@pytest.mark.parametrize("setting", SLOW_SPEEDS)
-def test_stop_leaves_the_playhead_where_the_audio_stopped(rig, direction, setting):
+def test_stop_leaves_the_playhead_where_the_audio_stopped(rig, sign, setting):
     engine, _, _ = make(rig, Clock())
     start = RATE
-    speed = slow_hold_speed(direction, setting)
+    speed = sign * setting
     engine.play(start, rate=speed, preserve_pitch=False)
     for _ in range(10):
         engine._render(1000)

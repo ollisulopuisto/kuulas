@@ -81,15 +81,6 @@ export function otherClips(map, clipId) {
     }));
 }
 
-/** The clip before (-1) or after (+1) this one in the recording, or null at the ends. */
-export function neighbourClip(map, clipId, direction) {
-  const clips = map?.clips ?? [];
-  const at = clips.findIndex((entry) => entry[1] === clipId);
-  if (at < 0) return null;
-  const next = clips[at + direction];
-  return next ? next[1] : null;
-}
-
 /**
  * Fetches a recording's map when asked, one answer per (recording, history head). A
  * newer request cancels the older one (its answer is ignored even if the network was

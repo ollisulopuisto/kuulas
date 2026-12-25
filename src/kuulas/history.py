@@ -1214,15 +1214,5 @@ class History:
         return {m: self.resolved_words(m, int(r), root)
                 for m, r in root["transcripts"].items()}
 
-    def passages(self, person: str) -> list[peoplem.Passage]:
-        """Everything ``person`` said in this project, with recording ranges."""
-        state = self.state
-
-        def sync_of(media: str) -> tuple[str, int] | None:
-            found = state.sync_member(media)
-            return None if found is None else (found[0].id, found[1])
-
-        return peoplem.find_passages(person, self.resolved_transcripts(), sync_of)
-
     def close(self) -> None:
         self.db.close()

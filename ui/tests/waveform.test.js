@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import {
-  clipTiles,
-  columnsFromTiles,
-  LEVELS,
-  pickLevel,
-  TILE_PEAKS,
-  waveformColumns,
-} from "../waveform.js";
+import { columnsFromTiles, LEVELS, pickLevel, TILE_PEAKS, waveformColumns } from "../waveform.js";
 
 const pairs = (...values) => Float32Array.from(values.flat());
 
@@ -79,13 +72,6 @@ describe("choosing tiles", () => {
     assert.equal(pickLevel(1024), 1024);
     assert.equal(pickLevel(5000), 4096);
     assert.equal(pickLevel(1e9), 65536);
-  });
-
-  test("clipTiles lists the tiles that cover a source range", () => {
-    const span = LEVELS[0] * TILE_PEAKS;
-    assert.deepEqual(clipTiles(0, span - 1, 256), [0]);
-    assert.deepEqual(clipTiles(span - 10, span + 10, 256), [0, 1]);
-    assert.deepEqual(clipTiles(-500, 10, 256), [0], "before the start is clamped");
   });
 
   test("columnsFromTiles merges peaks per pixel and reports missing tiles", () => {

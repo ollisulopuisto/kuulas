@@ -76,15 +76,6 @@ export function splitPlan(state, { all = false } = {}) {
 }
 
 /**
- * The tracks a range edit acts on: the one scope function of range-scope.js (all tracks by
- * default; the lanes of a mouse-painted range; the selected tracks while any are selected).
- * Empty when the mode is "selected tracks only" and none is selected.
- */
-export function rangeTracks(state) {
-  return resolveScope(state).tracks;
-}
-
-/**
  * The frames an edit covers and the tracks it starts from: the range, else the selected
  * clips' span. With both, the one touched last (intent.js `editRange`), so selecting clips
  * after the marks were set makes the clips the target.

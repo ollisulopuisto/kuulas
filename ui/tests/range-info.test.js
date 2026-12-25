@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { formatRangeInfo, pasteRangeNotice, rangeInfo, rangeLine } from "../range-info.js";
+import { pasteRangeNotice, rangeInfo, rangeLine } from "../range-info.js";
 
 test("marked paste target is visible only when the clipboard can be pasted", () => {
   const t = (key, values) => `${key} ${values.start} ${values.end}`;
@@ -125,21 +125,5 @@ describe("rangeLine (the status bar text)", () => {
   });
   test("a lone mark does not hide the selection", () => {
     assert.equal(line({ inPoint: 5, selection: new Set(["a"]) }), clipsText);
-  });
-});
-
-describe("formatRangeInfo", () => {
-  const format = (frame, rate) => `T${frame / rate}`;
-  test("formats each side, null stays null", () => {
-    assert.deepEqual(formatRangeInfo({ start: 1000, end: 3000, length: 2000 }, 1000, format), {
-      inText: "T1",
-      outText: "T3",
-      lengthText: "T2",
-    });
-    assert.deepEqual(formatRangeInfo({ start: 1000, end: null, length: null }, 1000, format), {
-      inText: "T1",
-      outText: null,
-      lengthText: null,
-    });
   });
 });

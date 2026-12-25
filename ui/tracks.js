@@ -500,7 +500,7 @@ export function createTrackHeaders({ root, editor, actions, onBusCreated = () =>
     // Level and pan sit in the card (they show when it expands); the popover
     // keeps the metadata: kind, role, channels, bus and the loudness readout.
     const controls = el("div", "th-controls");
-    const metadata = el("div", "th-flyout-meta");
+    const metadata = el("div", "track-flyout-meta");
     metadata.append(tag, roleBadge, channelTag, bus, loudness);
     const flyout = el("section", "track-controls-flyout", {
       id: `track-controls-${id}`,
