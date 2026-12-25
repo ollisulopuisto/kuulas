@@ -471,3 +471,20 @@ def test_a_volume_point_beyond_any_recording_is_left_out(tmp_path):
     got = read(tmp_path, document(track("A", clip(0, 0, 100, parts=parts))))
     points = got.tracks[0].clips[0].envelope
     assert (points[0][0], points[-1][0]) == (5, 50)
+
+
+def pan_points(*points):
+    return "<parameterKeyframes>" + "".join(
+        f'<parameterKeyframe sampleOffset="{at}" type="linear" value="{v}"/>'
+        for at, v in points) + "</parameterKeyframes>"
+
+
+def test_a_pan_move_stays_where_it_began_and_is_counted(tmp_path):
+    """The steady value beside the points is the playhead's place, not the start's: a real
+    session has -50.1 beside points that go from 50.1 to -50.1."""
+    moves = pan("clipPan", -50.1, keys=pan_points((900, 0.25), (0, 0.75)))
+    still = pan("clipPan", 0, keys=pan_points((0, 0.25), (900, 0.25)))
+    got = read(tmp_path, document(track(
+        "A", clip(0, 0, 1000, parts=moves) + clip(1, 1000, 2000, parts=still))))
+    assert [c.pan for c in got.tracks[0].clips] == [0.5, -0.5]
+    assert got.panned == 1

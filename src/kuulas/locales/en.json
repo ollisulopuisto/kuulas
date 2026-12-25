@@ -166,6 +166,10 @@
     "one": "{count} clip was stretched or its pitch was changed: it plays as it was recorded.",
     "other": "{count} clips were stretched or their pitch was changed: they play as they were recorded."
   },
+  "import.left.panned": {
+    "one": "{count} pan move was left out: the sound stays where the move began.",
+    "other": "{count} pan moves were left out: the sound stays where each move began."
+  },
   "import.left.unread": {
     "one": "{count} damaged clip was left out.",
     "other": "{count} damaged clips were left out."

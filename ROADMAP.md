@@ -564,7 +564,7 @@ sizes: `docs/PLAN.md`, section "Triage".
 - Export with mastering (`speechmix.programme.master`, target LUFS), rendered
   in parallel blocks.
 - Hindenburg `.nhsx` import via `nhsx`; Adobe Audition `.sesx` import (WP13b, built 2026-12-25, `sesx.py`).
-- **Logic Pro import** (owner idea 2026-12-25; looked into, not started). Logic's own project (`.logicx`) is a
+- **Logic Pro import** (owner 2026-12-25: to be built later; looked into, not started). Logic's own project (`.logicx`) is a
   folder around an undocumented binary file whose layout changes between versions; the public attempts at it cover
   one Logic version each, so Kuulas should not build on it. The way in is what Logic itself writes: File > Export >
   Project to Final Cut Pro XML, a documented format that FCPXML import (below) needs a reader for anyway. Needed

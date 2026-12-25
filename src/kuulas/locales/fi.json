@@ -166,6 +166,10 @@
     "one": "{count} leikettä oli venytetty tai sen sävelkorkeutta muutettu: se soi niin kuin se äänitettiin.",
     "other": "{count} leikettä oli venytetty tai niiden sävelkorkeutta muutettu: ne soivat niin kuin ne äänitettiin."
   },
+  "import.left.panned": {
+    "one": "{count} panorointiliike jäi pois: ääni pysyy liikkeen alkukohdassa.",
+    "other": "{count} panorointiliikettä jäi pois: ääni pysyy kunkin liikkeen alkukohdassa."
+  },
   "import.left.unread": {
     "one": "{count} vioittunut leike jäi pois.",
     "other": "{count} vioittunutta leikettä jäi pois."

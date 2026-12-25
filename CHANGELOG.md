@@ -2,7 +2,9 @@
 
 - **Export mix writes the chapters into the file.** An MP3, M4A or FLAC made with Export mix now holds the chapters from the Markers tab, as the automixer's finished file does, also for an in/out range. The file is opened again and checked before you get it, and the message says how many chapters went in. A chapter without a name does not stop the export: the file is made without chapters, and the message says which one lacks a name.
 
-- **Adobe Audition sessions open in Kuulas.** File > Import session… and the start page now take an Audition session (.sesx) as well as a Hindenburg one. Tracks, clips, volume lines, fades, crossfades, pans, mutes and markers come in as one step you can undo, and the recordings stay where they are, also when the session was made on Windows and moved. Kuulas tells you what it leaves behind: effects, and clips that were stretched in time or pitch.
+- **Adobe Audition sessions open in Kuulas.** File > Import session… and the start page now take an Audition session (.sesx) as well as a Hindenburg one. Tracks, clips, volume lines, fades, crossfades, pans, mutes and markers come in as one step you can undo, and the recordings stay where they are, also when the session was made on Windows and moved. Kuulas tells you what it leaves behind: effects, pan moves, and clips that were stretched in time or pitch.
+
+- **The automixer leaves the exported tracks as they are.** When it mixed a folder exported from Kuulas, it wrote its levelled music and mastered tracks over the ones in the folder, so a second mix of the same folder started from changed files. **Export a folder again if you have mixed it before and will mix it once more.**
 
 - **An import says what is missing by name.** Recordings that were not found are now listed, also when you import from the start page, which used to open the project without a word about them.
 

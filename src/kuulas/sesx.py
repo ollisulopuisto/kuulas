@@ -46,6 +46,8 @@ _QUIET_DB = -60.0
 
 _UNITY = 0.65
 _STEREO_PAN = "Audition.StereoPanner"
+#: The points of a part's first parameter: a fader's or a panner's place.
+_POINTS = "parameter[@index='0']/parameterKeyframes/parameterKeyframe"
 _STEEPNESS = -15 / math.log10(2 - 1 / _UNITY)
 
 _RDF = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
@@ -122,9 +124,11 @@ class Sesx:
     tracks: tuple[Track, ...]
     markers: tuple[Marker, ...]
     #: What Kuulas cannot carry, to tell the user: the effects that were on, how many
-    #: clips were time-stretched or pitch-shifted, and how many could not be read.
+    #: clips were time-stretched or pitch-shifted, how many clips and tracks move in the
+    #: stereo picture, and how many clips could not be read.
     effects: tuple[str, ...]
     stretched: int
+    panned: int
     unread: int
 
 
@@ -166,7 +170,7 @@ def read(path: str | Path) -> Sesx:
         tracks=tuple(out),
         markers=_markers(session.findtext("xmpMetadata"), rate),
         effects=tuple(sorted(reader.effects, key=str.casefold)),
-        stretched=reader.stretched, unread=reader.unread)
+        stretched=reader.stretched, panned=reader.panned, unread=reader.unread)
 
 
 def _parser() -> etree.XMLParser:
@@ -198,6 +202,7 @@ class _Reader:
         self.last = MAX_SECONDS * rate
         self.effects: set[str] = set()
         self.stretched = 0
+        self.panned = 0
         self.unread = 0
 
     def note_effects(self, track) -> None:
@@ -209,6 +214,11 @@ class _Reader:
         for part in track.findall("trackAudioParameters/component"):
             if part.get("id") == "trackEQ" and part.get("powered") == "true":
                 self.effects.add("EQ")
+
+    def pan(self, part) -> float:
+        place, moves = _pan(part)
+        self.panned += moves
+        return place
 
     def track(self, elem) -> Track:
         mixer = elem.find("trackAudioParameters")
@@ -223,7 +233,7 @@ class _Reader:
                 clips.append(clip)
         return Track(
             name=(elem.findtext("trackParameters/name") or "").strip(),
-            gain_db=gain, automation=automation, pan=_pan(parts.get("trackPan")),
+            gain_db=gain, automation=automation, pan=self.pan(parts.get("trackPan")),
             mute=_muted(parts.get("trackMute")),
             solo=mixer is not None and mixer.get("solo") == "true", clips=tuple(clips))
 
@@ -240,7 +250,7 @@ class _Reader:
             id=elem.get("id", ""), file=elem.get("fileID", ""),
             start=round(start), end=round(end), source=round(source),
             name=(elem.get("name") or "").strip(), gain_db=gain, envelope=envelope,
-            pan=_pan(parts.get("clipPan")), muted=_muted(parts.get("clipMute")),
+            pan=self.pan(parts.get("clipPan")), muted=_muted(parts.get("clipMute")),
             fade_in=_length(fade_in), fade_out=_length(fade_out),
             looped=elem.get("looped") == "true",
             z=round(_number(elem.get("zOrder")) or 0),
@@ -290,13 +300,22 @@ def _muted(part) -> bool:
     return _value(part, "1", 0) != 0
 
 
-def _pan(part) -> float:
+def _pan(part) -> tuple[float, bool]:
+    """The place in the stereo picture, -1 to 1, and whether it moves from there. Points
+    run from 0 to 1; the steady value beside them is only where the playhead was."""
     if part is None:
-        return 0.0
+        return 0.0, False
     # Old versions name the part and give it no componentID.
     if (part.get("componentID") or f"Audition.{part.get('name')}") != _STEREO_PAN:
-        return 0.0
-    return max(-1.0, min(1.0, _value(part, "0", 0) / 100))
+        return 0.0, False
+    points = []
+    for key in part.iterfind(_POINTS):
+        at, value = _number(key.get("sampleOffset")), _number(key.get("value"))
+        if at is not None and value is not None:
+            points.append((at, value * 2 - 1))
+    points.sort()
+    place = points[0][1] if points else _value(part, "0", 0) / 100
+    return max(-1.0, min(1.0, place)), len({value for _, value in points}) > 1
 
 
 def _volume(part, last: float) -> tuple[float, tuple[tuple[int, float], ...]]:
@@ -305,8 +324,7 @@ def _volume(part, last: float) -> tuple[float, tuple[tuple[int, float], ...]]:
     fader, steady = _value(part, "0", 1), _value(part, "1", 1)
     keys = {}
     if part is not None:
-        for key in part.iterfind("parameter[@index='0']/parameterKeyframes"
-                                 "/parameterKeyframe"):
+        for key in part.iterfind(_POINTS):
             at, value = _number(key.get("sampleOffset")), _number(key.get("value"))
             if at is not None and value is not None and abs(at) <= last:
                 keys[round(at)] = max(0.0, min(1.0, value))

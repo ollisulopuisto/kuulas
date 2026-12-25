@@ -7,7 +7,7 @@ related: [history]
 ---
 Aloitussivulla on viimeksi avatut projektit, uusin ylimpänä.
 
-- Tuo sessio…: valitse Hindenburgin (`.nhsx`) tai Adobe Auditionin (`.sesx`) sessio ja uuden Kuulas-projektin tallennuspaikka. Tyhjää projektia ei tarvitse luoda etukäteen. Olemassa olevaa projektia tämä toiminto ei muuta. Ilmoitus kertoo, mitä ei tullut mukana: tallenteet, joita ei löytynyt, efektit ja Auditionissa venytetyt leikkeet. Avoinna olevaan projektiin session voi lisätä valikosta Tiedosto > Tuo sessio….
+- Tuo sessio…: valitse Hindenburgin (`.nhsx`) tai Adobe Auditionin (`.sesx`) sessio ja uuden Kuulas-projektin tallennuspaikka. Tyhjää projektia ei tarvitse luoda etukäteen. Olemassa olevaa projektia tämä toiminto ei muuta. Ilmoitus kertoo, mitä ei tullut mukana: tallenteet, joita ei löytynyt, efektit, panorointiliikkeet ja Auditionissa venytetyt leikkeet. Avoinna olevaan projektiin session voi lisätä valikosta Tiedosto > Tuo sessio….
 - Avaa projekti: napsauta sitä tai pidä rivillä näkyvää muokkausnäppäintä alhaalla ja paina rivin numeroa, 1–9, ensimmäisille yhdeksälle. Valittu rivi korostuu hetken ennen avautumista, joten näet, mikä projekti avautuu. Vähennetyllä liikkeellä rivi ei liiku, vain reunus näkyy.
 - Poista listalta: osoita riviä (tai valitse se ja paina Delete) ja käytä "Poista listalta". Ilmoitus tarjoaa Kumoa-toiminnon.
 - Projekti, jonka kansio on siirretty tai poistettu, on merkitty "Ei löydy", himmennetty ja katkoviivalla. Sitä ei voi avata; "Paikanna…" osoittaa sen uuden paikan, tai voit poistaa sen listalta.

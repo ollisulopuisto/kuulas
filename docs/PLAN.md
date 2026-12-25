@@ -1434,7 +1434,7 @@ files are made up, none of those sessions is in this repo). How sure each rule i
 | A track's own volume line is on the timeline | no session seen has one; an assumption |
 
 Left behind, and said so: effects and EQ, time stretch and pitch (the clip plays at its own speed from the same
-words), damaged clips. Left behind silently: pan moves (the clip keeps its first place), the curve of a fade (its
+words), pan moves (the clip keeps the first place), damaged clips. Left behind silently: the curve of a fade (its
 length stays), sends and buses, the master track. The session's XML is not kept, as no export back is planned.
 
 ---
