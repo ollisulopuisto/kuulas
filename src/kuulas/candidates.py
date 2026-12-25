@@ -30,7 +30,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any, NamedTuple
 
-from . import edit_scope, ops
+from . import edit_scope, gate, ops
 from .clock import FLICKS, flicks_to_frames, frames_to_flicks
 from .gate import split_by_gate
 from .messages import language, t
@@ -216,18 +216,12 @@ def _sha(p: Project, media_id: str) -> str:
 # -- range arithmetic (flicks) -------------------------------------------------
 
 
-def _union(ranges: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
-    out: list[tuple[int, int]] = []
-    for a, b in sorted((int(a), int(b)) for a, b in ranges if b > a):
-        if out and a <= out[-1][1]:
-            out[-1] = (out[-1][0], max(out[-1][1], b))
-        else:
-            out.append((a, b))
-    return out
-
-
 #: Half-open ranges, in flicks unless said otherwise.
 Ranges = list[tuple[int, int]]
+
+
+def _union(ranges: Iterable[tuple[int, int]]) -> Ranges:
+    return list(gate.normalise(ranges))
 
 
 def _complement(ranges: Iterable[tuple[int, int]], lo: int, hi: int) -> Ranges:

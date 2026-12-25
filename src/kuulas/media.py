@@ -63,7 +63,7 @@ import numpy as np
 import soundfile as sf
 from speechmix.binaries import get_binary_path
 
-from . import caches, levels, onsets, priority
+from . import caches, levels, onsets, priority, whole_file
 from . import db as dbm
 from . import peaks as peak_pyramid
 from .clock import RateError, check_rate, frames_to_flicks
@@ -553,13 +553,10 @@ class MediaStore:
     def _save_preferences(self) -> None:
         if self.read_only:
             return
-        self.preferences.parent.mkdir(parents=True, exist_ok=True)
-        temp = self.preferences.with_suffix(".tmp")
-        temp.write_text(json.dumps({
+        whole_file.write_text(self.preferences, json.dumps({
             "media_folders": [str(p) for p in self._media_folders],
             "path_rewrites": self._rewrites,
-        }, indent=2), encoding="utf-8")
-        temp.replace(self.preferences)
+        }, indent=2), make_folder=True)
 
     def set_media_folders(self, folders) -> None:
         self._media_folders = [Path(folder).expanduser().resolve() for folder in folders]

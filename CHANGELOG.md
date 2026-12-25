@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Settings survive a crash.** The language and the log level were written straight over the old file, so a crash or a full disk at that moment could lose both. Every settings file is now written whole or not at all, also when two windows save at once.
+
 - **Colours that were missing are back.** The heading row of the music report was see-through over the rows you scroll, and a few other texts and fields had no colour of their own. The track's "…" card also has its spacing again. A test now checks that every colour a style names exists.
 
 - **Less code to go wrong.** About 14,000 lines that nothing in Kuulas used are gone, more than half of them tests of that code, and with them nine addresses the window never called.

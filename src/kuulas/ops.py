@@ -1103,12 +1103,12 @@ def mute_range(p: Project, start: int, end: int, track_ids=None) -> Project:
     start, end = int(start), int(end)
     if end <= start:
         raise EditError("error.edit.empty_range")
-    for track_id in _range_tracks(p, track_ids):
+    for track_id in range_tracks(p, track_ids):
         p = mute_ranges(p, track_id, [(start, end)])
     return p
 
 
-def _range_tracks(p: Project, track_ids) -> list[str]:
+def range_tracks(p: Project, track_ids) -> list[str]:
     """``edit_scope.range_tracks`` with an unknown track as an ``EditError``."""
     try:
         return edit_scope.range_tracks(p, track_ids)
@@ -1124,7 +1124,7 @@ def clear_range(p: Project, start: int, end: int, track_ids=None) -> Project:
     start, end = int(start), int(end)
     if end <= start:
         raise EditError("error.edit.empty_range")
-    scope = set(_range_tracks(p, track_ids))
+    scope = set(range_tracks(p, track_ids))
     tracks = []
     for track in p.tracks:
         if track.id not in scope:
@@ -1195,7 +1195,7 @@ def cut_range(p: Project, start: int, end: int, track_ids=None) -> Project:
     start, end = int(start), int(end)
     if end <= start:
         raise EditError("error.edit.empty_range")
-    return ripple_delete(p, start, end, _range_tracks(p, track_ids))
+    return ripple_delete(p, start, end, range_tracks(p, track_ids))
 
 
 def nudge_clips(p: Project, clip_ids, delta: int, overwrite: bool = True) -> Project:
@@ -2352,7 +2352,7 @@ def replace_placeholder(p: Project, placeholder_id: str, media_id: str,
     p = delete_placeholder(p, placeholder_id)
     delta = take - h.length
     if delta > 0:
-        scope = _range_tracks(p, track_ids)
+        scope = range_tracks(p, track_ids)
         for track in p.tracks:
             if track.id in scope:
                 p = _open_gap(p, track.id, h.end, delta)
@@ -2360,7 +2360,7 @@ def replace_placeholder(p: Project, placeholder_id: str, media_id: str,
             p = replace(p, markers=markersm.open_gap(p.markers, h.end, delta))
     elif delta < 0:
         cut_from, cut_to = h.start + take, h.end
-        scope = _range_tracks(p, track_ids)
+        scope = range_tracks(p, track_ids)
         p = ripple_delete(p, cut_from, cut_to, scope)
     return add_clip(p, h.track, media_id, h.start, offset, take)
 

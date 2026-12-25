@@ -35,6 +35,7 @@ from . import (
     native_menu,
     offload,
     updater,
+    whole_file,
     window_key,
 )
 from .bgjobs import jobs_dir
@@ -187,10 +188,8 @@ def _write_records(file: Path, records: list[dict]) -> None:
     rather than half of a new one. A failure to write is swallowed: not
     remembering a project must not stop opening it."""
     try:
-        file.parent.mkdir(parents=True, exist_ok=True)
-        partial = file.with_name(file.name + ".tmp")
-        partial.write_text(json.dumps(records[:MAX_RECENT], indent=1), encoding="utf-8")
-        partial.replace(file)
+        whole_file.write_text(file, json.dumps(records[:MAX_RECENT], indent=1),
+                              make_folder=True)
     except OSError:
         return
 

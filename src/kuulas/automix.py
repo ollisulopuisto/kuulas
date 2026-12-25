@@ -57,6 +57,7 @@ from . import (
     plugins,
     processes,
     toolpath,
+    whole_file,
 )
 from . import (
     chapters as chapters_module,
@@ -213,10 +214,7 @@ def save_settings(settings: dict) -> dict:
 def _write_settings(clean: dict) -> None:
     path = settings_path()
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps(clean, indent=2), encoding="utf-8")
-        os.replace(tmp, path)
+        whole_file.write_text(path, json.dumps(clean, indent=2), make_folder=True)
     except OSError as e:
         raise AutomixError("error.export.cannot_write", path=str(path),
                            error=str(e)) from e

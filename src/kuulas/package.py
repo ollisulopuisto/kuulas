@@ -36,7 +36,6 @@ import secrets
 import shutil
 import socket
 import sqlite3
-import tempfile
 import threading
 import zlib
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -45,7 +44,7 @@ from pathlib import Path
 from typing import Any
 
 from . import db as dbm
-from . import incremental_backup, migrations, priority, processes, syncmark
+from . import incremental_backup, migrations, priority, processes, syncmark, whole_file
 from .clock import RateError, check_rate
 from .history import History
 from .media import MediaStore
@@ -139,31 +138,13 @@ def _parse_iso(text: str) -> datetime:
 
 def write_json_atomic(path: Path, data: dict) -> None:
     """Temp file, fsync, rename: the old file or the new one, never half."""
-    # Exclusive creation prevents a pre-existing temp symlink from truncating a
-    # recording. The temp is in the same directory, so replacement stays atomic.
     if ".." in path.parts:
         raise PackageError("error.server.bad_request")
     parent_dir = os.path.realpath(path.parent)
     dest_path = os.path.normpath(os.path.join(parent_dir, path.name))
     if not dest_path.startswith(parent_dir + os.sep):
         raise PackageError("error.server.bad_request")
-    target = Path(dest_path)
-    fd, name = tempfile.mkstemp(prefix=f"{target.name}.", suffix=".tmp", dir=parent_dir)
-    tmp = Path(name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=1, ensure_ascii=False)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, target)
-    finally:
-        tmp.unlink(missing_ok=True)
-    if hasattr(os, "O_DIRECTORY"):  # POSIX: make the rename itself durable
-        fd = os.open(parent_dir, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
+    whole_file.write_text(dest_path, json.dumps(data, indent=1, ensure_ascii=False))
 
 
 def write_manifest(folder: str | Path, data: dict) -> None:
@@ -413,15 +394,6 @@ def _backup_bytes(found: list[tuple[datetime, list[Path]]],
     return total + incremental_backup.storage_bytes(refs)
 
 
-def _fsync_dir(folder: Path) -> None:
-    if hasattr(os, "O_DIRECTORY"):  # POSIX: make a rename itself durable
-        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-
-
 def _xz_digest(path: Path, cancel: threading.Event | None = None) -> str:
     """SHA-256 of what the xz file ``path`` decompresses to."""
     digest = hashlib.sha256()
@@ -470,12 +442,12 @@ def compress_backup(src: Path, cancel: threading.Event | None = None) -> Path | 
             partial.unlink(missing_ok=True)
             return None
         os.replace(partial, target)
-        _fsync_dir(target.parent)
+        whole_file.sync_folder(target.parent)
     except BaseException:
         partial.unlink(missing_ok=True)
         raise
     src.unlink(missing_ok=True)
-    _fsync_dir(target.parent)
+    whole_file.sync_folder(target.parent)
     return target
 
 
@@ -582,7 +554,7 @@ def restore_backup(folder: str | Path, backup: str | Path,
         for suffix in ("-wal", "-shm"):
             live.with_name(live.name + suffix).unlink(missing_ok=True)
         os.replace(staged, live)
-        _fsync_dir(folder)
+        whole_file.sync_folder(folder)
     except BaseException:
         staged.unlink(missing_ok=True)
         raise

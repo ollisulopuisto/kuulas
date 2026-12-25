@@ -16,17 +16,15 @@ overwritten by a stale copy in memory.
 
 from __future__ import annotations
 
-import contextlib
 import json
 import logging
 import os
-import tempfile
 import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import TypeVar
 
-from . import clipboard
+from . import clipboard, whole_file
 from .clipboard import ClipboardHistory, Entry
 from .messages import t
 
@@ -153,16 +151,4 @@ class ClipboardStore:
             return result
 
     def _write(self, text: str) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        fd, name = tempfile.mkstemp(dir=self.path.parent, prefix=self.path.name + ".",
-                                    suffix=".partial")
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as out:
-                out.write(text)
-                out.flush()
-                os.fsync(out.fileno())
-            os.replace(name, self.path)
-        except BaseException:
-            with contextlib.suppress(OSError):
-                os.unlink(name)
-            raise
+        whole_file.write_text(self.path, text, make_folder=True)

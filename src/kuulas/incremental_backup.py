@@ -19,7 +19,7 @@ import zlib
 from pathlib import Path
 
 from . import db as dbm
-from . import priority
+from . import priority, whole_file
 from .messages import KuulasError
 
 REPOSITORY = "incremental.sqlite"
@@ -32,15 +32,6 @@ MAX_MANIFEST = 16 * 1024 * 1024
 
 class BackupDataError(KuulasError, ValueError):
     """A damaged or unsafe incremental-backup component."""
-
-
-def _sync_dir(folder: Path) -> None:
-    if hasattr(os, "O_DIRECTORY"):
-        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
 
 
 def snapshot(source: Path, target: Path,
@@ -73,7 +64,7 @@ def snapshot(source: Path, target: Path,
         with partial.open("r+b") as output:
             os.fsync(output.fileno())
         partial.replace(target)
-        _sync_dir(target.parent)
+        whole_file.sync_folder(target.parent)
     finally:
         partial.unlink(missing_ok=True)
     return target
@@ -163,7 +154,7 @@ def write(source: Path, target: Path,
                 os.fsync(output.fileno())
             priority.checkpoint(cancel)
             partial.replace(target)
-            _sync_dir(target.parent)
+            whole_file.sync_folder(target.parent)
         finally:
             db.close()
     finally:

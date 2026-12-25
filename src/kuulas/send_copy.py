@@ -34,7 +34,7 @@ import numpy as np
 import soundfile as sf
 
 from . import db as dbm
-from . import package
+from . import gate, package
 from .excerpt_plan import excerpt_ranges
 from .messages import KuulasError, t
 from .model import Project
@@ -97,16 +97,8 @@ def used_ranges_for_projects(projects: Iterable[Project], frames: Mapping[str, i
         for media_id, spans in used_ranges(project, frames, handle_seconds).items():
             spans_by_media.setdefault(media_id, []).extend(spans)
 
-    out: dict[str, Ranges] = {}
-    for media_id, spans in spans_by_media.items():
-        merged: list[tuple[int, int]] = []
-        for first, last in sorted(spans):
-            if merged and first <= merged[-1][1]:
-                merged[-1] = (merged[-1][0], max(merged[-1][1], last))
-            else:
-                merged.append((first, last))
-        out[media_id] = tuple(merged)
-    return out
+    return {media_id: gate.normalise(spans)
+            for media_id, spans in spans_by_media.items()}
 
 
 def consolidation_ranges(project: Project, saved_projects: Iterable[Project],

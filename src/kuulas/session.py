@@ -1161,19 +1161,11 @@ class Session(SyncSession):
         elif start is None or end is None:
             raise ops.EditError("error.edit.no_selection")
         else:
-            track_ids = self._range_scope(project, track_ids)
+            track_ids = ops.range_tracks(project, track_ids)
             entry = make_entry_range(project, int(start), int(end), track_ids, name=name)
         entry = self._describe(entry)
         self.clipboard.update(lambda h: h.add(entry))
         return {"entry": self._entry_view(entry, project)}
-
-    @staticmethod
-    def _range_scope(project: Project, track_ids) -> list[str]:
-        """``edit_scope.range_tracks`` with an unknown track as an ``EditError``."""
-        try:
-            return edit_scope.range_tracks(project, track_ids)
-        except KeyError as e:
-            raise ops.EditError("error.edit.no_track", track_id=e.args[0]) from None
 
     def clipboard_cut(self, *, start: int, end: int, track_ids=None,
                       name: str = "", label: str | None = None) -> dict:
@@ -1199,7 +1191,7 @@ class Session(SyncSession):
         start, end = int(start), int(end)
         with self.lock:
             project = self.history.state
-            scope = self._range_scope(project, track_ids)
+            scope = ops.range_tracks(project, track_ids)
             entry, problem = None, None
             try:
                 entry = self._describe(
@@ -3786,7 +3778,7 @@ class Session(SyncSession):
                 raise ops.EditError("error.edit.no_word", media_id=media, index=last,
                                     count=len(words))
             start, end = put_back.choose_range(state, media, words, first, last)
-        scope = self._range_scope(state, track_ids)
+        scope = ops.range_tracks(state, track_ids)
         plan = put_back.plan(state, media, start, end, scope=scope, at=at)
         site = plan.site
         return {
@@ -3929,7 +3921,7 @@ def _cut_words(s: Session, args: dict) -> Project:
     start, end = transcript.cut_range(words, chosen)
     # The tracks given (the track scope of WP83), else all tracks, so the speakers
     # stay together.
-    scope = s._range_scope(s.history.state, args.get("track_ids"))
+    scope = ops.range_tracks(s.history.state, args.get("track_ids"))
     new = ops.ripple_delete(s.history.state, start, end, scope)
     quoted = " ".join(words[i]["w"] for i in chosen[:LABEL_WORDS])
     if len(chosen) > LABEL_WORDS:
@@ -3959,7 +3951,7 @@ def _put_back(s: Session, args: dict) -> Project:
     state = s.history.state
     if media not in {m.id for m in state.media}:
         raise ops.EditError("error.edit.no_media", media_id=media)
-    scope = s._range_scope(state, args.get("track_ids"))
+    scope = ops.range_tracks(state, args.get("track_ids"))
     at = args.get("at")
     plan = put_back.plan(state, media, start, end, scope=scope,
                          at=None if at is None else int(at))

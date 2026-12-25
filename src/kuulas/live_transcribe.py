@@ -137,10 +137,25 @@ class LiveTranscriber:
         window = chunk_window(flushed, self.done_frames, self.rate, self.chunk_s)
         if window is None:
             return None
-        start, end = window
+        return self._transcribe(*window)
+
+    #: A tail shorter than this is not transcribed (too little to say).
+    MIN_TAIL_S = 0.25
+
+    def finish(self, flushed: int) -> dict | None:
+        """The trailing partial chunk when the take is over, else None.
+
+        The live loop transcribes only full chunks; the tail between the last
+        one and the take's end is read here, once, so stop loses no words.
+        """
+        if flushed - self.done_frames < int(self.MIN_TAIL_S * self.rate):
+            return None
+        return {**self._transcribe(self.done_frames, flushed), "tail": True}
+
+    def _transcribe(self, start: int, end: int) -> dict:
+        """Read ``[start, end)`` with some context before it and store its words."""
         start_flicks = round(start / self.rate * FLICKS)
-        ctx = int(self.ctx_s * self.rate)
-        read_start = max(0, start - ctx)
+        read_start = max(0, start - int(self.ctx_s * self.rate))
         audio = self.read_frames(read_start, end)
         kept = []
         for item in self.engine(audio, self.rate):
@@ -158,38 +173,6 @@ class LiveTranscriber:
         self.store.add(self.track_id, kept, since=start_flicks)
         self.done_frames = end
         return {"start": start, "end": end, "words": len(kept)}
-
-    #: A tail shorter than this is not transcribed (too little to say).
-    MIN_TAIL_S = 0.25
-
-    def finish(self, flushed: int) -> dict | None:
-        """The trailing partial chunk when the take is over, else None.
-
-        The live loop transcribes only full chunks; the tail between the last
-        one and the take's end is read here, once, so stop loses no words.
-        """
-        if flushed - self.done_frames < int(self.MIN_TAIL_S * self.rate):
-            return None
-        start, end = self.done_frames, flushed
-        start_flicks = round(start / self.rate * FLICKS)
-        ctx = int(self.ctx_s * self.rate)
-        read_start = max(0, start - ctx)
-        audio = self.read_frames(read_start, end)
-        kept = []
-        for item in self.engine(audio, self.rate):
-            text = str(item.get("word", item.get("text", item.get("w", "")))).strip()
-            if not text:
-                continue
-            s_sec = float(item.get("start", item.get("s", 0.0))) + read_start / self.rate
-            e_sec = float(item.get("end", item.get("e", 0.0))) + read_start / self.rate
-            w_s = round(s_sec * FLICKS)
-            w_e = max(round(e_sec * FLICKS), w_s + 1)
-            if w_s < start_flicks:
-                continue
-            kept.append({"w": text, "s": w_s, "e": w_e, "spk": ""})
-        self.store.add(self.track_id, kept, since=start_flicks)
-        self.done_frames = end
-        return {"start": start, "end": end, "words": len(kept), "tail": True}
 
 
 #: Give up on a lane after this many engine errors in a row (the take goes on
