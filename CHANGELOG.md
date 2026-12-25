@@ -1,10 +1,8 @@
 ## [Unreleased]
 
-- **Hear a stretch as the finished mix, without leaving the edit.** Press Shift+E (or Playback > Preview the mix, or Preview mix in the Sound workspace's toolbar): the marked range, the selected clips, or the next half minute if nothing is marked, goes through the automixer with your own settings and then plays in its place, over and over. Press it again to compare with the edit, and once more for the mix. Half a minute of three tracks took 8 seconds in a test; voice plug-ins make it longer. You can go on editing: a small bar tells when a change in that stretch asks for a new mix, and changes elsewhere do not. Esc closes it. Nothing is saved beside your project and no undo step is made. The levels are measured from the stretch alone, so the whole mix can come out a little different.
-
-- **No more code names on the screen in English.** When Kuulas started slowly in English, the tips card and a few buttons could show names such as "ui.coreloop.page.1" instead of words.
-
 ## [v26.12.25.1] - 2026-12-25
+
+- **Hear a stretch as the finished mix, without leaving the edit.** Press Shift+E (or Playback > Preview the mix, or Preview mix in the Sound workspace's toolbar): the marked range, the selected clips, or the next half minute if nothing is marked, goes through the automixer with your own settings and then plays in its place, over and over. Press it again to compare with the edit, and once more for the mix. Half a minute of three tracks took 8 seconds in a test; voice plug-ins make it longer. You can go on editing: a small bar tells when a change in that stretch asks for a new mix, and changes elsewhere do not. Esc closes it. Nothing is saved beside your project and no undo step is made. The levels are measured from the stretch alone, so the whole mix can come out a little different.
 
 - **Export mix writes the chapters into the file.** An MP3, M4A or FLAC made with Export mix now holds the chapters from the Markers tab, as the automixer's finished file does, also for an in/out range. The file is opened again and checked before you get it, and the message says how many chapters went in. A chapter without a name does not stop the export: the file is made without chapters, and the message says which one lacks a name.
 
@@ -39,6 +37,10 @@
 - **A project with a link that leads out of its folder is not opened.** Such a link in a project someone sent could make Kuulas write or tidy up in another folder of yours. The message names the link. A project folder you reach through a link of your own, such as one in Dropbox, opens as before.
 
 - **Text in a project can never run as a program in the window.** The window now runs only Kuulas's own script files and talks only to Kuulas, as a second protection behind showing all text as text.
+
+- **No more code names on the screen in English.** When Kuulas started slowly in English, the tips card and a few buttons could show names such as "ui.coreloop.page.1" instead of words.
+
+- **A small window no longer has a hole in the Sound workspace.** In a window narrower than 1100 points, with the transcript hidden, the clock hung alone in a dark empty area beside the timeline, and with the side panel hidden too, half the window was empty. The timeline and the side panel now fill it.
 
 ## [v26.12.24.2] - 2026-12-24
 
