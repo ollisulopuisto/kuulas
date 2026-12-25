@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from fastapi.testclient import TestClient
-from test_sesx import clip, cue, document, fader, mute, pan, track
+from test_sesx import clip, cue, document, fader, mute, pan, pan_points, track
 
 from kuulas.messages import KuulasError
 from kuulas.server import create_app
@@ -147,12 +147,14 @@ def test_what_did_not_come_along_is_told(bring, tmp_path):
     tone(tmp_path / "rec" / "a.wav")
     rack = '<effectsRack><slot><component name="DeNoise"/></slot></effectsRack>'
     stretch = '<clipStretch stretchRatio="1.5" pitchAdjustment="0"/>'
-    session = bring(document(track("A", clip(0, 0, 90, stretch=stretch)
+    moves = pan("clipPan", keys=pan_points((0, 0.5), (90, 1)))
+    session = bring(document(track("A", clip(0, 0, 90, stretch=stretch, parts=moves)
                                    + clip(1, 500, 400), rack=rack),
                              files=files("a.wav")))
-    effects, stretched, unread = session.last_import_notes
+    effects, stretched, panned, unread = session.last_import_notes
     assert "DeNoise" in effects
     assert stretched.startswith("1 clip was stretched")
+    assert panned.startswith("1 pan move")
     assert unread.startswith("1 damaged clip")
 
 

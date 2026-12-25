@@ -166,6 +166,10 @@
     "one": "{count} leikettä oli venytetty tai sen sävelkorkeutta muutettu: se soi niin kuin se äänitettiin.",
     "other": "{count} leikettä oli venytetty tai niiden sävelkorkeutta muutettu: ne soivat niin kuin ne äänitettiin."
   },
+  "import.left.panned": {
+    "one": "{count} panorointiliike jäi pois: ääni pysyy liikkeen alkukohdassa.",
+    "other": "{count} panorointiliikettä jäi pois: ääni pysyy kunkin liikkeen alkukohdassa."
+  },
   "import.left.unread": {
     "one": "{count} vioittunut leike jäi pois.",
     "other": "{count} vioittunutta leikettä jäi pois."
@@ -756,11 +760,14 @@
   "error.export.cannot_write": "Vientiä ei voitu kirjoittaa kohteeseen {path}: {error}.",
   "error.export.empty": "Tässä editissä ei ole vietävää ääntä.",
   "error.export.encoder_failed": "Äänikooderi epäonnistui: {details}.",
+  "error.export.check_failed": "Valmis tiedosto ei läpäissyt tarkistusta, joten sitä ei säilytetty. {details}.",
   "error.export.no_ffmpeg": "Tämä vientimuoto tarvitsee ffmpegin asennettuna.",
   "error.export.too_big": "Vienti ylittää WAV-tiedoston kokorajan; valitse FLAC tai lyhyempi alue.",
   "error.export.too_long_to_master": "Masterointi on muistin säästämiseksi rajattu {hours} tuntiin.",
   "error.export.master_memory": "Tämän ohjelman masterointi veisi enemmän muistia kuin tällä tietokoneella on varaa (enintään noin {minutes} minuuttia mahtuu). Vie ilman masterointia tai masteroi lyhyempi valinta.",
   "export.done": "{what} vietiin kohteeseen {path}.",
+  "export.no_chapters": "Siinä ei ole lukuja: {why}",
+  "export.chapters_too_long": "Miksaus on niille liian pitkä FLAC-tiedostossa. Tee MP3 tai vie se osissa.",
   "export.unchanged": "Ei muutoksia version v{n} jälkeen: {path}",
   "export.what.selection": "Valinta · {what}",
   "export.what.tracks": "Raidat · {what} · {processing}",
@@ -1704,7 +1711,7 @@
   "ui.transcript.backend.unknown": "lähde tuntematon",
   "ui.transcript.tool.whisper": "Whisper",
   "ui.transcript.tool.orukeet": "Orukeet",
-  "ui.transcript.tool.nhsx": "Tuotu NHSX-istunnosta",
+  "ui.transcript.tool.nhsx": "Tuotu Hindenburg-sessiosta",
   "ui.transcript.tool.unknown": "Tuotu tai vanha litteraatti",
   "ui.transcript.model_unknown": "malli tuntematon",
   "ui.transcript.language_unknown": "kieli tuntematon",
@@ -2152,6 +2159,10 @@
   "cli.export_tracks.kbps": "Bittinopeus kbps häviölliselle muodolle (oletus riippuu muodosta ja kanavista).",
   "cli.export_tracks.need_folder": "Projektikansio vaaditaan (tai käytä valitsinta --list-formats).",
   "ui.export.mix_running": "Viedään miksausta… {percent} %",
+  "ui.export.mix_chapters": {
+    "one": "Siinä on {count} luku.",
+    "other": "Siinä on {count} lukua."
+  },
   "ui.export.mix_done": "Koko miksaus vietiin: {path}.",
   "cmd.export.mix_wav": "Vie miksaus: WAV",
   "cmd.export.mix_wav.hint": "Renderöi koko ohjelman sellaisena kuin se kuuluu yhdeksi WAV-tiedostoksi (häviötön, oletus) taustalla.",

@@ -6,6 +6,7 @@
 // The numbers and the checking are pure (music-level-model.js); this file is the DOM.
 
 import { enhanceDialog } from "./dialog-keys.js";
+import { el } from "./dom.js";
 import {
   MAX_MUSIC_UNDER_DB,
   MIN_MUSIC_UNDER_DB,
@@ -15,13 +16,6 @@ import {
 } from "./music-level-model.js";
 
 const POLL_MS = 400;
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 /**
  * `api`: { musicLevelMeasure, getJobs, cancelJob }; `t` translates; `fmt(value)` formats one

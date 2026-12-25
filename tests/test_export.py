@@ -15,6 +15,7 @@ import pyloudnorm
 import pytest
 import soundfile as sf
 from fastapi.testclient import TestClient
+from speechmix import delivery
 
 from kuulas import export, messages, mixer, ops
 from kuulas.media import wav_header
@@ -279,6 +280,105 @@ def test_mp3_tags_say_where_it_came_from(session, out):
     assert "v1" in tags["comment"]
     assert session.history.head in tags["comment"]
     assert 90_000 < int(info["format"]["bit_rate"]) < 100_000
+
+
+def chapters_in(path) -> list[tuple[float, str]]:
+    binary = shutil.which("ffprobe")
+    assert binary is not None
+    found = json.loads(subprocess.run(  # noqa: S603 - fixed ffprobe and test output path
+        [binary, "-v", "error", "-show_chapters", "-of", "json", path],
+        capture_output=True, check=True, text=True).stdout)["chapters"]
+    return [(round(float(c["start_time"]), 2), c["tags"]["title"]) for c in found]
+
+
+def chapter(session, name: str, seconds: float) -> None:
+    session.edit("add_marker", {"marker_id": None, "name": name, "kind": "chapter",
+                                "start": round(seconds * RATE)})
+
+
+@pytest.mark.parametrize("fmt", ["mp3", "m4a", "flac"])
+def test_the_mix_holds_the_chapters_of_the_edit(session, out, fmt):
+    """Export mix makes the finished file the way the automixer does."""
+    chapter(session, "Start", 0)
+    chapter(session, "Väli; osa = 2", 2)
+    r = run(session, out, format=fmt, bit_depth=24)
+    assert chapters_in(r["path"]) == [(0.0, "Start"), (2.0, "Väli; osa = 2")]
+    assert [p.name for p in out.iterdir()] == [Path(r["path"]).name]
+    assert (r["chapters"], r["warning"]) == (2, "")
+
+
+def test_a_flac_with_chapters_has_the_same_samples(session, out):
+    plain = run(session, out / "a", format="flac", bit_depth=24)
+    chapter(session, "Start", 0)
+    marked = run(session, out / "b", format="flac", bit_depth=24)
+    assert sf.info(marked["path"]).subtype == "PCM_24"
+    one, _ = sf.read(plain["path"], dtype="int32")
+    two, _ = sf.read(marked["path"], dtype="int32")
+    # Rounding to 24 bits is soundfile's in one and the exporter's own in the other.
+    assert np.abs(one.astype(np.int64) - two).max() <= 2 << 8
+
+
+def test_chapters_of_a_range_count_from_its_start(session, out):
+    chapter(session, "One", 0)
+    chapter(session, "Two", 2)
+    r = run(session, out, format="mp3", range=[1 * RATE, 4 * RATE])
+    assert chapters_in(r["path"]) == [(0.0, "One"), (1.0, "Two")]
+
+
+def test_a_chapter_without_a_name_is_told_and_the_mix_still_made(session, out):
+    chapter(session, "Start", 0)
+    chapter(session, " ", 2)
+    r = run(session, out, format="mp3")
+    assert chapters_in(r["path"]) == []
+    assert "It has no chapters" in r["message"]
+    assert "0:02" in r["warning"]
+    assert r["warning"] in r["message"]
+
+
+def test_a_flac_too_long_for_chapters_is_still_made(session, out, monkeypatch):
+    """A FLAC may be longer than a WAV, and it gets its chapters through one."""
+    chapter(session, "Start", 0)
+    monkeypatch.setattr(export, "MAX_WAV_BYTES", 1000)
+    r = run(session, out, format="flac", bit_depth=24)
+    assert sf.info(r["path"]).frames == session.state.length
+    assert "too long" in r["warning"]
+
+
+def test_a_new_chapter_makes_a_new_file(session, out):
+    run(session, out, format="mp3")
+    chapter(session, "Start", 0)
+    again = run(session, out, format="mp3")
+    assert not again["skipped"]
+    assert chapters_in(again["path"]) == [(0.0, "Start")]
+
+
+def test_a_finished_file_that_fails_its_check_is_not_left_behind(
+        session, out, monkeypatch):
+    def failed(*_args, **_kwargs):
+        bad = delivery.Check("length", False, "3.000 s, the mix is 5.000 s")
+        return delivery.Delivery(None, "mp3", False, (bad,))
+
+    monkeypatch.setattr(delivery, "deliver", failed)
+    with pytest.raises(export.ExportError) as e:
+        run(session, out, format="mp3")
+    assert e.value.key == "error.export.check_failed"
+    assert "the mix is 5.000 s" in e.value.params["details"]
+    assert list(out.rglob("*")) == []
+
+
+def test_cancel_while_the_finished_file_is_made(session, out, monkeypatch):
+    stop = threading.Event()
+    real = delivery.deliver
+
+    def deliver(*args, **kwargs):
+        stop.set()
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(delivery, "deliver", deliver)
+    with pytest.raises(export.ExportError) as e:
+        session.export({"folder": str(out), "kind": "mix", "format": "mp3"}, cancel=stop)
+    assert e.value.key == "error.export.cancelled"
+    assert list(out.rglob("*")) == []
 
 
 def test_numba_cache_dir_is_set_and_writable():

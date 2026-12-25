@@ -1,5 +1,6 @@
 // The approved compact overview (owner, 2026-11-19). Bars are proposed gain
 // changes, not quality scores; the detailed list remains available on demand.
+
 import { blockText } from "./block-level-model.js";
 import {
   eligibleBlockIds,
@@ -11,13 +12,8 @@ import {
   speakerSummary,
   totalBlocks,
 } from "./block-level-overview.js";
+import { el } from "./dom.js";
 
-const el = (tag, className = "", text) => {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 export function createBlockOverview({
   host,
   measured,

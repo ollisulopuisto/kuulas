@@ -3,6 +3,7 @@
 // and the other clips of the recording. Click a row: select that clip and move the play
 // cursor there. The numbers come from source-map.js; the colours are design tokens.
 
+import { el } from "./dom.js";
 import { formatClock, t } from "./i18n.js";
 import {
   clipSpan,
@@ -14,13 +15,6 @@ import {
 } from "./source-map.js";
 
 const seconds = (flicks) => flicks / FLICKS_PER_SECOND;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 /** Build the section's body into `details`; `update(found, map, project)` redraws it. */
 export function createSourceSection({ details, jump }) {
@@ -43,12 +37,26 @@ export function createSourceSection({ details, jump }) {
   const list = el("ul", "source-list");
   details.append(file, map, legend, part, heading, list);
 
-  function update(found, data, project) {
+  // Closed (as it starts), only the summary line shows: the rows, a thousand for a recording
+  // in a thousand clips, wait until it is opened.
+  let waiting = null;
+  function update(...given) {
+    const data = given[1];
+    note.textContent = data ? summaryText(data, t) : "";
+    waiting = given;
+    if (details.open) draw();
+  }
+  details.addEventListener("toggle", () => {
+    if (details.open && waiting) draw();
+  });
+
+  function draw() {
+    const [found, data, project] = waiting;
+    waiting = null;
     const { clip, media } = found;
     file.textContent = media?.name ?? clip.id;
     map.replaceChildren();
     list.replaceChildren();
-    note.textContent = data ? summaryText(data, t) : "";
     if (!data) {
       part.textContent = t("ui.inspector.source.loading");
       heading.textContent = "";

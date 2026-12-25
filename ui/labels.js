@@ -4,6 +4,8 @@
 // "Recordings, sessions, speakers". A label is never identity: the content
 // hash is.
 
+import { formatClock } from "./i18n.js";
+
 /**
  * Label templates by available width (px). Tokens: {person} {interview}
  * {file} {take} {in} {out} {words} {part}. The user may change them in
@@ -33,10 +35,7 @@ const stem = (name) => String(name ?? "").replace(/\.[^.]+$/, "");
 
 function clock(seconds) {
   const s = Math.max(0, Math.round(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+  return formatClock(s);
 }
 
 export const AUTO_TAKE_RE = /^(?:take|otto)\s+(\d+)(?:\s*\([^)]+\))?$/i;

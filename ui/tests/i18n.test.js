@@ -54,6 +54,27 @@ describe("t", () => {
 });
 
 describe("numbers and times", () => {
+  test("a list of times makes each Intl formatter once, not once a row", () => {
+    const made = [];
+    const real = { NumberFormat: Intl.NumberFormat, DateTimeFormat: Intl.DateTimeFormat };
+    for (const name of Object.keys(real)) {
+      Intl[name] = function counted(...args) {
+        made.push(name);
+        return new real[name](...args);
+      };
+    }
+    try {
+      i18n.setLanguageNow("fi");
+      const times = Array.from({ length: 500 }, (_, i) => i18n.formatTimecode(i + 0.25));
+      assert.equal(times[61], "1:01,250");
+      for (let i = 0; i < 500; i++) i18n.formatNumber(i, { digits: 1 });
+      for (let i = 0; i < 500; i++) i18n.formatAbsoluteTime(new Date(i * 60_000));
+    } finally {
+      Object.assign(Intl, real);
+    }
+    assert.ok(made.length <= 3, `${made.length} formatters made`);
+  });
+
   test("Finnish decimal comma, English decimal point", () => {
     i18n.setLanguageNow("fi");
     assert.equal(i18n.formatNumber(2.5, { digits: 1 }), "2,5");

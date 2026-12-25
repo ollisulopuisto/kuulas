@@ -8,14 +8,8 @@
 // plain text: its words are the values.
 
 import { parseWords } from "./automix-model.js";
+import { el } from "./dom.js";
 import { highlightRuns, labelFor, matchPlugins, resolveTyped } from "./plugin-match.js";
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 let counter = 0;
 

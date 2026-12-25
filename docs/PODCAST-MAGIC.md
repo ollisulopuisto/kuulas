@@ -257,7 +257,7 @@ ssh (the lines come through ssh live), so no second channel is needed. Protocol:
 Owner, 2026-12-24: everything after the edit belongs in the automixer. So the automixer
 encodes the mastered WAV, writes the chapters into the file, opens it again and checks it.
 Kuulas collects the chapters, shifts them for a range, offers the choice and says what came
-of it (`automix_delivery.py`). Both sides are merged (podcast 3384f82, the pinned revision) and
+of it (`automix_delivery.py`). Both sides are merged (podcast 3384f82 and later) and
 were run together on 2026-12-24: MP3, M4A and a FLAC of a range, on made-up audio on Linux. Not
 yet on a real episode, on a Mac or in a podcast app.
 
@@ -273,15 +273,20 @@ yet on a real episode, on a Mac or in a podcast app.
 - The mix never changes length or start on this route, so chapters need no further shift.
 - Kuulas probes `--help` for `--deliver` and hides the choice without it. It removes a file
   that has no `ok` event, so an unchecked file is never taken for a finished one.
-- The library side is `speechmix.delivery.deliver(wav, target, chapters=(), kbps=None)`.
+- The library side is `speechmix.delivery.deliver(wav, target, chapters=(), kbps=None, tags=None,
+  should_stop=None)`; the last two since podcast 48cd98d. Kuulas is pinned to 384bb8d.
 - M4A only: when the first chapter starts after 0, the file also gets a "–" chapter at 0
   (the format would stretch the first one back to the start).
 - A chapter at or after the end of the mix, or two at the same time, stops the run before
   mixing. Kuulas compares places in milliseconds, as the file stores them, and leaves out a
   chapter that would land on the end.
-- **Open:** the plain "Export mix" is to use the library too. It writes a title, an album and a
-  comment into the file and can be cancelled while encoding; `deliver` takes neither yet, so
-  moving now would lose both. Asked of the podcast session 2026-12-24.
+- The plain "Export mix" uses the library too since 2026-12-25 (`export._deliver`): MP3 and M4A
+  always, FLAC when the edit has chapters. Without them FLAC is written straight from the mix,
+  which needs no WAV in between. An unnamed chapter stops an automixer run, but a plain export
+  is made without chapters and says so. A selection and separate tracks are not finished files
+  (a track may well be silent) and are encoded as before.
+- **Open:** the library encodes M4A with ffmpeg's own `aac`; Kuulas took macOS's `aac_at` where
+  ffmpeg has it.
 
 ## Owner confirmed requests (2026-10-21), for the podcast session
 

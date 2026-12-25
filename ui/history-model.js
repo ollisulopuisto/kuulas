@@ -7,6 +7,7 @@
 //   rolled_back_by, restore_target, checkpoint }.
 
 import { filterSteps } from "./history-filter.js";
+import { intl } from "./i18n.js";
 
 const ZONE = "Europe/Helsinki";
 const MINUTE = 60_000;
@@ -21,7 +22,7 @@ function utcMs(created) {
 
 const parts = (ms, options) =>
   Object.fromEntries(
-    new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hourCycle: "h23", ...options })
+    intl("DateTimeFormat", "en-GB", { timeZone: ZONE, hourCycle: "h23", ...options })
       .formatToParts(new Date(ms))
       .map((p) => [p.type, p.value]),
   );

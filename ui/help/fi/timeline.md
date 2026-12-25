@@ -53,6 +53,8 @@ Jokainen vienti vie vain valitun ja kertoo sen alkaessa ("Viedään vain valinta
 
 Vientiasetukset ja automiksausikkuna näyttävät valinnan ja ruudun "Vie vain valinta", joka on valittuna, kun valinta on olemassa. Poista valinta, niin viedään kaikki. Tiedoston nimessä ovat väli ja raidat, eikä olemassa olevaa tiedostoa korvata. Mykistetyt raidat pysyvät mykkinä ja solo toimii kuten koko miksauksessa.
 
+Miksauksen vienti MP3-, M4A- tai FLAC-tiedostoksi kirjoittaa Merkit-välilehden luvut tiedostoon. Tiedosto avataan uudelleen ja tarkistetaan ennen kuin saat sen, ja ilmoitus kertoo, montako lukua siinä on.
+
 ## Askel taaksepäin
 {key:nav.home} peruu painallusta kohden yhden asian, uusimman ensin, ja vie sen jälkeen näppäimistön aikajanalle:
 - Auto-Silence-esikatselu (hylätään, mitään ei otettu käyttöön)

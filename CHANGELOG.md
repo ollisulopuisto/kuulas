@@ -1,6 +1,12 @@
 ## [Unreleased]
 
-- **Adobe Audition sessions open in Kuulas.** File > Import session… and the start page now take an Audition session (.sesx) as well as a Hindenburg one. Tracks, clips, volume lines, fades, crossfades, pans, mutes and markers come in as one step you can undo, and the recordings stay where they are, also when the session was made on Windows and moved. Kuulas tells you what it leaves behind: effects, and clips that were stretched in time or pitch.
+## [v26.12.25.1] - 2026-12-25
+
+- **Export mix writes the chapters into the file.** An MP3, M4A or FLAC made with Export mix now holds the chapters from the Markers tab, as the automixer's finished file does, also for an in/out range. The file is opened again and checked before you get it, and the message says how many chapters went in. A chapter without a name does not stop the export: the file is made without chapters, and the message says which one lacks a name.
+
+- **Adobe Audition sessions open in Kuulas.** File > Import session… and the start page now take an Audition session (.sesx) as well as a Hindenburg one. Tracks, clips, volume lines, fades, crossfades, pans, mutes and markers come in as one step you can undo, and the recordings stay where they are, also when the session was made on Windows and moved. Kuulas tells you what it leaves behind: effects, pan moves, and clips that were stretched in time or pitch.
+
+- **The automixer leaves the exported tracks as they are.** When it mixed a folder exported from Kuulas, it wrote its levelled music and mastered tracks over the ones in the folder, so a second mix of the same folder started from changed files. **Export a folder again if you have mixed it before and will mix it once more.**
 
 - **An import says what is missing by name.** Recordings that were not found are now listed, also when you import from the start page, which used to open the project without a word about them.
 
@@ -19,6 +25,8 @@
 - **A project from someone else can no longer touch your other files.** A second security audit found two ways left: importing a recording from a crafted project could change a WAV elsewhere on your Mac, and restarting a transcription in one could send another audio file to Colab. Both are closed, and so are four ways a crafted project could keep Kuulas from opening it or fill the memory.
 
 - **Cutting a long episode is quicker and does not disturb the sound.** With thousands of clips a cut now takes about a third less time, and the slowest ones a third of what they took. Housekeeping that could stop everything for a moment now waits until nothing plays and you pause.
+
+- **A long episode opens faster and answers faster.** The editor opens in about half the time, and so does each cut in a quick run of cuts. Clicking a clip, filtering the history and pressing Shift, Alt or Cmd also take less work when the episode has many clips.
 
 - **A smaller download.** The dmg goes from 340 MB to roughly 210 MB, and the installed app is about 300 MB smaller. Nothing is taken away: the dmg is compressed better, and developer files that Kuulas never uses are left out.
 

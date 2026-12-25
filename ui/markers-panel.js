@@ -1,22 +1,11 @@
 // The Markers tab (WP19h): every marker, chapter and region by start time, with its name,
 // time, kind and Jump, Rename, Chapter (toggle) and Delete. At the top: add a marker, and the
 // three exports. The panel only draws and reports; what a click does is app.js's (actions).
+import { elWith as el } from "./dom.js";
 import { formatClock, formatNumber, getLanguage, t } from "./i18n.js";
 import { LEFT_OFF_ID, leftOffRow, leftOffText } from "./left-off.js";
 import { markerRows } from "./markers-model.js";
 import { driftRows, formatOffset } from "./sync-state.js";
-
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === "dataset") Object.assign(node.dataset, value);
-    else if (key === "class") node.className = value;
-    else if (key in node) node[key] = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-};
 
 /**
  * `actions`: jump(id), rename(id, name), remove(id), setKind(id, kind), run(commandId),

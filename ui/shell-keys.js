@@ -457,8 +457,20 @@ export function setupKeyboard({
     onRefresh?.(entries);
   }
 
+  // A modifier went down or up: only a list on screen can swap its items. The menu bar's titles,
+  // the names and the keys stay, so a closed menu and `onRefresh` (which translates the page) are
+  // left alone: it took 18 ms on every Shift, Alt and Cmd, four times in one Shift+Alt+X.
+  function refreshHeld() {
+    renderHints();
+    nativeSync?.push();
+    if (menubar?.isOpen()) menubar.refresh();
+    searchPanel?.refresh();
+    palette.refresh();
+    cheat.refresh();
+  }
+
   // -- events ------------------------------------------------------------------------
-  tracker.subscribe(refreshAll);
+  tracker.subscribe(refreshHeld);
   subscribe((_state, patch) => {
     if (
       !patch ||

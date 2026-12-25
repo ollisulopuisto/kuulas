@@ -1,18 +1,13 @@
 // The style and sidechain settings for Track > Auto > Duck music.
+
 import { enhanceDialog } from "./dialog-keys.js";
+import { el } from "./dom.js";
 import {
   DEFAULTS,
   normaliseSettings,
   reductionAtReference,
   validateSettings,
 } from "./duck-sidechain-model.js";
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 /** `getSettings`, `onRemember(settings)`, `onApply(settings)`; returns { element, open() }. */
 export function createDuckMusicDialog({ t, fmt, getSettings, onRemember, onApply }) {

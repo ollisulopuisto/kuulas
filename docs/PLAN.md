@@ -1434,7 +1434,7 @@ files are made up, none of those sessions is in this repo). How sure each rule i
 | A track's own volume line is on the timeline | no session seen has one; an assumption |
 
 Left behind, and said so: effects and EQ, time stretch and pitch (the clip plays at its own speed from the same
-words), damaged clips. Left behind silently: pan moves (the clip keeps its first place), the curve of a fade (its
+words), pan moves (the clip keeps the first place), damaged clips. Left behind silently: the curve of a fade (its
 length stays), sends and buses, the master track. The session's XML is not kept, as no export back is planned.
 
 ---
@@ -3678,8 +3678,9 @@ Two steps:
 3. **The finished file** (owner, 2026-12-24: post-production belongs in the automixer). MP3, M4A or FLAC beside
    the WAV, with the chapters in it, checked by the automixer. Kuulas side built 2026-12-24 against the agreed
    contract (docs/PODCAST-MAGIC.md, "The finished file"); the podcast side is merged and pinned, and the two were
-   run together on made-up audio. Open: a real episode on a Mac and in a podcast app, and the plain "Export mix"
-   through `speechmix.delivery` (needs tags and cancelling there first).
+   run together on made-up audio. The plain "Export mix" goes through the same library since 2026-12-25
+   (`export._deliver`): chapters in MP3, M4A and FLAC, and the same checks. Open: a real episode on a Mac and in a
+   podcast app.
 Tests: the temporary-folder run with a fake automixer command; cancellation; a missing tool; the cleanup.
 
 

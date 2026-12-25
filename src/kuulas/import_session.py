@@ -178,6 +178,8 @@ def _left_behind(report, read: sesx.Sesx | None = None) -> list[str]:
             notes.append(t("import.left.effects", names=_names(read.effects)))
         if read.stretched:
             notes.append(t("import.left.stretched", count=read.stretched))
+        if read.panned:
+            notes.append(t("import.left.panned", count=read.panned))
         if read.unread:
             notes.append(t("import.left.unread", count=read.unread))
     return notes

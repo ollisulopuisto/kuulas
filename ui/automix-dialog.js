@@ -38,6 +38,7 @@ import {
   validateOptions,
 } from "./automix-options-model.js";
 import { enhanceDialog } from "./dialog-keys.js";
+import { el } from "./dom.js";
 import { createPluginField } from "./plugin-field.js";
 import { spanText, withRange } from "./render-listen-model.js";
 
@@ -65,13 +66,6 @@ function saveForm(form, storage = globalThis.localStorage) {
     // Not remembered; it still applies to this run.
   }
 }
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 /**
  * `api`: { automixerSettings, saveAutomixerSettings }; `t` translates;

@@ -53,6 +53,8 @@ Every export exports only what is selected, and says so when it starts ("Exporti
 
 The export options and the automixer dialog show the selection and a box, "Only export the selection", ticked while there is a selection. Untick it to export everything. The file name carries the span and the tracks, and an existing file is never replaced. Muted tracks stay muted, and solo works as in the whole mix.
 
+Export mix as MP3, M4A or FLAC writes the chapters from the Markers tab into the file. The file is opened again and checked before you get it, and the message says how many chapters it has.
+
 ## Stepping back
 {key:nav.home} undoes one thing per press, the newest first, and then puts the keyboard on the timeline:
 - an Auto-Silence preview (dropped, nothing was applied)

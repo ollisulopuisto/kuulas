@@ -49,6 +49,21 @@ describe("days in Helsinki, not UTC", () => {
 });
 
 describe("relative time", () => {
+  test("a long history makes a formatter per shape, not per row", () => {
+    const real = Intl.DateTimeFormat;
+    let made = 0;
+    Intl.DateTimeFormat = function counted(...args) {
+      made++;
+      return new real(...args);
+    };
+    try {
+      for (let i = 0; i < 400; i++) relativeTime("2026-10-10T07:05:00Z", NOW, t);
+    } finally {
+      Intl.DateTimeFormat = real;
+    }
+    assert.ok(made <= 3, `${made} formatters made`);
+  });
+
   test("recent, today, yesterday and older, in both languages", () => {
     assert.equal(relativeTime("2026-10-18T16:59:40Z", NOW, t), "just now");
     assert.equal(relativeTime("2026-10-18T16:40:00Z", NOW, t), "20 min ago");

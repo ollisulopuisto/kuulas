@@ -351,6 +351,21 @@ describe('cuts do not measure again (owner 2026-12-14: "I cut every track from s
   });
   const base = project([clip(), clip({ id: "c2", start: 96000, offset: 96000 })]);
 
+  test("reads the clips once per project: the playhead asks 30 times a second", () => {
+    let read = 0;
+    const counted = {
+      get media() {
+        read++;
+        return "m1";
+      },
+    };
+    const project = { rate: 48000, tracks: [{ id: "t1", clips: [counted] }] };
+    const key = levelKey(project);
+    const once = read;
+    for (let i = 0; i < 30; i++) assert.equal(levelKey(project), key);
+    assert.equal(read, once);
+    assert.equal(levelKey(null), null);
+  });
   test("a cut, a split, a move, a trim and a deleted clip keep the key", () => {
     const key = levelKey(base);
     const split = project([

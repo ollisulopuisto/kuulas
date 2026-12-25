@@ -7,7 +7,7 @@ them, by name, so the whitelist ``OPS`` is the edit vocabulary.
 from __future__ import annotations
 
 import uuid
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import replace
@@ -1659,14 +1659,20 @@ def _displaced_reference(
                                   c.offset + origin,
                                   c.offset + origin + c.length))
         clocks = {clk for clk, _ in runs}
+        witnesses = sorted((w for w in witnesses if w[1] in clocks),
+                           key=lambda w: w[2])
+        starts = [w[2] for w in witnesses]
+        longest = max((w[3] - w[2] for w in witnesses), default=0)
         for clock, run in runs:
             if len(run) != 1:
                 continue
             r = run[0]
             lo, hi = r.offset, r.offset + r.length
+            near = witnesses[bisect_right(starts, lo - longest - 1):
+                             bisect_left(starts, hi)]
             lone.append((clock, r.id, lo, hi, frozenset(
-                wid for wid, kept, w_lo, w_hi in witnesses
-                if w_lo < hi and lo < w_hi and kept in clocks - {clock})))
+                wid for wid, kept, _w_lo, w_hi in near
+                if lo < w_hi and kept != clock)))
     return displaced, tuple(lone), support
 
 
@@ -1724,8 +1730,8 @@ class _GroupReference:
     window in ``SyncIndex.synced_start``.
     """
 
-    __slots__ = ("displaced", "lone", "prefix_max_end", "recs", "ref_ids",
-                 "refs", "sorted_refs", "support")
+    __slots__ = ("alone", "displaced", "longest", "prefix_max_end", "recs",
+                 "ref_ids", "refs", "sorted_refs", "starts", "support", "witnessed")
 
     def __init__(self, refs, displaced, lone, support):
         self.refs = refs
@@ -1740,9 +1746,33 @@ class _GroupReference:
             prefix.append(top)
         self.prefix_max_end = tuple(prefix)
         self.ref_ids = frozenset(entry[3] for entry in refs)
-        self.displaced = displaced
-        self.lone = lone
         self.support = support
+        # Which lone pieces are displaced differs between clips in two ways only, so
+        # neither needs a pass over all of them per clip (a second for 4,000 clips):
+        # a clip that is a piece's one witness cannot testify against it, and a clip
+        # can outvote only the pieces it overlaps on the recording clock.
+        #: The pieces some witness displaces, for every clip but a lone witness.
+        self.displaced = displaced | {e[1] for e in lone if e[4]}
+        self.witnessed: dict[str, list] = {}
+        for entry in lone:
+            if len(entry[4]) == 1 and entry[1] not in displaced:
+                self.witnessed.setdefault(next(iter(entry[4])), []).append(entry)
+        #: The pieces no witness covers, by recorded start.
+        self.alone = sorted((e for e in lone if not e[4] and e[1] not in displaced),
+                            key=lambda e: e[2])
+        self.starts = [e[2] for e in self.alone]
+        self.longest = max((e[3] - e[2] for e in self.alone), default=0)
+
+    def lone_for(self, clip: Clip, origin: int) -> tuple[set[str], set[str]]:
+        """For ``clip``: the ids in ``displaced`` that are kept after all, and the ids
+        outside it that the clip's own clock outvotes."""
+        spared = {e[1] for e in self.witnessed.get(clip.id, ())
+                  if not _lone_displaced(e, self.support, clip, origin)}
+        lo = clip.offset + origin
+        first = bisect_right(self.starts, lo - self.longest - 1)
+        last = bisect_left(self.starts, lo + clip.length)
+        return spared, {e[1] for e in self.alone[first:last]
+                        if _lone_displaced(e, self.support, clip, origin)}
 
 
 class SyncIndex:
@@ -1826,16 +1856,12 @@ class SyncIndex:
         if not reference.refs:
             return None
         rec = clip.offset + origin
+        spared, outvoted = reference.lone_for(clip, origin)
         displaced = reference.displaced
-        if reference.lone:
-            extra = {entry[1] for entry in reference.lone
-                     if entry[1] not in displaced
-                     and _lone_displaced(entry, reference.support, clip,
-                                         origin)}
-            if extra:
-                displaced = displaced | extra
-        if displaced and reference.ref_ids <= displaced:
-            displaced = frozenset()  # every piece displaced: all stay kept
+        kept = (len(reference.ref_ids) - len(displaced) + len(spared)
+                - len(outvoted))
+        if kept == 0:  # every piece displaced: all stay kept
+            displaced = spared = outvoted = frozenset()
         rec_end = rec + clip.length
         # A piece overlapping the clip on the recording clock starts before
         # rec_end and ends after rec, so scanning the recorded-start order
@@ -1852,7 +1878,7 @@ class SyncIndex:
         while i >= 0 and reference.prefix_max_end[i] > rec:
             ref_rec, ref_end, ref_start, ref_id, index = \
                 reference.sorted_refs[i]
-            if ref_id not in displaced:
+            if (ref_id not in displaced or ref_id in spared) and ref_id not in outvoted:
                 overlap = ((ref_end if ref_end < rec_end else rec_end)
                            - (ref_rec if ref_rec > rec else rec))
                 if overlap > 0:
@@ -1863,7 +1889,7 @@ class SyncIndex:
         if best_key is None:
             for index, (ref_rec, ref_end, ref_start, ref_id) in \
                     enumerate(reference.refs):
-                if ref_id in displaced:
+                if (ref_id in displaced and ref_id not in spared) or ref_id in outvoted:
                     continue
                 overlap = ((ref_end if ref_end < rec_end else rec_end)
                            - (ref_rec if ref_rec > rec else rec))

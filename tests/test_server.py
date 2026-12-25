@@ -1,5 +1,6 @@
 """The HTTP API (WP3): FastAPI TestClient, the engine replaced by a fake."""
 
+import asyncio
 import inspect
 import json
 import socket
@@ -1085,6 +1086,31 @@ def test_open_creates_the_package_and_serves_on_localhost(tmp_path, monkeypatch)
     assert seen["exists"]
     assert seen["hosts"] == ["127.0.0.1"]
     assert opened == []
+
+
+def test_a_small_answer_is_sent_at_once():
+    # asyncio turns Nagle's algorithm off only for a socket made with the TCP protocol
+    # number. Without it the body waited for the browser's delayed ACK: 40 ms on every
+    # small answer and every small file of the page (2026-12-25).
+    async def accepted() -> int:
+        done = asyncio.get_running_loop().create_future()
+
+        class Server(asyncio.Protocol):
+            def connection_made(self, transport):
+                done.set_result(transport.get_extra_info("socket").getsockopt(
+                    socket.IPPROTO_TCP, socket.TCP_NODELAY))
+                transport.close()
+
+        sock = cli.bind_local()
+        server = await asyncio.get_running_loop().create_server(Server, sock=sock)
+        _reader, writer = await asyncio.open_connection(*sock.getsockname())
+        try:
+            return await done
+        finally:
+            writer.close()
+            server.close()
+
+    assert asyncio.run(accepted()) != 0
 
 
 def test_bind_local_gives_a_free_port_each_time():

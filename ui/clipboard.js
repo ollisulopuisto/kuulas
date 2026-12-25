@@ -2,6 +2,8 @@
 // paste lands. No DOM, no state of its own; edit-plans.js builds the copy and
 // paste plans from these, clipboard-panel.js draws the entries.
 
+import { formatClock } from "./i18n.js";
+
 export const PASTE_MODES = ["insert", "overwrite"];
 // "auto" (default): the selected track, else the source tracks; "current": the selected track
 // only (refuses without one); "same": the tracks the entry was copied from.
@@ -10,10 +12,7 @@ export const PASTE_TARGETS = ["auto", "same", "current"];
 /** m:ss, or h:mm:ss from an hour on. Whole seconds: a clipboard name is a hint, not a timecode. */
 export function shortDuration(seconds) {
   const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
-  const h = Math.floor(whole / 3600);
-  const m = Math.floor((whole % 3600) / 60);
-  const s = String(whole % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+  return formatClock(whole);
 }
 
 /** hh:mm:ss, zero-padded: where on the timeline a copy began ("00:12:04"). */

@@ -5,12 +5,14 @@ Scenes are numbered as in the storyboard (docs/ui-sketches.html). Tracks:
 A (Anna), V (Ville), Z (Zoom, the group's main), M (music, in no group).
 """
 
+import threading
+
 import numpy as np
 import pytest
 import soundfile as sf
 from fastapi.testclient import TestClient
 
-from kuulas import ops
+from kuulas import ops, sync_state
 from kuulas.model import Clip
 from kuulas.server import create_app
 from kuulas.session import Session
@@ -292,3 +294,27 @@ def test_sync_overview_lists_drift_and_free_clips_for_the_badges(s):
     assert rows == {a: ("drift", 14400), v: ("free", 4800)}
     # The same head asked twice is the same answer (memoized on the edit state).
     assert s.sync_overview() == s.sync_overview()
+
+
+def test_an_edit_does_not_wait_for_the_sync_badges(s, monkeypatch):
+    # The page asks for them after every edit, and in a long episode they took a second
+    # with the session locked: the next cut waited for that (2026-12-25).
+    started, release, gave_up = threading.Event(), threading.Event(), []
+    real = sync_state.overview
+
+    def held(project):
+        started.set()
+        if not release.wait(30):
+            gave_up.append(True)
+        return real(project)
+
+    monkeypatch.setattr(sync_state, "overview", held)
+    badges = threading.Thread(target=s.sync_overview)
+    badges.start()
+    assert started.wait(30)
+    s.edit("nudge_clips", {"clip_ids": [s.clip_of["A"]], "delta": 14400})
+    release.set()
+    badges.join(30)
+    assert not gave_up
+    # The late answer was of the old state, and is not served for the new one.
+    assert [r["offset"] for r in s.sync_overview()] == [14400]

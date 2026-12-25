@@ -17,6 +17,7 @@
 // unmuted = open; docs/design/SILENCE-LEARN.md), fills in what was learned and says what and
 // why, refusals included, then previews as usual. Still nothing is committed until Accept.
 
+import { el } from "./dom.js";
 import {
   methodAvailable,
   normaliseSilence,
@@ -40,13 +41,6 @@ import {
 import { SILENCE_LEGEND, SILENCE_LEGEND_TITLE } from "./silence-visuals.js";
 
 const POLL_MS = 300;
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 // The panel's actions are normal-height buttons, not the 76 px blocks of the other panels: four
 // squares wrapped to two rows in the narrow sidebar (owner, 2026-10-21).
