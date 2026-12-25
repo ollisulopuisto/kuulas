@@ -26,6 +26,7 @@ export const COMMAND_ICONS = Object.freeze({
   "transport.play_before": "play",
   "transport.loop": "loop",
   "transport.loop_selection": "loop",
+  "transport.preview_mix": "premix",
   "nav.home": "start",
   "nav.start": "start",
   "nav.end": "end",

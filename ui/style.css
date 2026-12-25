@@ -658,6 +658,62 @@ button.chip {
 .render-banner[hidden] {
   display: none;
 }
+/* Preview mix: a small raised bar over the lanes' lower edge, where it hides the least. */
+.mix-bar {
+  position: absolute;
+  bottom: var(--space-4);
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-4));
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.mix-bar[hidden],
+.mix-bar [hidden] {
+  display: none;
+}
+/* The tips card stands at the same edge: it moves up and leaves the bar in sight. */
+.mix-bar:not([hidden]) ~ .core-loop {
+  bottom: calc(var(--space-4) + var(--control-h) + var(--space-4));
+  max-height: calc(100% - var(--ruler-h) - var(--control-h) - 3 * var(--space-4));
+}
+.mix-says {
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.mix-note {
+  margin-left: var(--space-2);
+  color: var(--text-secondary);
+}
+.mix-sides {
+  display: flex;
+}
+.mix-sides .button {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+.mix-sides .button:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.mix-sides .button[aria-pressed="true"] {
+  position: relative;
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
 /* A project another window or machine holds: the same band, in the warning colour. */
 .readonly-banner {
   top: 0;
@@ -2103,9 +2159,21 @@ input[type="text"] {
 .editor[data-transcript="hidden"] > .panel-split-dock {
   display: none;
 }
-@media (min-width: 1100px) {
+.editor[data-transcript="hidden"] {
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr) 0 var(--statusbar-h);
+}
+/* Under 1100 px the transcript is above the side panel, which takes its place. The clock lies over
+   the transcript, so it goes too (in a wide window its row has no height). */
+@media (max-width: 1099px) {
   .editor[data-transcript="hidden"] {
-    grid-template-rows: var(--topbar-h) minmax(0, 1fr) 0 var(--statusbar-h);
+    grid-template-areas:
+      "top top top"
+      "heads timeline side"
+      "heads timeline side"
+      "status status status";
+  }
+  .editor[data-transcript="hidden"] > .tx-numbers {
+    display: none;
   }
 }
 /* The side panel hidden (View > Show side panel, the x buttons): the side column goes and the

@@ -110,6 +110,7 @@ from .jobs import JobCancelledError, Jobs
 from .loudness import gain_to_target, is_balanced, measure_clip, track_target_lufs
 from .media import ImportResult, MediaError, MediaStore, file_sha256
 from .messages import KuulasError, t
+from .mix_preview import PreviewSession
 from .model import Project
 from .part_versions import distinct_versions, gate_snapshot, snapshot
 from .paste_apply import apply_paste
@@ -240,7 +241,7 @@ def _replaced_by(before: Project, after: Project, track_ids: list[str],
     return out
 
 
-class Session(SyncSession, ImportSession):
+class Session(SyncSession, ImportSession, PreviewSession):
     """``folder`` is the ``Name.kuulas`` package; it is created if it does not
     exist. ``rate`` applies to a new project only: an existing one keeps its own."""
 
@@ -561,6 +562,7 @@ class Session(SyncSession, ImportSession):
             offload.MANAGER.cancel_owner(str(folder))
         self.jobs.close()
         self.resume.close()  # while the lock is still ours
+        self.forget_preview()
         with self.lock:
             if not self.read_only:
                 with contextlib.suppress(sqlite3.Error, KuulasError, OSError):

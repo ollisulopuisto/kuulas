@@ -2,7 +2,7 @@
 id: automix
 title: Miksaus automixerilla
 applies-to: []
-commands: [export.automix, transport.render_listen]
+commands: [export.automix, transport.preview_mix, transport.render_listen, nav.home]
 related: [track, timeline]
 ---
 Automixer miksaa valmiin leikkauksen puolestasi: puhe tasataan ja viimeistellään, musiikki painuu puheen alle ja kokonaisuus saatetaan tavoiteäänekkyyteen. Kuulas antaa sille leikkauksen erillisinä raitoina, joten et vie tai siirrä tiedostoja itse.
@@ -20,7 +20,11 @@ Mykistetyt raidat ja raidat, joita ei ole soolotettu toisen ollessa soolossa, j�
 
 **Valmis tiedosto lukuineen.** Kohdassa Tulos valinta "Valmis tiedosto" tekee WAVin viereen myös MP3-, M4A- tai FLAC-tiedoston. Merkit-välilehden luvut kirjoitetaan tiedostoon, joten podcast-sovellus voi näyttää ne. Automixer avaa tiedoston vielä uudelleen ja tarkistaa, että se soi loppuun, on oikean pituinen, sisältää ääntä ja kaikki luvut. Ilmoitus sanoo "Tehty ja tarkistettu" tai kertoo, mikä oli vialla; tarkistamatonta tiedostoa ei säilytetä, ja WAV on tallessa joka tapauksessa. Jokaisella luvulla on oltava nimi. Valinta näkyy, kun asennettu automixer osaa tämän.
 
-**Nopea esikuuntelu välistä.** Koko automix kestää suunnilleen yhtä kauan kuin leikkaus on pitkä. Kun haluat kuulla muutoksen nopeammin, aseta In ja Out jonkin kohdan ympärille ja valitse "Vain In–Out-väli (nopea esikuuntelu)": vain se väli miksataan, parin minuutin leikkauksesta muutamassa minuutissa. Tiedoston nimi on kuin koko miksauksen, lisänä "preview" ja väli, eikä se koskaan korvaa koko miksausta. Tasot, puhujien tasapaino, taustamusiikin taso ja masterointi mitataan pelkästä otteesta, joten esikuuntelu on kuuntelua varten tehty arvio, ei lopullinen miksaus.
+**Esikuuntele miksaus.** Kun haluat kuulla, miltä jokin kohta tulee kuulostamaan, paina {key:transport.preview_mix} (myös Toisto > Esikuuntele miksaus tai Esikuuntele Äänet-työtilan työkalupalkissa). Mukaan tulee In- ja Out-merkkien väli, muuten valittujen leikkeiden väli, muuten puoli minuuttia toistokohdasta, aina kaikki raidat. Kohta käy automixerissa viimeisimmän Vie miksaus -ajosi asetuksilla ja soi sitten paikallaan yhä uudelleen. {key:transport.preview_mix} uudelleen soittaa leikkauksen ja vielä kerran miksauksen; saman tekevät Leikkaus ja Miksaus aikajanan alareunan palkissa. {key:nav.home} sulkee palkin.
+
+Voit jatkaa muokkaamista palkin ollessa auki. Muutos kohdan sisällä palauttaa leikkauksen, ja palkki tarjoaa Miksaa taas; muutos muualla ei haittaa. Muualta toistettaessa kuulet aina leikkauksen. Projektin viereen ei tallennu tiedostoa eikä synny kumottavaa vaihetta: esikuuntelu katoaa, kun suljet projektin. Tasot, puhujien tasapaino ja musiikin taso mitataan pelkästä kohdasta, joten koko miksauksessa ne voivat asettua hieman toisin.
+
+**Väli tiedostona.** Kun haluat yhden kohdan miksauksen tiedostoksi, aseta In ja Out sen ympärille ja valitse "Vain valinta (nopea esikuuntelu)": vain se väli miksataan, parin minuutin leikkauksesta muutamassa minuutissa. Tiedoston nimi on kuin koko miksauksen, lisänä "preview" ja väli, eikä se koskaan korvaa koko miksausta. Tasot, puhujien tasapaino, taustamusiikin taso ja masterointi mitataan pelkästä otteesta, joten esikuuntelu on kuuntelua varten tehty arvio, ei lopullinen miksaus.
 
 **Soita miksaus.** Kun miksaus on valmis, ilmoituksessa on Soita miksaus. Sama painike on viimeisenä Äänet-työtilan työkalupalkissa (myös Toisto > Kuuntele miksausta). Se soittaa tiedoston raitojen sijaan sen omalla paikallaan aikajanalla (välin esikuuntelu välin kohdalla), joten toisto, siirtyminen, silmukka ja nopea kuuntelu toimivat tavalliseen tapaan ja kuulet kaiken, mitä automixer teki. Raitojen päällä oleva palkki kertoo, mikä soi; palkin Takaisin leikkaukseen tai työkalupalkin Leikkaukseen palauttaa leikkauksen. Mykistys, soolo ja vahvistus ovat sillä aikaa himmennettyjä: ne eivät muuta tiedostoa. Tiedosto on masteroitu (noin -16 LUFS), joten se kuulostaa leikkausta kovemmalta; tasoja ei soviteta.
 

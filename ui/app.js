@@ -5,7 +5,7 @@
 import { createAlwaysBar } from "./always-bar.js";
 import * as api from "./api.js";
 import { SIDE_TAB_COMMANDS } from "./app-commands.js";
-import { createAutomixDialog } from "./automix-dialog.js";
+import { createAutomixDialog, loadForm } from "./automix-dialog.js";
 import { createAutomixLiveDialog } from "./automix-live-dialog.js";
 import { createAutomixToast } from "./automix-toast.js";
 import { automixToast } from "./automix-toast-model.js";
@@ -149,6 +149,8 @@ import { createMarksCorner } from "./marks-corner.js";
 import { createMaterialPanel } from "./material-panel.js";
 import { missingNotice } from "./media-copy-model.js";
 import { MENU, menuTargets } from "./menu-model.js";
+import { createMixPreview } from "./mix-preview.js";
+import { createMixPreviewView } from "./mix-preview-view.js";
 import { heldFromEvent } from "./modifiers.js";
 import { monoDecision, monoEdits } from "./mono-ask.js";
 import { motionMode } from "./motion.js";
@@ -606,7 +608,10 @@ const playheadNow = (state = getState()) =>
     : state.playhead;
 
 const transport = createTransport({
-  post: api.transport,
+  post: async (action, at, until, ...rest) => {
+    if (action !== "stop") await mixPreview.beforePlay(at, until);
+    return api.transport(action, at, until, ...rest);
+  },
   getState,
   setState,
   onError: showError,
@@ -1203,6 +1208,7 @@ const actions = {
   },
   toggleRenderListen: () =>
     void (getState().render?.listening === true ? setRenderListen(false) : playMix()),
+  previewMix: () => void mixPreview.press(),
   toggleDragMode: () => toggleDragMode(),
   toggleWheelMode: () => toggleWheelMode(),
   toggleClipWords: () => toggleClipWords(),
@@ -1293,8 +1299,10 @@ const actions = {
         focusMode: state.focusMode,
         // The Auto-Silence preview goes first, from any panel (owner, 2026-10-22); no question asked.
         silencePreview: Boolean(silencePanel?.isOpen()),
+        previewBar: Boolean(state.previewBar),
       },
       {
+        closePreview: () => void mixPreview.close(),
         blur: () => active.blur(),
         discardPreview: () => silencePanel.close(),
         clearTracks: () => setState(clearTrackSelection()),
@@ -4971,6 +4979,27 @@ const renderListenView = createRenderListenView({
   notice: (text) => showNotice(text, "ok"),
 });
 
+// Preview mix: a stretch through the automixer, heard in place (mix-preview.js), and its bar.
+const mixPreview = createMixPreview({
+  api,
+  getState,
+  setState,
+  apply,
+  transport,
+  selected: () => exportSelection()?.range ?? null,
+  length: totalFrames,
+  rate,
+  form: loadForm,
+  isRecording: () => recordView.liveFrame() !== null,
+  onError: showError,
+  onFailed: (job) => {
+    const { text, kind } = automixToast(job, t).notice;
+    const action = { label: t("ui.automix.show_log"), run: () => void openAutomixLog() };
+    showNotice(text, kind, { action });
+  },
+});
+const mixPreviewView = createMixPreviewView({ t, rate, preview: mixPreview });
+
 // The Alku / Loppu / Pituus readout in the transport corner.
 const marksCorner = createMarksCorner({
   root: document.querySelector(".rcol"),
@@ -5118,6 +5147,7 @@ function render(state, patch, previous = null) {
   if (touched("project", "series")) updateSeriesChip(state);
   if (touched("project", "inPoint", "outPoint")) marksCorner.render(state);
   if (touched("render")) renderListenView.update(state);
+  if (touched("mixPreview", "previewBar")) mixPreviewView.update(state);
   if (touched("project", "words")) updateTabScope();
   if (touched("playing")) {
     if (state.playing) startPlayheadTicker();
@@ -5135,13 +5165,15 @@ function render(state, patch, previous = null) {
     $("play-icon").textContent = sounding ? "■" : "▶";
     $("play-label").textContent = t(sounding ? "ui.transport.stop" : "ui.transport.play");
   }
-  if (touched("loop", "project", "inPoint", "outPoint", "timeArea", "selection")) {
+  if (touched("loop", "project", "inPoint", "outPoint", "timeArea", "selection", "previewBar")) {
     const button = $("loop");
     button.setAttribute("aria-pressed", String(state.loop));
     button.disabled = !keyboard.registry.can("transport.loop", state);
     button.setAttribute("aria-label", t(state.loop ? "ui.transport.loop_on" : "ui.transport.loop"));
     // A new range or a switch while playing goes to the engine without stopping.
-    const loopKey = JSON.stringify(activeLoop(state));
+    // Not where the playhead is: a preview's stretch that is only passed through does not loop.
+    const { previewBar, ...own } = state;
+    const loopKey = JSON.stringify([activeLoop(own), previewBar?.range ?? null]);
     if (loopKey !== lastLoopKey) {
       lastLoopKey = loopKey;
       if (state.playing) void transport.resendLoop();

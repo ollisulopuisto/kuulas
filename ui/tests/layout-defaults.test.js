@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import {
   DEFAULTS_KEY,
   legacyLayout,
+  PREVIEW_BUTTON_KEY,
   SELECTION_BAR_KEY,
   settleDefaults,
 } from "../layout-defaults.js";
@@ -53,11 +54,51 @@ describe("a new user", () => {
   });
 });
 
+describe("the Preview the mix button (owner 2026-12-25)", () => {
+  const preview = "transport.preview_mix";
+  const sound = (prefs) => readLayout(prefs, known, "sound");
+
+  test("comes last in an Äänet toolbar nobody changed, though that is stored as their own", () => {
+    const prefs = createPrefs(
+      storageOf({ "kuulas.theme": "dark", "kuulas.layout.defaults": "calm" }),
+    );
+    writeLayout(prefs, CLASSIC_TOOLBARS.sound, "sound");
+    settleDefaults(prefs);
+    assert.deepEqual(sound(prefs), [...CLASSIC_TOOLBARS.sound, preview]);
+  });
+
+  test("comes to somebody who skipped the versions in between, too", () => {
+    const prefs = createPrefs(storageOf({ "kuulas.theme": "dark" }));
+    settleDefaults(prefs);
+    assert.deepEqual(sound(prefs), [...CLASSIC_TOOLBARS.sound, preview]);
+  });
+
+  test("is not put into a toolbar the user has arranged", () => {
+    const prefs = createPrefs(storageOf({ "kuulas.theme": "dark" }));
+    const mine = [...CLASSIC_TOOLBARS.sound].reverse();
+    writeLayout(prefs, mine, "sound");
+    settleDefaults(prefs);
+    assert.deepEqual(sound(prefs), mine);
+  });
+
+  test("stays away once removed, for a new user and an old one", () => {
+    for (const entries of [{}, { "kuulas.theme": "dark" }]) {
+      const prefs = createPrefs(storageOf(entries));
+      settleDefaults(prefs);
+      assert.ok(sound(prefs).includes(preview));
+      writeLayout(prefs, CLASSIC_TOOLBARS.sound, "sound");
+      settleDefaults(prefs);
+      assert.deepEqual(sound(prefs), CLASSIC_TOOLBARS.sound);
+      assert.notEqual(prefs.get(PREVIEW_BUTTON_KEY), null);
+    }
+  });
+});
+
 describe("someone who used Kuulas before", () => {
   test("keeps the old buttons and the open side panel, though nothing of them was stored", () => {
     const prefs = createPrefs(storageOf({ "kuulas.theme": "dark" }));
     settleDefaults(prefs);
-    for (const name of WORKSPACES)
+    for (const name of ["material", "edit"])
       assert.deepEqual(readLayout(prefs, known, name), CLASSIC_TOOLBARS[name], name);
     assert.equal(layoutsOf(prefs).edit.sidebarShown, true);
     assert.equal(prefs.get(SELECTION_BAR_KEY), "off");

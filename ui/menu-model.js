@@ -78,6 +78,7 @@ export const CHECKED = {
   "transport.slow_speed_075": (state) => (state?.slowSpeed ?? 0.5) === 0.75,
   "range.scope_toggle": (state) => state?.rangeMode === "selected",
   "transport.render_listen": (state) => state?.render?.listening === true,
+  "transport.preview_mix": (state) => Boolean(state?.previewBar),
   "view.inactive_both": (state) => (state?.inactiveStyle ?? "both") === "both",
   "view.inactive_desaturate": (state) => state?.inactiveStyle === "desaturate",
   "view.inactive_dim": (state) => state?.inactiveStyle === "dim",
@@ -571,6 +572,7 @@ export const MENU = [
       SEP,
       item("transport.loop_selection"),
       item("transport.loop"),
+      item("transport.preview_mix"),
       item("transport.render_listen"),
       // Fast, slow and shuttle listening in one place (owner, 2026-10-24).
       submenu("menu.speed", [

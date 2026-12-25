@@ -6,7 +6,7 @@ says which key runs it. Built (WP86 in `PLAN.md`); this page is the design.
 
 **2026-12-22 (WP91, `CALM-EDIT.md`):** Search, Undo, Redo, Import and Export moved out of the rail to a
 fixed group above the workspace switch, there in every workspace. The rail holds the workspace's own
-buttons, at most four at first. Where this page says otherwise, `CALM-EDIT.md` is right.
+buttons, at most four at first (five in Äänet since 2026-12-25: Preview mix, owner). Where this page says otherwise, `CALM-EDIT.md` is right.
 
 ## Decisions (owner)
 

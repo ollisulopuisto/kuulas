@@ -87,6 +87,7 @@ from .hand_adjusted import balance_cap, hand_adjusted
 from .history import HistoryError
 from .media import ImportResult, MediaError
 from .messages import KuulasError, error_body, t
+from .mix_preview import MixPreviewError
 from .ops import EditError
 from .paths import find_ui_dir
 from .peaks import PeakError
@@ -681,6 +682,10 @@ def create_app(session, engine, *, language: str | None = None,
     async def _render_listen_error(_request: Request, e: render_listen.RenderListenError):
         return answer(e, 409)
 
+    @app.exception_handler(MixPreviewError)
+    async def _mix_preview_error(_request: Request, e: MixPreviewError):
+        return answer(e, 409)
+
     @app.exception_handler(KuulasError)
     async def _other_error(_request: Request, e: KuulasError):
         if e.key.startswith(("error.paste.", "error.import_plan.", "error.chapters.",
@@ -707,7 +712,9 @@ def create_app(session, engine, *, language: str | None = None,
                    "missing": session.store.missing(),
                    # The rendered mix the edit can be compared with (render_listen).
                    "render": {**render_listen.status(project),
-                              "listening": engine_listening()}}
+                              "listening": engine_listening("render")},
+                   "mix_preview": {**session.mix_preview_status(),
+                                   "listening": engine_listening("preview")}}
             if session.read_only:
                 # Who holds the project, for the page's banner (read-only only).
                 holder = session.package.locked_by or {}
@@ -716,10 +723,11 @@ def create_app(session, engine, *, language: str | None = None,
                                     "opened_utc": holder.get("opened_utc", "")}
             return out
 
-    def engine_listening() -> bool:
+    def engine_listening(what: str) -> bool:
         # Only an engine that has the switch says so (test engines may have none, and
         # some refuse every attribute they do not define).
-        return "listening" in dir(type(engine)) and bool(engine.listening)
+        return (session.listening_to == what and "listening" in dir(type(engine))
+                and bool(engine.listening))
 
     def state_response(extra: dict | None = None) -> JSONResponse:
         return JSONResponse({**state(), **(extra or {})})
@@ -1049,6 +1057,7 @@ def create_app(session, engine, *, language: str | None = None,
         # translated reason otherwise). The project is never touched.
         if body.on:
             render_listen.start(session, engine)
+            session.listening_to = "render"
         else:
             render_listen.stop(engine)
         return state_response()
@@ -1084,6 +1093,23 @@ def create_app(session, engine, *, language: str | None = None,
     @app.post("/api/export-mix", status_code=202)
     def post_export_mix(body: Annotated[dict[str, Any], Body()]):
         return JSONResponse({"jobs": session.export_mix(body)}, status_code=202)
+
+    @app.post("/api/mix-preview", status_code=202)
+    def post_mix_preview(body: Annotated[dict[str, Any], Body()]):
+        # A range through the automixer, for listening (mix_preview): the job, or none
+        # when the preview at hand is that range already.
+        answer = session.mix_preview(body)
+        if answer["jobs"] and session.listening_to == "preview":
+            render_listen.stop(engine)  # its file goes away when the new one is there
+        return JSONResponse(answer, status_code=202)
+
+    @app.post("/api/mix-preview/listen")
+    def post_mix_preview_listen(body: RenderListenBody):
+        if body.on:
+            session.listen_to_preview(engine)
+        else:
+            render_listen.stop(engine)
+        return state_response()
 
     @app.post("/api/automix", status_code=202)
     def post_automix(body: Annotated[dict[str, Any], Body()]):

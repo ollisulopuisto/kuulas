@@ -22,6 +22,10 @@ export const initialState = () => ({
   // The rendered mix the project remembers and whether it plays in place of the edit
   // ({ available, current, missing, reason, listening, name, range, set_at }; null: none).
   render: null,
+  // Preview mix: what the server has ({ available, current, range, asked, reason, listening }) and
+  // the bar over the lanes while it is open ({ range, asked, job, percent, note }; mix-preview.js).
+  mixPreview: null,
+  previewBar: null,
   words: [],
   // The recordings that have words on the timeline, heard or not (GET /api/words): the
   // transcript shows only heard words, so `words` alone cannot say what is transcribed.
@@ -202,6 +206,7 @@ export function serverPatch(response, state = null) {
   if ("can_undo" in response) patch.canUndo = response.can_undo;
   if ("can_redo" in response) patch.canRedo = response.can_redo;
   if ("render" in response) patch.render = response.render;
+  if ("mix_preview" in response) patch.mixPreview = response.mix_preview;
   // Who holds the project when it is open read-only; the key is absent when you can edit.
   if ("project" in response) patch.readOnly = response.read_only ?? null;
   // Media ids whose file is gone: those clips draw an error sign, no waveform.

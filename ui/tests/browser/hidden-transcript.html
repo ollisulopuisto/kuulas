@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="editor" data-transcript="hidden">
+      <header class="toolbar"></header>
+      <aside class="heads"></aside>
+      <section class="tl-column"></section>
+      <section class="dock"></section>
+      <div class="tx-numbers"><output class="timecode">0:00.000</output></div>
+      <aside class="sidebar"></aside>
+      <footer class="statusbar"></footer>
+    </div>
+    <pre id="result"></pre>
+    <script type="module" src="/tests/browser/hidden-transcript.js"></script>
+  </body>
+</html>

@@ -567,6 +567,15 @@ def audio_key(project: Project) -> str:
         memo = _audio_memo
         if memo is not None and memo[0] is project:
             return memo[1]
+    key = audio_key_of(project)
+    with _audio_lock:
+        _audio_memo = (project, key)
+    return key
+
+
+def audio_key_of(project: Project) -> str:
+    """``audio_key`` of a project that is not the live one (part of an edit): worked out
+    each time, and the live project's remembered key stays."""
     d = project.to_dict()
     for key in _AUDIO_SKIP["project"]:
         d.pop(key, None)
@@ -582,12 +591,9 @@ def audio_key(project: Project) -> str:
     for bus in d["buses"]:
         for key in _AUDIO_SKIP["bus"]:
             bus.pop(key, None)
-    key = hashlib.sha256(json.dumps(
+    return hashlib.sha256(json.dumps(
         {"render": RENDER_VERSION, "audio": d}, sort_keys=True,
         separators=(",", ":"), default=str).encode()).hexdigest()
-    with _audio_lock:
-        _audio_memo = (project, key)
-    return key
 
 
 def _digest(project: Project, kind: str, settings: dict, edit_hash: str,

@@ -34,9 +34,19 @@ export function rangeAvailable(state) {
   });
 }
 
-/** [start, end] in frames to send with play: null while the loop is off or has no range. */
-export function activeLoop(state) {
+/**
+ * [start, end] in frames to send with a play from `at`: null while the loop is off or has no
+ * range. While the Preview mix bar is open its stretch loops, but only for a play inside it:
+ * the engine pulls a play that starts past a loop's end back into it, and the user goes on
+ * editing elsewhere with the bar open.
+ */
+export function activeLoop(state, at = state?.playhead) {
+  const preview = state?.previewBar?.range;
+  if (preview && at >= preview[0] && at < preview[1]) return [...preview];
   if (!state?.loop) return null;
   const range = rangeAvailable(state);
   return range ? [range.start, range.end] : null;
 }
+
+/** The range the ruler's band shows: the preview's stretch, else the loop's. */
+export const loopBand = (state) => state?.previewBar?.range ?? activeLoop(state);

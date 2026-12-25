@@ -26,6 +26,19 @@ describe("toolbarItems", () => {
     assert.ok("ring" in ICONS);
   });
 
+  test("Preview the mix shows a ring and takes no click while it is mixing", () => {
+    const layout = ["transport.preview_mix"];
+    const run = (state) => toolbarItems({ layout, registry: registry(layout), state, t, keyOf })[0];
+    for (const state of [{}, { previewBar: null }, { previewBar: { job: null } }]) {
+      assert.equal(run(state).busy, false);
+      assert.equal(run(state).icon, "premix");
+    }
+    const busy = run({ previewBar: { job: "" } }); // asked for, the job has no id yet
+    assert.equal(busy.busy, true);
+    assert.equal(busy.enabled, false);
+    assert.equal(run({ previewBar: { job: "j1" } }).icon, "ring");
+  });
+
   test("one item per layout entry, in the layout's order", () => {
     const layout = ["app.export", "edit.undo", "app.import"];
     const items = toolbarItems({ layout, registry: registry(layout), state: {}, t, keyOf });

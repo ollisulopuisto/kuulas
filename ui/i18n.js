@@ -130,7 +130,11 @@ export function tIn(lang, key) {
 /** Choose the start-up language (default: the browser's) and load its catalog. */
 export async function initI18n({ language = detectLanguage(), document = null } = {}) {
   if (document) setDocument(document);
+  const before = current;
   await setLanguage(language);
+  // What was drawn before the catalog came shows the keys. English is current from the start, so
+  // no switch has told it to draw again.
+  if (current === before) announce();
 }
 
 /** fn(language) runs after every change. Returns the function that stops it. */

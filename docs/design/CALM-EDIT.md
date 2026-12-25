@@ -21,7 +21,10 @@ The workspace switch is the border between them.
 | Always there (above the switch) | Play, Record, loop, fast listening; Search, Undo, Redo, Import, Export | no |
 | Materiaalit | Transcribe all, Resync, Split | yes |
 | Editointi | Delete and close the gap, Split, Mute, Auto-Silence | yes |
-| Äänet | Automix, Duck music, Match loudness, Export with automixer | yes |
+| Äänet | Automix, Duck music, Match loudness, Export with automixer, Preview mix | yes |
+
+Preview mix came 2026-12-25 (owner). It is last, so no button moved, and a stored Äänet toolbar that
+was still the old default got it once (`ui/layout-defaults.js`).
 
 The lists are a guess until somebody new has been watched using them. The menus, the keys and the
 command search are the same in every workspace, and every command is in all of them.
