@@ -171,10 +171,12 @@ def export_mix(folder: str, out: str | None = None, fmt: str | None = None,
 def bind_local(port: int = 0) -> socket.socket:
     """A listening socket on 127.0.0.1; port 0 takes a free one. Handing the
     socket to uvicorn (rather than a port number) leaves no gap in which
-    another process could take the port. asyncio sends small answers at once only
-    when the protocol is given: without it they waited 40 ms for a delayed ACK."""
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP)
+    another process could take the port. Its connections inherit TCP_NODELAY: without
+    it small answers waited 40 ms for a delayed ACK. asyncio sets it only on a socket
+    that names its protocol, which an accepted one on a Mac does not."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind((HOST, port))
         sock.listen(128)
