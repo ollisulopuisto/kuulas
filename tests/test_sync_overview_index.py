@@ -211,3 +211,32 @@ def test_overview_does_not_rescan_per_clip(monkeypatch):
     sync_state.overview(p)
     assert calls["displaced"] <= 4
     assert calls["sync_member"] <= 200
+
+
+def test_lone_pieces_are_not_all_asked_again_for_every_clip(monkeypatch):
+    # Every ripple cut puts the rest of the recording on a clock of its own, so in a long
+    # episode every main piece is a lone one: 1,050 of them, asked for each of 3,150
+    # clips, held the overview for a second after each cut (2026-12-25).
+    tracks = tuple(
+        Track(id=f"t{ti}", name=f"T{ti}", clips=tuple(
+            Clip(id=f"c{ti}-{i}", media=f"m{ti}", start=i * (STEP - 500),
+                 offset=i * STEP, length=LENGTH) for i in range(300)))
+        for ti in range(4))
+    p = Project(
+        rate=RATE,
+        media=tuple(Media(id=f"m{i}", name=f"m{i}.wav", channels=1,
+                          frames=10 * RATE * 60) for i in range(4)),
+        tracks=tracks,
+        sync_groups=(SyncGroup(id="g", main="m0",
+                               members=tuple((f"m{i}", 0) for i in range(4))),))
+    asked = 0
+    real = ops._lone_displaced
+
+    def counting(*args):
+        nonlocal asked
+        asked += 1
+        return real(*args)
+
+    monkeypatch.setattr(ops, "_lone_displaced", counting)
+    assert sync_state.overview(p) == []
+    assert asked <= 2 * 1200  # it was 300 * 900
