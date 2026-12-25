@@ -52,7 +52,7 @@ class Contract(unittest.TestCase):
             commands = []
             busy_left = [busy]
 
-            def fake_run(*args):
+            def fake_run(*args, **_options):
                 commands.append(args)
                 if args[:2] == ("hdiutil", "detach") and busy_left[0] > 0:
                     busy_left[0] -= 1
@@ -116,7 +116,7 @@ class Contract(unittest.TestCase):
             image.write_bytes(b"original signed image")
             background = HERE / next(HERE.glob("welcome*.png")).name
 
-            def fake_run(*args):
+            def fake_run(*args, **_options):
                 if args[:2] == ("hdiutil", "attach"):
                     mount = Path(args[args.index("-mountpoint") + 1])
                     (mount / "Test App.app").mkdir()
