@@ -10,6 +10,7 @@
 // Decisions live in record-model.js and stop-mode.js (pure, tested); this file draws and wires.
 
 import { enhanceDialog } from "./dialog-keys.js";
+import { el } from "./dom.js";
 import { formatNumber } from "./i18n.js";
 import { LUFS_TICKS, lufsToX } from "./level-meter.js";
 import { createLiveTake } from "./live-take.js";
@@ -56,13 +57,6 @@ const PREROLL_KEY = "recordPreroll";
 const LIVE_TRANSCRIPT_KEY = "recordLiveTranscript";
 const FLOOR_DB = -60;
 const RING = 2 * Math.PI * 52; // the stop ring's circumference (r = 52 in its 120 box)
-
-const el = (tag, className = "", text = "") => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-};
 
 const SVG = "http://www.w3.org/2000/svg";
 function svgNode(tag, attributes) {

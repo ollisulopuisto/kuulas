@@ -2,6 +2,8 @@
 // The server owns the recording (src/kuulas/record_session.py); the page only shows it and
 // sends start and stop, so everything here is a function of what the server said.
 
+import { formatClock } from "./i18n.js";
+
 /** "loading" (nothing heard yet), "setup", "recording" (ours) or "elsewhere" (another project). */
 export function recordPhase(status) {
   if (!status) return "loading";
@@ -13,10 +15,7 @@ export function recordPhase(status) {
 /** Recorded time: "M:SS" under an hour, "H:MM:SS" above. */
 export function formatElapsed(frames, rate) {
   const seconds = rate > 0 && Number.isFinite(frames) && frames > 0 ? Math.floor(frames / rate) : 0;
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = String(seconds % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+  return formatClock(seconds);
 }
 
 /**

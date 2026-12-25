@@ -1,6 +1,8 @@
 // The Material tab's decisions (docs/design/MATERIAL.md), pure: which rows a filter shows, the
 // shares of the played bar, and the texts' keys. The server's rows are src/kuulas/material.py.
 
+import { formatClock } from "./i18n.js";
+
 export const FILTERS = ["all", "timeline", "unused", "takes"];
 
 /** The rows a filter and a text show: on the timeline (played or only cut), not on it, takes. */
@@ -55,10 +57,7 @@ export function barShares(row) {
 /** A length in seconds as m:ss, or h:mm:ss from an hour. */
 export function lengthText(seconds) {
   const whole = Math.max(0, Math.floor(seconds ?? 0));
-  const h = Math.floor(whole / 3600);
-  const m = Math.floor((whole % 3600) / 60);
-  const s = String(whole % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+  return formatClock(whole);
 }
 
 /** The message key that says what became of the recording. */

@@ -3,14 +3,8 @@
 // (src/kuulas/series_actions.py); the words and checks are series-model.js.
 
 import { enhanceDialog } from "./dialog-keys.js";
+import { el } from "./dom.js";
 import { sectionsText, seriesSaveRequest } from "./series-model.js";
-
-export function el(tag, className = "", text = "") {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
 
 export function button(label, onClick, extra = "") {
   const b = el("button", `button block ${extra}`.trim(), label);

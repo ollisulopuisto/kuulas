@@ -3,6 +3,7 @@
 // and the other clips of the recording. Click a row: select that clip and move the play
 // cursor there. The numbers come from source-map.js; the colours are design tokens.
 
+import { el } from "./dom.js";
 import { formatClock, t } from "./i18n.js";
 import {
   clipSpan,
@@ -14,13 +15,6 @@ import {
 } from "./source-map.js";
 
 const seconds = (flicks) => flicks / FLICKS_PER_SECOND;
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
 
 /** Build the section's body into `details`; `update(found, map, project)` redraws it. */
 export function createSourceSection({ details, jump }) {

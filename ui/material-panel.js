@@ -1,6 +1,7 @@
 // The Material tab (docs/design/MATERIAL.md): every recording of the project, how much the edit
 // plays of it, and two ways to use it again: copy it to the clipboard, or place it on the
 // timeline. The decisions are in material-model.js; this draws and reports clicks.
+import { elWith as el } from "./dom.js";
 import { formatClock, t } from "./i18n.js";
 import {
   barShares,
@@ -12,18 +13,6 @@ import {
   stateKey,
   takeGroups,
 } from "./material-model.js";
-
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === "dataset") Object.assign(node.dataset, value);
-    else if (key === "class") node.className = value;
-    else if (key in node) node[key] = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-};
 
 /**
  * `actions`: filter(name), text(value), copy(id), place(id), restore(take, seconds), import()

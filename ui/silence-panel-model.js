@@ -2,6 +2,8 @@
 // server again only after the controls rest a moment, dropping answers that a newer question
 // has overtaken, the summary lines, and what can be pressed in each phase.
 
+import { formatClock } from "./i18n.js";
+
 /** How long the controls must rest before the ranges are asked for again, ms. Short enough
  * that a slider feels live; long enough that a drag does not queue a request per pixel. */
 export const DEBOUNCE_MS = 80;
@@ -72,10 +74,7 @@ export function createSeq(now = Date.now) {
 /** Seconds as "m:ss", or "h:mm:ss" from an hour on. */
 export function clockText(seconds) {
   const whole = Math.max(0, Math.round(Number(seconds) || 0));
-  const h = Math.floor(whole / 3600);
-  const m = Math.floor((whole % 3600) / 60);
-  const s = String(whole % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+  return formatClock(whole);
 }
 
 /**

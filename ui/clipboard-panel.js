@@ -8,6 +8,7 @@
 // first. Two choices say how a paste lands (insert or overwrite, on the same tracks or the
 // current one). The panel only draws and reports; what a click does is app.js's (actions),
 // what a paste does is edit-plans.js's.
+
 import {
   CLIPBOARD_VIEWS,
   clipboardView,
@@ -26,19 +27,8 @@ import {
 import { CLIP_DRAG_TYPE } from "./clipboard-drag.js";
 import { reorderTarget } from "./clipboard-order.js";
 import { previewButton } from "./clipboard-preview.js";
+import { elWith as el } from "./dom.js";
 import { formatAbsoluteTime, getLanguage, t } from "./i18n.js";
-
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === "dataset") Object.assign(node.dataset, value);
-    else if (key === "class") node.className = value;
-    else if (key in node) node[key] = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-};
 
 /**
  * `actions`: select(id), preview(id), stopPreview(id), filter(text), rename(id, name), remove(id), pasteAgain(id),

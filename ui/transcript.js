@@ -6,6 +6,7 @@
 // the DOM (spacers stand for the rest), words have no listeners of their own (the list
 // listens, once), and following the playback moves two classes, never re-renders.
 
+import { el } from "./dom.js";
 import { wordState } from "./focus-words.js";
 import { frameToTime } from "./format.js";
 import { formatNumber, getLanguage, onLanguageChange, t } from "./i18n.js";
@@ -80,13 +81,6 @@ const JOB_POLL_MS = 1000;
 const LINE_HEIGHT_EM = 1.85;
 const CHAR_EM = 0.52;
 const NAVIGATION_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 /**
  * `root`: the dock's <section>. `api`: { getWords, cutPreview, correctWords, transcribe,

@@ -20,16 +20,10 @@ import {
   skipIds,
 } from "./block-level-model.js";
 import { createBlockOverview } from "./block-level-overview-view.js";
+import { el } from "./dom.js";
 import { progressView } from "./job-progress.js";
 
 const POLL_MS = 400;
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 /**
  * `root`: the sidebar section to fill. `api`: { blockLevelMeasure, getJobs, cancelJob }; `t`

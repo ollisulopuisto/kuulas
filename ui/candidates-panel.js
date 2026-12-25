@@ -3,20 +3,10 @@
 // Cut and close gap, Keep) with the preview bar under the list. The panel only draws and
 // reports; what a click does is app.js's (actions), the order and the numbers are
 // candidates-model.js's. Spec: GUI-DESIGN.md, 3.6 and the 'candidates' screen.
-import { kindFacts, listedRows, previewBar } from "./candidates-model.js";
-import { formatDuration, formatNumber, getLanguage, t } from "./i18n.js";
 
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === "dataset") Object.assign(node.dataset, value);
-    else if (key === "class") node.className = value;
-    else if (key in node) node[key] = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-};
+import { kindFacts, listedRows, previewBar } from "./candidates-model.js";
+import { elWith as el } from "./dom.js";
+import { formatDuration, formatNumber, getLanguage, t } from "./i18n.js";
 
 const seconds = (value) => formatNumber(value, { digits: 1 });
 

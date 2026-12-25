@@ -5,6 +5,7 @@
 // (music-report-model.js); Save CSV / Save HTML are the server's own files, downloaded.
 
 import { enhanceDialog } from "./dialog-keys.js";
+import { el } from "./dom.js";
 import {
   COLUMNS,
   emptyReasonKey,
@@ -16,13 +17,6 @@ import {
   toTsv,
   warningsOf,
 } from "./music-report-model.js";
-
-const el = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 
 /**
  * `api`: { musicReport(query) }; `saveTag(media, field, value)` stores one tag of a recording; `t` translates; `getProject()` the open edit (for the empty

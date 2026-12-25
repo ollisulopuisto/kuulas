@@ -9,6 +9,7 @@
 // or run; G goes from a restore row to its restore point. The logic is history-model.js's;
 // what Restore does is app.js's (actions.restore).
 
+import { elWith as el } from "./dom.js";
 import {
   currentStep,
   emptyKey,
@@ -61,17 +62,6 @@ const PAGE_MAX = 500; // the server's limit per request
 const DIM_ICON = { undone: "↶", rolled_back: "↩", left_behind: "⑂" };
 const RESTORE_ICON = "⤺";
 
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key === "dataset") Object.assign(node.dataset, value);
-    else if (key === "class") node.className = value;
-    else if (key in node) node[key] = value;
-    else node.setAttribute(key, value);
-  }
-  node.append(...children);
-  return node;
-};
 const icon = (text) => el("span", { class: "ico", textContent: text, "aria-hidden": "true" });
 
 /**

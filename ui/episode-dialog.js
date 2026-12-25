@@ -3,7 +3,8 @@
 // are series-model.js.
 
 import { enhanceDialog } from "./dialog-keys.js";
-import { button, el, row, seriesSelect } from "./series-dialog.js";
+import { el } from "./dom.js";
+import { button, row, seriesSelect } from "./series-dialog.js";
 import { episodeDefaults, newEpisodeRequest } from "./series-model.js";
 
 /**
