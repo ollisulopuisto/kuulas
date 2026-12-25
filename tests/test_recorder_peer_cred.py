@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import pytest
 
+from kuulas_recorder import transport
 from kuulas_recorder.transport import UnixTransport
 
 
@@ -23,6 +24,27 @@ def sock_path() -> Iterator[Path]:
         yield folder / "rec.sock"
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+
+
+def test_a_shared_folder_somebody_else_made_first_is_refused(monkeypatch):
+    shared = Path(tempfile.mkdtemp(prefix="kpc-"))
+    try:
+        monkeypatch.setattr(transport, "SHARED", shared)
+        path = shared / f"kuulas-{os.getuid()}" / "rec.sock"
+        UnixTransport().listen(path).close()  # made here: ours alone
+        path.parent.chmod(0o777)
+        with pytest.raises(PermissionError):
+            UnixTransport().listen(path)
+        with pytest.raises(PermissionError):
+            UnixTransport().connect(path)
+        shutil.rmtree(path.parent)
+        elsewhere = shared / "elsewhere"
+        elsewhere.mkdir(mode=0o700)
+        path.parent.symlink_to(elsewhere, target_is_directory=True)
+        with pytest.raises(PermissionError):
+            UnixTransport().connect(path)
+    finally:
+        shutil.rmtree(shared, ignore_errors=True)
 
 
 def test_listener_accepts_same_uid_connection(sock_path: Path):

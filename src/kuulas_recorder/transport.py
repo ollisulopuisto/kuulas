@@ -19,13 +19,17 @@ who runs the recorder can talk to it.
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
 import socket
+import stat
 import struct
 import sys
 from pathlib import Path
 
 SOCKET_ENV = "KUULAS_RECORDER_SOCKET"
+#: Where the socket goes when the home path is too long for one: a folder of our own here.
+SHARED = Path("/tmp")  # noqa: S108 - see _check_shared_folder
 MAX_LINE = 1 << 20  # a command line longer than this is refused
 
 
@@ -68,8 +72,18 @@ def default_socket_path() -> Path:
         base = Path(runtime) if runtime else home / ".local" / "state"
         path = base / "kuulas" / "rec.sock"
     if len(os.fsencode(path)) >= _sun_path_limit():
-        path = Path("/tmp") / f"kuulas-{os.getuid()}" / "rec.sock"  # noqa: S108 - 0700 folder, see above
+        path = SHARED / f"kuulas-{os.getuid()}" / "rec.sock"
     return path
+
+
+def _check_shared_folder(path: Path) -> None:
+    """In ``SHARED`` anyone could have made our folder first and listen in our place."""
+    folder = path.parent
+    if folder.parent != SHARED or folder.name != f"kuulas-{os.getuid()}":
+        return
+    st = folder.lstat()
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid() or st.st_mode & 0o077:
+        raise PermissionError(errno.EPERM, "somebody else's folder", str(folder))
 
 
 class Connection:
@@ -149,6 +163,7 @@ class UnixTransport:
         """Bind ``path``. The caller holds the single-instance lock, so a socket
         file already there is stale (a killed recorder) and is replaced."""
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        _check_shared_folder(path)
         with contextlib.suppress(FileNotFoundError):
             path.unlink()
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -161,6 +176,7 @@ class UnixTransport:
         return Listener(sock, path)
 
     def connect(self, path: Path, timeout: float = 5.0) -> Connection:
+        _check_shared_folder(path)
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         sock.settimeout(timeout)
         try:

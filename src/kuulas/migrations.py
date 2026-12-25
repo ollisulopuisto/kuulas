@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
-import zlib
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -67,7 +66,7 @@ def migrate_0_to_1(db: sqlite3.Connection, folder: Path) -> None:
     head = int(db.execute("select value from meta where key='head'").fetchone()[0])
     old_words = db.execute(
         "select id, media, words, created from transcripts order by id").fetchall()
-    states = {i: json.loads(zlib.decompress(s)) for i, _, _, s, _ in old_nodes}
+    states = {i: dbm.unpack(s) for i, _, _, s, _ in old_nodes}
     rate = int(states[head]["rate"])
 
     # What the states said about each media (name, time reference); the
@@ -103,7 +102,7 @@ def migrate_0_to_1(db: sqlite3.Connection, folder: Path) -> None:
         for rev, media_id, blob, created in old_words:
             words = [{**w, "s": frames_to_flicks(w["s"], rate),
                       "e": frames_to_flicks(w["e"], rate)}
-                     for w in json.loads(zlib.decompress(blob))]
+                     for w in dbm.unpack(blob)]
             db.execute("insert into transcript_revs values (?,?,?,?,?,?)",
                        (rev, media_id, last_rev.get(media_id),
                         dbm.put_blob(db, "words", words), "{}", _utc(created)))

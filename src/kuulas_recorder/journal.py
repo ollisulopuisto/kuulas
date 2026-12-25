@@ -187,11 +187,18 @@ class TakeRecord:
         return found
 
     def repair_segment(self, seg: dict) -> list[dict]:
-        """Repair each file of ``seg`` and set its frames from the file itself."""
+        """Repair each file of ``seg`` and set its frames from the file itself.
+
+        Which file that is follows from the take, the channel and the segment, never from
+        the name in the snapshot: a project can come from anyone, and a repair writes."""
         out = []
-        for info in seg["files"].values():
+        for name, info in list(seg["files"].items()):
+            if not naming.valid_name(name):
+                del seg["files"][name]
+                continue
+            info["file"] = naming.segment_file(self.take, name, int(seg["segment"]))
             path = self.folder / info["file"]
-            if not path.exists():
+            if path.is_symlink() or not path.is_file():
                 info["frames"] = 0
                 out.append({"file": info["file"], "frames": 0, "missing": True})
                 continue

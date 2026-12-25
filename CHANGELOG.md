@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A project from someone else can no longer touch your other files.** A second security audit found two ways left: importing a recording from a crafted project could change a WAV elsewhere on your Mac, and restarting a transcription in one could send another audio file to Colab. Both are closed, and so are four ways a crafted project could keep Kuulas from opening it or fill the memory.
+
 - **Cutting a long episode is quicker and does not disturb the sound.** With thousands of clips a cut now takes about a third less time, and the slowest ones a third of what they took. Housekeeping that could stop everything for a moment now waits until nothing plays and you pause.
 
 - **A smaller download.** The dmg goes from 340 MB to roughly 210 MB, and the installed app is about 300 MB smaller. Nothing is taken away: the dmg is compressed better, and developer files that Kuulas never uses are left out.

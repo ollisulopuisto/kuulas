@@ -167,8 +167,9 @@ def _stop_if_cancelled(cancel: threading.Event) -> None:
 
 def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Event,
                  local: Callable | None, whisper: Callable | None,
-                 colab: Callable | None) -> None:
-    """Run the chosen engine over the job's media and write the result files."""
+                 colab: Callable | None) -> str | None:
+    """Run the chosen engine over the job's media and write the result files. Returns the
+    id of the align job to run next, when this one queued it."""
     job_id, items = str(job["id"]), job["items"]
     language = job.get("language") or ""
     if job["backend"] == "selftest":
@@ -179,7 +180,7 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                 {"w": "selftest", "s": 0, "e": FLICKS // 2, "spk": ""}],
                 "timing": "whisper", "engine": {"backend": "selftest",
                                                        "tool": "selftest"}}, language)
-        return
+        return None
     if job["backend"] in ("colab", "colab-align"):
         if colab is None and not colab_signin.signed_in():
             # The sign-in is interactive and this process has no terminal: the editor
@@ -218,9 +219,7 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
             result = dict(found["results"][item["id"]])
             result["engine"] = provenance
             _write_result(folder, job_id, item["id"], result, language)
-        if params.get("mode") == "fast":
-            _queue_align(job, folder)
-        return
+        return _queue_align(job, folder) if params.get("mode") == "fast" else None
     # A job file with no engine predates the selector (local_engines.LEGACY); new Session
     # jobs persist the explicit local_engine value.
     use_whisper = local_engines.of_job(job) == "whisper"
@@ -246,6 +245,7 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                       "model": model, "language": job.get("language")}
         _write_result(folder, job_id, item["id"], {"words": words, "timing": timing,
                                                    "engine": provenance}, language)
+    return None
 
 
 def _queue_align(job: dict, folder: Path) -> str:
@@ -295,6 +295,7 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
         keep_awake.start()
     status.update(force=True, state="queued" if job["backend"] == "local" else "running")
     watcher.start()
+    follow = None
     final, fields = "completed", {"progress": 1.0, "message": ""}
     try:
         if cancel_requested():
@@ -306,7 +307,7 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
                 status.update(force=True, state="running", message="")
                 _run_engines(job, folder, status, cancel, local, whisper, colab)
         else:
-            _run_engines(job, folder, status, cancel, local, whisper, colab)
+            follow = _run_engines(job, folder, status, cancel, local, whisper, colab)
     except JobCancelledError:
         final, fields = "cancelled", {}
     except Exception as exc:
@@ -320,14 +321,13 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
                   finished=bgjobs.now_iso(), **fields)
     # The job stopped (one way or another): take the stop request now.
     bgjobs.acknowledge_cancel(folder, job_id)
-    if final == "completed" and job["backend"] == "colab":
-        # The align job a fast run queued goes on in this process, after the fast
-        # words are marked done so the editor can show them meanwhile.
-        for follow in bgjobs.job_ids(folder):
-            queued = bgjobs.read_json(bgjobs.job_file(folder, follow)) or {}
-            if queued.get("after") == job_id:
-                run_job(bgjobs.job_file(folder, follow), colab=colab,
-                        status_interval=status_interval, keep_awake=keep_awake)
+    if final == "completed" and follow is not None:
+        # The align job this fast run queued goes on in this process, after the fast words
+        # are marked done so the editor can show them meanwhile. Only that one: another
+        # job in the folder that says it follows this one may be the sender's, with a path
+        # of their choice.
+        run_job(bgjobs.job_file(folder, follow), colab=colab,
+                status_interval=status_interval, keep_awake=keep_awake)
     return final
 
 

@@ -19,6 +19,14 @@ from .jobs import JobCancelledError
 from .messages import KuulasError
 
 DEFAULT_MODEL = "large-v3-turbo"
+#: A model is one of faster-whisper's own sizes. Any other name would be a folder or
+#: somebody's Hugging Face repository, and the name can come from a job file, so from a
+#: project that someone sent.
+MODELS = frozenset({
+    "tiny", "tiny.en", "base", "base.en", "small", "small.en", "medium", "medium.en",
+    "large-v1", "large-v2", "large-v3", "large", "large-v3-turbo", "turbo",
+    "distil-small.en", "distil-medium.en", "distil-large-v2", "distil-large-v3",
+    "distil-large-v3.5"})
 
 
 
@@ -104,6 +112,8 @@ def local(path: str | Path, model: str = DEFAULT_MODEL,
 def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
     if not allow_low_memory and not local_memory.eligible():
         raise WhisperError("error.whisper.memory")
+    if (model or DEFAULT_MODEL) not in MODELS:
+        raise WhisperError("error.transcribe.whisper_model", model=str(model)[:80])
     source = Path(path).resolve()
     if not source.is_file():
         raise WhisperError("error.transcribe.whisper_failed",
