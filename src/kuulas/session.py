@@ -314,6 +314,7 @@ class Session(SyncSession, ImportSession):
         self.last_import_clipboard = 0
         self.last_import_marks: dict = {}
         self.last_import_marker_count = 0
+        self.last_import_notes = []
         #: The interview the latest import made (WP41), or None.
         self.last_import_interview: str | None = None
         #: New stereo speech tracks of the latest import, ``[{id, name}]``: the
@@ -3895,6 +3896,14 @@ def _import_nhsx(s: Session, args: dict) -> Project:
     return s.import_nhsx(args["path"])
 
 
+def _import_sesx(s: Session, args: dict) -> Project:
+    return s.import_sesx(args["path"])
+
+
+def _import_session(s: Session, args: dict) -> Project:
+    return s.import_session(args["path"])
+
+
 def _rebuild_media(s: Session, args: dict) -> Project:
     media_id = args.get("media") or args.get("id")
     if not media_id:
@@ -4099,6 +4108,8 @@ COMMANDS: dict[str, Callable[[Session, dict], Project]] = {
     "set_music_info": _set_music_info,
     "map_speakers": _map_speakers,
     "import_nhsx": _import_nhsx,
+    "import_sesx": _import_sesx,
+    "import_session": _import_session,
     "rebuild_media": _rebuild_media,
     "candidates_detect": _candidates_detect,
     "candidate_set_state": _candidate_set_state,

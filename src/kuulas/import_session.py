@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import logging
 import math
+import re
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -26,20 +28,20 @@ from nhsx.read import localname as nhsx_localname
 from nhsx.read import time_to_seconds as nhsx_time_to_seconds
 
 from . import db as dbm
-from . import import_plan, ops
+from . import import_plan, ops, sesx
 from .clipboard import ClipRef, Entry, entry_from_refs
 from .clock import FLICKS
 from .media import ImportResult, MediaError
 from .messages import KuulasError, t
-from .model import Project
+from .model import Clip, Project
 from .resume import merge_view, read_resume
 from .view_memory import ViewMemory
 
 log = logging.getLogger("kuulas.session")
 
 
-class NhsxImportError(KuulasError, ValueError):
-    """A Hindenburg session could not be parsed or mapped safely."""
+class SessionImportError(KuulasError, ValueError):
+    """The file is no session Kuulas can read (the API answers 400)."""
 
 
 def _db_value(value: str | None) -> float:
@@ -156,7 +158,129 @@ def _nhsx_words(file_info) -> list[dict]:
     return words
 
 
+#: How many names a note lists before it only counts the rest.
+_NAMES = 5
+
+
+def _names(names) -> str:
+    listed = ", ".join(names[:_NAMES])
+    more = len(names) - _NAMES
+    return t("import.left.more", names=listed, count=more) if more > 0 else listed
+
+
+def _left_behind(report, read: sesx.Sesx | None = None) -> list[str]:
+    notes = []
+    # A session made on Windows names its files with backslashes.
+    if lost := [re.split(r"[\\/]", str(r.path))[-1] for r in report if not r.ok]:
+        notes.append(t("import.left.recordings", names=_names(lost)))
+    if read is not None:
+        if read.effects:
+            notes.append(t("import.left.effects", names=_names(read.effects)))
+        if read.stretched:
+            notes.append(t("import.left.stretched", count=read.stretched))
+        if read.unread:
+            notes.append(t("import.left.unread", count=read.unread))
+    return notes
+
+
+def _sesx_clip(piece: sesx.Clip, media_id: str, file_name: str) -> Clip:
+    length = piece.end - piece.start
+    return Clip(
+        id=ops.new_id("c"), media=media_id, start=piece.start, offset=piece.source,
+        length=length, gain_db=piece.gain_db, pan=piece.pan, muted=piece.muted,
+        fade_in=min(piece.fade_in, length), fade_out=min(piece.fade_out, length),
+        xfade_in=piece.xfade_in, xfade_out=piece.xfade_out, envelope=piece.envelope,
+        # Audition names a clip after its file; only a name somebody wrote says more.
+        name="" if piece.name in (file_name, "") else piece.name[:200])
+
+
 class ImportSession:
+    #: What the last session import left behind, a sentence for each kind; the page,
+    #: the command line and the start page all show these. Empty: it all came.
+    last_import_notes: list[str]
+
+    def import_session(self, path: str | Path) -> Project:
+        """Import another editor's session: which one is told by the file's ending."""
+        kind = Path(path).suffix.lower()
+        if kind == ".nhsx":
+            return self.import_nhsx(path)
+        if kind == ".sesx":
+            return self.import_sesx(path)
+        raise SessionImportError("error.import.session_failed", path=str(path))
+
+    def import_sesx(self, path: str | Path) -> Project:
+        """Import an Adobe Audition session: tracks, clips, levels, fades, markers."""
+        source = Path(path)
+        try:
+            read = sesx.read(source)
+        except sesx.SesxError:
+            raise SessionImportError("error.import.session_failed",
+                                     path=str(source)) from None
+        media_by_file = self._sesx_media(source, read)
+        rate, theirs = self.history.rate, read.rate
+        p = self.history.state
+        for media in media_by_file.values():
+            if not any(item.id == media.id for item in p.media):
+                p = ops.add_media(p, media)
+        file_names = {f.id: Path(f.name).stem for f in read.files}
+        for track in read.tracks:
+            pieces = []
+            for clip in track.clips:
+                media = media_by_file.get(clip.file)
+                if media is not None:
+                    pieces += sesx.unroll(sesx.at_rate(clip, rate, theirs), media.frames)
+            pieces = sesx.lay(pieces)
+            if not pieces:
+                continue
+            track_id = ops.new_id("t")
+            p = ops.add_track(p, track_id, track.name or "Track",
+                              import_plan.guess_kind(track.name))
+            p = ops.set_track(p, track_id, gain_db=track.gain_db, pan=track.pan,
+                              mute=track.mute, solo=track.solo)
+            p = ops.put_clips(p, track_id, (
+                _sesx_clip(piece, media_by_file[piece.file].id, file_names[piece.file])
+                for piece in pieces))
+            if track.automation:
+                p = ops.set_track_automation(
+                    p, track_id, sesx.points_at_rate(track.automation, rate, theirs))
+        for marker in read.markers:
+            start, end = (round(at * rate) for at in (
+                marker.start, marker.start + marker.length))
+            region = end > start
+            p = ops.add_marker(p, None, marker.name, start, end if region else None,
+                               "region" if region else "marker")
+        self.last_import_marker_count = len(read.markers)
+        self.last_import_marks = {}
+        self.last_import_clipboard = 0
+        self.last_import_interview = None
+        self.last_import_stereo = []
+        self.last_import_notes = _left_behind(self.last_import_report, read)
+        if p != self.history.state:
+            p = self._commit(t("history.sesx_import", name=source.name), p,
+                             "import_sesx", {"path": str(source)})
+        return p
+
+    def _sesx_media(self, source: Path, read: sesx.Sesx) -> dict:
+        """The session's recordings linked in place, by their ids in the session; those
+        that no clip plays stay out, and those that are not found are reported."""
+        played = {clip.file for track in read.tracks for clip in track.clips}
+        files = [f for f in read.files if f.id in played]
+        names = Counter(f.name for f in files)
+        paths, missing = {}, []
+        for file in files:
+            found = sesx.locate(source, file, alone=names[file.name] == 1)
+            if found is None:
+                missing.append(ImportResult(Path(file.name), error=MediaError(
+                    "error.import.session_missing_media", name=file.name)))
+            else:
+                paths[file.id] = str(found.resolve())
+        unique = list(dict.fromkeys(paths.values()))
+        imported = self.store.import_batch(unique, copy=False) if unique else []
+        self.last_import_report = [*missing, *imported]
+        by_path = dict(zip(unique, imported, strict=True))
+        return {file_id: by_path[path].media for file_id, path in paths.items()
+                if by_path[path].ok and by_path[path].media is not None}
+
     def import_nhsx(self, path: str | Path) -> Project:
         """Import a Hindenburg session with regions and words on source clocks."""
         source = Path(path)
@@ -166,7 +290,8 @@ class ImportSession:
             mix_clips = nhsx_mix_plan(nhsx_session).clips
             source_xml = _element_xml(nhsx_session.tree.getroot())
         except (NhsxError, OSError, ValueError):
-            raise NhsxImportError("error.import.nhsx_failed", path=str(source)) from None
+            raise SessionImportError("error.import.session_failed",
+                                     path=str(source)) from None
 
         available = {str(Path(track.path).resolve()) for track in pipeline_tracks}
         # A clipboard clip may use a recording that no track plays ("kari intro"):
@@ -188,7 +313,7 @@ class ImportSession:
             else:
                 missing.append(ImportResult(
                     Path(file_info.path or file_info.name),
-                    error=MediaError("error.import.nhsx_missing_media",
+                    error=MediaError("error.import.session_missing_media",
                                      name=file_info.name)))
 
         resolved_paths = list(dict.fromkeys(paths.values()))
@@ -297,6 +422,7 @@ class ImportSession:
         p = replace(p, extra={**p.extra, "nhsx": {"source_xml": source_xml}})
         self.last_import_interview = None
         self.last_import_stereo = []
+        self.last_import_notes = _left_behind(self.last_import_report)
         if p != self.history.state or root != self.history.material:
             p = self._commit(t("history.nhsx_import", name=source.name), p,
                              "import_nhsx", {"path": str(source)}, material=root)

@@ -756,13 +756,14 @@ def create_app(session, engine, *, language: str | None = None,
         try:
             session.command(body.name, body.args)
         except KuulasError as error:
-            if error.key == "error.import.nhsx_failed":
+            if error.key == "error.import.session_failed":
                 return answer(error, 400)
             raise
-        if body.name == "import_nhsx":
+        if body.name in ("import_nhsx", "import_sesx", "import_session"):
             return state_response({"report": report_of(session.last_import_report),
-                                   "nhsx_marks": session.last_import_marks,
-                                   "nhsx_markers": session.last_import_marker_count})
+                                   "import_marks": session.last_import_marks,
+                                   "import_markers": session.last_import_marker_count,
+                                   "import_notes": session.last_import_notes})
         if body.name == "save_checkpoint":
             return state_response({"saved": session.last_saved})
         if body.name == "save_backup":

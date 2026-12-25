@@ -47,6 +47,13 @@ export function createNoticeHold() {
 }
 
 /**
+ * How long a toast stays, in ms. Only good news is short: a warning, and a kind nobody has
+ * thought of here, gets as long as an error. A kind without a time of its own used to vanish
+ * in the moment it appeared, and that was every warning.
+ */
+export const noticeMs = (kind) => (kind === "ok" ? 4000 : 9000);
+
+/**
  * Whether a toast whose time is up stays: the pointer is on it or text in it is selected, so
  * its message can be copied (owner, 2026-10-24). The page asks again after a moment.
  */

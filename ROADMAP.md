@@ -64,9 +64,9 @@ Grouped from the build order in `docs/PLAN.md` (Triage) and updated by the owner
 
 ✓ WP28, ◐ WP43, ◐ WP18, ◐ WP19f, ◐ WP24.2, WP21, ◐ WP40, ◐ WP31, WP32, ◐ WP20, ✓ WP39, ✓ WP37, ◐ WP19c, WP19d, WP19b, ◐ WP19h, ◐ WP19g, WP19e, WP45, ◐ WP51, WP60, ✓ WP65, WP80, WP64, ◐ WP82.
 
-**M4 · Pipeline depth** (2 of 6 done, 3 partly): Voice chain, music report, Hindenburg import, rendered FX.
+**M4 · Pipeline depth** (3 of 7 done, 3 partly): Voice chain, music report, Hindenburg and Audition import, rendered FX.
 
-✓ WP14, ◐ WP10, ◐ WP25, ✓ WP13, WP23b, ◐ WP68.
+✓ WP14, ◐ WP10, ◐ WP25, ✓ WP13, ✓ WP13b, WP23b, ◐ WP68.
 
 **M5 · Recording and alignment** (3 of 10 done, 3 partly): Foolproof recording, clip bin, align by sound.
 
@@ -563,7 +563,13 @@ sizes: `docs/PLAN.md`, section "Triage".
   processed media, toggleable per clip.
 - Export with mastering (`speechmix.programme.master`, target LUFS), rendered
   in parallel blocks.
-- Hindenburg `.nhsx` import via `nhsx`.
+- Hindenburg `.nhsx` import via `nhsx`; Adobe Audition `.sesx` import (WP13b, built 2026-12-25, `sesx.py`).
+- **Logic Pro import** (owner idea 2026-12-25; looked into, not started). Logic's own project (`.logicx`) is a
+  folder around an undocumented binary file whose layout changes between versions; the public attempts at it cover
+  one Logic version each, so Kuulas should not build on it. The way in is what Logic itself writes: File > Export >
+  Project to Final Cut Pro XML, a documented format that FCPXML import (below) needs a reader for anyway. Needed
+  first: one real export from Logic, to see whether its regions and volume come along or are bounced (users'
+  reports differ). Until then Logic's "All Tracks as Audio Files" comes in as ordinary files that all start at 0.
 - Video files with several audio streams: choose the stream (today: first).
 - Desktop wrapper (pywebview or Tauri) so it is an app, not a browser tab.
 ## Done

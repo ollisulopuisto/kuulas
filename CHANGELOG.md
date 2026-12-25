@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+- **Adobe Audition sessions open in Kuulas.** File > Import session… and the start page now take an Audition session (.sesx) as well as a Hindenburg one. Tracks, clips, volume lines, fades, crossfades, pans, mutes and markers come in as one step you can undo, and the recordings stay where they are, also when the session was made on Windows and moved. Kuulas tells you what it leaves behind: effects, and clips that were stretched in time or pitch.
+
+- **An import says what is missing by name.** Recordings that were not found are now listed, also when you import from the start page, which used to open the project without a word about them.
+
+- **Warnings can be read.** Messages such as "no tracks are selected", low memory before a transcription, or an update that could not be checked vanished in the moment they appeared. They now stay as long as an error does.
+
+- **Importing a session from the Finnish start page works.** The button did nothing on a Mac when Kuulas spoke Finnish.
+
 - **Settings survive a crash.** The language and the log level were written straight over the old file, so a crash or a full disk at that moment could lose both. Every settings file is now written whole or not at all, also when two windows save at once.
 
 - **Colours that were missing are back.** The heading row of the music report was see-through over the rows you scroll, and a few other texts and fields had no colour of their own. The track's "…" card also has its spacing again. A test now checks that every colour a style names exists.

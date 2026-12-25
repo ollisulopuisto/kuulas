@@ -1413,6 +1413,32 @@ word clock before starting. Test against the fixtures under `podcast/packages/nh
 
 ---
 
+### WP13b — Adobe Audition session import
+
+Status: built 2026-12-25 (`sesx.py`, `import_session.py`); **not tried on a session of the owner's own or on a Mac**.
+
+Command `import_sesx` `{path}`, and `import_session`, which picks the reader by the file's ending; the menu, the
+start page and `kuulas import-session` use the latter. Adobe documents nothing of the format. The rules in `sesx.py`
+were read from 281 sessions in public repositories (251 different ones, written by Audition 5 to 25; the test
+files are made up, none of those sessions is in this repo). How sure each rule is:
+
+| Rule | Evidence |
+|---|---|
+| A volume point's value is the fader's place: 0.65 is 0 dB, 1 is +15 dB, `44.67 * log10(v / 0.65)` below | 106 of 106 clips that carry both a point and the gain it gives |
+| Volume points are on the recording's clock | the points of trimmed and split clips fit their place in the file, never the clip's or the timeline's |
+| A stretched clip counts its place in the file in stretched samples | 9 clips that end where their file does: file length x ratio, to the sample |
+| Linked clips overlap by exactly their two fades | 168 of 168 |
+| The mute's first parameter is another track's solo, not a mute | 59 of 59 |
+| `relativePath` is from the session's folder | 71 of 72 files |
+| Overlapping clips without a link: only the top one is heard | Audition's "Play overlapping clips" is off by default and in every session seen; **not checked by ear** |
+| A track's own volume line is on the timeline | no session seen has one; an assumption |
+
+Left behind, and said so: effects and EQ, time stretch and pitch (the clip plays at its own speed from the same
+words), damaged clips. Left behind silently: pan moves (the clip keeps its first place), the curve of a fade (its
+length stays), sends and buses, the master track. The session's XML is not kept, as no export back is planned.
+
+---
+
 ### WP14 — Parallel analysis
 
 Status: done in v26.10.16.3 (speech lanes, one track per core; auto_silence and

@@ -1,21 +1,21 @@
-// File > Import Hindenburg session… in a plain browser: a browser cannot hand the page the path
+// File > Import session… in a plain browser: a browser cannot hand the page the path
 // of a file, and the session's recordings are found next to it by the server, so the page asks for
 // the path. (The desktop window uses its native file dialog instead; see app.js.) The checks are
-// pure (nhsx-import.js).
+// pure (import-session.js).
 import { enhanceDialog } from "./dialog-keys.js";
-import { nhsxRequest } from "./nhsx-import.js";
+import { sessionRequest } from "./import-session.js";
 
 /** `onPath(path)` is called with a checked path; the dialog closes first. Returns { open }. */
-export function createNhsxDialog({ t, onPath }) {
+export function createImportSessionDialog({ t, onPath }) {
   const dialog = document.createElement("dialog");
   dialog.className = "cheatsheet automix-dialog";
-  dialog.setAttribute("aria-labelledby", "nhsx-dialog-title");
+  dialog.setAttribute("aria-labelledby", "import-session-dialog-title");
   const heading = document.createElement("h2");
-  heading.id = "nhsx-dialog-title";
-  heading.textContent = t("ui.nhsx.title");
+  heading.id = "import-session-dialog-title";
+  heading.textContent = t("ui.import_session.title");
   const note = document.createElement("p");
   note.className = "form-note";
-  note.textContent = t("ui.nhsx.note");
+  note.textContent = t("ui.import_session.note");
   const error = document.createElement("p");
   error.className = "form-msg";
   error.setAttribute("role", "alert");
@@ -28,7 +28,7 @@ export function createNhsxDialog({ t, onPath }) {
   label.className = "form-row";
   const text = document.createElement("span");
   text.className = "form-label";
-  text.textContent = t("ui.nhsx.path");
+  text.textContent = t("ui.import_session.path");
   const input = document.createElement("input");
   input.type = "text";
   input.name = "path";
@@ -47,7 +47,7 @@ export function createNhsxDialog({ t, onPath }) {
   const go = document.createElement("button");
   go.type = "submit";
   go.className = "button block primary";
-  go.textContent = t("ui.nhsx.go");
+  go.textContent = t("ui.import_session.go");
   go.dataset.dialogPrimary = "";
   buttons.append(cancel, go);
   form.append(label, error, buttons);
@@ -57,7 +57,7 @@ export function createNhsxDialog({ t, onPath }) {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const request = nhsxRequest(input.value);
+    const request = sessionRequest(input.value);
     if (!request.ok) {
       error.textContent = t(request.key);
       error.hidden = false;

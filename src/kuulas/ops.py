@@ -607,6 +607,12 @@ def add_clip(p: Project, track_id: str, media_id: str, start: int = 0,
     return _replace_track(p, replace(track, clips=_sorted((*track.clips, clip))))
 
 
+def put_clips(p: Project, track_id: str, clips) -> Project:
+    """Add ready-made clips to a track at once (a session import's hundreds of them)."""
+    track = _find_track(p, track_id)
+    return _replace_track(p, replace(track, clips=_sorted((*track.clips, *clips))))
+
+
 def delete_clip(p: Project, clip_id: str) -> Project:
     """Delete a clip."""
     _, track = _find_clip(p, clip_id)

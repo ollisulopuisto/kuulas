@@ -116,21 +116,21 @@ def test_open_path_refuses_what_is_not_a_project(tmp_path):
     assert opened == []
 
 
-def test_pick_nhsx_asks_for_one_nhsx_file_and_answers_its_path(tmp_path):
+def test_pick_session_asks_for_one_session_file_and_answers_its_path(tmp_path):
     class Webview:
         class FileDialog:
             OPEN = "open"
 
     bridge = desktop.Bridge(Webview, tmp_path / "recents")
     bridge._window = _Window([str(tmp_path / "Show.nhsx")])
-    assert bridge.pick_nhsx() == str(tmp_path / "Show.nhsx")
+    assert bridge.pick_session() == str(tmp_path / "Show.nhsx")
     [(kind, options)] = bridge._window.calls
     assert kind == "open"
     assert not options.get("allow_multiple")
-    assert any("*.nhsx" in kind for kind in options["file_types"])
+    assert any("*.nhsx;*.sesx" in kind for kind in options["file_types"])
 
 
-def test_cancelling_the_nhsx_dialog_answers_none(tmp_path):
+def test_cancelling_the_session_dialog_answers_none(tmp_path):
     class Webview:
         class FileDialog:
             OPEN = "open"
@@ -138,4 +138,4 @@ def test_cancelling_the_nhsx_dialog_answers_none(tmp_path):
     for answer in (None, []):
         bridge = desktop.Bridge(Webview, tmp_path / "recents")
         bridge._window = _Window(answer)
-        assert bridge.pick_nhsx() is None
+        assert bridge.pick_session() is None

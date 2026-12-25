@@ -1,6 +1,6 @@
 """The ``kuulas`` command: ``info <folder>`` (WP29), ``stats <folder>`` (WP70),
 ``open <folder>`` (WP3), ``restore-backup <folder> <backup>``,
-``import-nhsx <file> <folder>`` (WP13) and, without arguments, the desktop window
+``import-session <file> <folder>`` (WP13) and, without arguments, the desktop window
 (WP15)."""
 
 from __future__ import annotations
@@ -83,25 +83,28 @@ def stats(folder: str, as_json: bool = False) -> int:
     return 0
 
 
-def import_nhsx(nhsx_path: str, folder: str | None = None) -> int:
-    """Import a Hindenburg session into the project (created if missing).
-    Without a folder the project is ``<session name>.kuulas`` beside the session."""
+def import_session(path: str, folder: str | None = None) -> list[str]:
+    """Import a Hindenburg or Audition session into the project (created if missing),
+    and answer what was left behind. Without a folder the project is
+    ``<session name>.kuulas`` beside the session."""
     from .session import Session  # noqa: PLC0415
 
-    source = Path(nhsx_path).expanduser()
+    source = Path(path).expanduser()
     target = Path(folder).expanduser() if folder else source.with_suffix(".kuulas")
     if not source.is_file() or (target.exists() and not target.is_dir()):
-        raise KuulasError("error.import.nhsx_failed", path=str(source))
+        raise KuulasError("error.import.session_failed", path=str(source))
     folder = str(target)
     session = Session(folder)
     try:
-        session.command("import_nhsx", {"path": nhsx_path})
-        print(t("cli.import_nhsx.done", path=folder, tracks=len(session.state.tracks),
+        session.command("import_session", {"path": str(source)})
+        print(t("cli.import_session.done", path=folder, tracks=len(session.state.tracks),
                 media=len(session.state.media),
-                 clipboard=session.last_import_clipboard))
+                clipboard=session.last_import_clipboard))
+        for note in session.last_import_notes:
+            print(note)
+        return session.last_import_notes
     finally:
         session.close()
-    return 0
 
 
 def _export_cli(folder: str, args: dict, tracks: bool) -> int:
@@ -253,9 +256,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911
     restored = commands.add_parser("restore-backup", help=t("cli.restore_backup.help"))
     restored.add_argument("folder", help=t("cli.info.folder"))
     restored.add_argument("backup", help=t("cli.restore_backup.backup"))
-    imported = commands.add_parser("import-nhsx", help=t("cli.import_nhsx.help"))
-    imported.add_argument("nhsx", help=t("cli.import_nhsx.nhsx"))
-    imported.add_argument("folder", nargs="?", help=t("cli.import_nhsx.folder"))
+    imported = commands.add_parser(
+        "import-session", aliases=["import-nhsx"], help=t("cli.import_session.help"))
+    imported.add_argument("session", help=t("cli.import_session.file"))
+    imported.add_argument("folder", nargs="?", help=t("cli.import_session.folder"))
     format_ids = [f.id for f in export_formats.ALL_FORMATS]
     exported = commands.add_parser("export-tracks", help=t("cli.export_tracks.help"))
     exported.add_argument("folder", nargs="?", help=t("cli.export_tracks.folder"))
@@ -312,8 +316,9 @@ def main(argv: list[str] | None = None) -> int:  # noqa: PLR0911
             return stats(args.folder, args.json)
         if args.command == "restore-backup":
             return restore_backup(args.folder, args.backup)
-        if args.command == "import-nhsx":
-            return import_nhsx(args.nhsx, args.folder)
+        if args.command in ("import-session", "import-nhsx"):
+            import_session(args.session, args.folder)
+            return 0
         if args.command == "export-tracks" and args.list_formats:
             return list_formats()
         if args.command in {"export-tracks", "export-mix"}:
