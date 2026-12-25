@@ -414,6 +414,17 @@ describe("export formats", () => {
     assert.equal(done.reveal, true);
   });
 
+  test("a finished mix says how many chapters it has, or why it has none", () => {
+    const say = (result) =>
+      exportNotice({ state: "completed", result: { path: "/x/a.mp3", ...result } }, t, "mix");
+    assert.notEqual(say({ chapters: 3 }).text, say({}).text);
+    assert.equal(say({ chapters: 0 }).text, say({}).text);
+    const none = say({ chapters: 0, warning: "It has no chapters: …" });
+    assert.ok(none.text.endsWith("It has no chapters: …"));
+    assert.equal(none.kind, "warn");
+    assert.equal(none.sticky, true);
+  });
+
   test("the done notice says what was exported: whole mix, range, silent tracks", () => {
     const text = (result) =>
       exportNotice({ state: "completed", result: { path: "/x/a.mp3", ...result } }, t, "mix").text;

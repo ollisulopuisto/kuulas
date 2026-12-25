@@ -1,6 +1,7 @@
 """Export (WP11): three exports, one engine.
 
-* **mix**: the programme as heard, the whole edit or a range;
+* **mix**: the programme as heard, the whole edit or a range. An MP3, M4A or FLAC holds
+  the chapters of the edit and is checked before it gets its name (``_deliver``);
 * **selection**: a range of the mix with a short fade at each end;
 * **tracks**: one file per track, all the same length and starting at the same
   moment, for mixing elsewhere.
@@ -40,9 +41,17 @@ from typing import Any
 
 import numpy as np
 import soundfile as sf
-from speechmix import programme
+from speechmix import delivery, programme
 
-from . import export_formats, export_names, mixer, priority, stem_ranges, transcript
+from . import (
+    automix_delivery,
+    export_formats,
+    export_names,
+    mixer,
+    priority,
+    stem_ranges,
+    transcript,
+)
 from . import placeholders as placeholders_module
 from .media import streaming
 from .messages import KuulasError, t
@@ -282,6 +291,10 @@ class _Job:
     silent: tuple[str, ...] = ()
     #: The edit's id, to tell the main edit (named by the project alone) from another.
     edit_id: str = ""
+    #: ``(frame, title)`` from the file's first sample, for a format that holds them.
+    chapters: tuple[tuple[int, str], ...] = ()
+    #: What the person should know about the file besides where it is.
+    warning: str = ""
 
 
 # -- settings ------------------------------------------------------------------
@@ -501,7 +514,8 @@ def _snapshot(session, kind: str, args: dict) -> _Job:
             first, frames, ranged = a, b - a, True
             settings["range"] = [a, b]
         edit = next((e["name"] for e in h.edits() if e["id"] == h.edit), h.edit)
-        digest = _digest(project, kind, settings, h.edit_hash)
+        found, warning = _chapters(project, kind, settings, first, frames)
+        digest = _digest(project, kind, settings, h.edit_hash, found)
         unrecorded = len(placeholders_module.unrecorded(
             project.placeholders, first, first + frames))
         silent = tuple(tr.name for tr in _exported(project, settings)
@@ -510,7 +524,8 @@ def _snapshot(session, kind: str, args: dict) -> _Job:
             project = _mixed_project(project, settings)
         return _Job(kind, settings, project, session.store, rate, first, frames, ranged,
                     edit, session.package.path.stem, h.head, digest, unrecorded,
-                    export_names.stamp(datetime.now(UTC).astimezone()), silent, h.edit)
+                    export_names.stamp(datetime.now(UTC).astimezone()), silent, h.edit,
+                    found, warning)
 
 
 def _audible(project: Project, track: Track) -> bool:
@@ -575,15 +590,18 @@ def audio_key(project: Project) -> str:
     return key
 
 
-def _digest(project: Project, kind: str, settings: dict, edit_hash: str) -> str:
-    """What the rendered audio depends on: the edit state, the media it plays
-    (by content) and the settings that change the sound. Not the folder or the
-    name, which only say where it goes."""
+def _digest(project: Project, kind: str, settings: dict, edit_hash: str,
+            chapters: tuple[tuple[int, str], ...] = ()) -> str:
+    """What the exported file depends on: the edit state, the media it plays
+    (by content), the settings that change the sound and the chapters in it. Not the
+    folder or the name, which only say where it goes."""
     material = {
         "render": RENDER_VERSION, "kind": kind, "edit": edit_hash, "rate": project.rate,
         "media": sorted((m.id, m.sha256, m.frames) for m in project.media),
         "settings": {k: v for k, v in sorted(settings.items()) if k not in NOT_HASHED},
     }
+    if chapters:  # only then, so a file made before chapters counts as unchanged still
+        material["chapters"] = chapters
     return hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
 
 
@@ -880,9 +898,11 @@ def _run_ffmpeg(cmd: list[str], cancel: threading.Event | None, seconds: float) 
 def _produce(job: _Job, target: Path, channels: int,
              render: Callable[[int, int], np.ndarray], *, tags: _Tags,
              master_lufs: float | None, workers: int, cancel: threading.Event | None,
-             tick: Callable[[float], None], scratch: list[Path]) -> dict | None:
+             tick: Callable[[float], None], scratch: list[Path],
+             finished: tuple[delivery.Chapter, ...] | None = None) -> dict | None:
     """Render ``job.frames`` frames through ``render`` into the file ``target``,
-    via ``<target>.partial``. Returns the ``MasterResult`` as a dict if mastered."""
+    via ``<target>.partial``. ``finished`` (see ``_finished``) are the chapters of a file
+    made by ``_deliver``. Returns the ``MasterResult`` as a dict if mastered."""
     s, rate, total = job.settings, job.rate, job.frames
     partial = target.with_name(target.name + ".partial")
     scratch.append(partial)
@@ -894,18 +914,19 @@ def _produce(job: _Job, target: Path, channels: int,
         return block if gain is None else (block * gain).astype(np.float32)
 
     fmt = _format(job)
-    encoded = not fmt.internal  # ffmpeg encodes it from a float WAV
-    wav_bytes = total * channels * (4 if encoded else s["bit_depth"] // 8)
+    # ffmpeg encodes it from a WAV: a float one, but FLAC has no more than its own bits.
+    encoded = finished is not None or not fmt.internal
+    depth = s["bit_depth"] if fmt.internal else 32
+    wav_bytes = total * channels * depth // 8
     if (encoded or s["format"] == "wav") and wav_bytes > MAX_WAV_BYTES:
         raise _fail("error.export.too_big")
     if encoded:
         source = target.with_name(target.name + ".float.partial")
         scratch.append(source)
-        depth = 32
     else:
-        source, depth = partial, s["bit_depth"]
+        source = partial
     master_result = None
-    if s["format"] == "flac":
+    if s["format"] == "flac" and not encoded:
         sink: _WavWriter | _FlacWriter = _FlacWriter(partial, rate, channels, depth, tags)
     else:
         sink = _WavWriter(source, rate, channels, depth, job.first, tags.comment)
@@ -919,6 +940,11 @@ def _produce(job: _Job, target: Path, channels: int,
         sink.close(complete=False)
         raise
     sink.close()
+    if finished is not None:
+        _deliver(source, target, finished, tags,
+                 None if fmt.lossless else _kbps(job, channels), cancel)
+        source.unlink(missing_ok=True)
+        return master_result
     if encoded:
         cmd = ["ffmpeg", "-v", "error", "-y", "-i", str(source),
                *fmt.codec_args(s["bit_depth"], s.get("mp3_kbps"), channels),
@@ -929,6 +955,56 @@ def _produce(job: _Job, target: Path, channels: int,
     os.replace(partial, target)
     scratch.remove(partial)
     return master_result
+
+
+def _deliver(wav: Path, target: Path, chapters: tuple[delivery.Chapter, ...],
+             tags: _Tags, kbps: int | None, cancel: threading.Event | None) -> None:
+    """``wav`` as a file for listeners: made, opened again and checked by the podcast
+    repo's ``speechmix.delivery``, as the automixer's finished file is (owner, 2026-12-24:
+    what happens to the audio after the edit belongs there). A file that fails a check is
+    an error, and nothing is left at ``target``."""
+    try:
+        made = delivery.deliver(
+            wav, target, chapters, kbps, vars(tags),
+            cancel.is_set if cancel is not None else None)
+    except delivery.Stopped:
+        raise _Cancel from None
+    if not made.ok:
+        bad = "; ".join(f"{c.name}: {c.detail}" for c in made.checks if not c.ok)
+        if made.error:
+            raise _fail("error.export.encoder_failed", details=made.error)
+        raise _fail("error.export.check_failed", details=bad)
+
+
+def _finished(job: _Job) -> tuple[delivery.Chapter, ...] | None:
+    """The chapters of a mix that ``_deliver`` makes, or None when the exporter writes the
+    file itself: a format without chapters, or a FLAC that has none (that needs no WAV in
+    between, so it may be of any length)."""
+    if job.kind != "mix" or job.settings["format"] not in delivery.FORMATS:
+        return None
+    if job.settings["format"] == "flac" and not job.chapters:
+        return None
+    return tuple(delivery.Chapter(frame / job.rate, title)
+                 for frame, title in job.chapters)
+
+
+def _chapters(project: Project, kind: str, settings: dict, first: int, frames: int,
+              ) -> tuple[tuple[tuple[int, str], ...], str]:
+    """The chapters the file will hold, and why it holds none when that is not what the
+    markers say. A chapter without a name must not stop an export meant for listening
+    through on the way home, so it is told, not refused."""
+    if kind != "mix" or settings["format"] not in delivery.FORMATS:
+        return (), ""
+    try:
+        found = tuple(automix_delivery.chapters(
+            project.markers, project.rate, first, first + frames))
+    except KuulasError as error:
+        return (), t("export.no_chapters", why=str(error))
+    # Chapters go into a FLAC by way of a WAV, and that ends at 4 GB.
+    if (found and settings["format"] == "flac"
+            and frames * 2 * settings["bit_depth"] // 8 > MAX_WAV_BYTES):
+        return (), t("export.no_chapters", why=t("export.chapters_too_long"))
+    return found, ""
 
 
 def _track_channels(project: Project, track: Track) -> int:
@@ -1097,7 +1173,8 @@ def _single(job: _Job, target: Path, n: int, workers: int,
 
     return _produce(job, target, 2, render, tags=_provenance(job, n),
                     master_lufs=lufs, workers=workers, cancel=cancel,
-                    tick=lambda f: say(0.95 * f), scratch=scratch)
+                    tick=lambda f: say(0.95 * f), scratch=scratch,
+                    finished=_finished(job))
 
 
 def _bus_db(p, track) -> float:
@@ -1219,11 +1296,13 @@ def _finish(session, job: _Job, n: int, series: str, target: Path, paths: list[P
             "n": n, "digest": job.digest, "name": target.name}
         h.set_meta_json("export", saved)
         h.checkpoint(t("history.export", n=n, what=what), "export", node=job.head)
-    message = t("export.done", what=what, path=str(target))
+    message = " ".join(
+        x for x in (t("export.done", what=what, path=str(target)), job.warning) if x)
     say(1.0, message)
     return {"kind": job.kind, "path": str(target), "paths": [str(p) for p in paths],
             "version": n, "skipped": False, "unchanged_since": None, "master": master,
             "message": message, "settings": job.settings,
+            "chapters": len(job.chapters), "warning": job.warning,
             "placeholders_skipped": job.placeholders, **_counts(job)}
 
 

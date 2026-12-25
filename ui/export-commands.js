@@ -65,7 +65,7 @@ export const ALWAYS_AVAILABLE = ["wav", "flac"];
  */
 export function exportNotice(job, t, what = "tracks", selectionText = "") {
   if (job.state === "completed") {
-    const { path, track_count: count, silent = [], settings } = job.result ?? {};
+    const { path, track_count: count, silent = [], settings, chapters, warning } = job.result ?? {};
     const range = settings?.range ? "_range" : "";
     let text;
     if (what === "mix") {
@@ -74,10 +74,13 @@ export function exportNotice(job, t, what = "tracks", selectionText = "") {
         silent.length > 0
           ? t(`ui.export.mix_done${range}_silent`, { path, silent: silent.join(", ") })
           : t(`ui.export.mix_done${range}`, { path });
+      if (warning) text += ` ${warning}`;
+      else if (chapters) text += ` ${t("ui.export.mix_chapters", { count: chapters })}`;
     } else if (silent.length > 0) {
       text = t("ui.export.tracks_done_silent", { count, path, silent: silent.join(", ") });
     } else text = t(`ui.export.tracks_done${range}`, { count, path });
-    return { kind: "ok", text, sticky: true, cancel: false, reveal: true };
+    const kind = warning ? "warn" : "ok";
+    return { kind, text, sticky: true, cancel: false, reveal: true };
   }
   if (job.state === "failed") {
     return { kind: "error", text: job.error?.text ?? "", sticky: false, cancel: false };
