@@ -1089,9 +1089,9 @@ def test_open_creates_the_package_and_serves_on_localhost(tmp_path, monkeypatch)
 
 
 def test_a_small_answer_is_sent_at_once():
-    # asyncio turns Nagle's algorithm off only for a socket made with the TCP protocol
-    # number. Without it the body waited for the browser's delayed ACK: 40 ms on every
-    # small answer and every small file of the page (2026-12-25).
+    # With Nagle's algorithm on, the body waited for the browser's delayed ACK: 40 ms on
+    # every small answer and every small file of the page (2026-12-25). asyncio turns it
+    # off only where the accepted socket names its protocol, and on a Mac it does not.
     async def accepted() -> int:
         done = asyncio.get_running_loop().create_future()
 
