@@ -37,12 +37,26 @@ export function createSourceSection({ details, jump }) {
   const list = el("ul", "source-list");
   details.append(file, map, legend, part, heading, list);
 
-  function update(found, data, project) {
+  // Closed (as it starts), only the summary line shows: the rows, a thousand for a recording
+  // in a thousand clips, wait until it is opened.
+  let waiting = null;
+  function update(...given) {
+    const data = given[1];
+    note.textContent = data ? summaryText(data, t) : "";
+    waiting = given;
+    if (details.open) draw();
+  }
+  details.addEventListener("toggle", () => {
+    if (details.open && waiting) draw();
+  });
+
+  function draw() {
+    const [found, data, project] = waiting;
+    waiting = null;
     const { clip, media } = found;
     file.textContent = media?.name ?? clip.id;
     map.replaceChildren();
     list.replaceChildren();
-    note.textContent = data ? summaryText(data, t) : "";
     if (!data) {
       part.textContent = t("ui.inspector.source.loading");
       heading.textContent = "";

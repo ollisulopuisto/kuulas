@@ -22,6 +22,8 @@
 
 - **Cutting a long episode is quicker and does not disturb the sound.** With thousands of clips a cut now takes about a third less time, and the slowest ones a third of what they took. Housekeeping that could stop everything for a moment now waits until nothing plays and you pause.
 
+- **A long episode opens faster and answers faster.** The editor opens in about half the time, and so does each cut in a quick run of cuts. Clicking a clip, filtering the history and pressing Shift, Alt or Cmd also take less work when the episode has many clips.
+
 - **A smaller download.** The dmg goes from 340 MB to roughly 210 MB, and the installed app is about 300 MB smaller. Nothing is taken away: the dmg is compressed better, and developer files that Kuulas never uses are left out.
 
 - **A finished MP3, M4A or FLAC from the automixer, with chapters in it.** Mix with the automixer can also make the file you publish. The chapters from the Markers tab go into it, and it is opened and checked before you get it. If something is wrong, the message says what, and the WAV is there either way. The automixer in the app can do this. If you use one of your own, the choice appears once it is new enough.

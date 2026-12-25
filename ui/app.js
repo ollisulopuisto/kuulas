@@ -158,6 +158,7 @@ import { createMusicReportDialog } from "./music-report-dialog.js";
 import { reportQuery } from "./music-report-model.js";
 import { createNameDialog } from "./name-dialog.js";
 import { chipText, createNoticeHold, noticeMs, toastStaysOpen } from "./notice-hold.js";
+import { oneAtATime } from "./one-at-a-time.js";
 import { createOrukeetDialog } from "./orukeet-dialog.js";
 import { createOverview } from "./overview.js";
 import { panelStyle, shareOf } from "./panel-sizes.js";
@@ -495,14 +496,14 @@ async function refresh() {
 // The server decides which clips are drifting or free; the page asks after every edit (the answer
 // is memoized there) and again for the partners of a new selection. Nothing resyncs by itself.
 
-async function refreshSync() {
+const refreshSync = oneAtATime(async () => {
   try {
     const answer = await api.getSync();
     setState({ syncClips: answer.clips, syncAnchors: answer.anchors ?? [] });
   } catch {
     // The badges are a help: a failed look leaves the last ones, the next edit looks again.
   }
-}
+});
 
 /** A server command that resyncs: apply the answer and say how many clips moved and how many were free. */
 async function syncCommand(name, args) {
@@ -5491,8 +5492,8 @@ function restartCoreLoop() {
   coreLoopPanel.update(coreLoop);
 }
 // Guarded for onRefresh firing before the panel exists (keyboard setup is earlier).
-// The panel rebuilds only when a shown combo changed: onRefresh also fires for modifier
-// presses, and rebuilding then would steal the focus from Hide tips.
+// The panel rebuilds only when a shown combo changed: onRefresh also fires for other keys
+// and languages, and rebuilding then would steal the focus from Hide tips.
 function refreshCoreLoopPanel() {
   coreLoopPanel?.refresh();
 }

@@ -324,12 +324,21 @@ export function hitTest({ layout, project, view, x, y }) {
   };
 }
 
+const orders = new WeakMap(); // a track's clips (replaced by an edit, never changed) -> sorted
+
 /**
  * The order clips are painted in: long ones first, so a short clip lying inside a long one is
  * drawn on top, and is the one hitTest picks (a stable sort: ties keep the list order).
+ * Sorted once per list; shared between callers: do not change it.
  */
 export function paintOrder(clips) {
-  return [...(clips ?? [])].sort((a, b) => b.length - a.length);
+  if (!clips) return [];
+  if (!orders.has(clips))
+    orders.set(
+      clips,
+      [...clips].sort((a, b) => b.length - a.length),
+    );
+  return orders.get(clips);
 }
 
 /**

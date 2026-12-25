@@ -33,12 +33,24 @@ function subtract(keep, cut) {
   return out;
 }
 
+// The strip is redrawn with every step of the playhead and the scroll, the tracks change only
+// with an edit (which makes new track objects): the last answer is kept with its track.
+const known = new WeakMap(); // track -> { preview, segments }
+
 /**
  * The merged [start, end) frame ranges of `track` that sound: clip present, clip not muted,
  * track not muted, not inside a gate range or a preview range (a clip that keeps the mic
- * open ignores both).
+ * open ignores both). Shared between callers: do not change it.
  */
 export function audibleSegments(track, preview = null) {
+  const last = known.get(track);
+  if (last?.preview === preview) return last.segments;
+  const segments = findAudible(track, preview);
+  known.set(track, { preview, segments });
+  return segments;
+}
+
+function findAudible(track, preview) {
   if (track.mute) return [];
   const audible = [];
   const trackClosed = merge([...(track.gate ?? []), ...(preview ?? [])]);

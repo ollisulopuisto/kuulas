@@ -146,7 +146,7 @@ function entryFor(lang, key, count) {
   const entry = catalogs[lang]?.[key];
   if (entry !== null && typeof entry === "object") {
     // Plurals are objects of CLDR categories; "other" is always there.
-    const category = new Intl.PluralRules(lang).select(Number(count));
+    const category = intl("PluralRules", lang).select(Number(count));
     return entry[category] ?? entry.other;
   }
   return entry;
@@ -194,13 +194,28 @@ export function t(key, values = {}) {
 
 // -- numbers and times ---------------------------------------------------------
 
+// Making an Intl formatter costs far more than using one (half of the 65 ms a click on a clip
+// took in a 90-minute episode, Chrome, 2026-12-25), so each is made once per locale and options.
+const formatters = new Map();
+
+/** `new Intl[kind](locale, options)`, made once and kept. */
+export function intl(kind, locale, options = {}) {
+  const key = `${kind}|${locale}|${JSON.stringify(options)}`;
+  if (!formatters.has(key)) formatters.set(key, new Intl[kind](locale, options));
+  return formatters.get(key);
+}
+
+const separators = {}; // by language
 function separator() {
-  return new Intl.NumberFormat(current).formatToParts(1.1).find((p) => p.type === "decimal").value;
+  separators[current] ??= intl("NumberFormat", current)
+    .formatToParts(1.1)
+    .find((p) => p.type === "decimal").value;
+  return separators[current];
 }
 
 /** A number in the UI language: decimal comma in Finnish. Options: digits. */
 export function formatNumber(value, { digits = 0 } = {}) {
-  const text = new Intl.NumberFormat(current, {
+  const text = intl("NumberFormat", current, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(value);
@@ -253,7 +268,7 @@ export function formatAbsoluteTime(moment) {
   const date = moment instanceof Date ? moment : new Date(moment);
   let time;
   if (current === "en") {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = intl("DateTimeFormat", "en-US", {
       timeZone: ZONE,
       hour: "numeric",
       minute: "2-digit",
@@ -262,7 +277,7 @@ export function formatAbsoluteTime(moment) {
     const part = (type) => parts.find((p) => p.type === type).value;
     time = `${part("hour")}:${part("minute")} ${part("dayPeriod").toLowerCase()}`;
   } else {
-    time = new Intl.DateTimeFormat(current === "fi" ? "fi-FI" : current, {
+    time = intl("DateTimeFormat", current === "fi" ? "fi-FI" : current, {
       timeZone: ZONE,
       hour: "numeric",
       minute: "2-digit",

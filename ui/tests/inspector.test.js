@@ -13,6 +13,7 @@ import {
   syncGroupOf,
 } from "../inspector.js";
 import { createTrackClips, trackClipRows, trackFileRows } from "../inspector-clips.js";
+import { createSourceSection } from "../inspector-source.js";
 import { addBusForTrack, buildTrackSections, hasDuckControl } from "../inspector-track.js";
 
 class FakeNode {
@@ -446,6 +447,44 @@ describe("track source file list", () => {
     });
     assert.equal(details.all().filter((n) => n.tagName === "button").length, 0);
     assert.equal(details.all().filter((n) => n.tagName === "details").length, 0);
+  });
+});
+
+describe("source section", () => {
+  test("a closed section keeps its summary current and draws its rows when it is opened", () => {
+    const FLICKS = 705_600_000;
+    const project = {
+      rate: 48000,
+      tracks: [
+        {
+          id: "t",
+          name: "Host",
+          clips: [0, 1, 2].map((n) => ({ id: `c${n}`, start: n * 48000 })),
+        },
+      ],
+    };
+    const data = {
+      clips: [0, 1, 2].map((n) => ["t", `c${n}`, n * FLICKS, (n + 1) * FLICKS, false]),
+      used: [[0, 3 * FLICKS]],
+      cut: [],
+      unused: [],
+      parts: { c0: [1, 3], c1: [2, 3], c2: [3, 3] },
+    };
+    const details = new FakeNode("details");
+    details.append(new FakeNode("summary"));
+    details.open = false;
+    const section = createSourceSection({ details, jump() {} });
+    const rows = () => details.all().filter((n) => n.className === "source-row").length;
+    const found = { clip: { id: "c1" }, media: { name: "Host.wav" } };
+    section.update(found, data, project);
+    assert.equal(rows(), 0);
+    assert.notEqual(details.querySelector("summary").children[0].textContent, "");
+    details.open = true;
+    for (const fn of details.listeners.toggle) fn();
+    assert.equal(rows(), 2);
+    // Open, it follows the selection at once.
+    section.update({ ...found, clip: { id: "gone" } }, data, project);
+    assert.equal(rows(), 3);
   });
 });
 

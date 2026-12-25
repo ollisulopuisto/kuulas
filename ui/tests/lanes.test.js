@@ -580,6 +580,14 @@ describe("layoutRows with per-track heights", () => {
 });
 
 describe("paintOrder (overlapping clips)", () => {
+  test("one list of clips is sorted once: every frame asks for it", () => {
+    const clips = [
+      { id: "short", length: 1 },
+      { id: "long", length: 9 },
+    ];
+    assert.equal(paintOrder(clips), paintOrder(clips));
+    assert.notEqual(paintOrder([...clips]), paintOrder(clips));
+  });
   test("long clips first, short ones on top, ties in list order; the input is not changed", () => {
     const clips = [
       { id: "s", length: 100 },

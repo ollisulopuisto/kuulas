@@ -10,6 +10,24 @@ import {
 const clip = (start, length, extra = {}) => ({ id: `c${start}`, start, length, ...extra });
 
 describe("audibleSegments", () => {
+  test("the same track is worked out once, however often the strip is redrawn", () => {
+    let read = 0;
+    const counted = {
+      get start() {
+        read++;
+        return 0;
+      },
+      length: 100,
+    };
+    const track = { clips: [counted] };
+    const first = audibleSegments(track);
+    const once = read;
+    assert.equal(audibleSegments(track), first);
+    assert.equal(read, once);
+    // Another preview, or an edit (a new track object), is worked out again.
+    assert.deepEqual(audibleSegments(track, [[0, 40]]), [[40, 100]]);
+    assert.deepEqual(audibleSegments({ ...track, mute: true }), []);
+  });
   test("clips merge, gaps between clips stay", () => {
     const track = { clips: [clip(100, 100), clip(0, 100), clip(300, 50)] };
     assert.deepEqual(audibleSegments(track), [

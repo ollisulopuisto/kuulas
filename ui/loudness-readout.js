@@ -57,10 +57,17 @@ const sorted = (value) =>
 /**
  * The key the loader settles on: changes when a track's level can change (its gain,
  * automation, channels or target; a clip's gain or envelope; material added), not when the
- * edit only cuts or moves. `null` without a project.
+ * edit only cuts or moves. `null` without a project. Kept for the last project asked about:
+ * every store change asks, 30 times a second while playing, and this reads every clip.
  */
 export function levelKey(project) {
   if (!project) return null;
+  if (keyed.project !== project) keyed = { project, key: makeLevelKey(project) };
+  return keyed.key;
+}
+let keyed = { project: null, key: null };
+
+function makeLevelKey(project) {
   const tracks = (project.tracks ?? []).map((track) => {
     const own = sorted(track).filter(([key]) => !TRACK_SKIP.has(key));
     const levels = new Set(

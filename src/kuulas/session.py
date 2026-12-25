@@ -444,13 +444,16 @@ class Session(SyncSession, ImportSession):
         """Every clip that is drifting or free, in timeline order, with its
         ``state`` and ``offset`` (frames): what the timeline's badges draw.
         Memoized on the edit state and the sync groups, so the page can ask after
-        every edit."""
+        every edit. Worked out on a snapshot with the lock released: a long episode
+        takes a second, and the next edit must not wait for it."""
         with self.lock:
+            state = self.history.state
             key = self._view_key(self.history.edit_hash, self.history.material_head)
-            def compute() -> list[dict]:
-                return [asdict(d) for d in sync_state.overview(self.history.state)]
 
-            return list(self._memo("sync_overview", key, compute, 120))
+        def compute() -> list[dict]:
+            return [asdict(d) for d in sync_state.overview(state)]
+
+        return list(self._memo("sync_overview", key, compute, 120))
 
     def sync_preview(self, name: str, args: dict | None = None) -> dict:
         """What a sync command that MOVES clips would do, without doing it (owner,

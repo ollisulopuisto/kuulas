@@ -171,8 +171,9 @@ def export_mix(folder: str, out: str | None = None, fmt: str | None = None,
 def bind_local(port: int = 0) -> socket.socket:
     """A listening socket on 127.0.0.1; port 0 takes a free one. Handing the
     socket to uvicorn (rather than a port number) leaves no gap in which
-    another process could take the port."""
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    another process could take the port. asyncio sends small answers at once only
+    when the protocol is given: without it they waited 40 ms for a delayed ACK."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP)
     try:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.bind((HOST, port))
