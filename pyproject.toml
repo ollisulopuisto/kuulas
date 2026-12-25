@@ -52,6 +52,11 @@ kuulas-worker = "kuulas.transcribe_worker:main"
 # Optional local MCP server for agent-driven project work.
 kuulas-mcp = "kuulas.mcp_server:main"
 
+[tool.uv]
+# The last versions with a wheel for macOS 13, which Kuulas supports (stage_bundle.py,
+# MIN_MACOS). The app is built from uv.lock alone, so a newer one here stops the build.
+constraint-dependencies = ["av<16", "onnxruntime<1.24"]
+
 [tool.uv.sources]
 speechmix = { path = "../podcast/packages/speechmix", editable = true }
 nhsx = { path = "../podcast/packages/nhsx", editable = true }

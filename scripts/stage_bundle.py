@@ -54,6 +54,11 @@ LOCAL = ("speechmix", "nhsx", "silencelearn", "wordalign")
 #: wheels folder joins the requirements, so building it is what ships it.
 APPS = ("automixer",)
 
+#: In the stage folder: what ``pip download --require-hashes`` fetches.
+LOCKED_REQUIREMENTS = "requirements-locked.txt"
+#: What only a bundled app needs, so it is not in ``uv.lock``, with checksums.
+EXTRA_REQUIREMENTS = Path("packaging/dmg/extra-requirements.txt")
+
 #: Inside ``ui/``: development files that do not belong in the app. copy-edit.js is the
 #: dev-only copy editor (owner 2026-12-15: "must never go to production").
 UI_SKIP = ("tests", "biome.json", "node_modules", "package.json", "package-lock.json",
@@ -114,36 +119,22 @@ def bundle_requires(project_deps: list[str], wheels: list[Path]) -> list[str]:
     return out
 
 
-def constraints_from_export(text: str) -> str:
-    """The versions ``uv export`` lists, as a pip constraints file.
+def write_requirements(src: Path, target: Path) -> Path:
+    """Every package the bundle gets from PyPI, as ``uv.lock`` has it, with checksums.
 
-    Only ``name==version ; marker`` lines stay. The comments, the ``via`` notes, the
-    editable paths of the podcast packages (their wheels are named by path in the
-    requirements) and anything else that is not a pinned version go."""
-    keep = []
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith(("#", "-", ".", "/")) or " @ " in line:
-            continue
-        if "==" in line.split(";")[0]:
-            keep.append(line)
-    return "\n".join(keep) + "\n"
-
-
-def write_constraints(src: Path, target: Path) -> Path | None:
-    """Pin the bundle to the versions of ``uv.lock``, the ones the tests ran on.
-
-    Without it Briefcase asks PyPI for the newest of everything, so a release made
-    after the last green build (a FastAPI that no longer fits the OpenTelemetry it
-    pulls in, 2026-12-04) ships an app that no test ever saw. None when there is no
-    lock."""
-    if not (src / "uv.lock").is_file():
-        return None
-    command = ["uv", "export", "--frozen", "--no-hashes", "--no-emit-project",
-               "--extra", "desktop"]
+    ``build_dmg.sh`` downloads exactly these (``pip download --require-hashes``) and
+    Briefcase installs from that folder alone. So the app has the versions the tests ran
+    on (a FastAPI made after the last green build did not fit the OpenTelemetry it pulls
+    in, 2026-12-04), and a swapped file on PyPI stops the build instead of being signed.
+    What only the bundled apps need is in ``EXTRA_REQUIREMENTS``."""
+    command = ["uv", "export", "--frozen", "--no-dev", "--no-header", "--no-annotate",
+               "--extra", "desktop", "--extra", "transcribe",
+               # The podcast packages and proxy_tools come as wheels (build_wheels.sh).
+               "--no-emit-local", "--no-emit-package", "proxy-tools"]
     exported = subprocess.run(  # noqa: S603 - fixed argv; uv is on PATH (build_dmg.sh)
         command, cwd=src, check=True, capture_output=True, text=True).stdout
-    target.write_text(constraints_from_export(exported), encoding="utf-8")
+    extra = (src / EXTRA_REQUIREMENTS).read_text(encoding="utf-8")
+    target.write_text(exported.rstrip() + "\n" + extra, encoding="utf-8")
     return target.resolve()
 
 
@@ -183,9 +174,8 @@ def sparkle_public_key(src: Path) -> str | None:
     return keys[0]
 
 
-def render_config(version: str, requires: list[str], wheels_dir: Path,
-                  constraints: Path | None = None, build: str = "1",
-                  sparkle_key: str | None = None) -> str:
+def render_config(version: str, requires: list[str], find_links: list[Path],
+                  build: str = "1", sparkle_key: str | None = None) -> str:
     """The Briefcase ``pyproject.toml`` of the stage folder.
 
     ``build`` becomes CFBundleVersion, the number in brackets in Finder's and the
@@ -193,9 +183,8 @@ def render_config(version: str, requires: list[str], wheels_dir: Path,
     commit, so two different builds can share it; the build number tells them apart
     (build_dmg.sh passes the commit's UTC time, see ``build_number``)."""
     conforms = toml_list(list(UTI_CONFORMS_TO))
-    installer_args = [f"--find-links={wheels_dir}"]
-    if constraints is not None:
-        installer_args.append(f"--constraint={constraints}")
+    # Nothing from PyPI here: the folders hold every package, checked when downloaded.
+    installer_args = ["--no-index", *(f"--find-links={folder}" for folder in find_links)]
     return f'''\
 [build-system]
 requires = ["briefcase"]
@@ -283,7 +272,8 @@ def build_number(commit_time_utc: str) -> str:
     return commit_time_utc
 
 
-def stage(src: Path, out: Path, wheels: Path, label: str, build: str = "1") -> Path:
+def stage(src: Path, out: Path, wheels: Path, locked: Path, label: str,
+          build: str = "1") -> Path:
     version, deps = project_version(src)
     wheel_files = sorted(wheels.resolve().glob("*.whl"))
     missing = missing_wheels(wheel_files)
@@ -310,10 +300,11 @@ def stage(src: Path, out: Path, wheels: Path, label: str, build: str = "1") -> P
     # Briefcase reads LICENSE as metadata and copies it nowhere; this copy is the notice
     # (GPL parts, where their sources are) inside the app: Resources/app/kuulas.
     (package / "LICENSE.txt").write_text(LICENSE_TEXT, encoding="utf-8")
-    constraints = write_constraints(src, out / "constraints.txt")
+    write_requirements(src, out / LOCKED_REQUIREMENTS)
     (out / "pyproject.toml").write_text(
-        render_config(version, bundle_requires(deps, wheel_files), wheels.resolve(),
-                      constraints, build, sparkle_public_key(src)),
+        render_config(version, bundle_requires(deps, wheel_files),
+                      [wheels.resolve(), locked.resolve()], build,
+                      sparkle_public_key(src)),
         encoding="utf-8")
     return out
 
@@ -323,11 +314,13 @@ def main() -> None:
     parser.add_argument("--src", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--wheels", type=Path, required=True)
+    parser.add_argument("--locked", type=Path, required=True,
+                        help="where build_dmg.sh puts the packages from PyPI")
     parser.add_argument("--label", required=True)
     parser.add_argument("--build-time", required=True,
                         help="the commit's UTC time, YYYYMMDDHHMM")
     args = parser.parse_args()
-    print(stage(args.src, args.out, args.wheels, args.label,
+    print(stage(args.src, args.out, args.wheels, args.locked, args.label,
                 build_number(args.build_time)))
 
 

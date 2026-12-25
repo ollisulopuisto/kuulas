@@ -404,6 +404,13 @@ class PinnedActionsTest(unittest.TestCase):
         require(workflow["permissions"] == {"contents": "read"})
         writers = {name for name, job in workflow["jobs"].items() if "permissions" in job}
         require(writers == {"dmg", "draft-release"})
+        # ... and what the build runs there gets no token.
+        for name in writers:
+            checkouts = [step for step in workflow["jobs"][name]["steps"]
+                         if step.get("uses", "").startswith("actions/checkout@")]
+            require(len(checkouts) == 2)
+            require(all(step["with"].get("persist-credentials") is False
+                        for step in checkouts))
 
 
 

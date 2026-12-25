@@ -54,6 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kuulas
+          persist-credentials: false  # no token for what the build runs
       # speechmix, nhsx, silencelearn and the automixer come from the podcast repo (public): wheels built from a
       # clean checkout of main (build_wheels.sh reads PODCAST_SRC, never edits it).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,6 +62,7 @@ jobs:
           repository: ollisulopuisto/podcast
           ref: 3384f82e7cb7f8955ad72b4d869fae44a484a33f
           path: podcast
+          persist-credentials: false
           # The pinned tree has .Jules/.jules notes that collide on macOS.
           # Keep every build source while excluding those unrelated directories.
           sparse-checkout: |
@@ -206,11 +208,13 @@ jobs:
       with:
         path: kuulas
         ref: ${{ steps.source.outputs.sha }}
+        persist-credentials: false
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: ollisulopuisto/podcast
         ref: 3384f82e7cb7f8955ad72b4d869fae44a484a33f
         path: podcast
+        persist-credentials: false
         sparse-checkout: |
           packages
           apps

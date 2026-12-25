@@ -9,8 +9,9 @@
 #   2. builds the wheels of speechmix, nhsx, silencelearn and the automixer app from the
 #      podcast repo's origin/main
 #      (build_wheels.sh) and fetches static ffmpeg and ffprobe (fetch_ffmpeg.sh),
-#   3. stages a Briefcase project (stage_bundle.py), creates Kuulas.app, takes out what it
-#      never uses (slim_bundle.py) and builds it,
+#   3. stages a Briefcase project (stage_bundle.py), downloads the packages of uv.lock by
+#      checksum, creates Kuulas.app from them, takes out what it never uses
+#      (slim_bundle.py) and builds it,
 #   4. runs `Kuulas.app --selftest` (headless: libraries, ffmpeg, UI files, a project,
 #      the server, the loudness meter, the recorder, and the transcription worker started
 #      as the editor starts it, which must run a no-op job to "completed", and the bundled
@@ -27,7 +28,6 @@
 # throw-away HOME so the build leaves no logs or caches in yours.
 set -euo pipefail
 
-BRIEFCASE="briefcase==0.4.6"
 here="$(cd "$(dirname "$0")/.." && pwd)"
 out="$here/dist"
 app_only=false
@@ -75,14 +75,22 @@ echo "== sparkle"
 
 echo "== stage"
 python3 "$here/scripts/stage_bundle.py" --src "$work/src" --out "$work/stage" \
-  --wheels "$work/wheels" --label "$label" --build-time "$build_time"
+  --wheels "$work/wheels" --locked "$work/locked" --label "$label" --build-time "$build_time"
 
 # Briefcase fetches its template and the Python support package from GitHub; a local
 # HTTP proxy in the environment may refuse that. It also keeps its cache under
 # BRIEFCASE_HOME, which must exist.
 unset HTTPS_PROXY HTTP_PROXY https_proxy http_proxy
 export BRIEFCASE_HOME="$work/briefcase-home"
-briefcase() { (cd "$work/stage" && uvx --python 3.13 --from "$BRIEFCASE" briefcase "$@" --no-input); }
+# Both with locked versions and checksums (build_tools.py): they run where the app is signed.
+tools() { (cd "$work/stage" && uv run --frozen --script "$here/scripts/build_tools.py" "$@"); }
+briefcase() { tools briefcase "$@" --no-input; }
+
+echo "== packages"
+# For the oldest macOS the app supports (stage_bundle.MIN_MACOS), as Briefcase asks.
+tools pip download --quiet --disable-pip-version-check --require-hashes --no-deps \
+  --only-binary=:all: --platform macosx_13_0_arm64 --python-version 3.13 \
+  --dest "$work/locked" --requirement requirements-locked.txt
 
 echo "== briefcase create"
 briefcase create macOS app
