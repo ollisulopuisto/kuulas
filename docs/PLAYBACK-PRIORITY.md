@@ -84,6 +84,12 @@ UI asks for on its own after edits. The rest is the speech-level analysis in
   `ThreadPoolExecutor` under `src/kuulas` (the engine is not scanned). The fix
   is to route it through `priority` or to list it with a reason.
 
+- **Garbage collection** (`collector.py`, 2026-12-25). A full collection holds the GIL for
+  as long as it takes to walk every object: 130 to 180 ms in a 90-minute episode of 4 300
+  clips (Linux container), in the middle of a cut, for ten freed objects. The app now
+  postpones them (`gc.set_threshold`) and makes one itself after five quiet seconds with
+  no playback and no input, and when a window closes its project.
+
 ## Background compute paths
 
 | Path | Where | Now |

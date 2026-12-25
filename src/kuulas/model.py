@@ -14,14 +14,30 @@ them back beside the known keys, so a save by this version loses nothing.
 
 from __future__ import annotations
 
+import functools
 import json
 from dataclasses import dataclass, field, fields
+from operator import attrgetter
 
 Point = tuple[int, float]  # (frame, dB)
 
 
-def _known(cls) -> set[str]:
-    return {f.name for f in fields(cls)} - {"extra"}
+@functools.cache
+def _names(cls) -> tuple[str, ...]:
+    """The fields ``cls`` models, in order, without ``extra``. Asked for every clip of
+    every step, so it is worked out once per class (4 000 clips: 35 ms of a 75 ms cut)."""
+    return tuple(f.name for f in fields(cls) if f.name != "extra")
+
+
+@functools.cache
+def _known(cls) -> frozenset[str]:
+    return frozenset(_names(cls))
+
+
+@functools.cache
+def _values(cls) -> attrgetter:
+    """Reads all of ``_names`` at once, as a tuple (every class here has several)."""
+    return attrgetter(*_names(cls))
 
 
 def _split(cls, d: dict) -> tuple[dict, dict]:
@@ -36,9 +52,10 @@ def _out(obj, **override) -> dict:
 
     A known key always wins over an extra of the same name.
     """
-    d = {f.name: getattr(obj, f.name) for f in fields(obj) if f.name != "extra"}
+    cls = type(obj)
+    d = dict(zip(_names(cls), _values(cls)(obj), strict=True))
     d.update(override)
-    return {**obj.extra, **d}
+    return {**obj.extra, **d} if obj.extra else d
 
 
 def _points(raw) -> tuple[Point, ...]:
@@ -163,6 +180,13 @@ class Clip:
         known["auto_silence"] = tuple(
             (int(a), int(b)) for a, b in known.get("auto_silence", ()))
         return cls(**known, extra=extra)
+
+    def at(self, start: int) -> Clip:
+        """This clip at another place: ``replace(clip, start=start)`` without going
+        through every field, since a ripple edit moves every clip after the cut."""
+        moved = object.__new__(Clip)
+        moved.__dict__.update(self.__dict__, start=start)
+        return moved
 
     @property
     def end(self) -> int:

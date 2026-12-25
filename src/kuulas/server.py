@@ -53,6 +53,7 @@ from . import (
     clipboard_browse,
     colab_signin,
     colab_transcribe,
+    collector,
     command_catalog,
     export,
     export_formats,
@@ -524,6 +525,7 @@ def create_app(session, engine, *, language: str | None = None,
     # Background work yields to playback (docs/PLAYBACK-PRIORITY.md): the gate
     # reads the engine's lock-free flag; a fake engine without one never plays.
     priority.GATE.watch(lambda: bool(getattr(engine, "is_playing", False)))
+    collector.postpone()
 
     session.subscribe(lambda _state: hub.publish(
         {"type": "state_changed", "head": session.history.head}))

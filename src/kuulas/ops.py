@@ -953,7 +953,7 @@ def shift_clips(p: Project, clip_ids, delta: int) -> Project:
         raise EditError("error.edit.no_selection")
     delta = max(int(delta), -min(c.start for c in chosen))
     tracks = tuple(
-        replace(t, clips=_sorted(replace(c, start=c.start + delta) if c.id in ids else c
+        replace(t, clips=_sorted(c.at(c.start + delta) if c.id in ids else c
                                  for c in t.clips))
         for t in p.tracks)
     return replace(p, tracks=tracks)
@@ -1167,7 +1167,7 @@ def range_clips(project: Project, track_id: str, start: int,
             clip = _cut(clip, end, clip.id)[0]
         if clip.start < start:
             clip = _cut(clip, start, clip.id)[1]
-        clips.append(replace(clip, start=clip.start - start))
+        clips.append(clip.at(clip.start - start))
     return tuple(sorted(clips, key=lambda c: (c.start, c.offset, c.media)))
 
 
@@ -1961,7 +1961,7 @@ def ripple_delete(p: Project, start: int, end: int,
             if c.end <= start:
                 clips.append(c)
             elif c.start >= end:
-                clips.append(replace(c, start=c.start - gap))
+                clips.append(c.at(c.start - gap))
             else:
                 if c.start < start:
                     left, _ = _cut(c, start, "")

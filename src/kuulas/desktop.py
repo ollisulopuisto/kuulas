@@ -28,6 +28,7 @@ import uvicorn
 
 from . import (
     bgjobs,
+    collector,
     ctl_discovery,
     live_engine,
     memory,
@@ -370,6 +371,9 @@ class RunningProject:
                 self.on_stopped(summary)
             except Exception as e:  # noqa: BLE001 - recents are a convenience
                 log.debug("recents refresh: %s", e)
+        # Nothing here may keep the project alive while its memory is collected.
+        self._server = self._recorder = self._engine = self._session = None
+        collector.project_closed()
 
 
 # -- the window -----------------------------------------------------
