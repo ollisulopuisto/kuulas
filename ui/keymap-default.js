@@ -278,8 +278,9 @@ export const DEFAULT_KEYMAP = [
   },
   {
     // The marked stretch (or half a minute) through the automixer, heard in place; again: the edit.
+    // With Shift (owner 2026-12-25): it stops playback and starts heavy work, so not by a slip.
     id: "transport.preview_mix",
-    keys: { mac: "E", other: "E" },
+    keys: { mac: "Shift+E", other: "Shift+E" },
     context: "global",
     labelKey: "cmd.transport.preview_mix",
   },

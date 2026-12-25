@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { migrateForm } from "../automix-model.js";
 import { escapeAction, runEscape } from "../escape.js";
+import { DEFAULT_KEYMAP } from "../keymap-default.js";
 import { activeLoop, loopBand } from "../loop-range.js";
 import { createMixPreview } from "../mix-preview.js";
 import {
@@ -420,5 +421,12 @@ describe("the course of a preview", () => {
     const h = setup({ ...marked, recording: true });
     await h.mixer.press();
     assert.deepEqual(h.say(), []);
+  });
+});
+
+describe("the key", () => {
+  test("has a modifier: a slip of one finger must not start a mix (owner 2026-12-25)", () => {
+    const { keys } = DEFAULT_KEYMAP.find((entry) => entry.id === "transport.preview_mix");
+    assert.deepEqual(keys, { mac: "Shift+E", other: "Shift+E" });
   });
 });

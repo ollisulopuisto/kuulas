@@ -44,6 +44,8 @@ export const ICONS = {
   silence: s("M3 12h2M8 8v8M12 4v16M16 8v8M19 12h2M4 4l16 16"),
   resync: s("M4 8h13l-3-3M20 16H7l3 3"),
   automix: s("M6 4v16M12 4v16M18 4v16M4 8h4M10 15h4M16 10h4"),
+  // Preview the mix: the automixer's faders with a play triangle.
+  premix: s("M5 4v16M11 4v16M3 9h4M9 15h4M16 7.5v9l5.5-4.5Z"),
   layers: s("m12 3 9 5-9 5-9-5ZM3 13l9 5 9-5"),
   // The silent-state pair (docs/design/SILENCE-VISUALS.md): closed by Auto-Silence / mic kept
   // open. Also drawn on the timeline canvas (timeline.js drawIcon) from these same paths.

@@ -2179,7 +2179,7 @@ ahead of the playhead on spare cores, cached by content hash; playback uses the
 rendered chunks where ready (status "mix preview") and the plain real-time mix
 elsewhere. Phase 3, with WP23b.
 
-A stretch at a time was built 2026-12-25 without tier 3: Preview the mix (key E) runs a range of the edit
+A stretch at a time was built 2026-12-25 without tier 3: Preview the mix (Shift+E: with a modifier, owner, so that a slip starts nothing heavy) runs a range of the edit
 through the automixer (WP68's range run) into `caches/mix-preview/` and plays the file at its place, as
 `render_listen` plays the last whole mix (`src/kuulas/mix_preview.py`). It is old only when something heard in
 the stretch changed (`heard_key`: the clips cut to the stretch and 5 s around it), plays only inside its stretch,

@@ -611,6 +611,7 @@
   "cmd.transport.record.short": "Äänitä",
   "cmd.app.automix.short": "Vaimenna mikit",
   "cmd.app.duck_music.short": "Vaimenna musiikki",
+  "cmd.transport.preview_mix.short": "Esikuuntele",
   "cmd.clip.match_loudness.short": "Sovita äänenvoimakkuus",
   "ui.view.close": "Lähikuva",
   "ui.view.wide": "Yleiskuva",

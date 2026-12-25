@@ -22,6 +22,7 @@ const SHORT = Object.freeze([
   "app.automix",
   "app.duck_music",
   "clip.match_loudness",
+  "transport.preview_mix",
 ]);
 
 /** The icon of each default button (a test checks every workspace's buttons have their own). */
@@ -62,7 +63,10 @@ function silenceBadge(state) {
 }
 
 /** A command that is running: its button shows a turning ring and ignores clicks. */
-const BUSY = Object.freeze({ "app.auto_silence": (state) => state?.autoSilenceBusy === true });
+const BUSY = Object.freeze({
+  "app.auto_silence": (state) => state?.autoSilenceBusy === true,
+  "transport.preview_mix": (state) => (state?.previewBar?.job ?? null) !== null,
+});
 
 const BADGES = Object.freeze({ "app.auto_silence": silenceBadge });
 

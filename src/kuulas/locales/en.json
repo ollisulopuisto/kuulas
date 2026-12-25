@@ -615,6 +615,7 @@
   "cmd.transport.record.short": "Record",
   "cmd.app.automix.short": "Duck mics",
   "cmd.app.duck_music.short": "Duck music",
+  "cmd.transport.preview_mix.short": "Preview mix",
   "cmd.clip.match_loudness.short": "Match loudness",
   "ui.view.close": "Close",
   "ui.view.wide": "Wide",

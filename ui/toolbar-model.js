@@ -21,7 +21,13 @@ export const ALWAYS_BUTTONS = Object.freeze(["edit.undo", "edit.redo", "app.impo
 export const WORKSPACE_TOOLBARS = Object.freeze({
   material: Object.freeze(["app.transcribe_all", "sync.resync_range", "edit.split"]),
   edit: Object.freeze(["edit.remove", "edit.split", "clip.mute", "app.auto_silence"]),
-  sound: Object.freeze(["app.automix", "app.duck_music", "clip.match_loudness", "export.automix"]),
+  sound: Object.freeze([
+    "app.automix",
+    "app.duck_music",
+    "clip.match_loudness",
+    "export.automix",
+    "transport.preview_mix",
+  ]),
 });
 
 /**

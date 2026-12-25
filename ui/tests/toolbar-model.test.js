@@ -27,7 +27,10 @@ describe("the default layout", () => {
       "clip.mute",
       "app.auto_silence",
     ]);
-    for (const layout of Object.values(WORKSPACE_TOOLBARS)) assert.ok(layout.length <= 4);
+    // Four at most; Äänet has a fifth, Preview the mix, which the owner asked for (2026-12-25).
+    const most = { material: 4, edit: 4, sound: 5 };
+    for (const [name, layout] of Object.entries(WORKSPACE_TOOLBARS))
+      assert.ok(layout.length <= most[name], name);
   });
 
   test("the very basic commands are in no layout: they are always there", () => {
