@@ -98,6 +98,10 @@ create table if not exists checkpoints(
 BUSY_TIMEOUT_MS = 10_000
 
 
+class PackedTooLargeError(KuulasError, RuntimeError):
+    """A blob unpacks to more than any project holds: a file made to fill the memory."""
+
+
 class FormatError(KuulasError, RuntimeError):
     """The database is not one this version can use as it is."""
 
@@ -216,11 +220,28 @@ def put_blob(db: sqlite3.Connection, kind: str, obj: Any) -> str:
     return digest
 
 
+#: No JSON in a project is larger unpacked (the viewer has the same limit,
+#: ``ProjectReader.maxDecodedBlobBytes``): 90 minutes with 4 300 clips are 0.8 MB, a word
+#: of a transcript about 80 bytes. A few MB made to unpack to gigabytes stop here.
+MAX_UNPACKED = 64 * 1024 * 1024
+
+
+def unpack(data: bytes) -> Any:
+    """The JSON value ``pack`` compressed. Raises ``PackedTooLargeError`` for a bomb."""
+    decoder = zlib.decompressobj()
+    raw = decoder.decompress(data, MAX_UNPACKED + 1)
+    if len(raw) > MAX_UNPACKED:
+        raise PackedTooLargeError("error.package.packed_too_large")
+    if not decoder.eof:
+        zlib.decompress(data)  # cut short: raises, in zlib's own words
+    return json.loads(raw)
+
+
 def get_blob(db: sqlite3.Connection, digest: str) -> Any:
     row = db.execute("select data from blobs where hash=?", (digest,)).fetchone()
     if row is None:
         raise KeyError(digest)
-    return json.loads(zlib.decompress(row[0]))
+    return unpack(row[0])
 
 
 # -- step ids ------------------------------------------------------------------

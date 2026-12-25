@@ -3,7 +3,6 @@ import socket
 import sqlite3
 import threading
 import uuid
-import zlib
 
 import pytest
 
@@ -360,15 +359,15 @@ def test_sync_groups_are_material_shared_by_every_edit(tmp_path):
 
 
 def count_decompress(monkeypatch):
-    """Count every zlib decompression History's database layer does."""
+    """Count every unpacking History's database layer does."""
     calls = []
-    real = zlib.decompress
+    real = dbm.unpack
 
     def counting(*a, **k):
         calls.append(1)
         return real(*a, **k)
 
-    monkeypatch.setattr(dbm.zlib, "decompress", counting)
+    monkeypatch.setattr(dbm, "unpack", counting)
     return calls
 
 

@@ -57,6 +57,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
+from stat import S_ISREG
 
 import numpy as np
 import soundfile as sf
@@ -1191,7 +1192,7 @@ class MediaStore:
         meta = self.meta(media_id)
         path = Path(self._resolved_paths.get(media_id, meta["linked_path"]))
         try:
-            st = path.stat()
+            st = _file_stat(path)
         except OSError:
             return False
         if st.st_size != meta["linked_size"]:
@@ -1282,7 +1283,7 @@ class MediaStore:
     def _accept_path(self, media_id: str, path: Path, *, persist: bool = True) -> str:
         try:
             path = path.resolve()
-            st = path.stat()
+            st = _file_stat(path)
             digest = _sha256(path)
         except OSError:
             return ""
@@ -1839,6 +1840,15 @@ def _pump(read) -> tuple[list, int]:
             return peaks, frames
         peaks.append(_peaks(np.asarray(block.T, dtype=np.float32)))
         frames += block.shape[0]
+
+
+def _file_stat(path: Path) -> os.stat_result:
+    """``path.stat()`` of an ordinary file. A device or a pipe never ends, and the path of
+    linked audio comes with the project, so anything else is an ``OSError``."""
+    st = path.stat()
+    if not S_ISREG(st.st_mode):
+        raise OSError(errno.EINVAL, os.strerror(errno.EINVAL), str(path))
+    return st
 
 
 def _pcm_info(path: Path, rate: int):

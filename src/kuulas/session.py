@@ -54,6 +54,7 @@ from . import (
     clipboard_level,
     clipboard_link,
     collateral,
+    collector,
     edit_points,
     edit_scope,
     export_names,
@@ -3752,6 +3753,7 @@ class Session(SyncSession):
                 self.poll_background()
             except Exception:  # the watcher must outlive one bad job file
                 log.exception("background job poll failed")
+            collector.tick()
 
     def correct_word(self, media_id: str, index: int, text: str) -> Project:
         """Correct the text of one word of one media's transcript: a new

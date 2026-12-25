@@ -1,5 +1,6 @@
 """Shared test setup."""
 
+import gc
 import getpass
 import os
 import signal
@@ -113,7 +114,9 @@ def _playback_gate(monkeypatch):
 
     monkeypatch.setattr(offload, "MODE", "inline")
     priority.GATE.reset()
+    collecting = gc.get_threshold()  # ``create_app`` changes it for the whole process
     yield
+    gc.set_threshold(*collecting)
     priority.GATE.reset()
 
 

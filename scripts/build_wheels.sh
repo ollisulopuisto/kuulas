@@ -11,6 +11,10 @@
 # half-edited checkout cannot leak into a build. `PODCAST_SRC=<folder>` uses a
 # clean checkout you made yourself (for example /private/tmp/podcast-main);
 # `PODCAST_REPO=<folder>` says where the podcast repo is (default ../podcast).
+#
+# What builds a wheel runs its own code where the app is signed, so hatchling, setuptools
+# and what they need have fixed versions and checksums (build-constraints.txt says how to
+# renew them), and proxy_tools a fixed source.
 set -euo pipefail
 
 out="${1:?usage: build_wheels.sh <out-folder>}"
@@ -34,8 +38,11 @@ else
 fi
 echo "podcast commit: $(git -C "$src" rev-parse --short HEAD)"
 
+wheel() { uv build --wheel --build-constraints "$here/scripts/build-constraints.txt" \
+  --require-hashes --out-dir "$out" "$@" >/dev/null; }
+
 for pkg in speechmix nhsx silencelearn wordalign; do
-  uv build --wheel --out-dir "$out" "$src/packages/$pkg" >/dev/null
+  wheel "$src/packages/$pkg"
 done
 # Apps, not libraries: no dependency of Kuulas, but the bundle ships them
 # (stage_bundle.APPS; the selftest runs `automixer --help` from the bundle).
@@ -44,12 +51,17 @@ done
 for app in automixer; do
   cp -R "$src/apps/$app" "$tmp/app-$app"
   python3 "$here/scripts/trim_deps.py" "$tmp/app-$app/pyproject.toml"
-  uv build --wheel --no-sources --out-dir "$out" "$tmp/app-$app" >/dev/null
+  wheel --no-sources "$tmp/app-$app"
 done
 
-# proxy_tools is a one-file pure-Python package; build its wheel from the sdist.
-# The default environment may route pip through a local proxy that refuses PyPI.
-env -u HTTPS_PROXY -u HTTP_PROXY uvx pip wheel --no-deps --quiet \
-  "proxy_tools==0.1.0" -w "$out"
+# proxy_tools is a one-file pure-Python package; build its wheel from the sdist (the one
+# in uv.lock; a test compares).
+# The default environment may route curl through a local proxy that refuses PyPI.
+sdist="proxy_tools-0.1.0.tar.gz"
+sdist_sha256="ccb3751f529c047e2d8a58440d86b205303cf0fe8146f784d1cbcd94f0a28010"
+env -u HTTPS_PROXY -u HTTP_PROXY curl -fsSL --retry 3 -o "$tmp/$sdist" \
+  "https://files.pythonhosted.org/packages/f2/cf/77d3e19b7fabd03895caca7857ef51e4c409e0ca6b37ee6e9f7daa50b642/$sdist"
+echo "$sdist_sha256  $tmp/$sdist" | shasum -a 256 -c - >/dev/null
+wheel "$tmp/$sdist"
 
 ls -1 "$out"

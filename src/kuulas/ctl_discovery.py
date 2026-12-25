@@ -10,6 +10,7 @@ import hmac
 import json
 import os
 import secrets
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -68,8 +69,10 @@ def write(
         "started_utc": _utc_now(),
     }
     data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    temp = path.with_suffix(".tmp")
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    # A new name each time (mkstemp: mode 0600, never through a link): one left by a crash
+    # must not stop the project from opening.
+    fd, name = tempfile.mkstemp(prefix="ctl.", suffix=".tmp", dir=path.parent)
+    temp = Path(name)
     written = False
     try:
         with os.fdopen(fd, "wb") as handle:
