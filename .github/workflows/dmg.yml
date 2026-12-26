@@ -39,7 +39,7 @@ jobs:
     uses: ./.github/workflows/mac-tests.yml
     with:
       shards: "[1, 2]"
-      podcast_ref: 384bb8d8c150d64764d80ded19c8e366a33517da
+      podcast_ref: b9f2beeae80767cf8ee39fe756760ecc1365ff30
       upload_reports: false
 
   dmg:
@@ -60,7 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
-          ref: 384bb8d8c150d64764d80ded19c8e366a33517da
+          ref: b9f2beeae80767cf8ee39fe756760ecc1365ff30
           path: podcast
           persist-credentials: false
           # The pinned tree has .Jules/.jules notes that collide on macOS.
@@ -212,7 +212,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: ollisulopuisto/podcast
-        ref: 384bb8d8c150d64764d80ded19c8e366a33517da
+        ref: b9f2beeae80767cf8ee39fe756760ecc1365ff30
         path: podcast
         persist-credentials: false
         sparse-checkout: |

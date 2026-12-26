@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import toolpath
 from .messages import KuulasError, t
+from .plugins import EARSHOT
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -332,7 +333,10 @@ def list_plugins(stored: Any) -> list[dict] | None:
     folders = " ".join(word(p) if p.startswith("~/") else shlex.quote(p)
                        for p in _PLUGIN_FOLDERS)
     shell = (f"find {folders} -maxdepth 3 \\( -name '*.vst3' -o -name '*.component' "
-             "-o -name '*.vst' \\) -prune -print 2>/dev/null; true")
+             "-o -name '*.vst' \\) -prune -print 2>/dev/null; "
+             # Earshot: a program, found as speechmix.earshot.program finds it.
+             "if [ \"$(uname -sm)\" = 'Darwin arm64' ] && { [ -x ~/.local/bin/earshot ] "
+             f"|| command -v earshot >/dev/null; }}; then echo {EARSHOT}; fi; true")
     code, out = quick(remote, shell)
     if code != 0:  # the command ends in ``true``: only ssh itself can fail
         return None
@@ -344,4 +348,8 @@ def list_plugins(stored: Any) -> list[dict] | None:
             continue
         found.setdefault(str(path), {"name": path.stem, "format": kind,
                                      "path": str(path)})
-    return sorted(found.values(), key=lambda p: (p["name"].lower(), p["path"]))
+    listed = sorted(found.values(), key=lambda p: (p["name"].lower(), p["path"]))
+    if EARSHOT in out.split():
+        listed.append({"name": "Earshot", "format": "", "path": EARSHOT,
+                       "installed": True})
+    return listed

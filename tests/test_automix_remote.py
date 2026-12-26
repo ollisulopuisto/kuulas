@@ -463,6 +463,24 @@ def test_remote_plugins_are_listed_by_ssh_find(remote, tmp_path, monkeypatch):
     assert found[0]["format"] == "VST3"
 
 
+def test_the_other_macs_earshot_is_listed(remote, tmp_path, monkeypatch):
+    bin_ = tmp_path / "home" / ".local" / "bin"
+    bin_.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    for name, text in (("uname", "echo Darwin arm64"), ("earshot", "true")):
+        (bin_ / name).write_text(f"#!/bin/sh\n{text}\n")
+        (bin_ / name).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_}:{os.environ['PATH']}")
+
+    def names():
+        return [p["path"] for p in automix_remote.list_plugins(remote["remote"])
+                if p["name"] == "Earshot"]
+
+    assert names() == ["earshot:route"]
+    (bin_ / "earshot").unlink()
+    assert names() == []
+
+
 def test_remote_plugin_listing_failure_is_none(remote, monkeypatch):
     monkeypatch.setenv("FAKE_SSH_FAIL", "1")
     assert automix_remote.list_plugins(remote["remote"]) is None

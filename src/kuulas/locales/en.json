@@ -2573,7 +2573,7 @@
   "ui.automix.opt.music_duck_threshold": "Ducking threshold (dB)",
   "ui.automix.opt.music_duck_threshold.hint": "Speech louder than this lowers the music. The tool's default is -30.",
   "ui.automix.opt.speech_plugins": "Speech plug-ins",
-  "ui.automix.opt.speech_plugins.hint": "Plug-ins for the speech tracks. Type part of a name (dxrev finds Accentize dxRevive), pick with the arrow keys and Enter; a typed file path works too. Empty: the tool's own default.",
+  "ui.automix.opt.speech_plugins.hint": "Plug-ins for the speech tracks. Type part of a name (dxrev finds Accentize dxRevive), pick with the arrow keys and Enter; a typed file path works too. Empty: the tool's own default. Earshot, an open alternative to dxRevive, is chosen here too. It is installed separately, picks the repair by itself and takes one to four times each track's length. It does not run between 00 and 07 Helsinki time.",
   "ui.automix.opt.music_plugins": "Music plug-ins",
   "ui.automix.opt.music_plugins.hint": "Plug-ins for the music bus. Type part of a name, pick with the arrow keys and Enter; a typed file path works too. Empty: the tool's own default.",
   "ui.automix.plugin_placeholder_speech": "Accentize dxRevive",
@@ -4100,5 +4100,16 @@
   "ui.update.desktop_only": "Updates work in the Kuulas app for Mac only.",
   "ui.update.unavailable": "This build cannot update itself (a development run, or a build without the update key). Download the newest .dmg from the Releases page.",
   "desktop.update.title": "Check for updates",
-  "desktop.update.busy": "Kuulas is already checking for updates, or downloading one. A window opens if there is a new version. If none does, try again in a moment."
+  "desktop.update.busy": "Kuulas is already checking for updates, or downloading one. A window opens if there is a new version. If none does, try again in a moment.",
+  "audio.earshot_missing": "Earshot is not installed. Install it in Terminal: {command}",
+  "audio.earshot_old": "Earshot {version} is too old: before {wanted} it could move the voice, make up sounds in silence or drop short replies. Update it in Terminal: {command}",
+  "audio.earshot_failed": "Earshot could not restore the audio: {error}",
+  "audio.earshot_channels": "Earshot restores one microphone at a time, and this file's channels differ.",
+  "audio.earshot_paused": "Earshot does not run between 00.00 and 07.00 Helsinki time. Try again in the morning.",
+  "audio.earshot_stopped": "Earshot was stopped at 00.00 Helsinki time, because it does not run at night. This track was not finished; process it again after 07.00.",
+  "audio.earshot_window": "Earshot has no window of its own: it chooses by itself.",
+  "error.automix.earshot": "The mix was not started. {reason}",
+  "error.automix.earshot_speech_only": "Earshot repairs speech only: it would take music for a fault. Choose it in Speech plug-ins.",
+  "ui.automix.plugin_not_installed": "not installed",
+  "ui.automix.earshot_missing": "Earshot is not installed on this Mac. Start the mix to see the install command."
 }

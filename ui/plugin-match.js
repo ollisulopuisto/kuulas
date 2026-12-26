@@ -4,6 +4,13 @@
 // beats word-prefix beats subsequence beats a one-edit typo; one entry per name (VST3
 // over AU over VST2).
 
+/** What stands for Earshot where a path would (plugins.EARSHOT): a program, speech only. */
+export const EARSHOT = "earshot:route";
+
+/** The plug-ins one field offers: Earshot would take music for a fault. */
+export const pluginsFor = (key, installed) =>
+  key === "speech_plugins" ? installed : installed.filter((p) => p.path !== EARSHOT);
+
 export const FORMAT_RANK = { VST3: 0, AU: 1, VST2: 2 };
 export const TIERS = ["exact", "prefix", "word", "subsequence", "typo"];
 export const DEFAULT_LIMIT = 8;
@@ -145,7 +152,9 @@ export function pathLabel(path) {
 /** The name to show for a stored value: the installed plug-in with that path, else the
  * path's own name. */
 export function labelFor(path, installed) {
-  return installed.find((p) => p.path === path)?.name ?? pathLabel(path);
+  return (
+    installed.find((p) => p.path === path)?.name ?? (path === EARSHOT ? "Earshot" : pathLabel(path))
+  );
 }
 
 /** Split `name` into [{ text, hit }] runs for highlighting the `indices` of a match. */

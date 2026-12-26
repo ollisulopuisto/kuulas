@@ -136,3 +136,11 @@ describe("helpers", () => {
     ]);
   });
 });
+
+test("Earshot is offered for speech only, and its chip reads as its name", async () => {
+  const { EARSHOT, labelFor, pluginsFor } = await import("../plugin-match.js");
+  const all = [{ name: "Earshot", format: "", path: EARSHOT, installed: false }];
+  assert.deepEqual(pluginsFor("speech_plugins", all), all);
+  assert.deepEqual(pluginsFor("music_plugins", all), []);
+  assert.equal(labelFor(EARSHOT, []), "Earshot");
+});
