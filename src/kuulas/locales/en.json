@@ -2379,6 +2379,8 @@
   "cmd.view.workspace_sound": "Workspace: Sound",
   "cmd.view.workspace_sound.short": "Sound",
   "cmd.view.workspace_sound.hint": "Sound: levels, automix, loudness and export. The lanes and the Inspector, no transcript. Its own layout is remembered.",
+  "cmd.view.next_workspace": "Next workspace",
+  "cmd.view.next_workspace.hint": "Goes to the next workspace: Material, Edit, Sound, and round again. Changes only what is shown.",
   "cmd.view.selection_bar": "Show commands beside the selection",
   "cmd.view.selection_bar.hint": "In the Edit workspace, shows a small bar beside what you choose on the timeline, with the commands that fit it: rehearse, delete and mute. Remembered.",
   "cmd.view.toggle_transcript": "Show transcript",

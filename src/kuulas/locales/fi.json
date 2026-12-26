@@ -2375,6 +2375,8 @@
   "cmd.view.workspace_sound": "Työtila: Äänet",
   "cmd.view.workspace_sound.short": "Äänet",
   "cmd.view.workspace_sound.hint": "Äänet: tasot, automix, äänekkyys ja vienti. Raidat ja tarkastin, ei litteraattia. Oma asettelu muistetaan.",
+  "cmd.view.next_workspace": "Seuraava työtila",
+  "cmd.view.next_workspace.hint": "Vaihtaa seuraavaan työtilaan: Materiaalit, Editointi, Äänet ja alusta uudelleen. Muuttaa vain näkymää.",
   "cmd.view.selection_bar": "Näytä komennot valinnan vieressä",
   "cmd.view.selection_bar.hint": "Näyttää Editointi-työtilassa aikajanalla valitun kohdan vieressä pienen palkin, jossa ovat siihen sopivat komennot: harjoittele, poista ja mykistä. Muistetaan.",
   "cmd.view.toggle_transcript": "Näytä litteraatti",

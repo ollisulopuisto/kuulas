@@ -2,7 +2,7 @@
 id: search
 title: Komennon etsiminen
 applies-to: [index]
-commands: [help.search, palette.open, nav.home, view.toolbar_add]
+commands: [help.search, palette.open, nav.home, view.toolbar_add, view.next_workspace]
 related: [timeline]
 ---
 Kirjoita, mitä haluat tehdä, niin kuulas näyttää komennon, sen paikan valikoissa ja sen näppäimen. Avaa **Ohje**, niin kursori on jo kentässä "Hae komentoja ja ohjetta…" (tai paina {key:help.search}).
@@ -14,6 +14,6 @@ Kirjoita, mitä haluat tehdä, niin kuulas näyttää komennon, sen paikan valik
 - Osuvat ohjeaiheet näkyvät komentojen alla; avaa aihe napsauttamalla.
 - Työpöytäsovelluksessa ikkunan valikkorivin Ohje-valikossa on "Hae komentoja…", joka avaa saman haun paneelina ikkunan päälle.
 
-Haku, Kumoa, Tee uudelleen, Tuo ja Vie ovat aina työtilavalitsimen yläpuolella. Valitsimen alla olevat painikkeet kuuluvat työtilaan (Materiaalit, Editointi tai Äänet), ja niitä voit muuttaa.
+Haku, Kumoa, Tee uudelleen, Tuo ja Vie ovat aina työtilavalitsimen yläpuolella. Valitsimen alla olevat painikkeet kuuluvat työtilaan (Materiaalit, Editointi tai Äänet), ja niitä voit muuttaa. {key:view.next_workspace} vaihtaa seuraavaan työtilaan.
 
 Lisää painike työkalupalkin lopun **+ Lisää…** -kohdasta hakemalla komentoa. Sama valitsin löytyy kohdasta Näytä > Työkalupalkki > Lisää komento työkalupalkkiin. Järjestä painikkeet vetämällä palkin sisällä. Poista vetämällä selvästi palkin ulkopuolelle ja vapauttamalla tai painikkeen hiiren oikealla painikkeella. {key:nav.home} peruu vedon ja Kumoa palauttaa poistetun painikkeen.

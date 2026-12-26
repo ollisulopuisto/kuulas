@@ -3154,6 +3154,8 @@ starts and ends so every track has its pieces), **Editointi** (cut and mute insi
 reading the transcript) and **Äänet** (levels, automix, loudness, export). English: Material,
 Edit, Sound. Rules:
 
+- Mod+7, 8 and 9 go to one; Mod+D goes round them (`view.next_workspace`, owner 2026-12-26; it was
+  Select none, which Escape does).
 - A workspace changes what is shown and how big, never what a key or a command does: every
   command works in every workspace.
 - Each workspace remembers its own layout per user (`ui/workspace-model.js`, the
