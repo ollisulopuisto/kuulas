@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Check for Updates… can always be chosen.** In the Kuulas menu it was greyed out, with no reason given, whenever Kuulas was already looking for an update by itself, as it does right after it starts. Now it says so instead.
+
 ## [v26.12.26.1] - 2026-12-26
 
 - **Hear a stretch as the finished mix, without leaving the edit.** Press Shift+E (or Playback > Preview the mix, or Preview mix in the Sound workspace's toolbar): the marked range, the selected clips, or the next half minute if nothing is marked, goes through the automixer with your own settings and then plays in its place, over and over. Press it again to compare with the edit, and once more for the mix. Half a minute of three tracks took 8 seconds in a test; voice plug-ins make it longer. You can go on editing: a small bar tells when a change in that stretch asks for a new mix, and changes elsewhere do not. Esc closes it. Nothing is saved beside your project and no undo step is made. The levels are measured from the stretch alone, so the whole mix can come out a little different.

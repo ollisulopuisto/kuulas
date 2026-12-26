@@ -74,6 +74,52 @@ def _main_thread() -> Callable[[Callable[[], None]], None]:
     return AppHelper.callAfter
 
 
+_target_class: Any = None
+
+
+def menu_target(run: Callable[[], None]) -> Any:
+    """The object behind Check for Updates… in the Kuulas menu. Sparkle's controller as
+    the target greys the item out, with no reason given, while a check of its own runs
+    (at every start, and through a whole automatic download). Ours never does."""
+    global _target_class  # noqa: PLW0603 - one PyObjC class per process
+    if _target_class is None:
+        from Foundation import NSObject  # noqa: PLC0415
+
+        class KuulasUpdateTarget(NSObject):
+            def checkUpdates_(self, _sender):  # noqa: N802
+                self.run()
+
+        _target_class = KuulasUpdateTarget
+    target = _target_class.alloc().init()
+    target.run = run
+    return target
+
+
+def _say(title: str, text: str) -> None:
+    """A plain Mac alert: the start page has no notices of its own."""
+    import AppKit  # noqa: PLC0415
+
+    alert = AppKit.NSAlert.alloc().init()
+    alert.setMessageText_(title)
+    alert.setInformativeText_(text)
+    alert.runModal()
+
+
+def _check() -> None:
+    """Ask Sparkle, or say why it cannot be asked now. Main thread. Never raises."""
+    try:
+        controller = _state["controller"]
+        sparkle = controller.updater()
+        if sparkle.canCheckForUpdates():
+            controller.checkForUpdates_(None)
+            return
+        busy = sparkle.sessionInProgress()
+        _say(t("desktop.update.title"),
+             t("desktop.update.busy" if busy else "ui.update.unavailable"))
+    except Exception as e:  # noqa: BLE001
+        log.warning(t("log.updater.failed", error=str(e)))
+
+
 def start(*, platform: str | None = None, executable: str | Path | None = None,
           info: dict | None = None, load: Callable[[Path], Any] | None = None,
           main_thread: Callable[[Callable[[], None]], None] | None = None) -> bool:
@@ -102,8 +148,10 @@ def start(*, platform: str | None = None, executable: str | Path | None = None,
             _state["controller"] = (
                 cls.alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(
                     True, None, None))
+            # A menu item does not keep its target, so _state does.
+            _state["target"] = menu_target(_check)
             native_menu.add_app_item(
-                t("cmd.app.check_updates"), "checkForUpdates:", _state["controller"])
+                t("cmd.app.check_updates"), "checkUpdates:", _state["target"])
         except Exception as e:  # noqa: BLE001
             log.warning(t("log.updater.failed", error=str(e)))
 
@@ -146,13 +194,13 @@ def available() -> bool:
 
 
 def check_now(main_thread: Callable[[Callable[[], None]], None] | None = None) -> bool:
-    """Help > Check for Updates…: Sparkle's own window says what it found. False when
+    """Help > Check for Updates…: Sparkle's own window says what it found,
+    or an alert why it cannot look now. False when
     the updater is not running (the page says why)."""
-    controller = _state.get("controller")
-    if controller is None:
+    if not available():
         return False
     try:
-        (main_thread or _main_thread())(lambda: controller.checkForUpdates_(None))
+        (main_thread or _main_thread())(_check)
     except Exception as e:  # noqa: BLE001
         log.warning(t("log.updater.failed", error=str(e)))
         return False

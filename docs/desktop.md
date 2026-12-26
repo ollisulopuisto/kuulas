@@ -274,6 +274,10 @@ next release by hand.
 feed). Publishing the draft updates the feed within a few minutes (raw.githubusercontent
 caches for about five).
 
+**The menu item is never grey.** Its target is ours (`updater.menu_target`), because
+Sparkle's controller greys it while a check of its own runs, at every start too. When
+Sparkle cannot be asked, an alert says why (`updater._check`).
+
 **What users see.** The window shows the release's text, which is the changelog section
 alone; the build facts are in the workflow run's summary. (`make_appcast.py` also drops
 the build paragraph that releases up to 26.12.21.2 carry.) Its language is one the app
