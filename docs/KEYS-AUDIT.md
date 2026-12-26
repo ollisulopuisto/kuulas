@@ -30,7 +30,7 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | Use suggestion: frequent, but no plain key (plain key?) | 5 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
 
-Commands: 367, with a default key: 189.
+Commands: 368, with a default key: 189.
 
 ## Open from the 2026-10-21 audit
 
@@ -40,12 +40,12 @@ The P1 items still open in ROADMAP "Shortcut audit decisions", checked against t
 
 Status: decided otherwise (owner 2026-12-20): not timeline-only. The editing keys (the X family with them) work from the timeline and the transcript; from the side panel the ones that change the project do nothing and say why, so a misclick beside a name field cannot cut.
 
-- `ui/keymap-default.js:862` edit.remove: X, context not-transcript
-- `ui/keymap-default.js:869` edit.remove_track: no key, context not-transcript
-- `ui/keymap-default.js:875` edit.cut: Mod+X, context not-transcript
-- `ui/keymap-default.js:881` edit.cut_track: Shift+Mod+X, context global
-- `ui/keymap-default.js:887` edit.lift_cut: Alt+X, context global
-- `ui/keymap-default.js:893` edit.close_gap_all: Shift+Alt+X, context global
+- `ui/keymap-default.js:869` edit.remove: X, context not-transcript
+- `ui/keymap-default.js:876` edit.remove_track: no key, context not-transcript
+- `ui/keymap-default.js:882` edit.cut: Mod+X, context not-transcript
+- `ui/keymap-default.js:888` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:894` edit.lift_cut: Alt+X, context global
+- `ui/keymap-default.js:900` edit.close_gap_all: Shift+Alt+X, context global
 - `ui/keymap-default.js:12` the keymap's note: the editing keys are global
 - `ui/keys.js:214` the side panels, where they say why instead
 
@@ -53,22 +53,22 @@ Status: decided otherwise (owner 2026-12-20): not timeline-only. The editing key
 
 Status: done: no command has Shift+X (owner 2026-10-22: keep it free); cut this track only is Shift+Mod+X, remove on this track has no key.
 
-- `ui/keymap-default.js:868` edit.remove_track has no key
-- `ui/keymap-default.js:881` edit.cut_track: Shift+Mod+X, context global
+- `ui/keymap-default.js:875` edit.remove_track has no key
+- `ui/keymap-default.js:888` edit.cut_track: Shift+Mod+X, context global
 - `ui/tests/keymap-default.test.js:237` the test that keeps it free
 
 ### Alt+U for free from sync
 
 Status: done
 
-- `ui/keymap-default.js:1329` sync.free: Alt+U, context timeline
+- `ui/keymap-default.js:1336` sync.free: Alt+U, context timeline
 
 ### Alt+B for split-all
 
 Status: not done: split on all tracks is Shift+Alt+B; Alt+B is free.
 
-- `ui/keymap-default.js:850` edit.split_all: Shift+Alt+B, context global
-- `ui/keymap-default.js:826` edit.split: B or Mod+B, context global
+- `ui/keymap-default.js:857` edit.split_all: Shift+Alt+B, context global
+- `ui/keymap-default.js:833` edit.split: B or Mod+B, context global
 
 ### Escape per mode
 
@@ -182,7 +182,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `select.to_start_all` | Select to the start, all tracks | Edit > Select | Shift+Alt+Home | timeline | Shift+Alt+Home | occasional |  |  |
 | `select.to_end_all` | Select to the end, all tracks | Edit > Select | Shift+Alt+End | timeline | Shift+Alt+End | occasional |  |  |
 | `select.invert` | Invert selection | Edit > Select | Shift+Mod+A | timeline |  | occasional |  |  |
-| `select.none` | Select none | Edit > Select | Mod+D | timeline | none; Mod+D is Duplicate (R) | occasional |  |  |
+| `select.none` | Select none | Edit > Select |  | timeline | none; Mod+D is Duplicate (R) | rare |  |  |
 | `transcript.find` | Find in the transcript | Edit | Mod+F | global | none; Mod+F is fade (R) | occasional |  |  |
 
 ## View
@@ -203,6 +203,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `view.workspace_material` | Workspace: Material | View > Workspace | Mod+7 | global |  | occasional |  |  |
 | `view.workspace_edit` | Workspace: Edit | View > Workspace | Mod+8 | global |  | occasional |  |  |
 | `view.workspace_sound` | Workspace: Sound | View > Workspace | Mod+9 | global |  | occasional |  |  |
+| `view.next_workspace` | Next workspace | View > Workspace | Mod+D | global |  | occasional |  |  |
 | `view.toggle_transcript` | Show transcript | View |  | global |  | rare |  |  |
 | `panel.show_inspector` | Show Inspector | View > Side panel | Mod+1 | global |  | occasional |  |  |
 | `panel.show_history` | Show History | View > Side panel | Mod+2 | global |  | occasional |  |  |

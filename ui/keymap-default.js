@@ -522,6 +522,13 @@ export const DEFAULT_KEYMAP = [
     context: "global",
     labelKey: "cmd.view.workspace_sound",
   },
+  // Round the three with one key (owner 2026-12-26).
+  {
+    id: "view.next_workspace",
+    keys: { mac: "Mod+D", other: "Mod+D" },
+    context: "global",
+    labelKey: "cmd.view.next_workspace",
+  },
   // Hide or show the transcript in the current workspace (Äänet starts without it).
   {
     id: "view.toggle_transcript",
@@ -1020,8 +1027,8 @@ export const DEFAULT_KEYMAP = [
   },
   {
     id: "select.none",
-    // Not Escape: nav.home has it in every context.
-    keys: { mac: "Mod+D", other: "Mod+D" },
+    // Escape (nav.home) clears the selection; Mod+D went to the next workspace (owner 2026-12-26).
+    keys: { mac: null, other: null },
     context: "timeline",
     labelKey: "cmd.select.none",
   },

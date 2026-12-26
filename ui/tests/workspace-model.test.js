@@ -6,6 +6,7 @@ import { ICONS } from "../icons.js";
 import {
   DEFAULT_LAYOUTS,
   DEFAULT_WORKSPACE,
+  nextWorkspace,
   readLayouts,
   WORKSPACE_COMMANDS,
   WORKSPACE_ICONS,
@@ -15,6 +16,16 @@ import {
 } from "../workspace-model.js";
 
 describe("the workspaces", () => {
+  test("Mod+D goes round them, from the default when none is set", () => {
+    assert.deepEqual(["material", "edit", "sound", undefined, "junk"].map(nextWorkspace), [
+      "edit",
+      "sound",
+      "material",
+      "sound",
+      "sound",
+    ]);
+  });
+
   test("three, in the order of the work, Editointi the default", () => {
     assert.deepEqual(WORKSPACES, ["material", "edit", "sound"]);
     assert.equal(DEFAULT_WORKSPACE, "edit");

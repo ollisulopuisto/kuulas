@@ -13,6 +13,7 @@ import { focusTrack } from "./range-scope.js";
 import { playSelectionRequest, rehearseRequest } from "./rehearse.js";
 import { opensSidebar } from "./sidebar-model.js";
 import { PAUSE_CHOICES } from "./transcript-model.js";
+import { nextWorkspace } from "./workspace-model.js";
 
 /** Mod+1 to Mod+6: command id -> side-panel tab, in the tab row's order. */
 export const SIDE_TAB_COMMANDS = {
@@ -103,6 +104,9 @@ export function registerAppCommands(registry, { actions, app }) {
   def("view.workspace_material", () => actions.switchWorkspace("material"));
   def("view.workspace_edit", () => actions.switchWorkspace("edit"));
   def("view.workspace_sound", () => actions.switchWorkspace("sound"));
+  def("view.next_workspace", () =>
+    actions.switchWorkspace(nextWorkspace(app.getState().workspace)),
+  );
   def("view.toggle_transcript", () => actions.toggleTranscript());
   def("view.selection_bar", () => actions.toggleSelectionBar());
   // The toolbar rail (WP86): shown or hidden, with or without text, back to its default buttons.

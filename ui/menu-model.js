@@ -380,6 +380,7 @@ export const MENU = [
         item("view.workspace_material"),
         item("view.workspace_edit"),
         item("view.workspace_sound"),
+        item("view.next_workspace"),
       ]),
       item("view.toggle_transcript"),
       submenu("menu.side_panels", [

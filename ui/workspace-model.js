@@ -68,6 +68,10 @@ export const DEFAULT_LAYOUTS = Object.freeze({
 
 export const workspaceOf = (value) => (WORKSPACES.includes(value) ? value : null);
 
+/** The workspace after this one, round from the last to the first. */
+export const nextWorkspace = (value) =>
+  WORKSPACES[(WORKSPACES.indexOf(workspaceOf(value) ?? DEFAULT_WORKSPACE) + 1) % WORKSPACES.length];
+
 /** One layout with every value checked; anything odd is the workspace's default. */
 function cleanLayout(stored, fallback) {
   const s = stored && typeof stored === "object" ? stored : {};

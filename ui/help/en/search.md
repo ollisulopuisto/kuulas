@@ -2,7 +2,7 @@
 id: search
 title: Finding a command
 applies-to: [index]
-commands: [help.search, palette.open, nav.home, view.toolbar_add]
+commands: [help.search, palette.open, nav.home, view.toolbar_add, view.next_workspace]
 related: [timeline]
 ---
 Type what you want to do and kuulas shows the command, where it is in the menus and its key. Open **Help** and the cursor is already in the field "Search commands and help…" (or press {key:help.search}).
@@ -14,6 +14,6 @@ Type what you want to do and kuulas shows the command, where it is in the menus 
 - Help topics that match are listed below the commands; click one to read it.
 - In the desktop app the Help menu of the window's menu bar has "Search commands…", which opens the same search as a panel over the window.
 
-Search, Undo, Redo, Import and Export are always above the workspace switch. The buttons below the switch belong to the workspace (Material, Edit or Sound), and those you can change.
+Search, Undo, Redo, Import and Export are always above the workspace switch. The buttons below the switch belong to the workspace (Material, Edit or Sound), and those you can change. {key:view.next_workspace} goes to the next workspace.
 
 Click the **+ Add…** slot at the end of the toolbar to search commands and add a button. You can also use View > Toolbar > Add a command to the toolbar. Drag inside the toolbar to reorder; drag clearly outside and release to remove, or right-click the toolbar button. {key:nav.home} cancels a drag and Undo restores a removed button.

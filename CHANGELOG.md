@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Cmd+D goes to the next workspace.** Material, Edit, Sound, and round again, from the timeline, the transcript and the side panel, but not while you type in a field (also View > Workspace > Next workspace). Cmd+7, 8 and 9 still go straight to one. Cmd+D used to clear the selection on the timeline: Escape does that, and Edit > Select > Select none is still there.
+
 - **Earshot can repair the speech in the automixer.** Choose Earshot in Mix with the automixer > Speech plug-ins, as an open alternative to dxRevive. It listens to each track and decides by itself what to repair. It is not part of Kuulas: if it is missing, too old or resting for the night (00 to 07 Helsinki time), the mix says so before anything is exported, with the command that installs it. Allow one to four times each track's length, and over a gigabyte of models the first time. It is off unless you choose it, and has only been tried on synthetic speech so far.
 
 - **A finished MP3 at a low bit rate is no longer refused by mistake.** The check of the finished file took the treble that a small MP3 loses for a fault in the sound.
