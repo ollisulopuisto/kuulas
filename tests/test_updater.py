@@ -11,8 +11,9 @@ from kuulas import selftest, updater
 
 
 @pytest.fixture(autouse=True)
-def _no_controller():
+def _no_controller(monkeypatch):
     updater._state.clear()
+    monkeypatch.setattr(updater, "menu_target", lambda run: run)  # PyObjC on a Mac
     yield
     updater._state.clear()
 
@@ -35,6 +36,8 @@ class FakeController:
 
     def __init__(self):
         self.checked = 0
+        self.session = False
+        self.can_check = True
         FakeController.instances.append(self)
 
     @classmethod
@@ -48,6 +51,15 @@ class FakeController:
 
     def checkForUpdates_(self, sender):  # noqa: N802
         self.checked += 1
+
+    def updater(self):
+        return self
+
+    def sessionInProgress(self):  # noqa: N802
+        return self.session
+
+    def canCheckForUpdates(self):  # noqa: N802
+        return self.can_check
 
 
 def now(fn):
@@ -88,8 +100,12 @@ def test_a_running_updater_is_in_the_app_menu_before_any_project_is_open(
                         lambda *args: added.append(args) or True)
     updater.start(platform="darwin", executable=bundle(tmp_path), info=INFO,
                   load=lambda path: FakeController, main_thread=now)
-    assert added == [(updater.t("cmd.app.check_updates"), "checkForUpdates:",
-                      FakeController.instances[-1])]
+    [(label, action, run)] = added
+    # Our own target, not Sparkle's controller: that one greys the item out while a
+    # check of its own runs, as it does at every start (owner 2026-12-26).
+    assert (label, action) == (updater.t("cmd.app.check_updates"), "checkUpdates:")
+    run()
+    assert FakeController.instances[-1].checked == 1
 
 
 def test_a_menu_failure_leaves_the_updater_running(tmp_path, monkeypatch):
@@ -164,6 +180,29 @@ def test_check_now_asks_sparkle_and_says_whether_it_could(tmp_path):
                   load=lambda path: FakeController, main_thread=now)
     assert updater.check_now(main_thread=now) is True
     assert FakeController.instances[-1].checked == 1
+
+
+@pytest.mark.parametrize(("session", "key"), [
+    (True, "desktop.update.busy"), (False, "ui.update.unavailable")])
+def test_a_check_that_cannot_start_says_why(tmp_path, monkeypatch, session, key):
+    said = []
+    monkeypatch.setattr(updater, "_say", lambda title, text: said.append((title, text)))
+    updater.start(platform="darwin", executable=bundle(tmp_path), info=INFO,
+                  load=lambda path: FakeController, main_thread=now)
+    controller = FakeController.instances[-1]
+    controller.session, controller.can_check = session, False
+    assert updater.check_now(main_thread=now) is True  # answered here, not by the page
+    assert controller.checked == 0
+    assert said == [(updater.t("desktop.update.title"), updater.t(key))]
+
+
+def test_an_update_window_already_open_comes_forward(tmp_path):
+    updater.start(platform="darwin", executable=bundle(tmp_path), info=INFO,
+                  load=lambda path: FakeController, main_thread=now)
+    controller = FakeController.instances[-1]
+    controller.session = True  # Sparkle shows an update: asking again focuses it
+    updater.check_now(main_thread=now)
+    assert controller.checked == 1
 
 
 # -- the packaged app's selftest ------------------------------------------------------

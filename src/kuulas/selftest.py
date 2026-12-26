@@ -371,7 +371,12 @@ def check_mac_menus() -> str:
     failed: list[bool] = []
     native_menu.install(spec, lambda _choice: None, main_thread=lambda fn: fn(),
                         on_done=lambda ok: failed.append(not ok))
-    native_menu.add_app_item("Update", "checkForUpdates:", None)
+    update_target = updater.menu_target(lambda: None)
+    native_menu.add_app_item("Update", "checkUpdates:", update_target)
+    main.itemArray()[0].submenu().update()
+    if not main.itemArray()[0].submenu().itemArray()[1].isEnabled():
+        problem = "Check for Updates… is greyed out"
+        raise SelftestError(problem)
     bar = [str(i.title()) for i in main.itemArray()][1:]
     hidden = [native_menu._action(i) for i in main.itemArray()[1].submenu().itemArray()
               if i.isHidden() and i.allowsKeyEquivalentWhenHidden()]

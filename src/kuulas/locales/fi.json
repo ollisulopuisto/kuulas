@@ -4098,5 +4098,7 @@
   "cmd.app.check_updates": "Tarkista päivitykset…",
   "cmd.app.check_updates.hint": "Kysyy, onko uudempi Kuulas julkaistu, ja tarjoutuu asentamaan sen. Kuulas tarkistaa myös itse kerran päivässä.",
   "ui.update.desktop_only": "Päivitykset toimivat vain Kuulas-sovelluksessa Macilla.",
-  "ui.update.unavailable": "Tämä build ei osaa päivittää itseään (kehitysajo tai build ilman päivitysavainta). Lataa uusin .dmg Releases-sivulta."
+  "ui.update.unavailable": "Tämä build ei osaa päivittää itseään (kehitysajo tai build ilman päivitysavainta). Lataa uusin .dmg Releases-sivulta.",
+  "desktop.update.title": "Tarkista päivitykset",
+  "desktop.update.busy": "Kuulas tarkistaa jo päivityksiä tai lataa uutta versiota. Jos uusi versio löytyy, siitä avautuu ikkuna. Jos ikkunaa ei tule, yritä hetken päästä uudelleen."
 }

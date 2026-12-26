@@ -4098,5 +4098,7 @@
   "cmd.app.check_updates": "Check for Updates…",
   "cmd.app.check_updates.hint": "Asks whether a newer Kuulas has been released, and offers to install it. Kuulas also checks by itself once a day.",
   "ui.update.desktop_only": "Updates work in the Kuulas app for Mac only.",
-  "ui.update.unavailable": "This build cannot update itself (a development run, or a build without the update key). Download the newest .dmg from the Releases page."
+  "ui.update.unavailable": "This build cannot update itself (a development run, or a build without the update key). Download the newest .dmg from the Releases page.",
+  "desktop.update.title": "Check for updates",
+  "desktop.update.busy": "Kuulas is already checking for updates, or downloading one. A window opens if there is a new version. If none does, try again in a moment."
 }
