@@ -56,12 +56,14 @@ from .processes import kill_process_group
 log = logging.getLogger("kuulas.colab_transcribe")
 
 _REMOTE_SOURCE = (
-    "git+https://github.com/ollisulopuisto/podcast@7f0a7de4ad92339e0fa126619d96e196872d5406"
+    "git+https://github.com/ollisulopuisto/podcast@384bb8d8c150d64764d80ded19c8e366a33517da"
     "#subdirectory=colab-transcribe"
 )
 #: Earlier pinned sources a stored command may still carry; all are upgraded
 #: to ``_REMOTE_SOURCE`` when read back.
 _STALE_REMOTE_SOURCES = (
+    "git+https://github.com/ollisulopuisto/podcast@7f0a7de4ad92339e0fa126619d96e196872d5406"
+    "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@d4b284e8257bebbea00aecbd13e69c81ee0ebc38"
     "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@1bdf95dc1478ecbf8ea8dd6267b82524890e57ba"
