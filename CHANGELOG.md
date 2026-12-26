@@ -1,8 +1,6 @@
 ## [Unreleased]
 
-- **Transcribing in Google Colab takes any file name.** A recording with braces in its name, such as "Episode {1+1}.wav", arrived in Colab under another name. The transcriber also opens only Google's own sign-in page by itself, and checks the Orukeet package it installs against its checksum. Not run on a real Colab yet.
-
-## [v26.12.25.1] - 2026-12-25
+## [v26.12.26.1] - 2026-12-26
 
 - **Hear a stretch as the finished mix, without leaving the edit.** Press Shift+E (or Playback > Preview the mix, or Preview mix in the Sound workspace's toolbar): the marked range, the selected clips, or the next half minute if nothing is marked, goes through the automixer with your own settings and then plays in its place, over and over. Press it again to compare with the edit, and once more for the mix. Half a minute of three tracks took 8 seconds in a test; voice plug-ins make it longer. You can go on editing: a small bar tells when a change in that stretch asks for a new mix, and changes elsewhere do not. Esc closes it. Nothing is saved beside your project and no undo step is made. The levels are measured from the stretch alone, so the whole mix can come out a little different.
 
@@ -43,6 +41,8 @@
 - **No more code names on the screen in English.** When Kuulas started slowly in English, the tips card and a few buttons could show names such as "ui.coreloop.page.1" instead of words.
 
 - **A small window no longer has a hole in the Sound workspace.** In a window narrower than 1100 points, with the transcript hidden, the clock hung alone in a dark empty area beside the timeline, and with the side panel hidden too, half the window was empty. The timeline and the side panel now fill it.
+
+- **Transcribing in Google Colab takes any file name.** A recording with braces in its name, such as "Episode {1+1}.wav", arrived in Colab under another name. The transcriber also opens only Google's own sign-in page by itself, and checks the Orukeet package it installs against its checksum. Not run on a real Colab yet.
 
 ## [v26.12.24.2] - 2026-12-24
 
