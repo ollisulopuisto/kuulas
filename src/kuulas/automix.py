@@ -498,10 +498,15 @@ def _text(key: str, value: Any) -> str:
 PLUGIN_KEYS = ("speech_plugins", "music_plugins")
 
 
-def _plugin_path(item: str) -> str:
+def _plugin_path(item: str, key: str) -> str:
     """The path the tool is given for one typed plug-in: a path (has a separator) must
     exist; a name is matched to an installed plug-in (``plugins.match``). With nothing
-    installed (or no scan on this platform) a name is passed on as typed, as before."""
+    installed (or no scan on this platform) a name is passed on as typed, as before.
+    Earshot (``plugins.EARSHOT``) is for speech only."""
+    if item == plugins.EARSHOT:
+        if key != "speech_plugins":
+            raise AutomixError("error.automix.earshot_speech_only")
+        return item
     if plugins.looks_like_path(item):
         norm = os.path.normpath(os.path.expanduser(item))
         if not os.path.exists(norm):
@@ -516,6 +521,8 @@ def _plugin_path(item: str) -> str:
     if not installed:
         return item
     found = plugins.resolve(item, installed)
+    if found == plugins.EARSHOT:
+        return _plugin_path(found, key)
     if found is None:
         plugin_missing(item)
     return found
@@ -531,11 +538,30 @@ def plugin_missing(item: str) -> NoReturn:
 def check_plugins(options: dict[str, Any]) -> None:
     """Before a local run: every plug-in the automixer is given must exist here (it
     loads plug-ins by path; a bare name, passed on when no scan found anything, never
-    loads). Raises ``plugin_missing`` for the first that does not."""
+    loads). Raises ``plugin_missing`` for the first that does not. Earshot is asked
+    whether it can run now: installed, new enough, and not at night."""
     for key in PLUGIN_KEYS:
         for item in options.get(key) or []:
+            if item == plugins.EARSHOT:
+                _plugin_path(item, key)
+                check_earshot()
+                continue
             if not Path(item).expanduser().exists():
                 plugin_missing(item)
+
+
+def check_earshot() -> None:
+    """Raises ``error.automix.earshot`` with Earshot's own reason (already translated)
+    when a mix started now would stop at it, after minutes of exporting."""
+    from speechmix import earshot  # noqa: PLC0415
+    from speechmix.errors import ChainError  # noqa: PLC0415
+
+    try:
+        earshot.check()
+    except ChainError as e:
+        raise AutomixError("error.automix.earshot", reason=str(e)) from e
+    if earshot.paused():
+        raise AutomixError("error.automix.earshot", reason=t("audio.earshot_paused"))
 
 
 def _option_value(spec: dict[str, Any], value: Any, resolve: bool = True) -> Any:
@@ -564,7 +590,7 @@ def _option_value(spec: dict[str, Any], value: Any, resolve: bool = True) -> Any
             _bad_option(key, value)
         items = [item for item in (_text(key, item) for item in value) if item]
         if resolve and key in PLUGIN_KEYS:
-            items = [_plugin_path(item) for item in items]
+            items = [_plugin_path(item, key) for item in items]
         return items or None
     return _text(key, value) or None
 
@@ -633,7 +659,9 @@ def option_flags(options: dict[str, Any],
             if spec.get("parent") is None or active(spec["parent"]):
                 words += [spec["flag"], _shown(value)]
         elif spec["kind"] == "list":
-            words += [spec["flag"], *value]
+            # The automixer knows Earshot by name; it refuses what stands for its path.
+            words += [spec["flag"], *("earshot" if v == plugins.EARSHOT else v
+                                      for v in value)]
         else:
             words += [spec["flag"], value]
     return words

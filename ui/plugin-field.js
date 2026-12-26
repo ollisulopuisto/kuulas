@@ -73,7 +73,9 @@ export function createPluginField({ t, placeholder, onChange = () => {} }) {
       for (const run of highlightRuns(plugin.name, plugin.indices)) {
         name.append(run.hit ? el("mark", "", run.text) : document.createTextNode(run.text));
       }
-      option.append(name, el("span", "plugin-format", plugin.format));
+      const note =
+        plugin.installed === false ? t("ui.automix.plugin_not_installed") : plugin.format;
+      option.append(name, el("span", "plugin-format", note));
       // mousedown, not click: the input keeps focus, so its blur does not close the list first
       option.addEventListener("mousedown", (event) => {
         event.preventDefault();
@@ -193,6 +195,10 @@ export function createPluginField({ t, placeholder, onChange = () => {} }) {
       input.disabled = value;
       if (value) close();
       renderChips();
+    },
+    /** A chosen program that is listed but not installed (Earshot): said, Mix explains. */
+    notInstalled() {
+      return installed.some((p) => p.installed === false && paths.includes(p.path));
     },
     /** Typed text no installed plug-in matches (a warning; Mix waits). */
     unmatched() {

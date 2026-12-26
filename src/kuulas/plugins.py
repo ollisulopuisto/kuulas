@@ -29,6 +29,10 @@ DEFAULT_LIMIT = 8
 TYPO_MIN_NAME = 5
 TYPO_MIN_QUERY = 4
 
+#: What stands for Earshot where a plug-in's path would (``speechmix.earshot.SPEC``): an
+#: open restorer, a program of its own that the user installs, for speech only.
+EARSHOT = "earshot:route"
+
 _lock = threading.Lock()
 _cache: list[dict] | None = None
 
@@ -110,13 +114,27 @@ def _scan_one(root: Path) -> list[dict]:
     return out
 
 
+def earshot_entry() -> list[dict]:
+    """Earshot as a one-entry list, on the Macs that can run it (Apple silicon). Listed
+    also when it is not installed (``installed``), so it can be found: choosing it then
+    says how to install it."""
+    from speechmix import earshot  # noqa: PLC0415 - numpy, not needed at import
+
+    if not earshot.supported():
+        return []
+    return [{"name": earshot.NAME, "format": "", "path": EARSHOT,
+             "installed": earshot.program() is not None}]
+
+
 def list_plugins(refresh: bool = False) -> list[dict]:
-    """The installed plug-ins, scanned once per session and again when ``refresh``."""
+    """The installed plug-ins, scanned once per session and again when ``refresh``, and
+    Earshot (looked up every time: it may be installed while Kuulas is open)."""
     global _cache  # noqa: PLW0603 - the session cache
     with _lock:
         if _cache is None or refresh:
             _cache = scan()
-        return list(_cache)
+        found = list(_cache)
+    return found + earshot_entry()
 
 
 # -- fuzzy matching ---------------------------------------------------------------------

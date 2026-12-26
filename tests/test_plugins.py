@@ -6,6 +6,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from speechmix import chain
+from speechmix import earshot as earshot_program
+from speechmix.errors import ChainError
 
 from kuulas import automix, plugins
 
@@ -171,3 +174,66 @@ def test_switch_shaped_and_control_characters_stay_refused(installed):
     for bad in ("--x", "a\nb"):
         with pytest.raises(automix.AutomixError):
             automix.normalize_options({"speech_plugins": [bad]})
+
+
+# -- Earshot: a program in the plug-in slot, for speech only ----------------------------
+
+
+@pytest.fixture
+def earshot(monkeypatch):
+    """speechmix.earshot on an Apple silicon Mac by day, installed and usable."""
+    monkeypatch.setattr(plugins, "scan", list)
+    monkeypatch.setattr(plugins, "_cache", None)
+    monkeypatch.setattr(earshot_program, "supported", lambda: True)
+    monkeypatch.setattr(earshot_program, "program", lambda: "/x/earshot")
+    monkeypatch.setattr(earshot_program, "paused", lambda: False)
+    monkeypatch.setattr(earshot_program, "check", lambda: {"usable": True})
+    return earshot_program
+
+
+def test_earshot_is_listed_on_a_mac_that_can_run_it(earshot, monkeypatch):
+    assert earshot.SPEC == plugins.EARSHOT  # the automixer's own name for it
+    entry = {"name": "Earshot", "format": "", "path": "earshot:route", "installed": True}
+    assert plugins.list_plugins() == [entry]
+    monkeypatch.setattr(earshot, "program", lambda: None)  # found, and said to be missing
+    assert plugins.list_plugins() == [{**entry, "installed": False}]
+    monkeypatch.setattr(earshot, "supported", lambda: False)
+    assert plugins.list_plugins() == []
+
+
+@pytest.mark.parametrize("typed", ["earshot", "Earshot", "earshot:route"])
+def test_earshot_is_accepted_for_speech_and_refused_for_music(earshot, typed):
+    assert automix.normalize_options({"speech_plugins": [typed]}) == {
+        "speech_plugins": ["earshot:route"]}
+    with pytest.raises(automix.AutomixError) as e:
+        automix.normalize_options({"music_plugins": [typed]})
+    assert e.value.key == "error.automix.earshot_speech_only"
+
+
+def test_the_automixer_is_given_a_name_it_accepts(earshot):
+    """It refuses its own ``earshot:route`` as a switch value (tried 2026-12-26)."""
+    words = automix.option_flags({"speech_plugins": ["/x/dx.vst3", "earshot:route"]})
+    assert words == ["--speech-plugins", "/x/dx.vst3", "earshot"]
+    assert [p["path"] for p in chain.find_plugin(words[-1], chain.plugins())] == [
+        "earshot:route"]
+
+
+def test_a_mix_that_earshot_would_stop_is_refused_before_the_export(earshot, monkeypatch):
+    chosen = {"speech_plugins": ["earshot:route"]}
+    automix.check_plugins(chosen)  # usable: no path to look for
+
+    reason = "Install it in Terminal: uv tool install"
+
+    def missing():
+        raise ChainError(reason)
+
+    monkeypatch.setattr(earshot, "check", missing)
+    with pytest.raises(automix.AutomixError) as e:
+        automix.check_plugins(chosen)
+    assert e.value.key == "error.automix.earshot"
+    assert "uv tool install" in e.value.params["reason"]
+    monkeypatch.setattr(earshot, "check", lambda: {"usable": True})
+    monkeypatch.setattr(earshot, "paused", lambda: True)
+    with pytest.raises(automix.AutomixError) as e:
+        automix.check_plugins(chosen)
+    assert "07.00" in e.value.params["reason"]

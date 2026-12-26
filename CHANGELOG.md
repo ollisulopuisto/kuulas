@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+- **Earshot can repair the speech in the automixer.** Choose Earshot in Mix with the automixer > Speech plug-ins, as an open alternative to dxRevive. It listens to each track and decides by itself what to repair. It is not part of Kuulas: if it is missing, too old or resting for the night (00 to 07 Helsinki time), the mix says so before anything is exported, with the command that installs it. Allow one to four times each track's length, and over a gigabyte of models the first time. It is off unless you choose it, and has only been tried on synthetic speech so far.
+
+- **A finished MP3 at a low bit rate is no longer refused by mistake.** The check of the finished file took the treble that a small MP3 loses for a fault in the sound.
+
 - **Check for Updates… can always be chosen.** In the Kuulas menu it was greyed out, with no reason given, whenever Kuulas was already looking for an update by itself, as it does right after it starts. Now it says so instead.
 
 ## [v26.12.26.1] - 2026-12-26

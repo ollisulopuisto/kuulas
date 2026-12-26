@@ -2569,7 +2569,7 @@
   "ui.automix.opt.music_duck_threshold": "Vaimennuksen kynnys (dB)",
   "ui.automix.opt.music_duck_threshold.hint": "Tätä kovempi puhe laskee musiikkia. Työkalun oletus on −30.",
   "ui.automix.opt.speech_plugins": "Puheen liitännäiset",
-  "ui.automix.opt.speech_plugins.hint": "Puheraitojen liitännäiset. Kirjoita osa nimestä (dxrev löytää Accentize dxRevive -liitännäisen), valitse nuolinäppäimillä ja Enterillä; myös kirjoitettu tiedostopolku käy. Tyhjä: työkalun oma oletus.",
+  "ui.automix.opt.speech_plugins.hint": "Puheraitojen liitännäiset. Kirjoita osa nimestä (dxrev löytää Accentize dxRevive -liitännäisen), valitse nuolinäppäimillä ja Enterillä; myös kirjoitettu tiedostopolku käy. Tyhjä: työkalun oma oletus. Myös Earshot, avoin vaihtoehto dxRevivelle, valitaan tästä. Se asennetaan erikseen, valitsee korjauksen itse ja vie 1–4 kertaa kunkin raidan keston. Se ei toimi klo 00–07 Suomen aikaa.",
   "ui.automix.opt.music_plugins": "Musiikin liitännäiset",
   "ui.automix.opt.music_plugins.hint": "Musiikkiväylän liitännäiset. Kirjoita osa nimestä, valitse nuolinäppäimillä ja Enterillä; myös kirjoitettu tiedostopolku käy. Tyhjä: työkalun oma oletus.",
   "ui.automix.plugin_placeholder_speech": "Accentize dxRevive",
@@ -4100,5 +4100,16 @@
   "ui.update.desktop_only": "Päivitykset toimivat vain Kuulas-sovelluksessa Macilla.",
   "ui.update.unavailable": "Tämä build ei osaa päivittää itseään (kehitysajo tai build ilman päivitysavainta). Lataa uusin .dmg Releases-sivulta.",
   "desktop.update.title": "Tarkista päivitykset",
-  "desktop.update.busy": "Kuulas tarkistaa jo päivityksiä tai lataa uutta versiota. Jos uusi versio löytyy, siitä avautuu ikkuna. Jos ikkunaa ei tule, yritä hetken päästä uudelleen."
+  "desktop.update.busy": "Kuulas tarkistaa jo päivityksiä tai lataa uutta versiota. Jos uusi versio löytyy, siitä avautuu ikkuna. Jos ikkunaa ei tule, yritä hetken päästä uudelleen.",
+  "audio.earshot_missing": "Earshotia ei ole asennettu. Asenna se Päätteessä: {command}",
+  "audio.earshot_old": "Earshot {version} on liian vanha: ennen versiota {wanted} se saattoi siirtää ääntä, keksiä ääniä hiljaisuuteen tai pudottaa lyhyitä vastauksia. Päivitä se Päätteessä: {command}",
+  "audio.earshot_failed": "Earshot ei pystynyt korjaamaan ääntä: {error}",
+  "audio.earshot_channels": "Earshot korjaa yhden mikrofonin kerrallaan, ja tämän tiedoston kanavat eroavat toisistaan.",
+  "audio.earshot_paused": "Earshot ei toimi klo 00.00–07.00 Suomen aikaa. Yritä uudelleen aamulla.",
+  "audio.earshot_stopped": "Earshot pysäytettiin klo 00.00 Suomen aikaa, koska se ei toimi yöllä. Tämä raita jäi kesken; käsittele se uudelleen klo 07.00 jälkeen.",
+  "audio.earshot_window": "Earshotilla ei ole omaa ikkunaa: se valitsee itse.",
+  "error.automix.earshot": "Miksausta ei aloitettu. {reason}",
+  "error.automix.earshot_speech_only": "Earshot korjaa vain puhetta: musiikkia se pitäisi vikana. Valitse se Puheen liitännäisiin.",
+  "ui.automix.plugin_not_installed": "ei asennettu",
+  "ui.automix.earshot_missing": "Earshotia ei ole asennettu tälle Macille. Käynnistä miksaus, niin näet asennuskomennon."
 }

@@ -40,6 +40,7 @@ import {
 import { enhanceDialog } from "./dialog-keys.js";
 import { el } from "./dom.js";
 import { createPluginField } from "./plugin-field.js";
+import { pluginsFor } from "./plugin-match.js";
 import { spanText, withRange } from "./render-listen-model.js";
 
 const KEY = "kuulas.automix";
@@ -256,7 +257,7 @@ export function createAutomixDialog({
       placeholder: t(PLUGIN_FIELDS[spec.key]),
       onChange: () => refresh(),
     });
-    field.setInstalled(installedPlugins);
+    field.setInstalled(pluginsFor(spec.key, installedPlugins));
     const wrap = row(
       spec.key,
       `ui.automix.opt.${spec.key}`,
@@ -750,7 +751,11 @@ export function createAutomixDialog({
       // A typed name no installed plug-in matches is a warning, and Mix waits for it.
       const unmatched = field && !off && field.unmatched();
       if (unmatched) pluginsOk = false;
-      const key = checked.errors[spec.key] ?? (unmatched ? "ui.automix.plugin_unmatched" : null);
+      const absent = field && !off && field.notInstalled();
+      const key =
+        checked.errors[spec.key] ??
+        (unmatched ? "ui.automix.plugin_unmatched" : null) ??
+        (absent ? "ui.automix.earshot_missing" : null);
       const message = messages[spec.key];
       if (message) {
         message.textContent = key ? t(key, { min: spec.min, max: spec.max }) : "";
@@ -885,8 +890,8 @@ export function createAutomixDialog({
         if (token !== openToken) return;
         installedPlugins = pluginScan.plugins;
         pluginNote.hidden = !pluginScan.remoteFailed;
-        for (const { field } of Object.values(optionControls)) {
-          field?.setInstalled(installedPlugins);
+        for (const [key, { field }] of Object.entries(optionControls)) {
+          field?.setInstalled(pluginsFor(key, installedPlugins));
         }
         if (specs.length !== optionSpecs.length) buildOptions(specs);
         doneData = answer.done_in_kuulas ?? {};
