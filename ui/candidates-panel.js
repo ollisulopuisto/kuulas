@@ -4,6 +4,7 @@
 // reports; what a click does is app.js's (actions), the order and the numbers are
 // candidates-model.js's. Spec: GUI-DESIGN.md, 3.6 and the 'candidates' screen.
 
+import { STRIP_TIMES, STRIPS, stripMotion, withLeaving } from "./candidate-strip.js";
 import { kindFacts, listedRows, previewBar } from "./candidates-model.js";
 import { elWith as el } from "./dom.js";
 import { formatDuration, formatNumber, getLanguage, t } from "./i18n.js";
@@ -16,6 +17,7 @@ const seconds = (value) => formatNumber(value, { digits: 1 });
  */
 export function createCandidatesPanel({ root, getState, actions }) {
   let signature = "";
+  let leaving = []; // decided rows on their way out of the list (candidate-strip.js)
 
   const title = el("h2");
   const find = el("button", {
@@ -134,8 +136,66 @@ export function createCandidatesPanel({ root, getState, actions }) {
     return node;
   }
 
+  function leavingRow(item) {
+    const strip = STRIPS[item.kind];
+    const node = el(
+      "li",
+      { class: "cand leaving", role: "presentation", "aria-hidden": "true" },
+      el(
+        "div",
+        { class: `cand-strip ${strip.family}` },
+        el("span", { class: "cmd-icon", "data-icon": strip.icon }),
+        t(strip.key),
+      ),
+    );
+    node.dataset.move = item.move;
+    node.style.setProperty("--strip-h", `${item.height}px`);
+    node.style.setProperty("--strip-at", `${Math.round(item.began - performance.now())}ms`);
+    return node;
+  }
+
+  function dropLeaving(item) {
+    if (!leaving.includes(item)) return;
+    clearTimeout(item.timer);
+    leaving = leaving.filter((other) => other !== item);
+    draw(getState());
+  }
+
+  /**
+   * A decision was just made on row `id` (`kind`: soft | ripple | kept): its strip shows at
+   * once. -> a function that takes the strip back, for when the server says no. Nothing to do
+   * when the row stays in the list (all states shown) or the list is not on screen.
+   */
+  function leave(id, kind) {
+    const state = getState();
+    const node = rowOf(id);
+    if (state.candidatesOpenOnly === false || !node?.offsetHeight) return () => {};
+    const ids = [...listedRows(state.candidates ?? [], true)].map((row) => row.id);
+    const item = {
+      id,
+      kind,
+      height: node.offsetHeight,
+      following: ids.slice(ids.indexOf(id) + 1),
+      began: performance.now(),
+      move: stripMotion(document.documentElement.dataset.motion, { playing: state.playing }),
+      decided: false,
+    };
+    item.timer = setTimeout(() => dropLeaving(item), STRIP_TIMES.total);
+    leaving = [...leaving, item];
+    draw(state);
+    return () => dropLeaving(item);
+  }
+
   function draw(state) {
     const rows = state.candidates ?? [];
+    // Undone while its strip still showed: the row is open again, so it is simply back.
+    leaving = leaving.filter((item) => {
+      const open = rows.some((row) => row.id === item.id && row.state === "open");
+      if (!open) item.decided = true;
+      if (!open || !item.decided) return true;
+      clearTimeout(item.timer);
+      return false;
+    });
     const shown = listedRows(rows, state.candidatesOpenOnly !== false);
     const current = rows.find((row) => row.id === state.candidateCurrent) ?? null;
     const previewData =
@@ -145,6 +205,7 @@ export function createCandidatesPanel({ root, getState, actions }) {
     const next = JSON.stringify([
       getLanguage(),
       shown,
+      leaving.map((item) => item.id),
       state.candidateSummary,
       state.candidateCurrent,
       state.candidatesOpenOnly,
@@ -178,7 +239,7 @@ export function createCandidatesPanel({ root, getState, actions }) {
       status.textContent = t("ui.candidates.nothing");
     } else if (found && (found.added > 0 || found.dropped > 0)) {
       status.textContent = t("ui.candidates.found", found);
-    } else if (shown.length === 0) {
+    } else if (shown.length === 0 && leaving.length === 0) {
       status.textContent = t(
         rows.length === 0 ? "ui.candidates.empty" : "ui.candidates.empty_open",
       );
@@ -188,7 +249,11 @@ export function createCandidatesPanel({ root, getState, actions }) {
     status.hidden = status.textContent === "";
     list.setAttribute("aria-label", t("ui.candidates.list_label"));
     list.replaceChildren(
-      ...shown.map((row) => candidateRow(row, row.id === state.candidateCurrent)),
+      ...withLeaving(shown, leaving).map((entry) =>
+        entry.leave
+          ? leavingRow(entry.leave)
+          : candidateRow(entry.row, entry.row.id === state.candidateCurrent),
+      ),
     );
 
     const rate = state.project?.rate ?? 1;
@@ -248,5 +313,5 @@ export function createCandidatesPanel({ root, getState, actions }) {
     (id && rowOf(id))?.focus();
   });
 
-  return { update: draw };
+  return { update: draw, leave };
 }

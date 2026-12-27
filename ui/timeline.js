@@ -97,6 +97,7 @@ import {
 } from "./markers-model.js";
 import { lengthPill, markDrawing } from "./marks.js";
 import { heldFromEvent, modClick } from "./modifiers.js";
+import { STILL_MS } from "./motion.js";
 import {
   activityEdges,
   gapBadge,
@@ -141,6 +142,7 @@ import { readTheme } from "./theme.js";
 import { createTileStore } from "./tiles.js";
 import { createRestDelay } from "./tooltip.js";
 import { selectionBounds } from "./transcript-model.js";
+import { flashBox } from "./undo-flash.js";
 import { onWindowReturn } from "./wave-revive.js";
 import { pickLevel, waveformColumns } from "./waveform.js";
 import { createWaveformLayer } from "./waveform-layer.js";
@@ -234,6 +236,7 @@ export function createTimeline({
   let clipDrop = null; // a clipboard entry dragged over: { target, entry } or null
   let rangeBand = null; // a range being dragged: { fromFrame, toFrame, tracks, alt, touched } or null
   let bands = []; // the open candidates in pixels (candidates-model.js), per redraw
+  let changeFlash = null; // what an undo or redo changed: { spans, cue, began } (undo-flash.js)
   let overlayQueued = false;
   let playheadQueued = false;
   let waveQueued = false;
@@ -394,6 +397,7 @@ export function createTimeline({
       theme.accent,
     );
     drawGroupOutlines(state, layout);
+    if (changeFlash) drawChangeFlash(state, layout);
     drawRuler(state, rate);
     overlay.save();
     if (marksVeiled) overlay.globalAlpha = MARKS_VEILED_ALPHA;
@@ -1294,6 +1298,43 @@ export function createTimeline({
   // A clip group reads as one object (owner, 2026-10-21): one 1 px rounded outline just outside
   // all its members, across tracks (group-outline.js). Drawn after every lane, so it is not cut
   // by the next lane's drawing; under the ruler.
+  // An undo or redo: the place it changed, lit once and fading; with animation off, or while
+  // playing, a still outline for as long.
+  function drawChangeFlash(state, layout) {
+    const { spans, cue, began } = changeFlash;
+    const at = (performance.now() - began) / (cue.animate ? cue.ms : STILL_MS);
+    if (at >= 1) {
+      changeFlash = null;
+      return;
+    }
+    const strength = cue.animate ? (1 - at) ** 1.5 : 1;
+    const tops = new Map(
+      layout.rows.filter((row) => row.kind === "track").map((row) => [row.id, row]),
+    );
+    overlay.save();
+    overlay.beginPath();
+    overlay.rect(0, RULER_HEIGHT, size.width, size.height - RULER_HEIGHT);
+    overlay.clip();
+    overlay.fillStyle = theme.accent;
+    overlay.strokeStyle = theme.accent;
+    overlay.lineWidth = 2;
+    for (const span of spans) {
+      const row = tops.get(span.track);
+      if (!row) continue;
+      const { x, w } = flashBox(span, state);
+      if (x + w < 0 || x > size.width) continue;
+      const y = RULER_HEIGHT + row.top - state.scrollY + 2;
+      if (cue.animate) {
+        overlay.globalAlpha = 0.5 * strength;
+        overlay.fillRect(x, y, w, row.height - 4);
+      }
+      overlay.globalAlpha = strength;
+      overlay.strokeRect(x + 1, y + 1, w - 2, row.height - 6);
+    }
+    overlay.restore();
+    if (cue.animate) requestOverlay();
+  }
+
   function drawGroupOutlines(state, layout) {
     const boxes = groupOutlines(state.project, layout.rows, {
       scroll: state.scroll,
@@ -3195,6 +3236,12 @@ export function createTimeline({
       requestPlayhead();
     },
     redrawPlayhead: requestPlayhead,
+    /** Light up what changed (undo-flash.js changedSpans) once, as `cue` (motion.js) says. */
+    flash(spans, cue) {
+      changeFlash = spans.length > 0 ? { spans, cue, began: performance.now() } : null;
+      requestOverlay();
+      if (changeFlash && !cue.animate) setTimeout(requestOverlay, STILL_MS + 20);
+    },
     redrawWaveforms: requestWaveforms,
     refreshTheme,
     size: () => size,

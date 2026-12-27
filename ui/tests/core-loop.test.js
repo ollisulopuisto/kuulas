@@ -418,12 +418,12 @@ const buttonByLabel = (root, label) =>
   root.find((c) => c.tagName === "BUTTON" && c.textContent === label);
 const rowsOn = (root) => root.findAll((c) => c.classList.contains("cl-row"));
 
-// matchMedia and timers stubbed per test: reduced motion on or off, the leave timer by hand.
-function withMotion(reduced, run) {
-  const prevMedia = globalThis.matchMedia;
+// The Animation setting and timers stubbed per test: motion off or on, the leave timer by hand.
+function withMotion(off, run) {
+  const prevRoot = globalThis.document.documentElement;
   const prevTimeout = globalThis.setTimeout;
   const timers = [];
-  globalThis.matchMedia = () => ({ matches: reduced });
+  globalThis.document.documentElement = { dataset: { motion: off ? "off" : "full" } };
   globalThis.setTimeout = (fn) => {
     timers.push(fn);
     return timers.length;
@@ -433,13 +433,13 @@ function withMotion(reduced, run) {
       while (timers.length) timers.shift()();
     });
   } finally {
-    globalThis.matchMedia = prevMedia;
+    globalThis.document.documentElement = prevRoot;
     globalThis.setTimeout = prevTimeout;
   }
 }
 
 describe("the Tips chip", () => {
-  test("hiding with reduced motion swaps the card for the chip at once", () => {
+  test("hiding with Animation off swaps the card for the chip at once", () => {
     withMotion(true, () => {
       const { panel, root, calls } = makePanel();
       panel.update({ tried: ["cut", "undo"], hidden: false, steps: {} });
@@ -483,7 +483,7 @@ describe("the Tips chip", () => {
     });
   });
 
-  test("with reduced motion the chip click opens the card with no animation class", () => {
+  test("with Animation off the chip click opens the card with no animation class", () => {
     withMotion(true, () => {
       const { panel, root } = makePanel();
       panel.show();
@@ -505,19 +505,21 @@ describe("the Tips chip", () => {
   });
 
   test("the chip's x puts the chip away and says so; opening the card brings it back", () => {
-    const { panel, root, calls } = makePanel();
-    panel.update({ tried: ["in"], hidden: true, steps: {} });
-    panel.showChip();
-    assert.equal(root.chipBox.hidden, false);
-    assert.match(root.chipClose.attrs["aria-label"], /cmd\.help\.core_loop/);
-    root.chipClose.click();
-    assert.equal(root.chipBox.hidden, true);
-    assert.ok(root.hidden);
-    assert.equal(calls.chipClosed, 1);
-    panel.show();
-    assert.equal(root.hidden, false);
-    buttonByLabel(root, "ui.coreloop.hide").click();
-    assert.equal(root.chipBox.hidden, false);
+    withMotion(true, () => {
+      const { panel, root, calls } = makePanel();
+      panel.update({ tried: ["in"], hidden: true, steps: {} });
+      panel.showChip();
+      assert.equal(root.chipBox.hidden, false);
+      assert.match(root.chipClose.attrs["aria-label"], /cmd\.help\.core_loop/);
+      root.chipClose.click();
+      assert.equal(root.chipBox.hidden, true);
+      assert.ok(root.hidden);
+      assert.equal(calls.chipClosed, 1);
+      panel.show();
+      assert.equal(root.hidden, false);
+      buttonByLabel(root, "ui.coreloop.hide").click();
+      assert.equal(root.chipBox.hidden, false);
+    });
   });
 
   test("show() and hide() clear the chip", () => {

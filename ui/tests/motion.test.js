@@ -1,8 +1,9 @@
 // The motion language (owner, 2026-10-18): one setting turns every cue into
 // a full animation, a subtle one, or a static highlight with the same meaning.
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { CUES, cueFor, MOTION_MODES, motionMode } from "../motion.js";
+import { CUES, cueFor, MOTION_MODES, motionMode, motionOff } from "../motion.js";
 
 describe("motionMode", () => {
   test("default full; the OS asking for reduced motion makes the default off", () => {
@@ -47,5 +48,50 @@ describe("cueFor", () => {
 
   test("an unknown cue is a still no-op", () => {
     assert.deepEqual(cueFor("nope", "full"), { animate: false, move: false, ms: 0, still: "" });
+  });
+});
+
+describe("Animation off", () => {
+  const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+  // Rules with their selectors; @media and @keyframes heads fall away with the inner blocks.
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(
+    ([, selector, body]) => ({ selector: selector.trim(), body }),
+  );
+
+  test("stops every animation and transition: a --dur token (0 when off) or a rule for off", () => {
+    const off = rules
+      .filter((rule) => rule.selector.includes('[data-motion="off"]'))
+      .map((rule) => rule.selector)
+      .join("\n");
+    const loose = [];
+    for (const { selector, body } of rules) {
+      for (const [, name, value] of body.matchAll(/(?<![\w-])(animation|transition):([^;]*)/g)) {
+        if (value.trim() === "none" || value.includes("var(--dur-")) continue;
+        // The strip gets no data-move of its own when animation is off (candidate-strip.js).
+        if (selector.includes("[data-move=")) continue;
+        const target = selector
+          .split(/[\s,]+/)
+          .pop()
+          .split(":")[0];
+        if (!off.includes(target)) loose.push(`${selector} { ${name}:${value} }`);
+      }
+    }
+    assert.deepEqual(loose, []);
+  });
+
+  test("the app's own code asks the setting, not only the system", () => {
+    const dir = new URL("../", import.meta.url);
+    const asking = readdirSync(dir)
+      .filter((name) => name.endsWith(".js"))
+      .filter((name) =>
+        readFileSync(new URL(name, dir), "utf8").includes("(prefers-reduced-motion"),
+      );
+    assert.deepEqual(asking, ["app.js"]); // where the setting's default comes from
+  });
+
+  test("motionOff reads the mode in force", () => {
+    assert.equal(motionOff({ dataset: { motion: "off" } }), true);
+    assert.equal(motionOff({ dataset: { motion: "full" } }), false);
+    assert.equal(motionOff(undefined), false);
   });
 });
