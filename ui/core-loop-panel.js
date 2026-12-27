@@ -19,6 +19,7 @@ import {
 import { keyName } from "./i18n.js";
 import { setIcon } from "./icons.js";
 import { parseCombo } from "./keys.js";
+import { motionOff } from "./motion.js";
 
 // Modifier names inside literal gesture chips get the platform's glyph like any combo.
 // Matches the .cl-leaving / .cl-entering animation length in style.css.
@@ -109,9 +110,6 @@ export function createCoreLoopPanel({
   });
   chipBox.append(chip, chipClose);
   root.after?.(chipBox);
-  const motionOk = () =>
-    typeof globalThis.matchMedia === "function" &&
-    !globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let motionTimer = null;
   function settle() {
     clearTimeout(motionTimer);
@@ -136,7 +134,7 @@ export function createCoreLoopPanel({
       chipBox.hidden = false;
       return;
     }
-    if (!motionOk()) {
+    if (motionOff()) {
       root.hidden = true;
       chipBox.hidden = false;
       return;
@@ -336,7 +334,7 @@ export function createCoreLoopPanel({
       root.hidden = false;
       chipBox.hidden = true;
       if (lastState) apply(lastState);
-      if (animate && motionOk()) {
+      if (animate && !motionOff()) {
         root.classList.add("cl-entering");
         motionTimer = setTimeout(settle, LEAVE_MS);
       }

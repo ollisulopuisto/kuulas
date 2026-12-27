@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+- **Undo and redo show where they changed something.** The place flashes once on the timeline: the stretch that came back, or the seam where it was, not the whole recording. If it is outside the view, the timeline moves there. While playing, the view stays with the play cursor and the place gets a still outline.
+
+- **A cut candidate says what you did to it, on its own row.** With Open only on, a decided row used to vanish. Now it reads Deleted, Cut and closed the gap, or Kept for a moment before the gap closes. The next one is ready at once, so you can decide as fast as you press the keys.
+
+- **Animation: off now stops everything.** The turning icon of a running command and the tips card still moved when only Kuulas's own setting (View > Animation) was off.
+
 - **Check for Updates… finds a new version sooner.** The list of versions has moved to an address made for it. The old one could give a list some minutes old, or refuse when asked often.
 
 - **Earshot repairs the speech by default.** On Apple silicon Macs, Mix with the automixer and Preview mix use Earshot until you choose something else in Speech plug-ins. **The first mix takes much longer: one to four times the length of each track.** A track that has not changed is not repaired again. For a quick mix take Earshot away, and Kuulas remembers that. Plug-ins you had chosen before stay as they are, and between 00 and 07 Helsinki time the mix is made without it.

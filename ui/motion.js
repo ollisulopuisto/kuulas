@@ -88,6 +88,13 @@ export const CUES = {
   },
 };
 
+/** How long a still highlight stands when animation is off (or while playing). */
+export const STILL_MS = 1200;
+
+/** Is animation off right now? The app keeps the mode in force on <html data-motion>. */
+export const motionOff = (root = globalThis.document?.documentElement) =>
+  root?.dataset?.motion === "off";
+
 /** The effective mode from the user's choice (or null) and the OS preference. */
 export function motionMode(choice, prefersReduced) {
   if (MOTION_MODES.includes(choice)) return choice;

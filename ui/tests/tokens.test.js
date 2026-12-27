@@ -278,6 +278,25 @@ for (const [name, theme] of THEMES) {
   });
 }
 
+for (const [name, theme] of THEMES) {
+  test(`${name}: the words on a decided candidate's strip meet WCAG AA`, () => {
+    const parts = (hex) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+    const mix = (hue, ground) => {
+      const [a, b] = [parts(resolve(theme, hue)), parts(resolve(theme, ground))];
+      const hex = a.map((v, i) =>
+        Math.round(v * 0.38 + b[i] * 0.62)
+          .toString(16)
+          .padStart(2, "0"),
+      );
+      return `#${hex.join("")}`;
+    };
+    for (const hue of ["--danger", "--ok"]) {
+      const ratio = contrast(resolve(theme, "--text"), mix(hue, "--surface-panel"));
+      assert.ok(ratio >= 4.5, `${hue}: ${ratio.toFixed(2)}`);
+    }
+  });
+}
+
 test("the scanners and the maths are not vacuous", () => {
   assert.equal(contrast("#000000", "#ffffff").toFixed(1), "21.0");
   assert.equal(contrast("#777777", "#777777"), 1);

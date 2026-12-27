@@ -1566,7 +1566,8 @@ information.
 
 | Event | What animates | Duration · easing | Subtle | Off (still alternative) | Built |
 |---|---|---|---|---|---|
-| Undo / redo | the changed clips flash once | 600 ms (`--dur-flash`) · standard | 360 ms, fade | 2 px accent outline for 1.2 s | designed |
+| Undo / redo | what changed flashes once: the sound that came back or went away (a closed cut: its seam), else the changed clips (`undo-flash.js`); it scrolls into view when it was outside, except while playing | 600 ms (`--dur-flash`) · fade | 360 ms, fade | 2 px accent outline for 1.2 s | **built** |
+| A candidate decided, with Open only on | a strip over its row with an icon and words, wiped off to the left; then the gap closes (`candidate-strip.js`; Selkeä, Feedback): delete and cut red with a slanted edge, keep green | words 540 ms, wipe 280 ms, gap 200 ms, 940 ms in all; nobody waits for it | the strip fades | the strip shows for 940 ms and is gone; the same while playing | **built** |
 | Ripple cut closes its gap | later material slides left instead of jumping | 240 ms (`--dur-slow`) | fade only | undo-flash outline on the moved material | designed |
 | Tracks imported | new lanes fade and slide in | 240 ms | fade | accent outline 1.2 s | designed |
 | Step to a candidate (] [) | the candidate pulses once | 140–180 ms | 90 ms | 2 px edges + highlighted row | designed |

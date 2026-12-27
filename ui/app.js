@@ -153,7 +153,7 @@ import { createMixPreview } from "./mix-preview.js";
 import { createMixPreviewView } from "./mix-preview-view.js";
 import { heldFromEvent } from "./modifiers.js";
 import { monoDecision, monoEdits } from "./mono-ask.js";
-import { motionMode } from "./motion.js";
+import { cueFor, motionMode } from "./motion.js";
 import { createMusicLevelDialog } from "./music-level-dialog.js";
 import { MUSIC_UNDER_KEY, normaliseMusicUnder } from "./music-level-model.js";
 import { createMusicReportDialog } from "./music-report-dialog.js";
@@ -265,6 +265,7 @@ import { createTranscriptRerunConfirm } from "./transcript-rerun-confirm.js";
 import { dispatchTranscription } from "./transcription-route.js";
 import { createTransport } from "./transport.js";
 import { createUhmSearch } from "./uhm-search.js";
+import { changedSpans, hiddenChange } from "./undo-flash.js";
 import { noteUse, readUse, writeUse } from "./use-hints.js";
 import * as View from "./view.js";
 import { changeKey, createSaver, recordOf, restoreFrom } from "./view-memory.js";
@@ -999,7 +1000,7 @@ function resizeFocus({ animate = true } = {}) {
   const state = getState();
   const target = focusTarget(state);
   if (JSON.stringify(target) === JSON.stringify(state.focusHeights ?? null)) return;
-  const mode = motionMode(motionChoice, reducedMotion.matches);
+  const mode = currentMotion();
   const ms = animate ? focusResizeMs(mode, { playing: state.playing }) : 0;
   if (ms === 0) {
     setState({ focusHeights: target });
@@ -2100,14 +2101,29 @@ $("loop").addEventListener("click", () =>
   keyboard.registry.run("transport.loop", null, getState()),
 );
 // Undo and redo say so when they pass a session marker: "Undid a step from yesterday: ...".
-const moveHistory = (call) => () =>
+// The place it changed flashes once, and comes into view when it was outside it.
+const moveHistory = (call) => () => {
+  const before = getState().project;
   void call()
     .then((response) => {
       apply(response);
+      showChange(changedSpans(before, getState().project));
       const notice = undoNotice(response.moved, Date.now(), t);
       if (notice) showNotice(notice, "ok");
     })
     .catch(showError);
+};
+function showChange(spans) {
+  const state = getState();
+  const view = { scroll: state.scroll, zoom: state.zoom, width: width() };
+  // While playing the view follows the play cursor, so it is left alone.
+  const frame = state.playing ? null : hiddenChange(spans, view);
+  if (frame !== null)
+    setState({
+      scroll: View.clampScroll(scrollToShow(frame, view), state.zoom, width(), totalFrames()),
+    });
+  timeline.flash(spans, cueFor("undo-flash", currentMotion(), { playing: state.playing }));
+}
 const undo = moveHistory(api.undo);
 const redo = moveHistory(api.redo);
 $("zoom-in").addEventListener("click", () => actions.zoomStep(1));
@@ -2302,8 +2318,11 @@ $("show-gates").addEventListener("change", (event) => {
 const MOTION_KEY = "motion";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let motionChoice = prefs.get(MOTION_KEY); // null: follow the OS
+function currentMotion() {
+  return motionMode(motionChoice, reducedMotion.matches);
+}
 function applyMotion() {
-  const mode = motionMode(motionChoice, reducedMotion.matches);
+  const mode = currentMotion();
   document.documentElement.dataset.motion = mode;
   $("motion").value = mode;
 }
@@ -4632,42 +4651,57 @@ async function findCandidates() {
   }
 }
 
-// After a decision the next open candidate becomes the current one: the second listen is
-// then Enter, Enter, K, Enter.
-async function afterDecision() {
-  // The answer itself, not the state: a newer refresh (the live channel's) may still be
-  // in flight and the state then still lists the candidate just decided as open.
-  const answer = await refreshCandidates();
-  if (!answer) return;
-  const next = stepTarget(
-    listedRows(answer.candidates, true),
+// A decision: the row says at once what was done to it, and the next open candidate is current
+// before the server has answered, so quick key presses decide one candidate each.
+const deciding = new Set(); // ids whose answer is still on its way
+let decisions = 0;
+const nextOpen = (rows) =>
+  stepTarget(
+    listedRows(rows, true).filter((row) => !deciding.has(row.id)),
     { currentId: null, playhead: getState().playhead - 1 },
     1,
   );
-  if (next) selectCandidate(next);
-}
 
-async function applyCandidate(id, mode) {
+async function decide(id, kind, send, said) {
+  if (deciding.has(id)) return;
+  deciding.add(id);
+  const mine = ++decisions;
+  const takeBack = candidatesPanel.leave(id, kind);
+  const next = nextOpen(getState().candidates ?? []);
+  if (next) setState({ candidateCurrent: next.id, candidatePreview: null });
   try {
-    apply(await api.command("candidate_apply", { id, mode }));
-    showNotice(t(mode === "soft" ? "ui.candidates.deleted" : "ui.candidates.cut"), "ok", {
-      undo: true,
-    });
-    await afterDecision();
+    apply(await send());
+    showNotice(t(said), "ok", { undo: true });
+    // The answer itself, not the state: a newer refresh (the live channel's) may still be
+    // in flight and the state then still lists the candidate just decided as open.
+    const answer = await refreshCandidates();
+    // The frames have moved, so the play cursor goes to the next one only now; the latest
+    // decision does it for all.
+    const there = answer && mine === decisions ? nextOpen(answer.candidates) : null;
+    if (there) selectCandidate(there);
   } catch (error) {
+    takeBack();
+    if (mine === decisions) setState({ candidateCurrent: id });
     showError(error);
+  } finally {
+    deciding.delete(id);
   }
 }
 
-async function keepCandidate(id) {
-  try {
-    apply(await api.command("candidate_set_state", { id, state: "kept" }));
-    showNotice(t("ui.candidates.kept"), "ok", { undo: true });
-    await afterDecision();
-  } catch (error) {
-    showError(error);
-  }
-}
+const applyCandidate = (id, mode) =>
+  decide(
+    id,
+    mode,
+    () => api.command("candidate_apply", { id, mode }),
+    mode === "soft" ? "ui.candidates.deleted" : "ui.candidates.cut",
+  );
+const keepCandidate = (id) =>
+  decide(
+    id,
+    "kept",
+    () => api.command("candidate_set_state", { id, state: "kept" }),
+    "ui.candidates.kept",
+  );
 
 async function markCandidate(start, end, track) {
   try {
