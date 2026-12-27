@@ -819,7 +819,7 @@ def create_app(session, engine, *, language: str | None = None,
     @app.get("/api/build")
     def get_build():
         """Which version and commit this is, for bug reports (build_info.py)."""
-        return JSONResponse({"build": build_label()})
+        return JSONResponse({"build": build_label(), "test": whatsnew.unreleased()})
 
     @app.get("/api/profile")
     def get_profile():

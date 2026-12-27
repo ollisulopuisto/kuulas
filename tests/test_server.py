@@ -1295,6 +1295,7 @@ def test_nothing_to_undo_reports_no_move(client):
 def test_build_label_is_served(client):
     body = client.get("/api/build").json()
     assert body["build"].startswith("v") or body["build"] == "unknown"
+    assert isinstance(body["test"], bool)
 
 
 # -- the view memory (WP35) ---------------------------------------------------

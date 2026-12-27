@@ -177,7 +177,7 @@ import { nextPreroll, prerollLabel } from "./preroll.js";
 import { createProjectDialog } from "./project-dialog.js";
 import { patchClip, splitClipsProvisional } from "./provisional.js";
 import { normaliseQuickMute, QUICK_MUTE_KEY } from "./quick-mute.js";
-import { pasteRangeNotice, rangeLine } from "./range-info.js";
+import { pasteRangeNotice, rangeLine, rangeShort } from "./range-info.js";
 import { rememberRange, stepRangeMemory } from "./range-memory.js";
 import {
   clearTrackSelection,
@@ -231,7 +231,6 @@ import {
   SCOPE_MODE,
   SILENCE_MODE,
   scopeChoice,
-  scopeIndicatorKey,
   stopsForScope,
   wordsAreCurrent,
 } from "./tab-stops.js";
@@ -1416,7 +1415,7 @@ const actions = {
     const scope = cycleScope(tabScope());
     prefs.set(TAB_SCOPE_KEY, scope);
     showNotice(t(`ui.tab_scope.${scope}`), "ok");
-    updateTabScope();
+    keyboard.refresh();
   },
   fitTracks: () => fitAllTracks(),
   // Through the headers column, whose scroll event sets scrollY (as the scroll bar does).
@@ -1798,6 +1797,13 @@ const transcript = createTranscript({
   },
 });
 
+// Tab and Shift+Tab (WP19i): what the playhead jumps to. The scope (word, edge, sound) is
+// remembered per user; until the user picks one it follows the project: words when there is
+// a transcript, else clip borders. An old remembered "transient" or "both" is migrated.
+// A new key: the old one may hold a "word" chosen before edges became the default.
+const TAB_SCOPE_KEY = "tabScope";
+const tabScope = () => scopeChoice(prefs.get(TAB_SCOPE_KEY), getState().words.length > 0);
+
 // The whole keyboard layer: keymap, palette, cheat sheet, menu bar, hints (shell-keys.js).
 // Esc and Enter in modal dialogs (dialog-keys.js): before the keymap sees the key.
 
@@ -1807,6 +1813,7 @@ let nameDialog = null;
 const keyboard = setupKeyboard({
   actions,
   getCoreLoop: () => coreLoop,
+  getTabScope: () => tabScope(),
   prefs,
   t,
   notify: showNotice,
@@ -2191,21 +2198,6 @@ $("density").addEventListener("change", (event) => {
   prefs.set(DENSITY_KEY, densityChoice); // not remembered if storage is blocked; it applies now
   applyDensity();
 });
-
-// Tab and Shift+Tab (WP19i): what the playhead jumps to. The scope (word, edge, sound) is
-// remembered per user; until the user picks one it follows the project: words when there is
-// a transcript, else clip borders. An old remembered "transient" or "both" is migrated.
-// A new key: the old one may hold a "word" chosen before edges became the default.
-const TAB_SCOPE_KEY = "tabScope";
-const tabScope = () => scopeChoice(prefs.get(TAB_SCOPE_KEY), getState().words.length > 0);
-
-/** The scope shown beside the range info: "Tab: words". */
-function updateTabScope() {
-  const el = $("tab-scope");
-  if (!el) return;
-  const text = t(scopeIndicatorKey(tabScope()));
-  if (el.textContent !== text) el.textContent = text;
-}
 
 // Server stops (clip borders, transients) per head, mode and track, kept as promises so a
 // held Tab asks once. A new head is a new key, so an edit never serves the old stops.
@@ -5092,13 +5084,17 @@ function updateScopeChip(state) {
       : t("ui.scope.chip_mode", { where });
 }
 
-// "2 clips · 12:03,250-12:41,000 · 0:37,750": the selected clips (the marks are in the corner).
+// "2 clips · 37,8 s": the selected clips; pointing at it tells their times (the marks are in
+// the corner).
 function updateRangeInfo() {
   const el = $("range-info");
   const state = getState();
-  const text = rangeLine(state, rate(), frameToTime, t);
+  const text = rangeShort(state, rate(), formatNumber, t);
   el.hidden = text === null;
-  if (text !== null) el.textContent = text;
+  if (text !== null) {
+    el.textContent = text;
+    el.title = rangeLine(state, rate(), frameToTime, t) ?? "";
+  }
   const pasteInfo = $("paste-range-info");
   const pasteText = pasteRangeNotice(state, rate(), frameToTime, t);
   pasteInfo.hidden = pasteText === null;
@@ -5165,7 +5161,6 @@ function render(state, patch, previous = null) {
   if (touched("project", "inPoint", "outPoint")) marksCorner.render(state);
   if (touched("render")) renderListenView.update(state);
   if (touched("mixPreview", "previewBar")) mixPreviewView.update(state);
-  if (touched("project", "words")) updateTabScope();
   if (touched("playing")) {
     if (state.playing) startPlayheadTicker();
     levelMeter.playing(state.playing);
@@ -5220,10 +5215,10 @@ function render(state, patch, previous = null) {
   }
   if (touched("zoom", "project", "scroll")) {
     const view = t(views.current === "close" ? "ui.view.close" : "ui.view.wide");
-    // The view's name is on the toggle beside it; the readout shows only the span.
-    $("zoom-chip").textContent = spanText(state);
-    $("zoom-chip").title = t("ui.zoom.label", { view, span: spanText(state) });
-    $("view-toggle").textContent = view;
+    // The span shown, and a click changes it; which view it is stays in the tooltip.
+    const span = t("ui.zoom.label", { view, span: spanText(state) });
+    $("view-toggle").textContent = spanText(state);
+    $("view-toggle").title = `${span}. ${t("ui.view.toggle")}`;
     $("view-toggle").setAttribute("aria-pressed", String(views.current === "close"));
   }
   if (touched("live")) {
@@ -5830,11 +5825,14 @@ applyDensity();
 applyMotion();
 render(getState(), null);
 
-// Which build is this: the label goes in the status bar so a bug report names it.
+// Which build is this, for a bug report: in the View menu, and in the status bar too when it
+// is a test version, whose number alone does not tell it from the release.
 api
   .getBuild()
-  .then(({ build }) => {
+  .then(({ build, test }) => {
+    $("build-info").textContent = build;
     $("build-label").textContent = build;
+    $("build-label").hidden = !test;
   })
   .catch(() => {});
 

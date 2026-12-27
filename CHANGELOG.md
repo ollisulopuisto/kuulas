@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **A calmer status bar.** It says each thing once: how much of the timeline you see (click it to switch between the close and the wide view), at most three keys, the loudness, and the panels. With clips selected it shows how many and how long, "3 clips · 5:38", and the keys for them; point at it for their exact times. Loudness is LUFS only: the separate left and right level meter is gone. The meter stays in its place and is dimmed when nothing plays. The version number moved to the bottom of the View menu, and stays in the bar only in test versions.
+
 - **Test versions through Check for Updates….** Turn on Help > Offer test versions too (also in Preferences), and Kuulas also offers versions that are still being tried out, marked "test" in the update window. It is off unless you choose it. When you turn it off, the test version stays until the next release replaces it.
 
 - **Silent parts of the timeline are quieter to look at.** The wave of a muted clip, and of a stretch Auto-Silence closed, is much fainter, and the crossed-out speaker of a muted clip shows only when you point at the clip or select it. The dark background says silent by itself.

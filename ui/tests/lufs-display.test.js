@@ -27,7 +27,7 @@ test("the graphical LUFS meter stays visible at rest and follows loudness during
     querySelectorAll: () => ticks,
   };
   const root = {
-    querySelectorAll: () => [],
+    dataset: {},
     hidden: true,
     querySelector: (selector) => (selector === ".lm-readout" ? readout : null),
   };
@@ -35,11 +35,13 @@ test("the graphical LUFS meter stays visible at rest and follows loudness during
   const meter = createLevelMeter({ root, bars, clipButton });
   meter.playing(false);
   assert.equal(root.hidden, false, "stopping must not remove the meter");
+  assert.equal(root.dataset.idle, "", "at rest it is dimmed, not gone");
   assert.equal(bars.hidden, false);
   assert.equal(readout.hidden, false);
   assert.equal(fill.style.width, "0px");
   meter.frame({ short_term: -23, l: -1, r: -2, hold_l: -1, hold_r: -2 });
   assert.equal(fill.style.width, `${lufsToX(-23, 140)}px`);
+  assert.equal("idle" in root.dataset, false);
   meter.frame({ short_term: -16, l: -40, r: -40, hold_l: -40, hold_r: -40 });
   assert.equal(fill.style.width, `${lufsToX(-16, 140)}px`, "bar follows LUFS, not peaks");
   assert.deepEqual(

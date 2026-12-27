@@ -55,7 +55,7 @@ Status: done: no command has Shift+X (owner 2026-10-22: keep it free); cut this 
 
 - `ui/keymap-default.js:875` edit.remove_track has no key
 - `ui/keymap-default.js:888` edit.cut_track: Shift+Mod+X, context global
-- `ui/tests/keymap-default.test.js:237` the test that keeps it free
+- `ui/tests/keymap-default.test.js:242` the test that keeps it free
 
 ### Alt+U for free from sync
 

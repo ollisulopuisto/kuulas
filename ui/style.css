@@ -1529,6 +1529,11 @@ input[type="text"] {
   width: 22px;
   padding: 0;
 }
+.statusbar .selection-info {
+  flex: none;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
 .paste-range-info {
   flex: none;
   color: var(--warn-text);
@@ -1539,9 +1544,8 @@ input[type="text"] {
 .statusbar select.button {
   padding-right: var(--space-2);
 }
-.statusbar .zoom {
+.statusbar .button.zoom {
   min-width: 10ch;
-  text-align: center;
   color: var(--text);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
@@ -1553,6 +1557,10 @@ input[type="text"] {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+}
+.level-meter[data-idle] .lm-readout,
+.level-meter[data-idle] .lm-bars {
+  opacity: 0.5;
 }
 .level-meter[hidden],
 .lm-bars[hidden],
@@ -6574,44 +6582,8 @@ legend.form-heading {
   height: 22px;
 }
 
-/* Independent post-mix RMS levels. dBFS average, not calibrated VU or LUFS. */
-.lm-rms {
-  width: 100px;
-  flex: none;
-  display: grid;
-  gap: 3px;
-}
-.lm-rms-row {
-  display: grid;
-  grid-template-columns: 1em 1fr;
-  gap: 4px;
-  align-items: center;
-  font-size: var(--text-xs);
-  line-height: 1;
-}
-.lm-rms-track {
-  height: 7px;
-  background: var(--surface-sunken);
-  overflow: hidden;
-}
-.lm-rms-fill {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--ok);
-}
-.lm-rms-fill[data-zone="warn"] {
-  background: var(--warn);
-}
-.lm-rms-fill[data-zone="hot"] {
-  background: var(--danger);
-}
-/* Keep meters, version and both menu buttons reachable in a narrow window.
-   Only passive scope text is omitted; long range text is ellipsized. */
+/* Keep the meter and the menu buttons reachable in a narrow window; long text is ellipsized. */
 @media (max-width: 900px) {
-  .statusbar #tab-scope {
-    display: none;
-  }
   .statusbar #range-info {
     max-width: 80px;
     overflow: hidden;
@@ -6619,9 +6591,6 @@ legend.form-heading {
   }
   .level-meter {
     gap: 4px;
-  }
-  .lm-rms {
-    width: 70px;
   }
   .lm-bars {
     width: 100px;
@@ -6638,16 +6607,6 @@ legend.form-heading {
 }
 @media (max-width: 1250px) {
   .statusbar #keyhints {
-    display: none;
-  }
-}
-@media (max-width: 1099px) {
-  .statusbar #range-info {
-    display: none;
-  }
-}
-@media (max-width: 900px) {
-  .statusbar #zoom-chip {
     display: none;
   }
 }

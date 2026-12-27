@@ -333,11 +333,25 @@ comfortable. **Clip bin** (WP17): **grouped by recording**: a recording header
 
 ### 3.7 Status bar
 
-At rest: the span ("30 s", the zoom readout) · the Close/Wide toggle (Z) |
-**at most three key hints for the focused panel** (timeline: "B split · X
-cut · Q W trim"; transcript: "⌫ cut words · Enter correct · ⌥D mark") |
-spacer | save state ("✓ All changes saved"; disconnected: "Saved up to 19.58 ·
-edits paused") | **View ▾**.
+Each thing is said once (owner, 2026-12-27). From the left:
+
+1. **Where you are:** the span shown ("30 s"), which is also the button that
+   changes it (Z); with clips selected, "3 clips · 5:38" beside it, with their
+   times in its tooltip.
+2. **At most three key hints for the focused panel.** Timeline: Z close / wide ·
+   Tab next clip border (or word, or sound: what Tab stops at now) · F6 next
+   panel. With clips selected: F zoom to selection · Backspace delete · M mute.
+   A hint never repeats a button of the toolbar (Play, Split).
+3. **How loud it is:** short-term LUFS, a number and a bar with −23 and −16.
+   There is no left and right level meter: a podcaster works to LUFS. The meter
+   never comes or goes; when nothing plays it is dimmed. The clip light stays
+   until it is clicked.
+4. **The panels:** side panel, Help, **View ▾**, always in the same place.
+
+Passing states (offline, a held-back message, the series, range scope) come
+between 2 and 3 only when there is something to say. The build is the last row
+of the View menu; it is in the bar only in a test version, whose number is
+still the last release's (`whatsnew.unreleased`).
 
 The **View menu** (a native popover above the status bar's right end; Esc or
 an outside click closes it) holds everything else about the view: zoom out /
@@ -987,9 +1001,9 @@ Dialogs and the palette trap focus while open and give it back on close.
 | Solo active | top bar chip + S buttons | amber |
 | A/B comparison | top bar chip | neutral, "A · B −2.3 dB matched", the side playing in 600 |
 | Focus mode | top bar chip + strips | neutral "Focus: Ville · Esc" |
-| Close / wide view | status bar | the toggle's text |
+| Close / wide view | status bar | the span on the toggle; the view's name in its tooltip |
 | Follow paused | status bar | follow button text turns amber |
-| Tab mode | status bar | "Tab: clip edges / transients / words" |
+| Tab mode | status bar | the Tab hint: "next clip border / word / sound" |
 | Waveform height ≠ 1 | top bar chip | amber "×4" |
 | Disconnected | top bar chip + status bar | danger chip; "Saved up to … · edits paused" |
 

@@ -72,3 +72,16 @@ def test_repo_changelog_matches_the_running_version():
     if version:  # a checkout with a shipped changelog shows its own notes
         assert result["available"]
         assert [e["version"] for e in result["entries"]] == [version]
+
+
+def test_a_build_with_unreleased_changes_is_a_test_version(tmp_path, monkeypatch):
+    path = tmp_path / "CHANGELOG.md"
+    monkeypatch.setattr(whatsnew, "changelog_path", lambda: path)
+    released = "## [v26.1.2.1] - 2026-01-02\n\n- Old.\n"
+    assert whatsnew.unreleased() is False  # no changelog shipped: say nothing
+    path.write_text("## [Unreleased]\n\n" + released, encoding="utf-8")
+    assert whatsnew.unreleased() is False
+    path.write_text("## [Unreleased]\n\n- New.\n\n" + released, encoding="utf-8")
+    assert whatsnew.unreleased() is True
+    monkeypatch.setattr(whatsnew, "changelog_path", lambda: None)
+    assert whatsnew.unreleased() is False

@@ -44,7 +44,12 @@ describe("the data", () => {
         assert.ok(messages[entry.labelKey], `${lang}: ${entry.labelKey}`);
       }
       for (const hints of Object.values(STATUS_HINTS)) {
-        for (const hint of hints) assert.ok(messages[hint.hintKey], `${lang}: ${hint.hintKey}`);
+        for (const hint of hints) {
+          const keys = hint.scoped
+            ? ["word", "edge", "sound"].map((scope) => `${hint.hintKey}.${scope}`)
+            : [hint.hintKey];
+          for (const key of keys) assert.ok(messages[key], `${lang}: ${key}`);
+        }
       }
     }
   });
