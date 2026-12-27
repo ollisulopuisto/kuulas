@@ -6,6 +6,8 @@
 // the clip does not repeat it; silence is the dimmed wave on the darker body. Everything that
 // explains more is drawn on the clip in hand: the one pointed at, or the selected ones.
 
+import { AUTO_TAKE_RE } from "./labels.js";
+
 const same = (a, b) =>
   String(a ?? "")
     .trim()
@@ -14,9 +16,11 @@ const same = (a, b) =>
     .trim()
     .toLowerCase();
 
-/** The clip says something its track header does not: a name of its own, or another person. */
+/** The clip says something its track header does not: a name of its own, or another person.
+ * "Take 1", which a recording gives by itself, is no such name (labels.js reads it the same way). */
 export function namesItself(project, track, clip) {
-  if (clip.name?.trim()) return true;
+  const name = clip.name?.trim();
+  if (name && !AUTO_TAKE_RE.test(name)) return true;
   const personId = project?.media?.find((m) => m.id === clip.media)?.person;
   const person = personId && project.people?.find((p) => p.id === personId)?.name;
   return Boolean(person) && !same(person, track?.name);
