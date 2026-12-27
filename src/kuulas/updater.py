@@ -99,6 +99,25 @@ def menu_target(run: Callable[[], None]) -> Any:
     return target
 
 
+#: Sparkle's error codes that are no failure: nothing newer, and the user cancelled.
+_NO_FAILURE = {1001, 4007}
+
+
+def failure_reason(error: Any) -> str:
+    """Why Sparkle gave up, for the log: its own window says only that something went
+    wrong. The cause is in the errors underneath (the network's own code). Empty when it
+    was no failure. No addresses: only domains, codes and Apple's descriptions."""
+    if error is None or (str(error.domain()) == "SUSparkleErrorDomain"
+                         and int(error.code()) in _NO_FAILURE):
+        return ""
+    parts = []
+    while error is not None and len(parts) < 5:  # never a loop
+        parts.append(f"{error.domain()} {int(error.code())}: "
+                     f"{error.localizedDescription()}")
+        error = (error.userInfo() or {}).get("NSUnderlyingError")
+    return " <- ".join(parts)
+
+
 _delegate_class: Any = None
 
 
@@ -115,6 +134,14 @@ def feed_delegate(channels: Callable[[], list[str]]) -> Any:
                 except Exception as e:  # noqa: BLE001 - releases are still offered
                     log.warning(t("log.updater.failed", error=str(e)))
                     return NSSet.set()
+
+            def updater_didAbortWithError_(self, _updater, error):  # noqa: N802
+                try:
+                    reason = failure_reason(error)
+                    if reason:
+                        log.warning(t("log.updater.check_failed", error=reason))
+                except Exception as e:  # noqa: BLE001 - only the log line is lost
+                    log.warning(t("log.updater.failed", error=str(e)))
 
         _delegate_class = KuulasUpdateDelegate
     delegate = _delegate_class.alloc().init()

@@ -2,7 +2,7 @@
 id: automix
 title: Miksaus automixerilla
 applies-to: []
-commands: [export.automix, transport.preview_mix, transport.render_listen, nav.home]
+commands: [export.automix, export.earshot, transport.preview_mix, transport.render_listen, nav.home]
 related: [track, timeline]
 ---
 Automixer miksaa valmiin leikkauksen puolestasi: puhe tasataan ja viimeistellään, musiikki painuu puheen alle ja kokonaisuus saatetaan tavoiteäänekkyyteen. Kuulas antaa sille leikkauksen erillisinä raitoina, joten et vie tai siirrä tiedostoja itse.
@@ -17,6 +17,8 @@ Miksataan vain puhe- ja musiikkiraidat. Väylät ovat oman kuunteluvalvontasi ta
 Tarkista ensimmäisellä kerralla komento dialogin kohdasta Automixer. Se on ohjelma, jonka kuulas ajaa, yleensä `uv run automixer` podcast-kansiossasi. Jos ohjelmaa ei löydy, viesti kertoo sen nimen.
 
 Mykistetyt raidat ja raidat, joita ei ole soolotettu toisen ollessa soolossa, jätetään pois kuten missä tahansa viennissä. Katso myös [[track]].
+
+**Puheen korjaus Earshotilla.** Apple silicon -Maceissa puheen korjaa Earshot, erillinen ilmainen ohjelma, kunnes valitset Puheen liitännäisiin jotain muuta. Jos se puuttuu tai on vanhempi kuin se, jonka kanssa tämä Kuulas on tehty, dialogi kertoo sen ja siinä on painike, joka asentaa tai päivittää sen. Saman tekee Tiedosto > Lisää vientejä > Asenna tai päivitä Earshot. Kuulas asentaa version, jonka kanssa se on testattu, eikä vaihda sitä kysymättä, koska eri versio tekee eri äänen. Päivityksen jälkeen jokainen raita korjataan seuraavassa miksauksessa uudelleen. Jos olet päivittänyt Earshotin Päätteessä tätä uudemmaksi, se jätetään rauhaan.
 
 **Valmis tiedosto lukuineen.** Kohdassa Tulos valinta "Valmis tiedosto" tekee WAVin viereen myös MP3-, M4A- tai FLAC-tiedoston. Merkit-välilehden luvut kirjoitetaan tiedostoon, joten podcast-sovellus voi näyttää ne. Automixer avaa tiedoston vielä uudelleen ja tarkistaa, että se soi loppuun, on oikean pituinen, sisältää ääntä ja kaikki luvut. Ilmoitus sanoo "Tehty ja tarkistettu" tai kertoo, mikä oli vialla; tarkistamatonta tiedostoa ei säilytetä, ja WAV on tallessa joka tapauksessa. Jokaisella luvulla on oltava nimi. Valinta näkyy, kun asennettu automixer osaa tämän.
 

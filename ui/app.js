@@ -53,6 +53,7 @@ import {
   DEFAULTS as DUCK_MUSIC_DEFAULTS,
   normaliseSettings as normaliseDuckMusic,
 } from "./duck-sidechain-model.js";
+import { createEarshotSetup } from "./earshot-setup.js";
 import { edgeChange, edgePressKeepsSelection } from "./edge-drag.js";
 import { clipToggleMutePlan, dropPastePlan, openedRegionClip } from "./edit-plans.js";
 import { createEditor } from "./edits.js";
@@ -2007,6 +2008,7 @@ const keyboard = setupKeyboard({
     exportRegions: () => exportRegions(),
     automix: () => void openAutomix(),
     automixLog: () => void openAutomixLog(),
+    setUpEarshot: () => void earshotSetup.run(),
     openStatistics: () => void openStatistics(),
     openMusicReport: () => void openMusicReport(),
     openPerformanceReport: () => void openPerformanceReport(),
@@ -2978,6 +2980,7 @@ async function openAutomix() {
     t,
     pickFolder: folderChooser(),
     prefs,
+    earshotSetup,
     onSetMusicLevel: () => openMusicLevel(),
     onLevelBlocks: () => openBlockLevel(),
     onDuckMusic: () => void duckMusic(),
@@ -3365,6 +3368,14 @@ function orukeetDialogFor() {
 // Text > Cut candidates > Find uhms from audio (WP56): asks before the model's download,
 // then follows one job; the candidates arrive as one undo step.
 let uhmModelDialog = null;
+const earshotSetup = createEarshotSetup({
+  api,
+  t,
+  prefs,
+  notice: (...args) => showNotice(...args),
+  showError: (error) => showError(error),
+});
+
 const uhmSearch = createUhmSearch({
   api,
   t,
@@ -5966,6 +5977,8 @@ void (async () => {
   } catch {
     /* no changelog shipped, no server: nothing to tell */
   }
+  // A new Kuulas may have been made with a newer Earshot than the one installed.
+  await earshotSetup.offer().catch(() => {});
 })();
 
 // The long-task monitor of the performance rule (no main-thread task over 16 ms):

@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+- **Kuulas installs Earshot and keeps it up to date.** Mix with the automixer has a button that installs Earshot, or updates one older than this Kuulas was made with. After a Kuulas update you are told once if a newer Earshot goes with it. The same is in File > More exports. Kuulas never changes it unasked: another version gives another sound, and each track is then repaired again in the next mix.
+
+- **Earshot 26.12.27.1 is needed now.** It keeps short replies on calls that the earlier version left out. With an older one the speech is not repaired until you update it, with the button above.
+
+- **An old Earshot no longer stops a mix you did not choose it for.** The mix is made without speech repair, and the dialog says why.
+
+- **When checking for updates fails, the log says why.** Sparkle's own window only says that something went wrong; the reason is now in Kuulas's log.
+
 - **Undo and redo show where they changed something.** The place flashes once on the timeline: the stretch that came back, or the seam where it was, not the whole recording. If it is outside the view, the timeline moves there. While playing, the view stays with the play cursor and the place gets a still outline.
 
 - **A cut candidate says what you did to it, on its own row.** With Open only on, a decided row used to vanish. Now it reads Deleted, Cut and closed the gap, or Kept for a moment before the gap closes. The next one is ready at once, so you can decide as fast as you press the keys.

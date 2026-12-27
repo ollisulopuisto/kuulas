@@ -88,6 +88,7 @@ export function createAutomixDialog({
   onSetMusicLevel = null,
   onLevelBlocks = null,
   onDuckMusic = null,
+  earshotSetup = null,
   copyText = (text) => copyToClipboard(text, browserRoutes()),
 }) {
   const dialog = el("dialog", "cheatsheet automix-dialog");
@@ -270,14 +271,40 @@ export function createAutomixDialog({
       if (await copyText(command.textContent)) copy.textContent = t("ui.automix.install_copied");
     });
     const hint = el("p", "form-help", t("ui.automix.install_hint"));
-    node.append(why, command, copy, hint);
+    // Kuulas runs the command itself; it stays on show for whoever would rather do it.
+    const now = el("button", "button");
+    now.type = "button";
+    const said = el("p", "form-help");
+    said.setAttribute("role", "status");
+    said.hidden = true;
+    let updating = false;
+    const paint = () => {
+      const working = earshotSetup?.busy() ?? false;
+      now.disabled = working;
+      now.textContent = t(
+        working ? "ui.earshot.working" : updating ? "ui.earshot.update" : "ui.earshot.install",
+      );
+    };
+    earshotSetup?.onChange(paint);
+    now.addEventListener("click", async () => {
+      said.hidden = false;
+      said.textContent = t("ui.earshot.takes_time");
+      const end = await earshotSetup.run();
+      said.textContent = end.text;
+      said.hidden = !end.text;
+      await lookAgain();
+    });
+    node.append(why, ...(earshotSetup ? [now, said] : []), command, copy, hint);
     return {
       node,
-      show({ install, whyKey } = {}) {
+      show({ install, whyKey, params, update } = {}) {
         node.hidden = !install && !whyKey;
-        why.textContent = whyKey ? t(whyKey) : "";
+        why.textContent = whyKey ? t(whyKey, params) : "";
         why.hidden = !whyKey;
+        updating = Boolean(update);
         for (const part of [command, copy, hint]) part.hidden = !install;
+        now.hidden = !install;
+        paint();
         if (!install || command.textContent === install) return;
         command.textContent = install;
         copy.textContent = t("ui.automix.install_copy");
@@ -785,8 +812,9 @@ export function createAutomixDialog({
   const speechUnchosen = () =>
     !("speech_plugins" in storedOptions) &&
     optionControls.speech_plugins?.field.items().length === 0;
-  // Back from Terminal: look again, so the notice goes when the program is there.
-  globalThis.addEventListener?.("focus", async () => {
+  // Back from Terminal, or installed from here: look again, so the notice goes when the
+  // program is there.
+  const lookAgain = async () => {
     const missing = Object.values(optionControls).some(
       ({ install }) => install && !install.node.hidden,
     );
@@ -804,7 +832,17 @@ export function createAutomixDialog({
       optionControls.speech_plugins.field.setItems(speechDefault.plugins);
     }
     refresh();
-  });
+  };
+  globalThis.addEventListener?.("focus", lookAgain);
+  /** The notice about an Earshot older than this Kuulas was made with: still used, or, when
+   * the mix would be refused, not. */
+  const older = (entry) =>
+    entry?.update && {
+      install: entry.install,
+      update: true,
+      params: entry.update,
+      whyKey: entry.update.too_old ? "ui.earshot.too_old" : "ui.earshot.outdated",
+    };
 
   /** Check the form, show each problem next to its field, enable or disable Mix. */
   function refresh() {
@@ -823,11 +861,19 @@ export function createAutomixDialog({
       const unmatched = field && !off && field.unmatched();
       if (unmatched) pluginsOk = false;
       const absent = field && !off ? field.notInstalled() : null;
+      const outdated =
+        field && !off && spec.key === "speech_plugins"
+          ? older(installedPlugins.find((p) => p.update && field.items().includes(p.path)))
+          : null;
       const unchosen = install && !off && spec.key === "speech_plugins" && speechUnchosen();
       install?.show(
         absent ??
+          outdated ??
           (unchosen && speechDefault?.install
-            ? { install: speechDefault.install, whyKey: "ui.automix.earshot_suggest" }
+            ? (older(installedPlugins.find((p) => p.update)) ?? {
+                install: speechDefault.install,
+                whyKey: "ui.automix.earshot_suggest",
+              })
             : unchosen && speechDefault?.resting
               ? { whyKey: "ui.automix.earshot_resting" }
               : undefined),

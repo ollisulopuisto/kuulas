@@ -55,6 +55,7 @@ from . import (
     colab_transcribe,
     collector,
     command_catalog,
+    earshot_setup,
     export,
     export_formats,
     export_names,
@@ -685,6 +686,10 @@ def create_app(session, engine, *, language: str | None = None,
 
     @app.exception_handler(render_listen.RenderListenError)
     async def _render_listen_error(_request: Request, e: render_listen.RenderListenError):
+        return answer(e, 409)
+
+    @app.exception_handler(earshot_setup.EarshotError)
+    async def _earshot_error(_request: Request, e: earshot_setup.EarshotError):
         return answer(e, 409)
 
     @app.exception_handler(MixPreviewError)
@@ -1677,6 +1682,24 @@ def create_app(session, engine, *, language: str | None = None,
         active = active_job("filled-pauses-install")
         job_id = active["id"] if active else session.jobs.submit(
             "filled-pauses-install", t("ui.uhm_model.install"), filled_pauses.install,
+            keep_result=True)
+        return JSONResponse({"job": job_id}, status_code=202)
+
+    #: The jobs that may be running Earshot, which must not be replaced under them.
+    mix_jobs = ("automix", "mix_preview")
+
+    @app.get("/api/earshot")
+    def get_earshot():
+        active = active_job("earshot-install")
+        return {**earshot_setup.status(), "job": active["id"] if active else None}
+
+    @app.post("/api/earshot/install", status_code=202)
+    def install_earshot():
+        if any(active_job(kind) for kind in mix_jobs):
+            raise earshot_setup.EarshotError("error.earshot.mixing")
+        active = active_job("earshot-install")
+        job_id = active["id"] if active else session.jobs.submit(
+            "earshot-install", t("job.earshot_install"), earshot_setup.install,
             keep_result=True)
         return JSONResponse({"job": job_id}, status_code=202)
 

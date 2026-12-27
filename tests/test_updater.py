@@ -251,3 +251,37 @@ def test_selftest_fails_when_the_app_lacks_or_cannot_load_sparkle(monkeypatch, t
 def test_selftest_from_source_only_reports(monkeypatch):
     monkeypatch.setattr(selftest, "_in_bundle", lambda: False)
     assert selftest.check_updater().startswith("not bundled")
+
+
+class FakeError:
+    """An NSError as PyObjC gives it."""
+
+    def __init__(self, domain, code, text, under=None):
+        self._it = domain, code, text
+        self._under = under
+
+    def domain(self):
+        return self._it[0]
+
+    def code(self):
+        return self._it[1]
+
+    def localizedDescription(self):  # noqa: N802
+        return self._it[2]
+
+    def userInfo(self):  # noqa: N802
+        return {"NSUnderlyingError": self._under} if self._under else None
+
+
+def test_the_log_says_why_sparkle_gave_up():
+    network = FakeError("NSURLErrorDomain", -1200, "A TLS error")
+    error = FakeError("SUSparkleErrorDomain", 2001, "An error occurred", network)
+    assert updater.failure_reason(error) == (
+        "SUSparkleErrorDomain 2001: An error occurred <- "
+        "NSURLErrorDomain -1200: A TLS error")
+
+
+@pytest.mark.parametrize("code", [1001, 4007])
+def test_nothing_newer_or_a_cancelled_update_is_no_failure(code):
+    assert updater.failure_reason(FakeError("SUSparkleErrorDomain", code, "x")) == ""
+    assert updater.failure_reason(None) == ""

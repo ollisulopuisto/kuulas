@@ -2,7 +2,7 @@
 id: automix
 title: Mixing with the automixer
 applies-to: []
-commands: [export.automix, transport.preview_mix, transport.render_listen, nav.home]
+commands: [export.automix, export.earshot, transport.preview_mix, transport.render_listen, nav.home]
 related: [track, timeline]
 ---
 The automixer mixes the finished edit for you: speech levelled and polished, music ducked under it, the whole thing at a target loudness. Kuulas hands it the edit as separate tracks, so you do not export or move any files yourself.
@@ -17,6 +17,8 @@ Only speech and music tracks are mixed. Buses are for your own monitoring balanc
 The first time, check the command under "The automixer" in the dialog. It is the program kuulas runs, normally `uv run automixer` in your podcast folder. A missing program gives a message that names it.
 
 Tracks that are muted, or not soloed while another is, are left out, as in any export. See also [[track]].
+
+**Speech repair with Earshot.** On Apple silicon Macs the speech is repaired by Earshot, a free program of its own, until you choose something else in Speech plug-ins. When it is missing or older than this Kuulas was made with, the dialog says so and has a button that installs or updates it; so does File > More exports > Install or update Earshot. Kuulas installs the version it was tested with and never changes it unasked, because another version gives another sound. After an update each track is repaired again in the next mix. Updating Earshot in Terminal to a newer version than that is left alone.
 
 **A finished file with chapters.** Under Output, "Finished file" also makes an MP3, M4A or FLAC beside the WAV. The chapters from the Markers tab are written into the file, so a podcast app can show them. The automixer then opens the file again and checks that it plays to the end, has the right length and sound in it, and holds every chapter. The message says "Made and checked", or what was wrong; an unchecked file is not kept, and the WAV is there either way. Every chapter needs a name. The choice is shown when the installed automixer can do this.
 

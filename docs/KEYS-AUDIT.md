@@ -30,7 +30,7 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | Use suggestion: frequent, but no plain key (plain key?) | 5 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
 
-Commands: 369, with a default key: 189.
+Commands: 370, with a default key: 189.
 
 ## Open from the 2026-10-21 audit
 
@@ -104,6 +104,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `export.tracks_quick` | Export all tracks | File > More exports |  | global |  | rare |  |  |
 | `export.tracks` | Export all tracks (options)… | File > More exports |  | global |  | rare |  |  |
 | `export.automix_log` | Show automixer log… | File > More exports |  | global |  | rare |  |  |
+| `export.earshot` | Install or update Earshot | File > More exports |  | global |  | rare |  |  |
 | `export.subtitles_srt` | Export subtitles (SRT) | File > More exports |  | global |  | rare |  |  |
 | `export.subtitles_vtt` | Export subtitles (VTT) | File > More exports |  | global |  | rare |  |  |
 | `export.transcript_txt` | Export transcript as text | File > More exports |  | global |  | rare |  |  |

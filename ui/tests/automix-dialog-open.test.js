@@ -214,3 +214,40 @@ test("without Earshot the dialog suggests it, the mix is not held, and it is use
   assert.equal(saved[1].options.speech_plugins, undefined); // the default, not pinned
   delete globalThis.addEventListener;
 });
+
+test("an older Earshot is still used, and the button updates it from here", async () => {
+  const earshot = { name: "Earshot", format: "", path: "earshot:route", installed: true };
+  const update = { version: "1", wanted: "2", too_old: false };
+  let plugins = [{ ...earshot, install: "uv tool install earshot", update }];
+  let working = false;
+  const dialog = createAutomixDialog({
+    api: {
+      automixerSettings: async () => ({
+        option_specs: [{ key: "speech_plugins", kind: "list", group: "plugins", default: null }],
+        settings: { options: {} },
+        speech_default: { plugins: ["earshot:route"] },
+      }),
+      plugins: async () => ({ plugins }),
+    },
+    t: (key, params) => (params ? `${key}${JSON.stringify(params)}` : key),
+    onStart: async () => {},
+    earshotSetup: {
+      busy: () => working,
+      onChange() {},
+      async run() {
+        working = true;
+        plugins = [earshot];
+        working = false;
+        return { ok: true, text: "ready" };
+      },
+    },
+  });
+  await dialog.open();
+  const block = dialog.element.querySelector(".automix-install");
+  assert.equal(block.hidden, false);
+  assert.match(block.querySelector("p").textContent, /^ui\.earshot\.outdated\{"version":"1"/);
+  const button = block.querySelector("button");
+  assert.equal(button.textContent, "ui.earshot.update");
+  await button.listeners.click[0]();
+  assert.equal(block.hidden, true);
+});
