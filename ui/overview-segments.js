@@ -94,19 +94,42 @@ export function overviewRuns(segments, total, width) {
   return out;
 }
 
-/** One pixel x positions for each visible open candidate span in the whole-edit map. */
-export function overviewCandidateTicks(rows, total, width) {
+/** The map shows cut candidates only while they are gone through: their tab open (owner,
+ *  2026-12-27). At rest it says who speaks when, and where you are. */
+export const showsCandidates = (state) =>
+  state.sidebarTab === "candidates" && state.sidebarShown !== false;
+
+// Narrower than this a crosshatch is only a line, and a line is the playhead.
+const CANDIDATE_MIN_PX = 7;
+
+/** The open candidates as pixel runs [x0, x1, x0, x1...], as wide as they are but at least
+ *  CANDIDATE_MIN_PX; the ones that meet are one run. */
+export function overviewCandidateRuns(rows, total, width) {
   if (!(total > 0 && width > 0) || !Number.isFinite(total) || !Number.isFinite(width)) return [];
-  const ticks = [];
+  const boxes = [];
   for (const row of rows ?? []) {
     if (row.state !== "open") continue;
     for (const [start, end] of row.spans ?? []) {
       if (!(end > start) || end <= 0 || start >= total) continue;
-      const x = Math.min(width - 1, Math.max(0, Math.floor((Math.max(0, start) / total) * width)));
-      ticks.push({ id: row.id, x });
+      const from = (Math.max(0, start) / total) * width;
+      const to = (Math.min(total, end) / total) * width;
+      if (to - from >= CANDIDATE_MIN_PX) {
+        boxes.push([from, to]);
+        continue;
+      }
+      // Too narrow: widened around its middle (to half a pixel) and kept on the map.
+      const middle = Math.floor(from + to + 0.5) / 2;
+      const x = Math.max(0, Math.min(width, middle + CANDIDATE_MIN_PX / 2) - CANDIDATE_MIN_PX);
+      boxes.push([x, x + CANDIDATE_MIN_PX]);
     }
   }
-  return ticks;
+  boxes.sort((a, b) => a[0] - b[0]);
+  const runs = [];
+  for (const [x0, x1] of boxes) {
+    if (runs.length && x0 <= runs.at(-1)) runs[runs.length - 1] = Math.max(runs.at(-1), x1);
+    else runs.push(x0, x1);
+  }
+  return runs;
 }
 
 // Round seconds for short edits, then the owner's minute scales: 1, 5, 10,

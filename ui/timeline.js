@@ -1746,8 +1746,8 @@ export function createTimeline({
     return wordsShaped;
   }
 
-  // Siblings (same recording as a selected clip, any track): small corner
-  // brackets in the sibling colour; the overview marks them too.
+  // Siblings (same recording as a selected clip, on another track): small corner
+  // brackets in the sibling colour.
   function drawSiblingMarks(left, y, w, h) {
     const arm = Math.min(BRACKET_PX, w / 3);
     overlay.strokeStyle = theme.sibling;

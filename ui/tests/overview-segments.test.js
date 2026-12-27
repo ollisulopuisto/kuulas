@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
   audibleSegments,
-  overviewCandidateTicks,
+  overviewCandidateRuns,
   overviewMarks,
   overviewRuns,
+  showsCandidates,
 } from "../overview-segments.js";
 
 const clip = (start, length, extra = {}) => ({ id: `c${start}`, start, length, ...extra });
@@ -90,85 +91,31 @@ describe("overviewRuns", () => {
   });
 });
 
-describe("overviewCandidateTicks", () => {
-  test("maps open candidate spans to ticks, clipping spans to the timeline", () => {
-    const ticks = overviewCandidateTicks(
-      [
-        { id: "before", state: "open", spans: [[-20, 20]] },
-        { id: "inside", state: "open", spans: [[250, 260]] },
-        { id: "after", state: "open", spans: [[990, 1020]] },
-        { id: "closed", state: "kept", spans: [[500, 600]] },
-      ],
-      1000,
-      100,
-    );
-    assert.deepEqual(ticks, [
-      { id: "before", x: 0 },
-      { id: "inside", x: 25 },
-      { id: "after", x: 99 },
-    ]);
-  });
+describe("overviewCandidateRuns", () => {
+  const open = (...spans) => ({ id: "c", state: "open", spans });
 
-  test("tiny spans and multiple audio spans each get one stable tick", () => {
-    assert.deepEqual(
-      overviewCandidateTicks(
-        [
-          {
-            id: "split",
-            state: "open",
-            spans: [
-              [40, 41],
-              [600, 800],
-            ],
-          },
-        ],
-        1000,
-        100,
-      ),
-      [
-        { id: "split", x: 4 },
-        { id: "split", x: 60 },
-      ],
-    );
+  test("a candidate is as wide as it is, but never too narrow to be hatched", () => {
+    assert.deepEqual(overviewCandidateRuns([open([500, 700])], 1000, 100), [50, 70]);
+    assert.deepEqual(overviewCandidateRuns([open([500, 501])], 1000, 100), [46.5, 53.5]);
   });
-});
-
-describe("overviewMarks", () => {
-  test("uses round five-minute marks for the owner's 25-minute overview", () => {
-    const marks = overviewMarks(25 * 60 * 48000, 1000, 48000, String);
-    assert.deepEqual(marks, [
-      { x: 200, label: "300" },
-      { x: 400, label: "600" },
-      { x: 600, label: "900" },
-      { x: 800, label: "1200" },
-    ]);
+  test("near ones join, so a crowd is one hatched stretch", () => {
+    const rows = [open([500, 510]), open([540, 550]), open([100, 110], [800, 810])];
+    assert.deepEqual(overviewCandidateRuns(rows, 1000, 100), [7, 14, 47, 58, 77, 84]);
   });
-
-  test("chooses the smallest round scale that keeps at most four interior marks", () => {
-    for (const [minutes, step] of [
-      [4.5, 1],
-      [25, 5],
-      [45, 10],
-      [65, 15],
-      [85, 20],
-      [125, 30],
-      [245, 60],
-    ]) {
-      const marks = overviewMarks(minutes * 60, 1000, 1, String);
-      assert.ok(marks.length <= 4);
-      assert.equal(Number(marks[0].label), step * 60);
-      assert.ok(marks.every((mark) => Number(mark.label) % (step * 60) === 0));
-    }
+  test("it stays on the map, and only open candidates show", () => {
+    const rows = [
+      open([-20, 1]),
+      open([995, 1020]),
+      open([1200, 1300]),
+      { id: "kept", state: "kept", spans: [[400, 600]] },
+    ];
+    assert.deepEqual(overviewCandidateRuns(rows, 1000, 100), [0, 7, 93, 100]);
+    assert.deepEqual(overviewCandidateRuns(null, 1000, 100), []);
+    assert.deepEqual(overviewCandidateRuns(rows, 0, 100), []);
   });
-
-  test("short edits use seconds and long edits still have at most four marks", () => {
-    assert.deepEqual(overviewMarks(96000, 400, 48000, String), [{ x: 200, label: "1" }]);
-    assert.ok(overviewMarks(12 * 3600, 1000, 1, String).length <= 4);
-  });
-
-  test("empty strips have no marks and narrow strips avoid crowding", () => {
-    assert.deepEqual(overviewMarks(0, 400, 48000, String), []);
-    assert.deepEqual(overviewMarks(100, 0, 1, String), []);
-    assert.ok(overviewMarks(1500, 100, 1, String).length <= 1);
+  test("they show only while the Candidates tab is open in the side panel", () => {
+    assert.equal(showsCandidates({ sidebarTab: "candidates" }), true);
+    assert.equal(showsCandidates({ sidebarTab: "candidates", sidebarShown: false }), false);
+    assert.equal(showsCandidates({ sidebarTab: "inspector" }), false);
   });
 });
