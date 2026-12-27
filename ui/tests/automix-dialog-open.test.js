@@ -19,6 +19,7 @@ class FakeNode {
 
   append(...nodes) {
     this.children.push(...nodes);
+    for (const node of nodes) node.parent = this;
   }
 
   get firstChild() {
@@ -30,6 +31,10 @@ class FakeNode {
   }
 
   before() {}
+
+  after(node) {
+    this.parent.children.splice(this.parent.children.indexOf(this) + 1, 0, node);
+  }
 
   addEventListener(type, callback) {
     this.listeners[type] = [...(this.listeners[type] ?? []), callback];
@@ -116,4 +121,96 @@ test("opens the settings dialog before waiting for the Automixer settings API", 
   dialog.element.close();
   resolveSettings({});
   await opening;
+});
+
+test("a missing Earshot shows its install command, and goes when it is installed", async () => {
+  const listeners = {};
+  globalThis.addEventListener = (type, callback) => {
+    listeners[type] = callback;
+  };
+  const copied = [];
+  const earshot = { name: "Earshot", format: "", path: "earshot:route" };
+  let plugins = [{ ...earshot, installed: false, install: "uv tool install earshot" }];
+  let scans = 0;
+  const dialog = createAutomixDialog({
+    api: {
+      automixerSettings: async () => ({
+        option_specs: [{ key: "speech_plugins", kind: "list", group: "plugins", default: null }],
+        settings: { options: { speech_plugins: ["earshot:route"] } },
+      }),
+      plugins: async () => {
+        scans += 1;
+        return { plugins };
+      },
+    },
+    t: (key) => key,
+    onStart: () => {},
+    copyText: async (text) => copied.push(text) > 0,
+  });
+  await dialog.open();
+  const block = dialog.element.querySelector(".automix-install");
+  assert.equal(block.hidden, false);
+  assert.equal(block.querySelector("code").textContent, "uv tool install earshot");
+  const button = block.querySelector("button");
+  await button.listeners.click[0]();
+  assert.deepEqual(copied, ["uv tool install earshot"]);
+  assert.equal(button.textContent, "ui.automix.install_copied");
+
+  plugins = [{ ...earshot, installed: true }];
+  await listeners.focus(); // back from Terminal
+  assert.equal(block.hidden, true);
+  const before = scans;
+  await listeners.focus(); // nothing missing: nothing to look for
+  assert.equal(scans, before);
+  delete globalThis.addEventListener;
+});
+
+test("without Earshot the dialog suggests it, the mix is not held, and it is used once there", async () => {
+  const listeners = {};
+  globalThis.addEventListener = (type, callback) => {
+    listeners[type] = callback;
+  };
+  let answer = { plugins: [], install: "uv tool install earshot" };
+  const saved = [];
+  const started = [];
+  const dialog = createAutomixDialog({
+    api: {
+      automixerSettings: async () => ({
+        option_specs: [
+          { key: "speech_plugins", kind: "list", group: "plugins", default: null },
+          {
+            key: "balance_speakers_max_db",
+            kind: "number",
+            group: "levels",
+            default: 0,
+            min: 0,
+            max: 20,
+          },
+        ],
+        speech_default: answer,
+      }),
+      plugins: async () => ({ plugins: [{ name: "Earshot", format: "", path: "earshot:route" }] }),
+      saveAutomixerSettings: async (body) => saved.push(body),
+    },
+    t: (key) => key,
+    onStart: async (body) => started.push(body),
+  });
+  await dialog.open();
+  const block = dialog.element.querySelector(".automix-install");
+  assert.equal(block.hidden, false);
+  assert.equal(block.querySelector("p").textContent, "ui.automix.earshot_suggest");
+  const submit = () =>
+    dialog.element.querySelector("form").listeners.submit[0]({ preventDefault() {} });
+  await submit();
+  assert.equal(started[0].options.speech_plugins, undefined);
+  assert.equal(saved[0].options.speech_plugins, undefined); // not taken for a no
+
+  await dialog.open();
+  answer = { plugins: ["earshot:route"] };
+  await listeners.focus();
+  assert.equal(block.hidden, true);
+  await submit();
+  assert.deepEqual(started[1].options.speech_plugins, ["earshot:route"]);
+  assert.equal(saved[1].options.speech_plugins, undefined); // the default, not pinned
+  delete globalThis.addEventListener;
 });

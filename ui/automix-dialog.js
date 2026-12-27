@@ -33,10 +33,13 @@ import {
   prefillOptions,
   requestOptions,
   savedOptions,
+  savedSpeech,
   summaryText,
   unsupportedChanged,
   validateOptions,
+  withSpeechDefault,
 } from "./automix-options-model.js";
+import { browserRoutes, copyText as copyToClipboard } from "./copy-text.js";
 import { enhanceDialog } from "./dialog-keys.js";
 import { el } from "./dom.js";
 import { createPluginField } from "./plugin-field.js";
@@ -85,6 +88,7 @@ export function createAutomixDialog({
   onSetMusicLevel = null,
   onLevelBlocks = null,
   onDuckMusic = null,
+  copyText = (text) => copyToClipboard(text, browserRoutes()),
 }) {
   const dialog = el("dialog", "cheatsheet automix-dialog");
   dialog.setAttribute("aria-labelledby", "automix-title");
@@ -231,6 +235,8 @@ export function createAutomixDialog({
   let capabilities = {}; // what the installed automixer accepts (server probe)
   let doneData = {}; // what Kuulas already did (server: done_in_kuulas)
   let offered = []; // option keys where a saved value differs from Kuulas's
+  let storedOptions = {}; // as saved: without speech_plugins the user has not chosen
+  let speechDefault = null; // what repairs the speech then (server: speech_default)
   let doneNow = {}; // doneStatus of the live form
 
   const boolControl = (spec) => {
@@ -251,6 +257,33 @@ export function createAutomixDialog({
     }
     return wrap;
   };
+  // Earshot is missing (chosen, or the default it would be): the command that installs it,
+  // to copy. Or, for the default at night, why this mix goes without.
+  const installBlock = () => {
+    const node = el("div", "automix-install");
+    node.hidden = true;
+    const why = el("p", "form-help");
+    const command = el("code", "automix-install-command");
+    const copy = el("button", "button small", t("ui.automix.install_copy"));
+    copy.type = "button";
+    copy.addEventListener("click", async () => {
+      if (await copyText(command.textContent)) copy.textContent = t("ui.automix.install_copied");
+    });
+    const hint = el("p", "form-help", t("ui.automix.install_hint"));
+    node.append(why, command, copy, hint);
+    return {
+      node,
+      show({ install, whyKey } = {}) {
+        node.hidden = !install && !whyKey;
+        why.textContent = whyKey ? t(whyKey) : "";
+        why.hidden = !whyKey;
+        for (const part of [command, copy, hint]) part.hidden = !install;
+        if (!install || command.textContent === install) return;
+        command.textContent = install;
+        copy.textContent = t("ui.automix.install_copy");
+      },
+    };
+  };
   const pluginControl = (spec) => {
     const field = createPluginField({
       t,
@@ -264,7 +297,9 @@ export function createAutomixDialog({
       field.element,
       `ui.automix.opt.${spec.key}.hint`,
     );
-    optionControls[spec.key] = { input: field.input, wrap, field };
+    const install = installBlock();
+    messages[spec.key].after(install.node);
+    optionControls[spec.key] = { input: field.input, wrap, field, install };
     return wrap;
   };
   // Music level: keep my levels (the music is shifted with the speech) or fit to the speech
@@ -544,7 +579,10 @@ export function createAutomixDialog({
     const kept = remembered();
     for (const group of groups.values()) {
       const hasChanged = optionSpecs.some(
-        (s) => s.group === group.id && options && s.key in options,
+        (s) =>
+          s.group === group.id &&
+          ((options && s.key in options) ||
+            (s.key === "speech_plugins" && speechUnchosen() && speechDefault?.install)),
       );
       setGroupOpen(group, initialOpen(hasChanged, kept[group.id]));
     }
@@ -735,6 +773,39 @@ export function createAutomixDialog({
     }
   }
 
+  /** Take the scan's answer into the plug-in fields. */
+  function usePlugins(scan) {
+    installedPlugins = scan.plugins;
+    pluginNote.hidden = !scan.remoteFailed;
+    for (const [key, { field }] of Object.entries(optionControls)) {
+      field?.setInstalled(pluginsFor(key, installedPlugins));
+    }
+  }
+  /** Nothing stored and nothing in the field: the default decides. */
+  const speechUnchosen = () =>
+    !("speech_plugins" in storedOptions) &&
+    optionControls.speech_plugins?.field.items().length === 0;
+  // Back from Terminal: look again, so the notice goes when the program is there.
+  globalThis.addEventListener?.("focus", async () => {
+    const missing = Object.values(optionControls).some(
+      ({ install }) => install && !install.node.hidden,
+    );
+    if (!dialog.open || loadingSettings || !missing) return;
+    const token = openToken;
+    const [scan, answer] = await Promise.all([
+      installed(),
+      api.automixerSettings().catch(() => null),
+    ]);
+    // An empty answer is a failed look, not an empty Mac: what is shown stays.
+    if (token !== openToken || scan.plugins.length === 0) return;
+    usePlugins(scan);
+    if (answer) speechDefault = answer.speech_default ?? null;
+    if (speechUnchosen() && speechDefault?.plugins.length > 0) {
+      optionControls.speech_plugins.field.setItems(speechDefault.plugins);
+    }
+    refresh();
+  });
+
   /** Check the form, show each problem next to its field, enable or disable Mix. */
   function refresh() {
     const form_ = values();
@@ -743,7 +814,7 @@ export function createAutomixDialog({
     const checked = validateOptions(optionSpecs, optionForm);
     let pluginsOk = true;
     for (const spec of optionSpecs) {
-      const { input, wrap, field } = optionControls[spec.key];
+      const { input, wrap, field, install } = optionControls[spec.key];
       const off = !optionEnabled(optionSpecs, optionForm, spec.key);
       if (field) field.setDisabled(off);
       else input.disabled = off;
@@ -751,7 +822,16 @@ export function createAutomixDialog({
       // A typed name no installed plug-in matches is a warning, and Mix waits for it.
       const unmatched = field && !off && field.unmatched();
       if (unmatched) pluginsOk = false;
-      const absent = field && !off && field.notInstalled();
+      const absent = field && !off ? field.notInstalled() : null;
+      const unchosen = install && !off && spec.key === "speech_plugins" && speechUnchosen();
+      install?.show(
+        absent ??
+          (unchosen && speechDefault?.install
+            ? { install: speechDefault.install, whyKey: "ui.automix.earshot_suggest" }
+            : unchosen && speechDefault?.resting
+              ? { whyKey: "ui.automix.earshot_resting" }
+              : undefined),
+      );
       const key =
         checked.errors[spec.key] ??
         (unmatched ? "ui.automix.plugin_unmatched" : null) ??
@@ -838,7 +918,13 @@ export function createAutomixDialog({
         // Without the list (the settings did not load) nothing is sent: stored options stay.
         // A value that is only Kuulas's is sent with this run, not saved as the user's own.
         ...(optionSpecs.length > 0
-          ? { options: savedOptions(optionSpecs, optionValues(), doneNow, capabilities) }
+          ? {
+              options: savedSpeech(
+                savedOptions(optionSpecs, optionValues(), doneNow, capabilities),
+                storedOptions,
+                speechDefault,
+              ),
+            }
           : {}),
       });
       saveForm(values());
@@ -888,14 +974,12 @@ export function createAutomixDialog({
         capabilities = answer.capabilities ?? {};
         const pluginScan = await installed();
         if (token !== openToken) return;
-        installedPlugins = pluginScan.plugins;
-        pluginNote.hidden = !pluginScan.remoteFailed;
-        for (const [key, { field }] of Object.entries(optionControls)) {
-          field?.setInstalled(pluginsFor(key, installedPlugins));
-        }
+        usePlugins(pluginScan);
         if (specs.length !== optionSpecs.length) buildOptions(specs);
         doneData = answer.done_in_kuulas ?? {};
-        const savedOptions = resolved.options ?? stored.options ?? {};
+        storedOptions = resolved.options ?? stored.options ?? {};
+        speechDefault = answer.speech_default ?? null;
+        const savedOptions = withSpeechDefault(storedOptions, speechDefault);
         // The cap is the project's, whatever an older settings file says.
         const withBalanceDefault = {
           ...savedOptions,

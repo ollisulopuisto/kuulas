@@ -264,3 +264,37 @@ describe("groupSpecs", () => {
     );
   });
 });
+
+test("speech repair is Earshot until the user chooses, and none is a choice", async () => {
+  const { runOptions, savedSpeech, withSpeechDefault } = await import(
+    "../automix-options-model.js"
+  );
+  const earshot = ["earshot:route"];
+  const on = { plugins: earshot };
+  assert.deepEqual(withSpeechDefault({}, on), { speech_plugins: earshot });
+  assert.deepEqual(withSpeechDefault({ speech_plugins: ["/dx.vst3"] }, on), {
+    speech_plugins: ["/dx.vst3"],
+  });
+  assert.deepEqual(withSpeechDefault({ speech_plugins: [] }, on), { speech_plugins: [] });
+  assert.deepEqual(withSpeechDefault({}, { plugins: [], install: "x" }), {});
+  assert.deepEqual(withSpeechDefault({}, null), {});
+
+  // Saving: the default is not pinned, taking it away is.
+  assert.deepEqual(savedSpeech({ speech_plugins: earshot }, {}, on), {});
+  assert.deepEqual(savedSpeech({}, {}, on), { speech_plugins: [] });
+  assert.deepEqual(savedSpeech({}, {}, { plugins: [], resting: true }), {});
+  assert.deepEqual(savedSpeech({}, { speech_plugins: [] }, null), { speech_plugins: [] });
+  assert.deepEqual(savedSpeech({ speech_plugins: earshot }, { speech_plugins: earshot }, on), {
+    speech_plugins: earshot,
+  });
+
+  // Preview mix sends what the dialog would.
+  const answer = {
+    option_specs: [
+      { key: "speech_plugins", kind: "list", group: "plugins", default: null },
+      { key: "balance_speakers_max_db", kind: "number", group: "x", default: 0, min: 0, max: 20 },
+    ],
+    speech_default: on,
+  };
+  assert.deepEqual(runOptions(answer).speech_plugins, earshot);
+});

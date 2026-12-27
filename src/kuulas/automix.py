@@ -550,6 +550,22 @@ def check_plugins(options: dict[str, Any]) -> None:
                 plugin_missing(item)
 
 
+def speech_default(remote: bool) -> dict[str, Any] | None:
+    """What repairs the speech when the user has chosen nothing (owner 2026-12-27):
+    ``{"plugins": [Earshot]}``. A default never stops a mix, so when Earshot cannot run
+    ``plugins`` is empty, with ``install`` (the command) or ``resting`` (at night). None
+    where it is not offered: this Mac cannot run it, or another Mac renders."""
+    from speechmix import earshot  # noqa: PLC0415
+
+    if remote or not earshot.supported():
+        return None
+    if earshot.program() is None:
+        return {"plugins": [], "install": earshot.INSTALL}
+    if earshot.paused():
+        return {"plugins": [], "resting": True}
+    return {"plugins": [plugins.EARSHOT]}
+
+
 def check_earshot() -> None:
     """Raises ``error.automix.earshot`` with Earshot's own reason (already translated)
     when a mix started now would stop at it, after minutes of exporting."""
@@ -591,7 +607,8 @@ def _option_value(spec: dict[str, Any], value: Any, resolve: bool = True) -> Any
         items = [item for item in (_text(key, item) for item in value) if item]
         if resolve and key in PLUGIN_KEYS:
             items = [_plugin_path(item, key) for item in items]
-        return items or None
+        # For speech "none" is a choice: Earshot is the default (speech_default).
+        return items if items or key == "speech_plugins" else None
     return _text(key, value) or None
 
 
@@ -647,7 +664,7 @@ def option_flags(options: dict[str, Any],
 
     words: list[str] = []
     for key, spec in OPTIONS.items():
-        if key not in options:
+        if key not in options or options[key] == []:
             continue
         value = options[key]
         if spec["kind"] == "bool":

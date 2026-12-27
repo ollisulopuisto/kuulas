@@ -224,6 +224,31 @@ export function savedOptions(specs, form, status, capabilities) {
   return options;
 }
 
+const SPEECH_KEY = "speech_plugins";
+
+/** The stored options with the speech repair used until the user chooses (server:
+ * `speech_default`, Earshot where it can run). A stored empty list is their "none". */
+export function withSpeechDefault(stored, speechDefault) {
+  const options = { ...(stored && typeof stored === "object" ? stored : {}) };
+  if (!(SPEECH_KEY in options) && speechDefault?.plugins?.length > 0) {
+    options[SPEECH_KEY] = [...speechDefault.plugins];
+  }
+  return options;
+}
+
+/** `options` (to remember) without a default nobody chose, and with "none" when the user
+ * took the default away. */
+export function savedSpeech(options, stored, speechDefault) {
+  const out = { ...options };
+  const offered = speechDefault?.plugins ?? [];
+  const chosen = SPEECH_KEY in (stored ?? {});
+  const now = out[SPEECH_KEY] ?? [];
+  if (now.length === 0) {
+    if (chosen || offered.length > 0) out[SPEECH_KEY] = [];
+  } else if (!chosen && now.join("\n") === offered.join("\n")) delete out[SPEECH_KEY];
+  return out;
+}
+
 /** The options to send with this run when some are Kuulas's (they replace the saved ones);
  * undefined when none is, so the saved options apply as before. */
 export function requestOptions(specs, form, status) {
@@ -240,7 +265,10 @@ export function runOptions(answer) {
   const specs = answer?.option_specs ?? [];
   const capabilities = answer?.capabilities ?? {};
   const done = answer?.done_in_kuulas ?? {};
-  const saved = answer?.resolved?.options ?? answer?.settings?.options ?? {};
+  const saved = withSpeechDefault(
+    answer?.resolved?.options ?? answer?.settings?.options,
+    answer?.speech_default,
+  );
   const cap = balanceValue(balanceChoice(answer?.balance_cap ?? 6));
   const filled = prefillOptions(specs, done, { ...saved, balance_speakers_max_db: cap });
   const form = optionsToForm(specs, filled.options);
