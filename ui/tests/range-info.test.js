@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { pasteRangeNotice, rangeInfo, rangeLine } from "../range-info.js";
+import { pasteRangeNotice, rangeInfo, rangeLine, rangeShort } from "../range-info.js";
 
 test("marked paste target is visible only when the clipboard can be pasted", () => {
   const t = (key, values) => `${key} ${values.start} ${values.end}`;
@@ -94,7 +94,32 @@ describe("rangeInfo", () => {
   });
 });
 
-describe("rangeLine (the status bar text)", () => {
+describe("rangeShort (the status bar text)", () => {
+  const tr = (key, values = {}) =>
+    key === "ui.zoom.s" ? `${values.value} s` : `${key}${values.count ?? ""}`;
+  const short = (ids, rate) =>
+    rangeShort(
+      { ...none, selection: new Set(ids) },
+      rate,
+      (v, { digits }) => v.toFixed(digits),
+      tr,
+    );
+
+  test("nothing selected, nothing to say", () => {
+    assert.equal(short([], 1000), null);
+  });
+  test("how many clips and how long together, in seconds", () => {
+    assert.equal(short(["a"], 10), "ui.range.clips_one · 5.0 s");
+    assert.equal(short(["a", "b"], 10), "ui.range.clips_many2 · 15.0 s");
+  });
+  test("a minute or more reads as a clock", () => {
+    assert.equal(short(["b"], 1), "ui.range.clips_one · 1:40");
+    assert.equal(short(["b"], 100 / 3725), "ui.range.clips_one · 1:02:05");
+    assert.equal(short(["b"], 100 / 59.97), "ui.range.clips_one · 1:00");
+  });
+});
+
+describe("rangeLine (its tooltip, with the times)", () => {
   const fmt = (frame, rate) => `T${frame / rate}`;
   const tr = (key, values = {}) => `${key}${values.count ?? ""}`;
   const line = (extra) => rangeLine({ ...none, ...extra }, 1000, fmt, tr);

@@ -10,7 +10,6 @@ import {
   prevStopOrStart,
   SCOPE_MODE,
   scopeChoice,
-  scopeIndicatorKey,
   stopsForScope,
   TAB_SCOPES,
   wordStops,
@@ -70,9 +69,6 @@ describe("the scope", () => {
     assert.equal(scopeChoice("transient", true), "sound");
     assert.equal(scopeChoice("transient", false), "sound");
     assert.equal(scopeChoice("both", false), "word");
-  });
-  test("the indicator has a catalog key per scope", () => {
-    assert.equal(scopeIndicatorKey("edge"), "ui.tab_scope.indicator.edge");
   });
 });
 

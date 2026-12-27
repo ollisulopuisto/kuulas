@@ -39,8 +39,42 @@ export function rangeInfo({ inPoint, outPoint, selection, project }) {
   return { source: "marks", start: inPoint ?? null, end: outPoint ?? null, length: null };
 }
 
+/** The selected clips: how many, and their own lengths added up (a hole between is not length). */
+function selected(project, selection) {
+  let count = 0;
+  let total = 0;
+  for (const track of project?.tracks ?? []) {
+    for (const c of track.clips) {
+      if (!selection.has(c.id)) continue;
+      count += 1;
+      total += c.length;
+    }
+  }
+  return { count, total };
+}
+
+const countText = (count, t) =>
+  count === 1 ? t("ui.range.clips_one") : t("ui.range.clips_many", { count });
+
+/** "7,0 s" under a minute, then "1:40" and "1:02:05". */
+function shortLength(seconds, formatNumber, t) {
+  if (seconds < 59.95) return t("ui.zoom.s", { value: formatNumber(seconds, { digits: 1 }) });
+  const whole = Math.round(seconds);
+  const pad = (n) => String(n).padStart(2, "0");
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor(whole / 60) % 60;
+  return h > 0 ? `${h}:${pad(m)}:${pad(whole % 60)}` : `${m}:${pad(whole % 60)}`;
+}
+
+/** The status bar text for the selection, "3 clips · 5:38", or null. rangeLine is its tooltip. */
+export function rangeShort({ project, selection }, rate, formatNumber, t) {
+  const { count, total } = selected(project, selection);
+  if (count === 0) return null;
+  return `${countText(count, t)} · ${shortLength(total / rate, formatNumber, t)}`;
+}
+
 /**
- * The status bar text. The in and out marks and their length live in the transport corner
+ * The selection with its times. The in and out marks and their length live in the transport corner
  * (marks-readout.js) and are not repeated here. Selected clips read "3 clips · 4:12-9:50 ·
  * Length 5:38" (count, span, the clips' lengths added up); when the span is exactly the marked range, only the count is
  * said. `format(frame, rate)` writes a timecode, `t(key, values)` translates. Null: nothing
@@ -50,19 +84,11 @@ export function rangeLine(state, rate, format, t) {
   const { inPoint, outPoint, selection, project } = state;
   const span = selectionSpan(project, selection);
   if (!span) return null;
-  let count = 0;
-  let total = 0; // the clips' own lengths added up, not the span (a hole between is not length)
-  for (const track of project.tracks) {
-    for (const c of track.clips) {
-      if (!selection.has(c.id)) continue;
-      count += 1;
-      total += c.length;
-    }
-  }
-  const countText = count === 1 ? t("ui.range.clips_one") : t("ui.range.clips_many", { count });
+  const { count, total } = selected(project, selection);
+  const clips = countText(count, t);
   const marks = rangeInfo({ inPoint, outPoint, selection: new Set(), project });
   const same = marks?.start === span.start && marks?.end === span.end;
-  if (same) return countText;
+  if (same) return clips;
   const spanText = `${format(span.start, rate)}-${format(span.end, rate)}`;
-  return [countText, spanText, `${t("ui.range.length")} ${format(total, rate)}`].join(" · ");
+  return [clips, spanText, `${t("ui.range.length")} ${format(total, rate)}`].join(" · ");
 }

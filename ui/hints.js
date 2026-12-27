@@ -6,6 +6,10 @@ import { modifierLayers, pickLayer } from "./modifiers.js";
 
 const MAX_HINTS = 3;
 
+/** Which list of hints a panel shows: with clips selected, the timeline's are about them. */
+export const hintList = (panel, state) =>
+  panel === "timeline" && state?.selection?.size > 0 ? "timeline_selection" : panel;
+
 export function resolveHints({
   panel,
   hints,
@@ -16,6 +20,7 @@ export function resolveHints({
   label,
   format,
   platform,
+  tabScope = "edge",
 }) {
   const list = hints[panel] ?? [];
   const layers = modifierLayers(entries, platform);
@@ -29,7 +34,9 @@ export function resolveHints({
     if (target.raw.length === 0) continue;
     rows.push({
       id: target.id,
-      label: alternate ? label(target.labelKey) : label(hint.hintKey),
+      label: alternate
+        ? label(target.labelKey)
+        : label(hint.scoped ? `${hint.hintKey}.${tabScope}` : hint.hintKey),
       keys: format(target.raw[0], platform),
       alternate: Boolean(alternate),
     });

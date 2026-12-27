@@ -1928,7 +1928,7 @@ previous stop of the current **scope**, and Alt+Tab (Shift+T off the Mac) cycles
 1. **word:** word starts of the focused track's transcript (default with a transcript),
 2. **edge:** clip borders (`edit_points` mode "edges"),
 3. **sound:** audio transients ("transients"); breaths, lip smacks and syllables join this scope with WP56.
-The scope is remembered and shown in the status bar ("Tab: words"). Tab works whenever the timeline is the
+The scope is remembered and shown in the status bar's Tab hint ("next word"). Tab works whenever the timeline is the
 keyboard context, including after a click on a track header; word stops are re-read for the current head.
 
 ### WP20 — Copy clips between projects without bloat

@@ -8,7 +8,6 @@ import {
   isClipping,
   METER_MAX_DB,
   METER_MIN_DB,
-  rmsFrame,
   zoneOf,
 } from "../level-meter.js";
 
@@ -86,14 +85,4 @@ describe("advance (the display's fall-off and the clip latch)", () => {
     assert.equal(s.holdL, METER_MIN_DB);
     assert.equal(s.clip, true);
   });
-});
-
-test("RMS uses independent channel averages, never peaks or LUFS", () => {
-  assert.deepEqual(rmsFrame({ l: 0, r: 0, short_term: -16, rms_l: -30, rms_r: -40 }), {
-    l: -30,
-    r: -40,
-    hold_l: -30,
-    hold_r: -40,
-  });
-  assert.equal(rmsFrame({ l: 0, r: 0 }).l, -90);
 });

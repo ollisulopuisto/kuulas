@@ -32,9 +32,6 @@ export function scopeChoice(stored, hasTranscript) {
   return LEGACY_SCOPE[stored] ?? defaultScope(hasTranscript);
 }
 
-/** The catalog key of the indicator text for a scope ("Tab: words"). */
-export const scopeIndicatorKey = (scope) => `ui.tab_scope.indicator.${scope}`;
-
 /**
  * Are the words in `state` the ones of the edit the user is looking at? They are derived
  * from the edit, so after any change of head they are stale until fetched again.

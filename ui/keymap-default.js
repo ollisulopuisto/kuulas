@@ -2187,14 +2187,17 @@ export const DEFAULT_KEYMAP = [
 // their bare-number action, the second half of the two-step pattern (owner, 2026-11-17).
 export const STATUS_HINTS = {
   timeline: [
-    { id: "transport.play", hintKey: "ui.hint.play" },
     { id: "view.toggle", hintKey: "ui.hint.view" },
-    { id: "edit.split", hintKey: "ui.hint.split" },
-    { id: "edit.remove", hintKey: "ui.hint.cut" },
+    // Its label says what Tab stops at now: ui.hint.stop.word, .edge or .sound.
+    { id: "nav.next_stop", hintKey: "ui.hint.stop", scoped: true },
     { id: "panel.next", hintKey: "ui.hint.panels" },
   ],
+  timeline_selection: [
+    { id: "view.fit_selection", hintKey: "ui.hint.fit_selection" },
+    { id: "edit.delete", hintKey: "ui.hint.candidate_delete" },
+    { id: "clip.mute", hintKey: "ui.hint.mute" },
+  ],
   transcript: [
-    { id: "transport.play", hintKey: "ui.hint.play" },
     { id: "transcript.delete_words", hintKey: "ui.hint.delete_words" },
     { id: "transcript.remove_words", hintKey: "ui.hint.cut_words" },
     { id: "transcript.find", hintKey: "ui.hint.find" },
@@ -2209,18 +2212,15 @@ export const STATUS_HINTS = {
     { id: "panel.next", hintKey: "ui.hint.panels" },
   ],
   side: [
-    { id: "transport.play", hintKey: "ui.hint.play" },
     { id: "panel.next", hintKey: "ui.hint.panels" },
     { id: "nav.home", hintKey: "ui.hint.home" },
   ],
   markers: [
     { id: "marker.jump_1", hintKey: "ui.hint.marker_jump" },
-    { id: "transport.play", hintKey: "ui.hint.play" },
     { id: "panel.next", hintKey: "ui.hint.panels" },
   ],
   clipboard: [
     { id: "clipboard.play_slot_1", hintKey: "ui.hint.cart_play" },
-    { id: "transport.play", hintKey: "ui.hint.play" },
     { id: "panel.next", hintKey: "ui.hint.panels" },
   ],
 };

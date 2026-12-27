@@ -14,7 +14,7 @@ import { openDialogs } from "./dialog-keys.js";
 import { registerEditCommands } from "./edit-commands.js";
 import { registerExportCommands } from "./export-commands.js";
 import { shortcutsFor } from "./help.js";
-import { resolveHints } from "./hints.js";
+import { hintList, resolveHints } from "./hints.js";
 import {
   ensureCatalog,
   formatNumber,
@@ -101,6 +101,7 @@ export function setupKeyboard({
   prefs,
   help = null,
   getCoreLoop = () => null,
+  getTabScope = () => "edge",
 }) {
   const platform = detectPlatform();
   const storage = safeStorage();
@@ -354,7 +355,8 @@ export function setupKeyboard({
     if (!hintBar) return;
     const state = app.getState();
     const items = resolveHints({
-      panel: CONTEXT_OF_PANEL[state.panel] ?? "timeline",
+      panel: hintList(CONTEXT_OF_PANEL[state.panel] ?? "timeline", state),
+      tabScope: getTabScope(),
       hints: STATUS_HINTS,
       entries,
       registry,
@@ -476,6 +478,8 @@ export function setupKeyboard({
       !patch ||
       "panel" in patch ||
       "project" in patch ||
+      "selection" in patch ||
+      "words" in patch ||
       "recentProjects" in patch ||
       "canUndo" in patch ||
       "canRedo" in patch
