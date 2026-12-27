@@ -67,6 +67,7 @@ describe("File", () => {
       "export.tracks_quick",
       "export.tracks",
       "export.automix_log",
+      "export.earshot",
       "export.subtitles_srt",
       "export.subtitles_vtt",
       "export.transcript_txt",

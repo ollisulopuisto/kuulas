@@ -262,6 +262,9 @@ export const command = (name, args = {}) => post("/api/command", { name, args })
 // the list and the preview data only read. `state`: "open" | "cut" | "kept" or null for all.
 export const getCandidates = (state = null) =>
   json(`/api/candidates${state ? `?state=${encodeURIComponent(state)}` : ""}`);
+/** Earshot: what is installed against what this Kuulas was made with, and the job. */
+export const earshot = () => json("/api/earshot");
+export const installEarshot = () => post("/api/earshot/install", {});
 /** Uhms from the audio (WP56): the model's state, its download, and the listening job. */
 export const filledPauseModel = () => json("/api/filled-pauses/model");
 export const installFilledPauseModel = () => post("/api/filled-pauses/model/install", {});

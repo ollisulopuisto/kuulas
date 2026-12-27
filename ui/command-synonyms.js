@@ -127,6 +127,15 @@ export const SYNONYMS = {
     "puheen taso",
     "äänekkyys",
   ],
+  "export.earshot": [
+    "speech repair",
+    "noise removal",
+    "restore speech",
+    "update earshot",
+    "puheen korjaus",
+    "kohinanpoisto",
+    "päivitä earshot",
+  ],
   "export.automix": [
     "automixer",
     "master",

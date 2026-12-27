@@ -117,14 +117,23 @@ def _scan_one(root: Path) -> list[dict]:
 def earshot_entry() -> list[dict]:
     """Earshot as a one-entry list, on the Macs that can run it (Apple silicon). Listed
     also when it is not installed (``installed``), so it can be found: the dialog then
-    shows the command that installs it (``install``)."""
+    shows how to install it (``install``, the command). An older one than this Kuulas was
+    made with has ``update`` too (``earshot_setup.status``)."""
     from speechmix import earshot  # noqa: PLC0415 - numpy, not needed at import
+
+    from . import earshot_setup  # noqa: PLC0415 - it imports automix, which imports this
 
     if not earshot.supported():
         return []
+    said = earshot_setup.status()
     entry = {"name": earshot.NAME, "format": "", "path": EARSHOT,
-             "installed": earshot.program() is not None}
-    return [entry if entry["installed"] else {**entry, "install": earshot.INSTALL}]
+             "installed": said["state"] != "missing"}
+    if not entry["installed"]:
+        entry["install"] = said["command"]
+    elif said["state"] == "outdated":
+        entry["install"] = said["command"]
+        entry["update"] = {key: said[key] for key in ("version", "wanted", "too_old")}
+    return [entry]
 
 
 def list_plugins(refresh: bool = False) -> list[dict]:

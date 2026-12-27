@@ -553,14 +553,18 @@ def check_plugins(options: dict[str, Any]) -> None:
 def speech_default(remote: bool) -> dict[str, Any] | None:
     """What repairs the speech when the user has chosen nothing (owner 2026-12-27):
     ``{"plugins": [Earshot]}``. A default never stops a mix, so when Earshot cannot run
-    ``plugins`` is empty, with ``install`` (the command) or ``resting`` (at night). None
-    where it is not offered: this Mac cannot run it, or another Mac renders."""
+    ``plugins`` is empty, with ``install`` (the command: it is missing or too old) or
+    ``resting`` (at night). None where it is not offered: this Mac cannot run it, or
+    another Mac renders."""
     from speechmix import earshot  # noqa: PLC0415
 
     if remote or not earshot.supported():
         return None
-    if earshot.program() is None:
-        return {"plugins": [], "install": earshot.INSTALL}
+    from . import earshot_setup  # noqa: PLC0415 - it imports this module
+
+    said = earshot_setup.status()
+    if said["state"] == "missing" or said["too_old"]:
+        return {"plugins": [], "install": said["command"]}
     if earshot.paused():
         return {"plugins": [], "resting": True}
     return {"plugins": [plugins.EARSHOT]}
@@ -572,6 +576,10 @@ def check_earshot() -> None:
     from speechmix import earshot  # noqa: PLC0415
     from speechmix.errors import ChainError  # noqa: PLC0415
 
+    from . import earshot_setup  # noqa: PLC0415 - it imports this module
+
+    if earshot_setup.busy():  # half replaced
+        raise AutomixError("error.automix.earshot", reason=t("error.earshot.busy"))
     try:
         earshot.check()
     except ChainError as e:

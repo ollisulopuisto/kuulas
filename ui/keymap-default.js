@@ -1744,6 +1744,12 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.export.automix_log",
   },
   {
+    id: "export.earshot",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.export.earshot",
+  },
+  {
     // No key yet (WP12a): Hindenburg's Mod+Space waits until the record view has been tried.
     id: "transport.record",
     keys: { mac: null, other: null },

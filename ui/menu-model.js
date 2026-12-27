@@ -254,6 +254,7 @@ export const MENU = [
         item("export.tracks_quick"),
         item("export.tracks"),
         item("export.automix_log"),
+        item("export.earshot"),
         SEP,
         item("export.subtitles_srt"),
         item("export.subtitles_vtt"),

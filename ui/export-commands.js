@@ -230,6 +230,9 @@ export function registerExportCommands(registry, { app, t }) {
   registry.register("export.automix_log", () => void app.automixLog(), {
     hintKey: "cmd.export.automix_log.hint",
   });
+  registry.register("export.earshot", () => void app.setUpEarshot(), {
+    hintKey: "cmd.export.earshot.hint",
+  });
   // WP25: the dialog asks the server for the report. It needs a project, not tracks: an edit
   // with no music shows "No music in this edit" and says why.
   registry.register("export.music_report", () => void app.openMusicReport(), {
