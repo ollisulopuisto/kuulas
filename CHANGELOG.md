@@ -2,6 +2,8 @@
 
 - **Kuulas installs Earshot and keeps it up to date.** Mix with the automixer has a button that installs Earshot, or updates one older than this Kuulas was made with. After a Kuulas update you are told once if a newer Earshot goes with it. The same is in File > More exports. Kuulas never changes it unasked: another version gives another sound, and each track is then repaired again in the next mix.
 
+- **Earshot 26.12.27.1 is needed now.** It keeps short replies on calls that the earlier version left out. With an older one the speech is not repaired until you update it, with the button above.
+
 - **An old Earshot no longer stops a mix you did not choose it for.** The mix is made without speech repair, and the dialog says why.
 
 - **When checking for updates fails, the log says why.** Sparkle's own window only says that something went wrong; the reason is now in Kuulas's log.
