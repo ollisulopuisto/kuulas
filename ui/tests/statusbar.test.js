@@ -21,8 +21,8 @@ test("what Tab stops at is one of the hints, not a text of its own", () => {
   assert.doesNotMatch(footer, /tab-scope/);
 });
 
-test("the build is always in the View menu, and in the bar only for a test version", () => {
-  assert.match(footer, /id="build-label"[^>]* hidden/);
+test("the build is in the View menu, never in the bar", () => {
+  assert.doesNotMatch(footer, /build/);
   const menu = html.slice(html.indexOf('<div id="view-menu"'));
   assert.match(menu, /id="build-info"/);
 });

@@ -350,8 +350,7 @@ Each thing is said once (owner, 2026-12-27). From the left:
 
 Passing states (offline, a held-back message, the series, range scope) come
 between 2 and 3 only when there is something to say. The build is the last row
-of the View menu; it is in the bar only in a test version, whose number is
-still the last release's (`whatsnew.unreleased`).
+of the View menu, never in the bar.
 
 The **View menu** (a native popover above the status bar's right end; Esc or
 an outside click closes it) holds everything else about the view: zoom out /

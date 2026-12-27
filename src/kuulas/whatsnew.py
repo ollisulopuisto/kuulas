@@ -49,18 +49,6 @@ def parse_changelog(text: str) -> list[dict[str, str]]:
     return entries
 
 
-def unreleased() -> bool:
-    """Whether this build holds changes no release has: a test version (or a checkout).
-    Its number is still the last release's, so the status bar shows which build it is."""
-    path = changelog_path()
-    try:
-        text = path.read_text(encoding="utf-8") if path else ""
-    except OSError:
-        return False
-    found = re.search(r"(?ms)^## \[Unreleased\][^\n]*\n(.*?)(?=^## |\Z)", text)
-    return bool(found and found.group(1).strip())
-
-
 def whats_new(after: str | None, current: str) -> dict:
     """Entries newer than ``after`` (None: only the current version's).
 

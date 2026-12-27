@@ -5825,14 +5825,11 @@ applyDensity();
 applyMotion();
 render(getState(), null);
 
-// Which build is this, for a bug report: in the View menu, and in the status bar too when it
-// is a test version, whose number alone does not tell it from the release.
+// Which build is this, for a bug report: the last row of the View menu.
 api
   .getBuild()
-  .then(({ build, test }) => {
+  .then(({ build }) => {
     $("build-info").textContent = build;
-    $("build-label").textContent = build;
-    $("build-label").hidden = !test;
   })
   .catch(() => {});
 

@@ -4,7 +4,7 @@ The owner tests on one computer while the code is edited on another, so
 "v26.10.18.64" alone does not say which commits are in the build (the version
 moves only in a docs commit). The label adds the short commit (and "+dirty" for
 uncommitted changes) when the code runs from a git checkout, for example
-``v26.10.18.64+ff96b16``. It is shown in the window's status bar and printed
+``v26.10.18.64+ff96b16``. It is shown in the window's View menu and printed
 first by ``--debug``. Never raises: a label is a convenience.
 """
 
