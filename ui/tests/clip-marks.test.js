@@ -26,6 +26,12 @@ describe("a clip's name at rest", () => {
     assert.equal(namesItself(project, track, { id: "a", media: "m1", name: "Alku" }), true);
     assert.equal(namesItself(project, track, { id: "a", media: "m1", name: " " }), false);
   });
+  test("the name a recording gives by itself is not the user's own", () => {
+    for (const name of ["Otto 1", "take 2", "Take 1 (2)"]) {
+      assert.equal(namesItself(project, track, { id: "a", media: "m1", name }), false, name);
+      assert.equal(namesItself(project, track, { id: "a", media: "m2", name }), true, name);
+    }
+  });
   test("media with no person is not told apart: the interview would repeat on every clip", () => {
     assert.equal(namesItself(project, track, { id: "a", media: "m3" }), false);
     assert.equal(namesItself(project, track, { id: "a", media: "gone" }), false);

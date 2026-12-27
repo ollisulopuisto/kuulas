@@ -78,7 +78,7 @@ pointed at or selected. It holds in every workspace and for every user: `ui/clip
 
 | Mark | At rest | On the clip in hand |
 |---|---|---|
-| Name, take and source range | only a name of its own, or another person than the track's | yes |
+| Name, take and source range | only a name of its own (not the "Take 1" a recording gives by itself), or another person than the track's | yes |
 | Anchor tag | only while View shows the sync drift | yes |
 | Crossed-out speaker (muted) | yes: the user's own choice, else it looks like a closed stretch | yes |
 | Open padlock | no | yes |
