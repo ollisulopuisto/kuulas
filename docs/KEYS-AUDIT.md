@@ -30,7 +30,7 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | Use suggestion: frequent, but no plain key (plain key?) | 5 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
 
-Commands: 368, with a default key: 189.
+Commands: 369, with a default key: 189.
 
 ## Open from the 2026-10-21 audit
 
@@ -464,6 +464,7 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `help.core_loop_restart` | Start the tour over | Help |  | global |  | rare |  |  |
 | `help.whats_new` | What's new | Help |  | global |  | rare |  |  |
 | `app.check_updates` | Check for Updates… | Help |  | global |  | rare |  |  |
+| `app.test_updates` | Offer test versions too | Help |  | global |  | rare |  |  |
 | `keymap.import` | Keyboard shortcuts: import… | Help > Keyboard shortcuts |  | global |  | rare |  |  |
 | `keymap.export` | Keyboard shortcuts: export… | Help > Keyboard shortcuts |  | global |  | rare |  |  |
 | `keymap.reset` | Keyboard shortcuts: reset | Help > Keyboard shortcuts |  | global |  | rare |  |  |

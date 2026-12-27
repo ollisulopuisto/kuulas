@@ -274,6 +274,21 @@ next release by hand.
 feed). Publishing the draft updates the feed within a few minutes (raw.githubusercontent
 caches for about five).
 
+**Test versions** (owner 2026-12-27). A draft is not in the feed and cannot be downloaded without
+signing in, so a test version is a release *published as a pre-release*. `make_appcast.py`
+marks it with `<sparkle:channel>test</sparkle:channel>` and shows it as "26.12.27.1 test bc6fd10",
+since it has the number of the release before it. Sparkle offers such an item only when
+`updater.feed_delegate` names the channel: Help > Offer test versions too (`test_updates` in
+settings.json, `update_channel.py`), read at every check. A Kuulas without the setting, older ones
+included, passes over it. The feed keeps ten releases and, apart from them, three test versions. The
+release text of a test version is what is under `[Unreleased]` (`scripts/release_notes.py`). Publish:
+
+- a test version: `gh api -X PATCH repos/ollisulopuisto/kuulas/releases/<id> -F draft=false -F prerelease=true -f make_latest=false`
+- a release: the same with `-F prerelease=false -f make_latest=true`
+
+Sparkle never goes back to an older build: with the setting off again, a test version stays until a
+newer release is out. The repository is public, so a test version can be found and downloaded by anyone.
+
 **The menu item is never grey.** Its target is ours (`updater.menu_target`), because
 Sparkle's controller greys it while a check of its own runs, at every start too. When
 Sparkle cannot be asked, an alert says why (`updater._check`).

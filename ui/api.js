@@ -58,6 +58,8 @@ export const putBuffer = (mode) =>
   json("/api/engine/buffer", { method: "PUT", body: JSON.stringify({ mode }) });
 /** Help > Log level: { level, setting, levels, from_environment }. */
 export const getLogLevel = () => json("/api/log-level");
+export const getUpdateChannel = () => json("/api/update-channel");
+export const putUpdateChannel = (test) => post("/api/update-channel", { test });
 export const putLogLevel = (level) => post("/api/log-level", { level });
 /** Help > Record a performance report: { state: idle | running | done | failed, seconds,
  * elapsed, samples, report (the file, relative to home), error }. */

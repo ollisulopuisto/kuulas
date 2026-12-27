@@ -50,6 +50,7 @@ describe("the fields", () => {
         "playBefore",
         "quickMute",
         "musicUnder",
+        "testUpdates",
       ],
     );
   });
@@ -105,6 +106,7 @@ describe("currentValues", () => {
       playBefore: 3,
       quickMute: 0.5,
       musicUnder: -10,
+      testUpdates: false,
     });
   });
 
@@ -196,6 +198,7 @@ describe("applyField", () => {
     assert.equal(applyField("showSyncDrift", true, current, setters), true);
     assert.equal(applyField("clipboardLimit", false, current, setters), true);
     assert.equal(applyField("fast", "1.35", current, setters), true);
+    assert.equal(applyField("testUpdates", true, current, setters), true);
     assert.deepEqual(calls, [
       ["language", "fi"],
       ["stopMode", "hold"],
@@ -204,6 +207,7 @@ describe("applyField", () => {
       ["showSyncDrift", true],
       ["clipboardLimit", false],
       ["fast", 1.35],
+      ["testUpdates", true],
     ]);
   });
 

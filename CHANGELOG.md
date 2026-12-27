@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Test versions through Check for Updates….** Turn on Help > Offer test versions too (also in Preferences), and Kuulas also offers versions that are still being tried out, marked "test" in the update window. It is off unless you choose it. When you turn it off, the test version stays until the next release replaces it.
+
 - **Silent parts of the timeline are quieter to look at.** The wave of a muted clip, and of a stretch Auto-Silence closed, is much fainter, and the crossed-out speaker of a muted clip shows only when you point at the clip or select it. The dark background says silent by itself.
 
 ## [v26.12.27.1] - 2026-12-27

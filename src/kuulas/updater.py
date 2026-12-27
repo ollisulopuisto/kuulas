@@ -8,6 +8,9 @@ Sparkle does the rest: it checks the feed once a day, shows the release notes, d
 the signed .dmg, checks its EdDSA signature against the key, replaces the app and
 starts it again. Check for Updates… in the Kuulas menu and in Help asks at once.
 
+Test versions: one feed, and Sparkle's channels (``update_channel.py``). ``feed_delegate``
+answers which channels this user asked for, at every check.
+
 The feed (``appcast.xml`` on the repository's ``appcast`` branch) is written by the
 ``appcast`` workflow whenever a release is published, so a draft never reaches testers.
 
@@ -24,7 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import native_menu
+from . import native_menu, update_channel
 from .messages import AUTO, t
 
 log = logging.getLogger("kuulas.updater")
@@ -95,6 +98,29 @@ def menu_target(run: Callable[[], None]) -> Any:
     return target
 
 
+_delegate_class: Any = None
+
+
+def feed_delegate(channels: Callable[[], list[str]]) -> Any:
+    """The delegate Sparkle asks which channels it may offer (none: releases only)."""
+    global _delegate_class  # noqa: PLW0603 - one PyObjC class per process
+    if _delegate_class is None:
+        from Foundation import NSObject, NSSet  # noqa: PLC0415
+
+        class KuulasUpdateDelegate(NSObject):
+            def allowedChannelsForUpdater_(self, _updater):  # noqa: N802
+                try:
+                    return NSSet.setWithArray_(self.channels())
+                except Exception as e:  # noqa: BLE001 - releases are still offered
+                    log.warning(t("log.updater.failed", error=str(e)))
+                    return NSSet.set()
+
+        _delegate_class = KuulasUpdateDelegate
+    delegate = _delegate_class.alloc().init()
+    delegate.channels = channels
+    return delegate
+
+
 def _say(title: str, text: str) -> None:
     """A plain Mac alert: the start page has no notices of its own."""
     import AppKit  # noqa: PLC0415
@@ -145,9 +171,11 @@ def start(*, platform: str | None = None, executable: str | Path | None = None,
 
     def work() -> None:
         try:
+            # Sparkle keeps no reference to its delegate, so _state does.
+            _state["delegate"] = feed_delegate(update_channel.channels)
             _state["controller"] = (
                 cls.alloc().initWithStartingUpdater_updaterDelegate_userDriverDelegate_(
-                    True, None, None))
+                    True, _state["delegate"], None))
             # A menu item does not keep its target, so _state does.
             _state["target"] = menu_target(_check)
             native_menu.add_app_item(

@@ -326,6 +326,11 @@ def check_updater() -> str:
         problem = f"Sparkle.framework is not in the app ({path})"
         raise SelftestError(problem)
     updater.load_controller_class(path)
+    for channels in ([], ["test"]):
+        asked = updater.feed_delegate(lambda c=channels: c)
+        if [str(c) for c in asked.allowedChannelsForUpdater_(None)] != channels:
+            problem = f"Sparkle would not be told the update channels {channels}"
+            raise SelftestError(problem)
     if updater.configured(updater._bundle_info()):
         return "Sparkle loads; update key in Info.plist"
     return "Sparkle loads; no update key (updates off)"

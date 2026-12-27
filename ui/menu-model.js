@@ -85,6 +85,7 @@ export const CHECKED = {
   "view.language_auto": (state) => (state?.languageChoice ?? "auto") === "auto",
   "view.language_fi": (state) => state?.languageChoice === "fi",
   "view.language_en": (state) => state?.languageChoice === "en",
+  "app.test_updates": (state) => state?.testUpdates === true,
   "help.log_debug": (state) => state?.logLevel === "DEBUG",
   "help.log_info": (state) => (state?.logLevel ?? "INFO") === "INFO",
   "help.log_warning": (state) => state?.logLevel === "WARNING",
@@ -629,6 +630,7 @@ export const MENU = [
       item("help.core_loop_restart"),
       item("help.whats_new"),
       item("app.check_updates"),
+      item("app.test_updates"),
       {
         kind: "submenu",
         labelKey: "menu.keymap",

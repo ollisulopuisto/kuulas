@@ -107,6 +107,7 @@ export const PREFERENCE_FIELDS = [
     step: MUSIC_UNDER_STEP_DB,
     unit: "dB",
   },
+  { id: "testUpdates", kind: "switch", labelKey: "cmd.app.test_updates" },
 ];
 
 /** Buttons that open the settings dialogs that already exist: the command each one runs. */
@@ -134,6 +135,7 @@ export function currentValues(state, record) {
     stopMode: record?.stopMode ?? STOP_MODES[0],
     preroll: String(record?.preroll ?? 60),
     confirmSync: state?.confirmSync !== false,
+    testUpdates: state?.testUpdates === true,
     showSyncDrift: state?.showSyncDrift === true,
     clipboardLimit: state?.clipboardLimit !== false,
     fast: state?.fast?.fast ?? DEFAULT_FAST,

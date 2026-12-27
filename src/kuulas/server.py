@@ -74,6 +74,7 @@ from . import (
     step_names,
     transcribe,
     ui_prefs,
+    update_channel,
     whatsnew,
     window_key,
 )
@@ -290,6 +291,10 @@ class ProfileBody(BaseModel):
 
 class LogLevelBody(BaseModel):
     level: str
+
+
+class UpdateChannelBody(BaseModel):
+    test: bool
 
 
 class RenderListenBody(BaseModel):
@@ -859,6 +864,16 @@ def create_app(session, engine, *, language: str | None = None,
             log.warning(t("log.server.log_level_not_saved"))
         logsetup.apply(level)
         return JSONResponse(log_level_body())
+
+    @app.get("/api/update-channel")
+    def get_update_channel():
+        """Help > Offer test versions too: whether the updater offers them."""
+        return JSONResponse({"test": update_channel.wanted()})
+
+    @app.post("/api/update-channel")
+    def post_update_channel(body: UpdateChannelBody):
+        update_channel.save(body.test)
+        return JSONResponse({"test": update_channel.wanted()})
 
     @app.get("/api/language")
     def get_language():
