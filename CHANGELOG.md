@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Silent parts of the timeline are quieter to look at.** The wave of a muted clip, and of a stretch Auto-Silence closed, is much fainter, and the crossed-out speaker of a muted clip shows only when you point at the clip or select it. The dark background says silent by itself.
+
 ## [v26.12.27.1] - 2026-12-27
 
 - **Recorded clips no longer repeat the speaker's name on the timeline.** A clip shows its name at rest only when it says something the track does not: a name you gave it, or another speaker. Clips recorded in Kuulas showed theirs always, because the automatic "Take 1" was taken for a name of your own. Point at a clip or select it to see its name, take and times.

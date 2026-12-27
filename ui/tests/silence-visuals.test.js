@@ -267,6 +267,7 @@ describe("lockTop: the padlock sits below the clip's name, never under it", () =
 
 describe("SILENT_WAVE_ALPHA: the ghost of a silent stretch is heavily dimmed", () => {
   test("one dim for every silent cause, well under full strength but visible", () => {
-    assert.ok(SILENT_WAVE_ALPHA >= 0.25 && SILENT_WAVE_ALPHA <= 0.5);
+    // Owner, 2026-12-27: at 35 % it still competed with the speech.
+    assert.ok(SILENT_WAVE_ALPHA >= 0.12 && SILENT_WAVE_ALPHA <= 0.2);
   });
 });
