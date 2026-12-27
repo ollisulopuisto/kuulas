@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { clusterColumns, makeWaveformJob, paintWaveforms } from "../paint.js";
+import { SILENT_WAVE_ALPHA } from "../silence-visuals.js";
 import { TILE_PEAKS } from "../waveform.js";
 
 function fakeContext() {
@@ -238,7 +239,7 @@ describe("painting waveforms (what the worker runs)", () => {
     const columns = calls.filter((c) => c[0] === "rect" && c[3] === 1).map((c) => c[1]);
     assert.equal(columns.length, 100, "every column is filled, sounding or ghost");
     const alphas = sets.filter((s) => s[0] === "globalAlpha").map((s) => s[1]);
-    assert.ok(alphas.includes(0.35), `the ghost is dimmed: alphas ${alphas}`);
+    assert.ok(alphas.includes(SILENT_WAVE_ALPHA), `the ghost is dimmed: alphas ${alphas}`);
     // The body tone over the silent run only, in the silent-body colour.
     assert.ok(calls.some((c) => c[0] === "fillRect" && c[1] === 20 && c[3] === 40));
     assert.ok(sets.some((s) => s[0] === "fillStyle" && s[1] === "rgb(0 0 0 / 0.08)"));
@@ -253,10 +254,10 @@ describe("painting waveforms (what the worker runs)", () => {
     assert.equal(count(calls, "stroke"), 0);
     const alphas = sets.filter((s) => s[0] === "globalAlpha").map((s) => s[1]);
     assert.ok(
-      alphas.every((a) => a === 1 || a === 0.35),
+      alphas.every((a) => a === 1 || a === SILENT_WAVE_ALPHA),
       `alphas ${alphas}`,
     );
-    assert.ok(alphas.includes(0.35), "the ghost is dimmed");
+    assert.ok(alphas.includes(SILENT_WAVE_ALPHA), "the ghost is dimmed");
   });
 
   test("a clip that keeps the mic open is filled under the gate", () => {

@@ -34,7 +34,7 @@ export function clipMarks(clip, { inHand = false, namesItself: own = false, sync
   return {
     name: inHand || own,
     anchor: inHand || syncShown,
-    icon: clip.muted ? "mute" : clip.ungated && inHand ? "unlock" : null,
+    icon: !inHand ? null : clip.muted ? "mute" : clip.ungated ? "unlock" : null,
     gain: inHand,
   };
 }

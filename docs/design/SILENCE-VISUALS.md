@@ -7,8 +7,11 @@ stretch is now a much darker clip body carrying the same filled half-shape heavi
 `ui/silence-visuals.js` (pure), `ui/paint.js` (waveform layer), `ui/timeline.js` (overlay).
 Amended 2026-12-23: at rest silence is the dimmed wave on the darker body and nothing more. The
 lock and the dashed ends show on the clip pointed at or the only one selected, the open lock on the clip
-pointed at or selected (`ui/clip-marks.js`; why: `CALM-EDIT.md`, "Marks on the clips"). The crossed-out
-speaker of a muted clip always shows, so the two kinds of silence are still told apart at rest.
+pointed at or selected (`ui/clip-marks.js`; why: `CALM-EDIT.md`, "Marks on the clips"). Amended
+2026-12-27: silence was still said four times on a muted clip, so the ghost wave went from 35 % to 16 %
+and the crossed-out speaker shows only on the clip pointed at or selected. At rest a muted clip and a
+closed stretch now differ only by the muted clip's missing upper border: the difference matters when the
+clip is in hand, and the icon is there then.
 Mock: [`silence-visuals-mock.html`](silence-visuals-mock.html).
 
 ## The problem
@@ -38,7 +41,7 @@ Independent channels, each with one meaning, so they combine without confusion:
 
 Legend:
 
-- **Filled** waveform = it sounds. **Dimmed fill** (the same filled half-shape at 35 %
+- **Filled** waveform = it sounds. **Dimmed fill** (the same filled half-shape at 16 %
   strength, `SILENT_WAVE_ALPHA`) on a much darker body = silent (owner, 2026-11-20). The
   ghost of the audio stays, so you can still judge what is cut, and the strong darkening
   reads as silent at any zoom. Nothing is striped or outlined.
@@ -60,7 +63,7 @@ where it is silenced, with the lock at the left of the visible part of the close
 ## Rules
 
 - **One ghost strength** (owner, 2026-11-20): muted clips and gate-closed stretches share the
-  same dimmed fill (`SILENT_WAVE_ALPHA`, 35 %). The much darker body is the silence signal;
+  same dimmed fill (`SILENT_WAVE_ALPHA`, 16 %; 35 % until 2026-12-27). The much darker body is the silence signal;
   the ghost is decoration, so its contrast is not WCAG-bound. A muted clip also drops the
   clip's upper border: the sides and bottom keep the edge findable, the open top is one more
   "this is silenced" cue.

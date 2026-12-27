@@ -55,8 +55,9 @@ describe("the marks of a clip", () => {
       gain: true,
     });
   });
-  test("mute always shows: it is the user's own choice and looks like a closed stretch", () => {
-    assert.equal(clipMarks({ muted: true }, {}).icon, "mute");
+  test("the mute icon waits for the pointer or the selection: the dark body says silent", () => {
+    assert.equal(clipMarks({ muted: true }, {}).icon, null);
+    assert.equal(clipMarks({ muted: true }, { inHand: true }).icon, "mute");
     assert.equal(clipMarks({ muted: true, ungated: true }, { inHand: true }).icon, "mute");
   });
   test("the anchor is findable while the drift is shown", () => {

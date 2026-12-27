@@ -104,10 +104,10 @@ export function lockSpots(runs, { iconPx, pad, blocked = [] }) {
 /**
  * The dimmed filled waveform of a silent stretch (owner, 2026-11-20): the ghost of the audio
  * stays, heavily dimmed on the much darker body, so the shape is still judgeable but never
- * shouts. One strength for every silent cause; the darker body is the signal, the ghost is
+ * shouts. At 35 % it still competed with the speech, so 16 % (owner, 2026-12-27). One strength for every silent cause; the darker body is the signal, the ghost is
  * decoration, so its contrast is not WCAG-bound.
  */
-export const SILENT_WAVE_ALPHA = 0.35;
+export const SILENT_WAVE_ALPHA = 0.16;
 
 /**
  * How far below the lane's top the closed-stretch padlock sits. A lane with a name strip
