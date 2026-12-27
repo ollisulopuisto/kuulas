@@ -252,7 +252,7 @@ this one (a clean user, no Homebrew), macOS older than 15.
 The packaged app updates itself with [Sparkle](https://sparkle-project.org) 2.6.4
 (MIT; `src/kuulas/updater.py`). Once a day, and on Check for Updates… (in the Kuulas menu
 as soon as the app is up, and in Help), it reads
-`https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml`. The
+`https://ollisulopuisto.github.io/kuulas/appcast.xml`. The
 `appcast` workflow rewrites that file whenever a release is published, edited or deleted;
 only published releases that carry `sparkle.json` are in it, newest build first. Sparkle
 downloads the .dmg, checks its EdDSA signature against `SUPublicEDKey` in Info.plist,
@@ -271,8 +271,16 @@ next release by hand.
 
 **Each release.** The draft-release build signs the notarised .dmg and uploads
 `sparkle.json` beside it (without the secret it warns and the release stays out of the
-feed). Publishing the draft updates the feed within a few minutes (raw.githubusercontent
-caches for about five).
+feed). Publishing the draft updates the feed within a few minutes: the `appcast` workflow
+ends only when the address above gives the new feed.
+
+**The address.** GitHub Pages serves the `appcast` branch (Settings > Pages, or
+`gh api -X POST repos/ollisulopuisto/kuulas/pages -f "source[branch]=appcast" -f "source[path]=/"`).
+Until 26.12.27.1 the app read the branch through raw.githubusercontent.com, which keeps an old
+copy for five minutes and answers 429 when one network asks often (YouThumber, 2026-12-27).
+Those versions still read it there, so the branch and its name stay. A push with the workflow's
+own token starts no Pages build, so the workflow asks for one. The draft build stops if the
+address does not answer: an app with a dead feed could never be updated.
 
 **Test versions** (owner 2026-12-27). A draft is not in the feed and cannot be downloaded without
 signing in, so a test version is a release *published as a pre-release*. `make_appcast.py`

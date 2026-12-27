@@ -11,7 +11,8 @@ starts it again. Check for Updates… in the Kuulas menu and in Help asks at onc
 Test versions: one feed, and Sparkle's channels (``update_channel.py``). ``feed_delegate``
 answers which channels this user asked for, at every check.
 
-The feed (``appcast.xml`` on the repository's ``appcast`` branch) is written by the
+The feed (``appcast.xml`` on the repository's ``appcast`` branch, served by GitHub
+Pages; docs/desktop.md says why not by raw.githubusercontent.com) is written by the
 ``appcast`` workflow whenever a release is published, so a draft never reaches testers.
 
 Off macOS, in a development run (no framework beside the executable) and in a build
@@ -32,7 +33,7 @@ from .messages import AUTO, t
 
 log = logging.getLogger("kuulas.updater")
 
-FEED_URL = "https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml"
+FEED_URL = "https://ollisulopuisto.github.io/kuulas/appcast.xml"
 
 #: The running controller (``SPUStandardUpdaterController``); Sparkle keeps no
 #: reference of its own, so dropping it stops the updater.

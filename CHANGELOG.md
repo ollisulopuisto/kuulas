@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Check for Updates… finds a new version sooner.** The list of versions has moved to an address made for it. The old one could give a list some minutes old, or refuse when asked often.
+
 - **A clearer overview above the timeline.** It shows who speaks when and where you are, and no longer changes when you select a clip. The visible part is an outline, so the speakers keep their colours inside it. Cut candidates show only while the Candidates tab is open, crosshatched, so they are not taken for the play cursor. The corner marks for "same recording" on the timeline now show only on other tracks, not on every piece of the same track.
 
 - **A calmer status bar.** It says each thing once: how much of the timeline you see (click it to switch between the close and the wide view), at most three keys, the loudness, and the panels. With clips selected it shows how many and how long, "3 clips · 5:38", and the keys for them; point at it for their exact times. Loudness is LUFS only: the separate left and right level meter is gone. The meter stays in its place and is dimmed when nothing plays. The version number moved to the bottom of the View menu.

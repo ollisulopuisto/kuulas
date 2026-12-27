@@ -42,7 +42,7 @@ MIN_MACOS = "13.0"
 LANGUAGES = ("en", "fi")
 #: Sparkle's feed (WP90); the same as ``kuulas.updater.FEED_URL`` (a test checks). This
 #: script runs on the build machine's own Python, without kuulas installed.
-SPARKLE_FEED = "https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml"
+SPARKLE_FEED = "https://ollisulopuisto.github.io/kuulas/appcast.xml"
 #: The EdDSA public key of the release builds, one base64 line (``generate_keys`` prints
 #: it). Absent: the app is built without updates. docs/desktop.md "Updates" says how.
 SPARKLE_KEY_FILE = Path("packaging/sparkle/public-key.txt")

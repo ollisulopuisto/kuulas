@@ -75,9 +75,8 @@ def test_the_framework_is_found_outside_the_folders_briefcase_signs(tmp_path):
         / "Sparkle.framework")
 
 
-def test_the_feed_is_the_appcast_branch_of_the_public_repository():
-    assert updater.FEED_URL == (
-        "https://raw.githubusercontent.com/ollisulopuisto/kuulas/appcast/appcast.xml")
+def test_the_feed_is_the_appcast_branch_served_by_github_pages():
+    assert updater.FEED_URL == "https://ollisulopuisto.github.io/kuulas/appcast.xml"
 
 
 def test_configured_needs_both_the_feed_and_the_public_key():
