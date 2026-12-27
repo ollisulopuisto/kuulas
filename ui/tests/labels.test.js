@@ -148,7 +148,9 @@ describe("truncating file names", () => {
 
 describe("clips of one recording", () => {
   test("siblings: the other clips of the same recording, on any track", () => {
-    assert.deepEqual([...siblingsOf(project, new Set(["a"]))].sort(), ["b", "d"]);
+    assert.deepEqual([...siblingsOf(project, new Set(["a"]))], ["d"], "b is on a's own track");
+    assert.deepEqual([...siblingsOf(project, new Set(["d"]))].sort(), ["a", "b"]);
+    assert.deepEqual([...siblingsOf(project, new Set(["a", "d"]))], ["b"]);
     assert.equal(siblingsOf(project, new Set()).size, 0);
   });
 });

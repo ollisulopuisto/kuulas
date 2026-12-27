@@ -5,7 +5,7 @@ applies-to: [clip]
 commands: [sync.automatic, edit.split, edit.delete, edit.cut, edit.lift_cut, edit.close_gap_all, edit.paste, edit.paste_insert, clip.mute, clip.quick_mute, clip.fade, clip.relink_media, edit.undo, help.open]
 related: [timeline, track, transcript]
 ---
-A clip is a stretch of one recording placed on a track. Several clips can come from the same recording; selecting one marks its siblings with a bracket.
+A clip is a stretch of one recording placed on a track. Several clips can come from the same recording; selecting one marks its siblings on other tracks with a bracket.
 
 ## Edit it
 - Split at the play cursor: {key:edit.split}

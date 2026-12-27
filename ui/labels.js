@@ -128,17 +128,27 @@ export function truncateMiddle(text, max) {
   return `${text.slice(0, keepStart)}…${text.slice(text.length - keepEnd)}`;
 }
 
-/** The other clips of the selected clips' recordings, on any track (the "sibling" signal). */
+/**
+ * The selected clips' recordings on other tracks (the "sibling" signal). Not on the same
+ * track: a speaker's track is one recording in many pieces, its colour says so already, and
+ * a mark on every piece said nothing (owner, 2026-12-27).
+ */
 export function siblingsOf(project, selection) {
-  const media = new Set();
+  const tracksOf = new Map(); // recording -> the tracks where a clip of it is selected
   for (const track of project?.tracks ?? []) {
-    for (const clip of track.clips) if (selection.has(clip.id)) media.add(clip.media);
+    for (const clip of track.clips) {
+      if (!selection.has(clip.id)) continue;
+      if (!tracksOf.has(clip.media)) tracksOf.set(clip.media, new Set());
+      tracksOf.get(clip.media).add(track.id);
+    }
   }
   const out = new Set();
-  if (media.size === 0) return out;
+  if (tracksOf.size === 0) return out;
   for (const track of project.tracks) {
     for (const clip of track.clips) {
-      if (media.has(clip.media) && !selection.has(clip.id)) out.add(clip.id);
+      const on = tracksOf.get(clip.media);
+      if (!on || selection.has(clip.id)) continue;
+      if (on.size > 1 || !on.has(track.id)) out.add(clip.id);
     }
   }
   return out;

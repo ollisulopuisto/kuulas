@@ -244,9 +244,11 @@ before the role icon, the spine, no bus row (section 6).
   drawn only where that track sounds (`ui/overview-segments.js`): a gap wherever
   it is silent, whether there is no clip, the clip or track is muted, Auto-Silence
   closed the stretch, or the Auto-Silence preview would. No lock, outline or
-  hatching: bar = heard, gap = not. Sibling ticks, the visible part as a box
-  (1.5 px accent outline, `--selection-range` fill) and the playhead as a 1 px
-  line. Click or drag moves the view.
+  hatching: bar = heard, gap = not. The visible part is a box (1.5 px accent
+  outline, no fill) and the playhead a 1 px line. It answers two questions, who
+  speaks when and where am I, so it does not change with the selection. While the
+  Candidates tab is open, and only then, the open candidates are crosshatched
+  (at least 7 px wide, so none looks like the playhead). Click or drag moves the view.
 
 ### 3.4 Timeline lanes
 
@@ -757,7 +759,7 @@ WP / planned.
 | 20 | **partner** | scope · edit scope | 2 (always) | only while a clip is selected | `#263036` | `#aab4b9` | dashed 1 px outline inset 2 px, neutral | a clip is selected: its sync partners that a move takes along (WP19a) | E toggles group editing | prototype |
 | 21 | **clipping** | dot · level | 2 | shown | `#b82c1a` | `#ff776b` | one dot with a ring on the clip's top border per cluster of clipped columns (shape) and a line in the inspector | a peak at or above −0.1 dBFS | — | built |
 | 22 | **file-mark** | badge · facts | 3 | shown | `#e9ecee` `#0e1316` | `#0f1214` `#e7ecee` | two characters from the content hash; the same on every track | a track holds clips from more than one file | — | built |
-| 23 | **sibling** | bracket · relation | 3 (always) | while a clip is selected, or hovered with Alt held | `#0a7a6b` | `#3dc9b3` | corner brackets on every other clip of the same recording, a tick in the overview, and 'part 2 of 5' in the inspector | the selected clip's recording has other clips in the edit (any track) | Alt+hover | built |
+| 23 | **sibling** | bracket · relation | 3 (always) | while a clip is selected, or hovered with Alt held | `#0a7a6b` | `#3dc9b3` | corner brackets on the clips of the same recording on other tracks, and 'part 2 of 5' in the inspector | the selected clip's recording has other clips in the edit (any track) | Alt+hover | built |
 | 24 | **free** | badge · facts | 4 | shown | `#263036` | `#aab4b9` | outlined badge with an unlinked-chain glyph and '+300 ms · free' | a clip freed from its sync group on purpose (U) | U | prototype |
 | 25 | **seam-jump** | seam · joins | 4 | shown | `#263036` | `#aab4b9` | a small V notch top and bottom at the join (shape) | two clips of one file meet but audio between them was removed; hover offers 'Put back' (a ripple cut) | Tab stops here | built |
 | 26 | **takes** | badge · facts | 5 | shown | `#263036` | `#aab4b9` | stacked top-right corner (two offset edges) and '2/3' | a take set (WP19e) | Alt+] / Alt+[ | prototype |
@@ -1230,7 +1232,7 @@ does the same.
 | Group gap | `lanes.js layoutRows` (gap rows), `tracks.js` `.group-gap` | — | `--group-gap` | `lanes.test.js`: layout and a click in the gap |
 | Click rule | `lanes.js pointerIntent`, `app.js onPointerDown` | seek, select, toggle | — | `lanes.test.js` |
 | Clip labels | `labels.js`, `timeline.js drawName` | five width tiers, manual name (planned) | `--track-N-label` | `labels.test.js` |
-| Siblings | `labels.js siblingsOf`, `timeline.js`, `overview.js` | selection only | `--signal-sibling` | `labels.test.js`; brackets on every clip of the recording |
+| Siblings | `labels.js siblingsOf`, `timeline.js` | selection only | `--signal-sibling` | `labels.test.js`; brackets on every clip of the recording |
 | Inspector sections | `inspector.js openSections` | open, closed, remembered | `--panel-divider` | `inspector.test.js` |
 | Default/custom toggle | `ab-value.js`, `tracks.js toggleable`, `inspector.js` | stored, nothing stored (flash) | `--accent` | `ab-value.test.js`; one undo step per flip |
 | Motion setting | `motion.js`, `app.js applyMotion`, `tokens.css [data-motion]` | full, subtle, off | `--dur-*` | `motion.test.js` |
@@ -1495,13 +1497,14 @@ person than its track's, shows one (`clip-marks.js`):
 
 | Relation | UI word (en / fi) | Look | Where |
 |---|---|---|---|
-| Same file | **recording** / äänite | file zebra tone, file mark chip, **sibling brackets** when one is selected, "Part 2 of 5" | timeline, overview ticks, inspector Source, clip bin |
+| Same file | **recording** / äänite | file zebra tone, file mark chip, **sibling brackets** when one is selected, "Part 2 of 5" | timeline, inspector Source, clip bin |
 | Recorded together (sync group) | **recorded together** / äänitetty yhdessä | chain glyph + group number on the selection and partners, dashed partner rings | timeline, inspector Sync |
 | Same person | **speaker** / puhuja | the speaker hue | clips, header pill, transcript gutter |
 
 - **Siblings** (`sibling` signal, built): when a clip is selected (or hovered
-  with Alt), every other clip of the same recording, on any track, gets corner
-  brackets in `--signal-sibling`, and the overview strip gets a tick at each.
+  with Alt), every clip of the same recording on another track gets corner
+  brackets in `--signal-sibling`. Not on its own track: a speaker's track is one
+  recording in many pieces, and its colour says so.
   Distinct from sync partners (dashed ring), which are about time, not files.
 - **Parts:** when a recording has several clips in the edit, each is "part n of
   m", numbered by source position (`recordingParts`), shown in the inspector

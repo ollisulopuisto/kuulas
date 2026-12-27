@@ -424,6 +424,32 @@ export function drawDiagonalHatch(ctx, x, y, w, h, colour) {
   ctx.restore();
 }
 
+/** The overview's cut candidates: a hatch both ways on a light tint of the colour. The lines
+ *  keep one phase along the strip, so neighbours look like one texture. */
+const CROSS_STEP = 4;
+export function drawCrosshatch(ctx, x, y, w, h, colour) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = colour;
+  ctx.globalAlpha = 0.25;
+  ctx.fillRect(x, y, w, h);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  const first = Math.floor((x - h) / CROSS_STEP) * CROSS_STEP;
+  for (let at = first; at < x + w; at += CROSS_STEP) {
+    ctx.moveTo(at, y);
+    ctx.lineTo(at + h, y + h);
+    ctx.moveTo(at, y + h);
+    ctx.lineTo(at + h, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** The dash of the preview's band edges: the "preview" signal is a dash (grammar.js). */
 export const PREVIEW_DASH = [4, 3];
 /** The preview's dashed edges stand this far inside the body, clear of the clip border. */

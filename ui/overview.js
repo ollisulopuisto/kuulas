@@ -3,20 +3,22 @@
 
 import { backingSize } from "./canvas-size.js";
 import { formatClock } from "./i18n.js";
-import { siblingsOf } from "./labels.js";
 import {
   audibleSegments,
-  overviewCandidateTicks,
+  overviewCandidateRuns,
   overviewMarks,
   overviewRuns,
+  showsCandidates,
 } from "./overview-segments.js";
-import { trackHues } from "./paint.js";
+import { drawCrosshatch, trackHues } from "./paint.js";
 import { readTheme } from "./theme.js";
 import { overviewScroll, overviewSelectionRect, viewEnd } from "./view.js";
 
 // The strip is a map, not a waveform: blocks at reduced strength so the
 // visible-part box (accent) is the strongest thing in it. A track's bar is drawn only
 // where that track sounds; every silent stretch is a gap, whatever the reason.
+// It answers two questions, who speaks when and where am I, so nothing in it depends on
+// what is selected (owner, 2026-12-27).
 const OVERVIEW_ALPHA = 0.6;
 const OVERVIEW_LABEL_PX = 10;
 
@@ -97,20 +99,12 @@ export function createOverview({
         );
       }
     });
-    context.globalAlpha = 0.9;
-    context.fillStyle = theme.candidate;
-    for (const tick of overviewCandidateTicks(state.candidates, total, width)) {
-      context.fillRect(tick.x, plotTop, 1.5, Math.max(1, height - plotTop - 2));
-    }
     context.globalAlpha = 1;
-    // Clips of the selected clip's recording, wherever they are in the edit.
-    const siblings = siblingsOf(state.project, state.selection);
-    if (siblings.size > 0) {
-      context.fillStyle = theme.sibling;
-      for (const track of tracks) {
-        for (const clip of track.clips) {
-          if (siblings.has(clip.id)) context.fillRect((clip.start / total) * width, plotTop, 2, 4);
-        }
+    if (showsCandidates(state)) {
+      const runs = overviewCandidateRuns(state.candidates, total, width);
+      for (let i = 0; i < runs.length; i += 2) {
+        const h = Math.max(1, height - plotTop - 2);
+        drawCrosshatch(context, runs[i], plotTop, runs[i + 1] - runs[i], h, theme.candidate);
       }
     }
     const box = overviewSelectionRect({
@@ -122,8 +116,7 @@ export function createOverview({
       top: plotTop,
       height,
     });
-    context.fillStyle = theme.range;
-    context.fillRect(box.x, box.y, box.w, box.h);
+    // An outline only: a fill would tint the tracks' colours under it.
     context.strokeStyle = theme.accent;
     context.lineWidth = 1.5;
     context.strokeRect(
