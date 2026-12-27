@@ -296,6 +296,7 @@ export function registerAppCommands(registry, { actions, app }) {
   def("app.minimise", () => app.minimise());
   // Help > Check for Updates… (WP90): Sparkle in the packaged Mac app; elsewhere a notice.
   def("app.check_updates", () => app.checkUpdates());
+  def("app.test_updates", () => actions.setTestUpdates(!app.getState().testUpdates));
   def(
     "app.clear_recent",
     () => app.clearRecent(),

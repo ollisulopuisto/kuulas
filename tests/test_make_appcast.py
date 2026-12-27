@@ -53,8 +53,8 @@ def test_the_minimum_macos_is_the_apps():
 # -- appcast.xml: written when a release is published -----------------------------------
 
 def release(tag, version, build, *, draft=False, published="2026-12-17T18:30:00Z",
-            body="- **Better.** Words.", with_record=True):
-    dmg = f"Kuulas.{version}-abc.dmg"
+            body="- **Better.** Words.", with_record=True, test=False):
+    dmg = f"Kuulas.{version}-abc1234.dmg"
     base = f"https://dl/{tag}"
     assets = [{"name": dmg, "browser_download_url": f"{base}/{dmg}"},
               {"name": "SHA256.txt", "browser_download_url": f"{base}/SHA256.txt"}]
@@ -63,7 +63,7 @@ def release(tag, version, build, *, draft=False, published="2026-12-17T18:30:00Z
                        "browser_download_url": f"https://dl/{tag}/sparkle.json"})
     record = {"file": dmg, "version": version, "build": build, "edSignature": SIG,
               "length": 99, "minimumSystemVersion": "13.0"}
-    return {"tag_name": tag, "draft": draft, "prerelease": True,
+    return {"tag_name": tag, "draft": draft, "prerelease": test,
             "published_at": published, "body": body, "html_url": f"https://gh/{tag}",
             "assets": assets}, record
 
@@ -79,6 +79,25 @@ def items(xml: str):
     return root.findall("./channel/item")
 
 
+def test_a_pre_release_is_a_test_version_that_only_those_who_asked_see():
+    xml = feed(release("v1", "26.12.27.1", "202612270907"),
+               release("t1", "26.12.27.1", "202612270940", test=True))
+    test, released = items(xml)
+    assert test.find(f"{{{SPARKLE}}}channel").text == "test"
+    # The same number as the release before it, so the window says which build it is.
+    assert test.find(f"{{{SPARKLE}}}shortVersionString").text == "26.12.27.1 test abc1234"
+    assert released.find(f"{{{SPARKLE}}}channel") is None
+    assert released.find(f"{{{SPARKLE}}}shortVersionString").text == "26.12.27.1"
+
+
+def test_test_versions_never_push_a_release_out_of_the_feed():
+    tests = [release(f"t{n}", "26.12.27.1", f"2026122710{n:02}", test=True)
+             for n in range(20)]
+    xml = feed(release("v1", "26.12.27.1", "202612270907"), *tests)
+    marks = [i.find(f"{{{SPARKLE}}}channel") is not None for i in items(xml)]
+    assert marks == [True] * make_appcast.KEEP_TEST + [False]
+
+
 def test_each_published_release_with_a_record_is_an_item_newest_build_first():
     xml = feed(release("v1", "26.12.17.2", "202612171700"),
                release("v2", "26.12.17.3", "202612171830"))
@@ -91,7 +110,7 @@ def test_each_published_release_with_a_record_is_an_item_newest_build_first():
     assert first.find("title").text == "Kuulas 26.12.17.3"
     assert first.find("pubDate").text == "Thu, 17 Dec 2026 18:30:00 +0000"
     enclosure = first.find("enclosure")
-    assert enclosure.get("url") == "https://dl/v2/Kuulas.26.12.17.3-abc.dmg"
+    assert enclosure.get("url") == "https://dl/v2/Kuulas.26.12.17.3-abc1234.dmg"
     assert enclosure.get("length") == "99"
     assert enclosure.get(f"{{{SPARKLE}}}edSignature") == SIG
     assert enclosure.get("type") == "application/octet-stream"

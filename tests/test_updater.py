@@ -14,6 +14,7 @@ from kuulas import selftest, updater
 def _no_controller(monkeypatch):
     updater._state.clear()
     monkeypatch.setattr(updater, "menu_target", lambda run: run)  # PyObjC on a Mac
+    monkeypatch.setattr(updater, "feed_delegate", lambda channels: channels)
     yield
     updater._state.clear()
 
@@ -47,6 +48,7 @@ class FakeController:
     def initWithStartingUpdater_updaterDelegate_userDriverDelegate_(  # noqa: N802
             self, start, delegate, driver):
         self.started = start
+        self.delegate = delegate
         return self
 
     def checkForUpdates_(self, sender):  # noqa: N802
@@ -91,6 +93,13 @@ def test_start_runs_the_updater_on_the_main_thread(tmp_path):
                          load=lambda path: FakeController, main_thread=now)
     assert updater.available()
     assert FakeController.instances[-1].started is True
+
+
+def test_sparkle_asks_kuulas_which_channels_to_offer(tmp_path):
+    updater.start(platform="darwin", executable=bundle(tmp_path), info=INFO,
+                  load=lambda path: FakeController, main_thread=now)
+    assert FakeController.instances[-1].delegate is updater.update_channel.channels
+    assert updater._state["delegate"] is FakeController.instances[-1].delegate
 
 
 def test_a_running_updater_is_in_the_app_menu_before_any_project_is_open(
@@ -213,6 +222,12 @@ def test_selftest_loads_sparkle_inside_the_app(monkeypatch, tmp_path):
     monkeypatch.setattr(updater.sys, "executable", str(exe))
     monkeypatch.setattr(updater, "load_controller_class", lambda path: FakeController)
     monkeypatch.setattr(updater, "_bundle_info", lambda: INFO)
+
+    class Delegate:  # PyObjC on a Mac
+        def __init__(self, channels):
+            self.allowedChannelsForUpdater_ = lambda _updater: channels()
+
+    monkeypatch.setattr(updater, "feed_delegate", Delegate)
     assert selftest.check_updater() == "Sparkle loads; update key in Info.plist"
     monkeypatch.setattr(updater, "_bundle_info", dict)
     assert selftest.check_updater() == "Sparkle loads; no update key (updates off)"

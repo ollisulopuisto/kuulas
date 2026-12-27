@@ -321,15 +321,8 @@ jobs:
         VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("kuulas/pyproject.toml","rb"))["project"]["version"])')
         [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]
         TAG="v${VERSION}-test.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}"
-        python3 - "$VERSION" <<'PYNOTES' > "$RUNNER_TEMP/release-notes.md"
-        import pathlib, re, sys
-        text = pathlib.Path("kuulas/CHANGELOG.md").read_text()
-        heading = re.search(r"(?m)^## \[v" + re.escape(sys.argv[1]) + r"\].*$", text)
-        if not heading:
-            raise SystemExit("Current version has no changelog heading")
-        section = text[heading.end():].split("\n## ", 1)[0].strip()
-        print(section)
-        PYNOTES
+        python3 kuulas/scripts/release_notes.py kuulas/CHANGELOG.md "$VERSION" \
+          > "$RUNNER_TEMP/release-notes.md"
         # The release text is the changelog alone: Sparkle shows it to every user. The
         # build facts go to this run's summary.
         cat >> "$GITHUB_STEP_SUMMARY" <<EOFNOTES

@@ -225,6 +225,13 @@ describe("the commands the app registers", () => {
     assert.deepEqual(calls, [["checkUpdates"]]);
   });
 
+  test("Help > Offer test versions too turns them on, then off", () => {
+    const { registry, calls } = setup();
+    assert.equal(registry.status("app.test_updates"), "ready");
+    registry.run("app.test_updates", null, {});
+    assert.deepEqual(calls, [["setTestUpdates", true]]);
+  });
+
   test("Open Recent opens the path it is given; Clear menu empties the list", () => {
     const { registry, calls } = setup();
     const none = { recentProjects: [] };

@@ -74,7 +74,7 @@ class DraftReleaseTests(unittest.TestCase):
         require("stapler validate" in runs)
         require("--draft --prerelease" in runs)
         require('--target "$BUILD_SHA"' in runs)
-        require("Current version has no changelog heading" in runs)
+        require("release_notes.py kuulas/CHANGELOG.md" in runs)
 
     def build_jobs(self):
         """The jobs that build a dmg (they have steps); the test job only calls one."""

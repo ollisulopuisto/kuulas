@@ -191,3 +191,10 @@ def test_log_level_post_is_guarded_like_the_rest(client, settings):
     r = client.post("/api/log-level", json={"level": "DEBUG"},
                     headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
+
+
+def test_the_choice_of_test_versions_is_kept(client, settings):
+    assert client.get("/api/update-channel").json() == {"test": False}
+    r = client.post("/api/update-channel", json={"test": True})
+    assert r.json() == {"test": True}
+    assert client.get("/api/update-channel").json() == {"test": True}

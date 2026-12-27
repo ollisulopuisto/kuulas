@@ -7,6 +7,10 @@ deleted. An item is a published (not draft) release that carries ``sparkle.json`
 ``KEEP`` builds are kept. Sparkle compares ``sparkle:version``, the app's build number
 (CFBundleVersion, the commit time), so the newest build wins whatever its tag says.
 
+A release published as a pre-release is a test version: it carries Sparkle's channel
+mark, and only a Kuulas that asked for test versions (``kuulas/update_channel.py``)
+looks at it.
+
     make_appcast.py --repo owner/name --out appcast.xml   (GITHUB_TOKEN optional)
 """
 
@@ -25,6 +29,9 @@ from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 KEEP = 10
+#: Test versions are kept apart, so that they never push a release out of the feed.
+KEEP_TEST = 3
+TEST_CHANNEL = "test"
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 RECORD = "sparkle.json"
 #: The first words of the paragraph the release build added to its text up to 26.12.21.2:
@@ -90,7 +97,17 @@ def items(releases: list[dict], fetch: Callable[[str], dict]) -> list[dict]:
             continue
         found.append({**record, "url": assets[record["file"]], "release": rel})
     found.sort(key=lambda r: int(r["build"]), reverse=True)
-    return found[:KEEP]
+    released = [r for r in found if not r["release"].get("prerelease")][:KEEP]
+    tests = [r for r in found if r["release"].get("prerelease")][:KEEP_TEST]
+    return sorted(released + tests, key=lambda r: int(r["build"]), reverse=True)
+
+
+def shown_version(item: dict) -> str:
+    """A test version has the number of the release before it: say which build it is."""
+    if not item["release"].get("prerelease"):
+        return item["version"]
+    commit = re.search(r"-([0-9a-f]{7,40})\.dmg$", item["file"])
+    return f"{item['version']} test" + (f" {commit.group(1)}" if commit else "")
 
 
 def appcast(releases: list[dict], fetch: Callable[[str], dict]) -> str:
@@ -102,10 +119,12 @@ def appcast(releases: list[dict], fetch: Callable[[str], dict]) -> str:
         notes = notes_html(rel.get("body", ""))
         lines += [
             "<item>",
-            f"<title>{escape('Kuulas ' + item['version'])}</title>",
+            f"<title>{escape('Kuulas ' + shown_version(item))}</title>",
+            *([f"<sparkle:channel>{TEST_CHANNEL}</sparkle:channel>"]
+              if rel.get("prerelease") else []),
             f"<pubDate>{_date(rel['published_at'])}</pubDate>",
             f"<sparkle:version>{escape(item['build'])}</sparkle:version>",
-            f"<sparkle:shortVersionString>{escape(item['version'])}"
+            f"<sparkle:shortVersionString>{escape(shown_version(item))}"
             "</sparkle:shortVersionString>",
             f"<sparkle:minimumSystemVersion>{escape(item['minimumSystemVersion'])}"
             "</sparkle:minimumSystemVersion>",

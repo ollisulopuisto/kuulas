@@ -1557,6 +1557,12 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.app.check_updates",
   },
   {
+    id: "app.test_updates",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.app.test_updates",
+  },
+  {
     id: "app.remove_missing_recents",
     keys: { mac: null, other: null },
     context: "global",

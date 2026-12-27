@@ -299,6 +299,7 @@ const started = (promise) => {
 const booting = {
   language: api.getLanguage().catch(() => null),
   logLevel: api.getLogLevel().catch(() => null),
+  updateChannel: api.getUpdateChannel().catch(() => null),
   state: started(api.getState()),
   words: started(api.getWords(false)),
   view: started(api.getViewMemory()),
@@ -1375,6 +1376,20 @@ const actions = {
     setState({ languageChoice: choice });
     try {
       await setLanguage(choice === "auto" ? detectLanguage() : choice);
+    } catch (error) {
+      showError(error);
+    }
+  },
+  /** Help > Offer test versions too: kept on the server, read by Sparkle at its next check. */
+  async setTestUpdates(on) {
+    if (typeof globalThis.pywebview?.api?.check_updates !== "function") {
+      showNotice(t("ui.update.desktop_only"));
+      return;
+    }
+    try {
+      const { test } = await api.putUpdateChannel(on);
+      setState({ testUpdates: test });
+      showNotice(t(test ? "ui.update.test.on" : "ui.update.test.off"), "ok");
     } catch (error) {
       showError(error);
     }
@@ -4039,6 +4054,7 @@ function openPreferences() {
       language: (choice) => void actions.setLanguageChoice(choice),
       stopMode: (mode) => recordView.setStopMode(mode),
       preroll: (seconds) => recordView.setPreroll(seconds),
+      testUpdates: (on) => void actions.setTestUpdates(on),
       confirmSync: (on) => {
         if (on !== (getState().confirmSync !== false)) toggleConfirmSync();
       },
@@ -5797,6 +5813,7 @@ setState({ languageChoice });
 // No answer: the menu shows INFO checked, the default.
 const logLevelAnswer = await booting.logLevel;
 if (logLevelAnswer) setState({ logLevel: logLevelAnswer.level });
+setState({ testUpdates: (await booting.updateChannel)?.test === true });
 try {
   await initI18n({
     document,
