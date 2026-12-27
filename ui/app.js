@@ -1386,11 +1386,12 @@ const actions = {
       showNotice(t("ui.update.desktop_only"));
       return;
     }
+    setState({ testUpdates: on }); // at once: Preferences reads it back before the answer
     try {
-      const { test } = await api.putUpdateChannel(on);
-      setState({ testUpdates: test });
-      showNotice(t(test ? "ui.update.test.on" : "ui.update.test.off"), "ok");
+      await api.putUpdateChannel(on);
+      showNotice(t(on ? "ui.update.test.on" : "ui.update.test.off"), "ok");
     } catch (error) {
+      setState({ testUpdates: !on });
       showError(error);
     }
   },
