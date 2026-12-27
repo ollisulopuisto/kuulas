@@ -240,6 +240,13 @@ jobs:
         python3 kuulas/scripts/macos_ci_credentials.py import-certificate
         rm -f "$CERTIFICATE_PATH"
         security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep -F 'Developer ID Application: Olli Sulopuisto (LWSR8T5392)'
+    # An app built with a dead feed address can never be updated, so ask it first.
+    - name: The update feed answers
+      working-directory: kuulas
+      run: |
+        set -euo pipefail
+        feed=$(sed -n 's/^SPARKLE_FEED = "\(.*\)"$/\1/p' scripts/stage_bundle.py)
+        [[ "$(curl -fsSL --retry 5 --retry-all-errors "$feed")" == *'<sparkle:version>'* ]]
     - name: Build the .dmg
       working-directory: kuulas
       env:

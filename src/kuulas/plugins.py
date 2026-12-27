@@ -116,14 +116,15 @@ def _scan_one(root: Path) -> list[dict]:
 
 def earshot_entry() -> list[dict]:
     """Earshot as a one-entry list, on the Macs that can run it (Apple silicon). Listed
-    also when it is not installed (``installed``), so it can be found: choosing it then
-    says how to install it."""
+    also when it is not installed (``installed``), so it can be found: the dialog then
+    shows the command that installs it (``install``)."""
     from speechmix import earshot  # noqa: PLC0415 - numpy, not needed at import
 
     if not earshot.supported():
         return []
-    return [{"name": earshot.NAME, "format": "", "path": EARSHOT,
-             "installed": earshot.program() is not None}]
+    entry = {"name": earshot.NAME, "format": "", "path": EARSHOT,
+             "installed": earshot.program() is not None}
+    return [entry if entry["installed"] else {**entry, "install": earshot.INSTALL}]
 
 
 def list_plugins(refresh: bool = False) -> list[dict]:

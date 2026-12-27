@@ -196,7 +196,9 @@ def test_earshot_is_listed_on_a_mac_that_can_run_it(earshot, monkeypatch):
     entry = {"name": "Earshot", "format": "", "path": "earshot:route", "installed": True}
     assert plugins.list_plugins() == [entry]
     monkeypatch.setattr(earshot, "program", lambda: None)  # found, and said to be missing
-    assert plugins.list_plugins() == [{**entry, "installed": False}]
+    # The dialog shows the command, so it need not wait for a mix to be refused.
+    assert plugins.list_plugins() == [
+        {**entry, "installed": False, "install": earshot.INSTALL}]
     monkeypatch.setattr(earshot, "supported", lambda: False)
     assert plugins.list_plugins() == []
 
@@ -237,3 +239,23 @@ def test_a_mix_that_earshot_would_stop_is_refused_before_the_export(earshot, mon
     with pytest.raises(automix.AutomixError) as e:
         automix.check_plugins(chosen)
     assert "07.00" in e.value.params["reason"]
+
+
+def test_earshot_is_the_default_for_speech_where_it_can_run(earshot, monkeypatch):
+    """Owner 2026-12-27. What keeps it from running must never stop a mix nobody chose
+    it for, so then the default is nothing, with the reason."""
+    assert automix.speech_default(remote=False) == {"plugins": ["earshot:route"]}
+    assert automix.speech_default(remote=True) is None  # the other Mac has its own
+    monkeypatch.setattr(earshot_program, "paused", lambda: True)
+    assert automix.speech_default(remote=False) == {"plugins": [], "resting": True}
+    monkeypatch.setattr(earshot_program, "program", lambda: None)
+    assert automix.speech_default(remote=False) == {
+        "plugins": [], "install": earshot_program.INSTALL}
+    monkeypatch.setattr(earshot_program, "supported", lambda: False)
+    assert automix.speech_default(remote=False) is None
+
+
+def test_no_speech_plugins_is_a_choice_that_is_kept():
+    assert automix.normalize_options({"speech_plugins": []}) == {"speech_plugins": []}
+    assert automix.normalize_options({"music_plugins": []}) == {}
+    assert automix.option_flags({"speech_plugins": []}) == []

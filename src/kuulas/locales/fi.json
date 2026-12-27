@@ -2567,7 +2567,7 @@
   "ui.automix.opt.music_duck_threshold": "Vaimennuksen kynnys (dB)",
   "ui.automix.opt.music_duck_threshold.hint": "Tätä kovempi puhe laskee musiikkia. Työkalun oletus on −30.",
   "ui.automix.opt.speech_plugins": "Puheen liitännäiset",
-  "ui.automix.opt.speech_plugins.hint": "Puheraitojen liitännäiset. Kirjoita osa nimestä (dxrev löytää Accentize dxRevive -liitännäisen), valitse nuolinäppäimillä ja Enterillä; myös kirjoitettu tiedostopolku käy. Tyhjä: työkalun oma oletus. Myös Earshot, avoin vaihtoehto dxRevivelle, valitaan tästä. Se asennetaan erikseen, valitsee korjauksen itse ja vie 1–4 kertaa kunkin raidan keston. Se ei toimi klo 00–07 Suomen aikaa.",
+  "ui.automix.opt.speech_plugins.hint": "Puheraitojen liitännäiset. Kirjoita osa nimestä (dxrev löytää Accentize dxRevive -liitännäisen), valitse nuolinäppäimillä ja Enterillä; myös kirjoitettu tiedostopolku käy. Earshot, avoin vaihtoehto dxRevivelle, on käytössä, kunnes valitset muuta: poista se, kun haluat nopean miksauksen, ja Kuulas muistaa valinnan. Se valitsee korjauksen itse ja vie 1–4 kertaa kunkin raidan keston, mutta muuttumatonta raitaa ei korjata uudelleen. Se ei toimi klo 00–07 Suomen aikaa.",
   "ui.automix.opt.music_plugins": "Musiikin liitännäiset",
   "ui.automix.opt.music_plugins.hint": "Musiikkiväylän liitännäiset. Kirjoita osa nimestä, valitse nuolinäppäimillä ja Enterillä; myös kirjoitettu tiedostopolku käy. Tyhjä: työkalun oma oletus.",
   "ui.automix.plugin_placeholder_speech": "Accentize dxRevive",
@@ -4113,5 +4113,10 @@
   "error.automix.earshot": "Miksausta ei aloitettu. {reason}",
   "error.automix.earshot_speech_only": "Earshot korjaa vain puhetta: musiikkia se pitäisi vikana. Valitse se Puheen liitännäisiin.",
   "ui.automix.plugin_not_installed": "ei asennettu",
-  "ui.automix.earshot_missing": "Earshotia ei ole asennettu tälle Macille. Käynnistä miksaus, niin näet asennuskomennon."
+  "ui.automix.earshot_missing": "Earshotia ei ole asennettu tälle Macille. Asenna se Terminalissa:",
+  "ui.automix.earshot_suggest": "Earshot korjaa puhetta: kohinaa, kaikua ja huonoja yhteyksiä. Se on ilmainen ja asennetaan erikseen. Ilman sitä miksaus tehdään puhetta korjaamatta. Asenna se Terminalissa:",
+  "ui.automix.earshot_resting": "Earshot ei toimi klo 00–07 Suomen aikaa, joten tämä miksaus tehdään ilman sitä.",
+  "ui.automix.install_copy": "Kopioi komento",
+  "ui.automix.install_copied": "Kopioitu",
+  "ui.automix.install_hint": "Kun asennus on valmis, palaa tähän ikkunaan."
 }

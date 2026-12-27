@@ -196,9 +196,9 @@ export function createPluginField({ t, placeholder, onChange = () => {} }) {
       if (value) close();
       renderChips();
     },
-    /** A chosen program that is listed but not installed (Earshot): said, Mix explains. */
+    /** A chosen program that is listed but not installed (Earshot), or null. */
     notInstalled() {
-      return installed.some((p) => p.installed === false && paths.includes(p.path));
+      return installed.find((p) => p.installed === false && paths.includes(p.path)) ?? null;
     },
     /** Typed text no installed plug-in matches (a warning; Mix waits). */
     unmatched() {

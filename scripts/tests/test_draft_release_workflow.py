@@ -168,7 +168,22 @@ class SparkleWorkflowTests(unittest.TestCase):
         require("HEAD:appcast" in runs)
         # The token stays in the checkout's git config, never on a command line.
         require("x-access-token" not in runs)
-        require(workflow["permissions"] == {"contents": "write"})
+        require(workflow["permissions"] == {"contents": "write", "pages": "write"})
+        # Pages builds nothing for a push made with the workflow's own token; and the run
+        # is done only when the address the app reads gives the new feed.
+        require("pages/builds" in runs)
+        require("src/kuulas/updater.py" in runs and "cmp -s" in runs)
+
+    def test_no_app_is_built_with_a_dead_feed_address(self):
+        jobs = yaml.safe_load((ROOT / ".github/workflows/dmg.yml").read_text())["jobs"]
+        steps = next(j["steps"] for j in jobs.values()
+                     if str(j.get("name", "")).startswith("build direct draft"))
+        names = [s.get("name") for s in steps]
+        require(names.index("The update feed answers") < names.index("Build the .dmg"))
+        for path, name in (("scripts/stage_bundle.py", "SPARKLE_FEED"),
+                           ("src/kuulas/updater.py", "FEED_URL")):
+            text = (ROOT / path).read_text()
+            require(f'\n{name} = "https://ollisulopuisto.github.io/' in text)
 
 
 class MacTestsWorkflowTests(unittest.TestCase):

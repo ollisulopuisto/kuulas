@@ -2571,7 +2571,7 @@
   "ui.automix.opt.music_duck_threshold": "Ducking threshold (dB)",
   "ui.automix.opt.music_duck_threshold.hint": "Speech louder than this lowers the music. The tool's default is -30.",
   "ui.automix.opt.speech_plugins": "Speech plug-ins",
-  "ui.automix.opt.speech_plugins.hint": "Plug-ins for the speech tracks. Type part of a name (dxrev finds Accentize dxRevive), pick with the arrow keys and Enter; a typed file path works too. Empty: the tool's own default. Earshot, an open alternative to dxRevive, is chosen here too. It is installed separately, picks the repair by itself and takes one to four times each track's length. It does not run between 00 and 07 Helsinki time.",
+  "ui.automix.opt.speech_plugins.hint": "Plug-ins for the speech tracks. Type part of a name (dxrev finds Accentize dxRevive), pick with the arrow keys and Enter; a typed file path works too. Earshot, an open alternative to dxRevive, is used until you choose something else: take it away for a quick mix, and Kuulas remembers it. It picks the repair by itself and takes one to four times each track's length, but a track that has not changed is not repaired again. It does not run between 00 and 07 Helsinki time.",
   "ui.automix.opt.music_plugins": "Music plug-ins",
   "ui.automix.opt.music_plugins.hint": "Plug-ins for the music bus. Type part of a name, pick with the arrow keys and Enter; a typed file path works too. Empty: the tool's own default.",
   "ui.automix.plugin_placeholder_speech": "Accentize dxRevive",
@@ -4113,5 +4113,10 @@
   "error.automix.earshot": "The mix was not started. {reason}",
   "error.automix.earshot_speech_only": "Earshot repairs speech only: it would take music for a fault. Choose it in Speech plug-ins.",
   "ui.automix.plugin_not_installed": "not installed",
-  "ui.automix.earshot_missing": "Earshot is not installed on this Mac. Start the mix to see the install command."
+  "ui.automix.earshot_missing": "Earshot is not installed on this Mac. Install it in Terminal:",
+  "ui.automix.earshot_suggest": "Earshot repairs the speech: noise, echo and poor lines. It is free and installed separately. Without it the mix is made with the speech unrepaired. Install it in Terminal:",
+  "ui.automix.earshot_resting": "Earshot does not run between 00 and 07 Helsinki time, so this mix is made without it.",
+  "ui.automix.install_copy": "Copy command",
+  "ui.automix.install_copied": "Copied",
+  "ui.automix.install_hint": "When it has finished, come back to this window."
 }
