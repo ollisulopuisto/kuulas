@@ -1,7 +1,7 @@
 # /// script
 # requires-python = "==3.13.*"
 # dependencies = [
-#   "colab-transcribe @ git+https://github.com/ollisulopuisto/podcast@3f8809b3c6643b001344db446bde6c0184786407#subdirectory=colab-transcribe",
+#   "colab-transcribe @ git+https://github.com/ollisulopuisto/podcast@aa7254681ac09f38e90867d6507b9e1897a970e0#subdirectory=colab-transcribe",
 # ]
 #
 # [tool.uv]
