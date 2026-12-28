@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Speech tracks can be repaired together.** Under Speech plug-ins in Mix with the automixer, choose for each speech track: On its own (as before), Together, or Not repaired. Tracks marked Together are summed and Earshot, or another plug-in, runs once on the sum. In the mix they are then one voice, with one level and one place in stereo. The choice is saved in the project, and Preview mix follows it. It needs an automixer that can do it; until then the choice is hidden.
+
 - **Kuulas installs Earshot and keeps it up to date.** Mix with the automixer has a button that installs Earshot, or updates one older than this Kuulas was made with. After a Kuulas update you are told once if a newer Earshot goes with it. The same is in File > More exports. Kuulas never changes it unasked: another version gives another sound, and each track is then repaired again in the next mix.
 
 - **Earshot 26.12.27.2 is needed now.** It keeps short replies on calls that earlier versions left out. With an older one the speech is not repaired until you update it, with the button above.

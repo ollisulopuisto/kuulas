@@ -180,7 +180,8 @@ class PreviewSession:
         rng = span(params.get("range"), state.length, state.rate)
         asked = (int(params["range"][0]), int(params["range"][1]))
         settings = {**automix.load_settings(), "output_dir": str(self._preview_folder())}
-        used = self._preview_settings(settings, wanted)
+        used = self._preview_settings(
+            settings, {**wanted, "repair": [[x.id, x.repair] for x in state.tracks]})
         have = self._preview
         if (have is not None and have.range == rng and have.settings == used
                 and self._preview_reason(have, state) is None):

@@ -538,9 +538,10 @@ def _audible(project: Project, track: Track) -> bool:
 #: Fields that never change what any export sounds like: names (they only name files),
 #: and in a project the markers, the narration placeholders' texts (a placeholder
 #: plays as silence wherever it is) and ``mix_done`` (records about the edit, written
-#: by commands that also change gains, which the key sees).
+#: by commands that also change gains, which the key sees), and a track's ``repair`` (how
+#: the automixer is run, like its other options).
 _AUDIO_SKIP = {"project": ("markers", "placeholders", "mix_done"),
-               "track": ("name",), "clip": ("name",), "bus": ("name",)}
+               "track": ("name", "repair"), "clip": ("name",), "bus": ("name",)}
 #: The last ``audio_key`` asked for, by the project object (frozen, so the same object
 #: always has the same key). The live project is asked for on every state answer.
 _audio_memo: tuple[Project, str] | None = None
