@@ -118,7 +118,7 @@ jobs:
     if: needs.changes.outputs.python == 'true' && github.event_name != 'push'
     uses: ./.github/workflows/mac-tests.yml
     with:
-      podcast_ref: 3f8809b3c6643b001344db446bde6c0184786407
+      podcast_ref: aa7254681ac09f38e90867d6507b9e1897a970e0
       subset: ${{ github.event_name == 'pull_request' && 'mac' || '' }}
       shards: ${{ github.event_name == 'pull_request' && '[1]' || '[1, 2]' }}
 
@@ -147,7 +147,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
-          ref: 3f8809b3c6643b001344db446bde6c0184786407
+          ref: aa7254681ac09f38e90867d6507b9e1897a970e0
           path: podcast
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -244,7 +244,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
-          ref: 3f8809b3c6643b001344db446bde6c0184786407
+          ref: aa7254681ac09f38e90867d6507b9e1897a970e0
           path: podcast
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync
@@ -293,7 +293,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ollisulopuisto/podcast
-          ref: 3f8809b3c6643b001344db446bde6c0184786407
+          ref: aa7254681ac09f38e90867d6507b9e1897a970e0
           path: podcast
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync
