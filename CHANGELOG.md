@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Kuulas tells the automixer how you set the clips on a Mastered track.** An automixer that knows it can then bring the whole track to the level of the speech, and a clip you turned down stays down. With the automixers so far the track plays at its own level, as before.
+
 - **Settings are sorted by topic.** Settings… now has five panes: General, Appearance, Recording, Listening and Editing, and a line under each setting says what it changes. Theme, density and animation are there too. The search field finds a setting by its name or by what it does, such as "crackles". The window no longer blocks your work: drag it aside and see the change at once. The Colab, automixer and keyboard shortcut buttons are gone from it; those are in the menus as before.
 
 - **Speech tracks can be repaired together.** Under Speech plug-ins in Mix with the automixer, choose for each speech track: On its own (as before), Together, or Not repaired. Tracks marked Together are summed and Earshot, or another plug-in, runs once on the sum. In the mix they are then one voice, with one level and one place in stereo. The choice is saved in the project, and Preview mix follows it. It needs an automixer that can do it; until then the choice is hidden.

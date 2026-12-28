@@ -11,7 +11,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from kuulas import automix, export, messages
+from kuulas import automix, export, messages, stem_ranges
+from kuulas.model import Clip, Track
 from kuulas.session import Session
 
 RATE = 48000
@@ -221,3 +222,36 @@ def test_ducking_automation_reaches_music_stem_without_affecting_speech(
         np.max(np.abs(music_audio)) * 10 ** (-18 / 20), rel=0.02)
     assert np.max(np.abs(sf.read(ducked / speech["file"])[0])) == pytest.approx(
         np.max(np.abs(speech_audio)), rel=0.001)
+
+
+def test_a_mastered_track_lists_the_gain_its_clips_already_have(session, tmp_path):
+    track, other = session.state.tracks[:2]
+    clip = track.clips[0]
+    session.edit("set_track", {"track_id": track.id, "kind": "mastered", "gain_db": -3.0})
+    session.edit("split_clip", {"clip_id": clip.id, "at": clip.start + RATE})
+    first, second = session.state.track(track.id).clips
+    session.edit("set_clip", {"clip_id": second.id, "gain_db": -6.0})
+    tracks = {x["id"]: x for x in stems(session, tmp_path)[1]["tracks"]}
+    assert tracks[track.id]["clip_gains"] == [
+        {"start_frame": first.start, "frames": RATE, "gain_db": -3.0},
+        {"start_frame": second.start, "frames": second.length, "gain_db": -9.0}]
+    assert "clip_gains" not in tracks[other.id]
+    session.edit("set_clip", {"clip_id": first.id, "muted": True})
+    tracks = {x["id"]: x for x in stems(session, tmp_path / "b")[1]["tracks"]}
+    assert [g["gain_db"] for g in tracks[track.id]["clip_gains"]] == [-9.0]
+
+
+def test_clip_gains_follow_a_range_on_the_stem_clock():
+    clips = (Clip("a", "m", start=0, offset=0, length=100, gain_db=1.0),
+             Clip("b", "m", start=100, offset=0, length=100),
+             Clip("c", "m", start=400, offset=0, length=10))
+    got = stem_ranges.clip_gains(Track("t", "T", clips=clips), 50, 100, 2.0)
+    assert got == [{"start_frame": 0, "frames": 50, "gain_db": 3.0},
+                   {"start_frame": 50, "frames": 50, "gain_db": 2.0}]
+
+
+def test_the_log_says_how_a_finished_track_was_moved():
+    event = {"event": "as_is", "track": "Clip", "lufs": -17.5, "change_db": 2.5}
+    assert automix.event_log_line(event) == "as is: Clip -17.5 LUFS, changed +2.5 dB"
+    assert automix.event_log_line({**event, "short_db": 1.0}).endswith(
+        "1.0 dB short of it: peaks")

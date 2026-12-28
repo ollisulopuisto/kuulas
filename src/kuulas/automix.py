@@ -1065,9 +1065,9 @@ def _shift(event: dict[str, Any]) -> str:
 
 
 def event_log_line(event: dict[str, Any]) -> str:
-    """One compact line for log.txt from a ``bed``, ``balance`` or ``mastered`` event.
-    Missing fields read as ``?``. The wording avoids the colon after ``mastered`` and
-    ``beds`` that ``key_lines`` looks for: the tool's own text lines say those."""
+    """One compact line for log.txt from a ``bed``, ``balance``, ``as_is`` or ``mastered``
+    event. Missing fields read as ``?``. The wording avoids the colon after ``mastered``
+    and ``beds`` that ``key_lines`` looks for: the tool's own text lines say those."""
     kind = event.get("event")
     if kind == "bed" and event.get("mode") == "keep":
         return t("automix.bed.kept", shift=_shift(event))
@@ -1079,6 +1079,12 @@ def event_log_line(event: dict[str, Any]) -> str:
         return (f"balance: {event.get('track', '?')} {_num(event.get('lufs'))} LUFS, "
                 f"applied {_num(event.get('applied_db'), sign=True)} dB, limit "
                 f"{_num(event.get('limit_db'))} dB")
+    if kind == "as_is":  # a finished track, moved as a whole to sit with the speech
+        held = event.get("short_db")
+        short = (f", {_num(held)} dB short of it: peaks"
+                 if isinstance(held, int | float) and held > 0 else "")
+        return (f"as is: {event.get('track', '?')} {_num(event.get('lufs'))} LUFS, "
+                f"changed {_num(event.get('change_db'), sign=True)} dB{short}")
     return (f"mastered final {_num(event.get('lufs'))} LUFS, lift "
             f"{_num(event.get('lift_db'))} dB, limiting "
             f"{_num(event.get('limiting_lu'))} LU")
@@ -1671,6 +1677,8 @@ def run(session, params: dict, settings: dict, report: Report,
                 lines.append(text)
                 if kind == "bed" and event.get("mode") == "keep":
                     emit(f"kuulas: {text}")  # live: what the music was told
+            elif kind == "as_is":
+                lines.append(event_log_line(event))
             elif kind == "balance":
                 speakers = kept_events.setdefault("balance", {})
                 speakers[str(event.get("track", len(speakers) + 1))] = event
