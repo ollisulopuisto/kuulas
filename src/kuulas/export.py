@@ -1255,6 +1255,9 @@ def _tracks(job: _Job, target: Path, n: int, workers: int,
                     ("gate_frames", stem_ranges.gate_ranges(track, *span))):
                 if found:
                     listing[-1][key] = found
+            if s.get("for_automixer") and track.kind == "mastered":
+                listing[-1]["clip_gains"] = stem_ranges.clip_gains(
+                    track, *span, track.gain_db + bus_db)
     if s.get("list_file"):
         (work / "tracks.json").write_text(json.dumps({
             "edit": job.edit, "project": job.project_name, "title": _title(job),

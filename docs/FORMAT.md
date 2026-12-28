@@ -981,6 +981,10 @@ language ("Main", "Pääeditio").
   is exactly an older built-in default (`{edit} v{n}.{ext}` and so on) is replaced
   by the new default.
 - `tracks.json` has a `title` field beside `edit` and `project`.
+- For the automixer, a `mastered` track in `tracks.json` has `clip_gains: [{start_frame,
+  frames, gain_db}]`, one per clip heard, in the stem's own frames: all the gain the user set
+  that is already in the stem (clip + track + bus), without fades and envelopes. The automixer
+  undoes it only to measure, so a clip turned down on purpose stays down (2026-12-28).
 - Send a copy is `<project> copy.kuulas` and does not name an edit.
 
 ## Hindenburg round trip
