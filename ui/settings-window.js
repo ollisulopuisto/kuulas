@@ -86,7 +86,44 @@ export function createSettingsWindow({ t, read, setters, prefs }) {
   let controls = new Map();
   const buttons = new Map();
 
+  function change(field, value) {
+    const { state, record, look } = read();
+    applyField(field.id, value, currentValues(state, record, look), setters);
+    refresh();
+  }
+
+  /** A choice of two that is not yes and no: radio buttons. A longer one is a pop-up menu. */
+  function radiosOf(field) {
+    const row = el("div", "form-row");
+    row.dataset.field = field.id;
+    const name = el("span", "form-label", t(field.labelKey));
+    name.id = `settings-${field.id}-label`;
+    const group = el("div", "form-choices");
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-labelledby", name.id);
+    const radios = field.options.map((option) => {
+      const label = el("label", "form-choice");
+      const input = el("input");
+      input.type = "radio";
+      input.name = field.id;
+      input.value = option.value;
+      input.addEventListener("change", () => change(field, input.value));
+      label.append(input, el("span", "", t(option.labelKey, option.params)));
+      group.append(label);
+      return input;
+    });
+    const help = el("p", "form-help", t(helpKey(field)));
+    help.id = `settings-${field.id}-help`;
+    group.setAttribute("aria-describedby", help.id);
+    const cell = el("div", "form-field");
+    cell.append(group, help);
+    row.append(name, cell);
+    controls.set(field.id, { field, radios, row });
+    return row;
+  }
+
   function rowOf(field) {
+    if (field.options?.length === 2) return radiosOf(field);
     const row = el("div", "form-row");
     row.dataset.field = field.id;
     const cell = el("div", "form-field");
@@ -126,12 +163,9 @@ export function createSettingsWindow({ t, read, setters, prefs }) {
         });
       }
     }
-    control.addEventListener("change", () => {
-      const value = field.kind === "check" ? control.checked : control.value;
-      const { state, record, look } = read();
-      applyField(field.id, value, currentValues(state, record, look), setters);
-      refresh();
-    });
+    control.addEventListener("change", () =>
+      change(field, field.kind === "check" ? control.checked : control.value),
+    );
     cell.append(help);
     row.append(cell);
     controls.set(field.id, { field, control, readout, row });
@@ -214,7 +248,11 @@ export function createSettingsWindow({ t, read, setters, prefs }) {
   function refresh() {
     const { state, record, look } = read();
     const values = currentValues(state, record, look);
-    for (const { field, control, readout } of controls.values()) {
+    for (const { field, control, readout, radios } of controls.values()) {
+      if (radios) {
+        for (const radio of radios) radio.checked = radio.value === values[field.id];
+        continue;
+      }
       if (field.kind === "check") control.checked = Boolean(values[field.id]);
       else if (field.kind !== "range" || document.activeElement !== control) {
         control.value = String(values[field.id]);
