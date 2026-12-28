@@ -56,7 +56,7 @@ from .processes import kill_process_group
 log = logging.getLogger("kuulas.colab_transcribe")
 
 _REMOTE_SOURCE = (
-    "git+https://github.com/ollisulopuisto/podcast@8a115462ca897294bc11bae63d09182a4e41843f"
+    "git+https://github.com/ollisulopuisto/podcast@3f8809b3c6643b001344db446bde6c0184786407"
     "#subdirectory=colab-transcribe"
 )
 #: Earlier pinned sources a stored command may still carry; all are upgraded
