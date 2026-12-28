@@ -17,6 +17,7 @@ const read = (path) => readFileSync(path, "utf8");
  * needs a reason here and a line in docs/design/BUTTONS.md ("Special widgets").
  */
 export const SPECIAL = {
+  "settings-tab": "a pane of the Settings window (icon over name, role tab)",
   "block-overview-bar":
     "gain-change bars on a proportional timeline, with a full-size checkbox alternative in the detailed list",
   play: "Play and Record in the transport corner: the one Play shape (GUI-DESIGN.md 'Transport')",

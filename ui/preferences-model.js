@@ -1,9 +1,11 @@
-// The Preferences dialog (Cmd+,) as data. It gathers settings that already exist and keep
+// The Settings window (Cmd+,) as data: its panes and their rows. It gathers settings that already exist and keep
 // themselves in their own stores (language on the server, the rest in prefs.js); nothing here
 // stores anything. `applyField` hands a change to the setter the original menu command uses.
 // Pure, no DOM.
 
 import { DEFAULT_FAST, MAX_FAST, MIN_FAST, STEP } from "./fast-speed.js";
+import { formatNumber } from "./i18n.js";
+import { MOTION_MODES } from "./motion.js";
 import {
   DEFAULT_MUSIC_UNDER_DB,
   MAX_MUSIC_UNDER_DB,
@@ -24,31 +26,55 @@ import {
   QUICK_MUTE_STEP_S,
 } from "./quick-mute.js";
 import { STOP_MODES } from "./stop-mode.js";
+import { THEMES } from "./theme.js";
 
 const LANGUAGES = ["auto", "fi", "en"];
 
-/** The audio buffer stops, left to right (owner pick: one slider, three stops, icons above). */
-export const BUFFER_MODES = [
-  { value: "low", icon: "bolt" },
-  { value: "auto", icon: "reset" },
-  { value: "safe", icon: "shield" },
+/** How much sound is kept ready: `bufferMode`. */
+export const BUFFER_MODES = ["low", "auto", "safe"];
+const DENSITIES = ["comfortable", "compact"];
+
+/**
+ * The panes, in Selkeä's order (Settings): General and Appearance, then the app's own topics.
+ * One shows at a time. At most seven, and none scrolls.
+ */
+export const SETTINGS_PANES = [
+  { id: "general", icon: "gear" },
+  { id: "appearance", icon: "theme" },
+  { id: "record", icon: "record" },
+  { id: "listen", icon: "solo" },
+  { id: "edit", icon: "cut" },
 ];
 
-/** The settings, in the order the dialog shows them. */
+const choice = (pane, id, labelKey, values, prefix) => ({
+  pane,
+  id,
+  kind: "choice",
+  labelKey,
+  options: values.map((value) => ({ value, labelKey: `${prefix}.${value}` })),
+});
+
+/**
+ * The settings, in the order their pane shows them. A checkbox's `labelKey` is its sentence;
+ * `aboutKey` is what it is about, in the label column. `rule`: a thin line above it. The help
+ * under each is `ui.prefs.help.<id>`.
+ */
 export const PREFERENCE_FIELDS = [
+  choice("general", "language", "ui.prefs.language", LANGUAGES, "ui.prefs.language"),
   {
-    id: "language",
-    kind: "choice",
-    labelKey: "ui.prefs.language",
-    options: LANGUAGES.map((value) => ({ value, labelKey: `ui.prefs.language.${value}` })),
+    pane: "general",
+    id: "testUpdates",
+    kind: "check",
+    labelKey: "cmd.app.test_updates",
+    aboutKey: "ui.prefs.about.updates",
+    rule: true,
   },
+  choice("appearance", "theme", "ui.prefs.theme", THEMES, "ui.prefs.theme"),
+  choice("appearance", "density", "ui.density.title", DENSITIES, "ui.density"),
+  choice("appearance", "motion", "ui.motion.title", MOTION_MODES, "ui.motion"),
+  choice("record", "stopMode", "ui.record.stop_mode", STOP_MODES, "ui.record.stop_mode"),
   {
-    id: "stopMode",
-    kind: "choice",
-    labelKey: "ui.record.stop_mode",
-    options: STOP_MODES.map((value) => ({ value, labelKey: `ui.record.stop_mode.${value}` })),
-  },
-  {
+    pane: "record",
     id: "preroll",
     kind: "choice",
     labelKey: "ui.record.preroll",
@@ -58,28 +84,19 @@ export const PREFERENCE_FIELDS = [
       params: { seconds },
     })),
   },
+  choice("listen", "bufferMode", "ui.prefs.buffer", BUFFER_MODES, "ui.prefs.buffer"),
   {
-    id: "bufferMode",
-    kind: "stops",
-    labelKey: "ui.prefs.buffer",
-    options: BUFFER_MODES.map(({ value, icon }) => ({
-      value,
-      icon,
-      labelKey: `ui.prefs.buffer.${value}`,
-    })),
-  },
-  { id: "confirmSync", kind: "switch", labelKey: "cmd.sync.confirm" },
-  { id: "showSyncDrift", kind: "switch", labelKey: "cmd.sync.show_drift" },
-  { id: "clipboardLimit", kind: "switch", labelKey: "cmd.view.clipboard_limit" },
-  {
+    pane: "listen",
     id: "fast",
     kind: "range",
     labelKey: "ui.prefs.fast_speed",
     min: MIN_FAST,
     max: MAX_FAST,
     step: STEP,
+    rule: true,
   },
   {
+    pane: "listen",
     id: "playBefore",
     kind: "range",
     labelKey: "ui.prefs.play_before",
@@ -89,6 +106,23 @@ export const PREFERENCE_FIELDS = [
     unit: "s",
   },
   {
+    pane: "listen",
+    id: "clipboardLimit",
+    kind: "check",
+    labelKey: "cmd.view.clipboard_limit",
+    aboutKey: "ui.prefs.about.clipboard",
+    rule: true,
+  },
+  {
+    pane: "edit",
+    id: "confirmSync",
+    kind: "check",
+    labelKey: "cmd.sync.confirm",
+    aboutKey: "ui.prefs.about.sync",
+  },
+  { pane: "edit", id: "showSyncDrift", kind: "check", labelKey: "cmd.sync.show_drift" },
+  {
+    pane: "edit",
     id: "quickMute",
     kind: "range",
     labelKey: "ui.prefs.quick_mute",
@@ -96,9 +130,11 @@ export const PREFERENCE_FIELDS = [
     max: MAX_QUICK_MUTE_S,
     step: QUICK_MUTE_STEP_S,
     unit: "s",
+    rule: true,
   },
   {
     // Track > Auto > Set music level…: where the music's loudest moment sits under the speech.
+    pane: "edit",
     id: "musicUnder",
     kind: "range",
     labelKey: "ui.prefs.music_under_speech",
@@ -107,30 +143,58 @@ export const PREFERENCE_FIELDS = [
     step: MUSIC_UNDER_STEP_DB,
     unit: "dB",
   },
-  { id: "testUpdates", kind: "switch", labelKey: "cmd.app.test_updates" },
 ];
 
-/** Buttons that open the settings dialogs that already exist: the command each one runs. */
-export const PREFERENCE_LINKS = [
-  { command: "app.colab_settings", labelKey: "cmd.app.colab_settings" },
-  { command: "export.automix", labelKey: "cmd.export.automix" },
-  { command: "help.keys", labelKey: "cmd.help.keys" },
-];
+export const fieldsOf = (pane) => PREFERENCE_FIELDS.filter((field) => field.pane === pane);
+export const helpKey = (field) => `ui.prefs.help.${field.id}`;
 
-/** A slider's value as its readout shows it: "0.5 s", "-10 dB", "1.35×" (a speed). */
+/** The pane to open: the one remembered, else the first. */
+export const knownPane = (id) =>
+  SETTINGS_PANES.some((pane) => pane.id === id) ? id : SETTINGS_PANES[0].id;
+
+/** Every setting whose name, help or choices hold every word of `query`, in the panes' order. */
+export function searchSettings(query, t) {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return PREFERENCE_FIELDS.filter((field) => {
+    const text = [
+      t(field.labelKey),
+      field.aboutKey ? t(field.aboutKey) : "",
+      t(helpKey(field)),
+      t(`ui.prefs.pane.${field.pane}`),
+      ...(field.options ?? []).map((option) => t(option.labelKey, option.params)),
+    ]
+      .join(" ")
+      .toLocaleLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
+/** The pane the arrows step to from `pane` among those with a match; null when no other has. */
+export function stepPane(matches, pane, by) {
+  const panes = SETTINGS_PANES.map((p) => p.id).filter((id) => matches.some((m) => m.pane === id));
+  const at = panes.indexOf(pane);
+  if (panes.length < 2) return null;
+  return panes[(at + by + panes.length) % panes.length];
+}
+
+/** A slider's value at the end of its line. Its unit is in the label; a speed has "×". */
 export function readoutText(field, value) {
-  if (field.unit === "s") return `${value} s`;
-  if (field.unit === "dB") return `${value} dB`;
-  return `${value}×`;
+  const digits = String(field.step).split(".")[1]?.length ?? 0;
+  const number = formatNumber(Number(value), { digits });
+  return field.unit ? number : `${number}×`;
 }
 
 /**
  * The value of each field now: `state` is app.js's state (language, confirm, clipboard, fast
- * listening), `record` the record view's { stopMode, preroll }.
+ * listening), `record` the record view's { stopMode, preroll }, `look` { theme, density, motion }.
  */
-export function currentValues(state, record) {
+export function currentValues(state, record, look) {
   return {
     language: state?.languageChoice ?? "auto",
+    theme: look?.theme ?? "system",
+    density: look?.density ?? "comfortable",
+    motion: look?.motion ?? "full",
     bufferMode: state?.bufferMode ?? "auto",
     stopMode: record?.stopMode ?? STOP_MODES[0],
     preroll: String(record?.preroll ?? 60),
@@ -155,16 +219,14 @@ const optionValues = (id) =>
  */
 export function applyField(id, value, current, setters) {
   if (!(id in current)) return false;
-  let typed = value;
-  if (id === "language" || id === "stopMode" || id === "preroll" || id === "bufferMode") {
+  const { kind, min, max } = PREFERENCE_FIELDS.find((field) => field.id === id);
+  let typed = Boolean(value);
+  if (kind === "choice") {
     if (!optionValues(id).includes(String(value))) return false;
     typed = id === "preroll" ? Number(value) : String(value);
-  } else if (id === "fast" || id === "quickMute" || id === "musicUnder" || id === "playBefore") {
-    const { min, max } = PREFERENCE_FIELDS.find((field) => field.id === id);
+  } else if (kind === "range") {
     typed = Number(value);
     if (!Number.isFinite(typed) || typed < min || typed > max) return false;
-  } else {
-    typed = Boolean(value);
   }
   if (String(typed) === String(current[id])) return false;
   setters[id](typed);

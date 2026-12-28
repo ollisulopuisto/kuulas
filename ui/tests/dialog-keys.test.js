@@ -241,6 +241,8 @@ const makesDialog = /(?:createElement|el|make|element)\(\s*"dialog"/g;
 
 // Overlays that are not native modal dialogs, with the reason they keep their own keys.
 const ALLOW = {
+  "settings-window.js":
+    "Settings: not modal, the work behind it goes on; Esc and Mod+W close it (settingsKey)",
   "palette.js": "command palette: a combobox panel; Esc closes, Enter runs the highlighted row",
   "command-search-ui.js": "command/key search panel: same combobox keys as the palette",
   "help-panel.js": "docked sidebar panel, not modal; Esc returns to the timeline",

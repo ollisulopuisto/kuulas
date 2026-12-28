@@ -65,7 +65,7 @@ element as a hook, but only next to their shared class; the test lists them (`LE
 2. **Check rows sit on the field column.** A check that is a setting of its own
    (`.check-row`): the box at the field column's left edge, its text after it
    (`--check-gap`), its description under the text. A yes/no that answers the row's label
-   (Preferences "Confirm before sync", inspector "Mute track") is a `.form-row` with the box
+   (inspector "Mute track") is a `.form-row` with the box
    alone in the field column. `.check-row.form-wide` drops the label column: only for a check
    that stands alone (a filter in a panel, "Do not ask again" in a short notice).
 3. **Nesting keeps the field edge.** A `.form-card` or `.form-sub` indents its content and
@@ -113,7 +113,7 @@ The label goes above its field (one column) and check rows lose their indent.
 
 ## Where it is used (2026-10-20)
 
-Automix, Export (mix and tracks), Preferences, Send a copy, Locate media, the Auto-Silence
+Automix, Export (mix and tracks), Settings, Send a copy, Locate media, the Auto-Silence
 options panel, Colab settings / upload notice / sign-in, New and Open project, Statistics (footer,
 note), Performance report, Record view (setup rows, footer), Sync confirm (footer), the
 placeholder editor, the inspector (track, bus and clip sections), the clipboard panel (paste

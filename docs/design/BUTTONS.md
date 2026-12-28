@@ -90,6 +90,7 @@ here and in `SPECIAL` in `ui/tests/button-rulebook.test.js`.
 | `.menu-title` | menu bar titles | `role=menuitem`, menu look |
 | `.menu-item` | menu and context-menu rows | `role=menuitem` |
 | `.side-tab` | the sidebar tab strip | `role=tab` |
+| `.settings-tab` | a pane of the Settings window: icon over name | `role=tab` |
 | `.workspace-option` | the workspace switch under Play and Record (Materiaalit, Editointi, Äänet): three icons in one row, the current one named in the caption above | `role=radio` in a `radiogroup` |
 | `.ms-button` | the track header M / S toggles | `--control-h-sm`, neutral / amber fill |
 | `.track-name` | the track name | a label; double-click renames |
@@ -137,7 +138,7 @@ C = conforms, F = fixed in this change, D = deferred (reason given), S = special
 | Automix dialog | choose folder, Close, Start | blocks | C |
 | Automix dialog | LUFS presets | `.button` toggles | C |
 | Export dialog | All, None, Cancel, Start | blocks | C |
-| Colab, Preferences, Send a copy, Locate, Silence, New project, Cheat sheet | footers | blocks | C |
+| Colab, Send a copy, Locate, Silence, New project, Cheat sheet | footers | blocks | C |
 | Performance dialog | Start, Stop, Close | was `.button` | F: blocks (play / close icons) |
 | Statistics dialog | Copy, Save, Close | was `.button` | F: blocks (save / close icons) |
 | Sync confirm | Cancel, Confirm | was `.button` | F: blocks (close / check icons) |
