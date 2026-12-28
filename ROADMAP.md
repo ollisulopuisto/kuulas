@@ -422,6 +422,10 @@ sizes: `docs/PLAN.md`, section "Triage".
   `earshot_setup.status` compares what is installed with the pin, the mix dialog, File > More
   exports and one notice per version offer it, and `install` runs the pinned uv command. Never
   unasked (another sound, every track repaired again), never a downgrade, never during a mix.
+- **Settings follows Selkeä** (owner 2026-12-28; built, not tried on a Mac): a non-modal window of
+  five panes with search and help (`settings-window.js`, `preferences-model.js`). Open: a window
+  of its own in the Mac app; it is drawn inside the project window now. To check on a Mac: the
+  digits with Command choose a pane while the window has the focus.
 - **Speech tracks repaired together** (owner 2026-12-28; built, waits for the automixer). Each
   speech track is repaired on its own, together with others (summed, one run) or not at all
   (`Track.repair`, `automix.repair_tags`, `--track-plugin`). The dialog hides it until the

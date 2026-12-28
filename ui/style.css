@@ -7797,29 +7797,129 @@ legend.form-heading {
   display: none;
 }
 
-/* Preferences > Audio buffer: one slider, three stops, an icon above each stop and its name below
-   (owner pick B, 2026-11-29). */
-.form-stops {
-  display: grid;
-  gap: var(--space-2);
-  width: 100%;
+/* Settings: a window of panes over the app, not modal (Selkeä, Settings). */
+.settings-window {
+  position: fixed;
+  inset: 64px 0 auto;
+  margin-inline: auto;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(640px, 100vw - 16px);
+  max-height: calc(100vh - 72px);
+  margin-block: 0;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: inherit;
+  box-shadow: var(--shadow-dialog);
 }
-.form-stop-row {
+.settings-window:focus {
+  outline: none;
+}
+.settings-window[hidden] {
+  display: none;
+}
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  touch-action: none;
+}
+.settings-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.settings-search {
+  width: 200px;
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-3) var(--space-6);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.settings-tab {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 76px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--text-secondary);
   font-size: var(--text-xs);
 }
-.form-stop-row > * {
-  justify-self: center;
+.settings-tab > .tab-icon {
+  width: 26px;
+  height: 26px;
 }
-.form-stop-row > :first-child {
-  justify-self: start;
+.settings-tab:hover {
+  background: var(--surface-hover);
 }
-.form-stop-row > :last-child {
-  justify-self: end;
+.settings-tab[aria-selected="true"] {
+  background: var(--surface-active);
+  color: var(--text);
 }
-.form-stop-icon.tab-icon {
-  width: 16px;
-  height: 16px;
+.settings-tab[aria-selected="true"] > .tab-icon {
+  color: var(--accent);
+}
+.settings-pane {
+  overflow: hidden;
+  padding: var(--space-1);
+  /* Read by settings-window.js: how long the height takes to follow the pane. */
+  transition-duration: var(--dur-base);
+}
+.settings-pane .form-label {
+  justify-content: flex-end;
+  text-align: right;
+}
+.settings-pane > .is-match {
+  border-radius: var(--radius-sm);
+  background: var(--accent-subtle);
+  box-shadow: 0 0 0 var(--space-1) var(--accent-subtle);
+}
+.settings-pane > .is-match .form-help {
+  color: var(--text);
+}
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: var(--check-gap);
+  min-height: var(--control-h);
+  color: var(--text);
+}
+.settings-check + .form-help {
+  padding-inline-start: calc(var(--check-size) + var(--check-gap));
+}
+.settings-rule {
+  width: 100%;
+  margin: calc(var(--section-gap) - var(--row-gap)) 0;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+@media (max-width: 520px) {
+  .settings-head {
+    flex-wrap: wrap;
+  }
+  .settings-search {
+    order: 1;
+    width: 100%;
+  }
+  .settings-pane .form-label {
+    justify-content: flex-start;
+    text-align: left;
+  }
 }

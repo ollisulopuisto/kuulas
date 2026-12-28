@@ -7,9 +7,14 @@ import { fileURLToPath } from "node:url";
 import {
   applyField,
   currentValues,
+  fieldsOf,
+  helpKey,
+  knownPane,
   PREFERENCE_FIELDS,
-  PREFERENCE_LINKS,
   readoutText,
+  SETTINGS_PANES,
+  searchSettings,
+  stepPane,
 } from "../preferences-model.js";
 
 const catalog = (lang) =>
@@ -35,24 +40,18 @@ function recorder() {
 }
 
 describe("the fields", () => {
-  test("gather the owner's list, once each", () => {
+  test("each sits in one pane, in the order the pane shows them", () => {
     assert.deepEqual(
-      PREFERENCE_FIELDS.map((field) => field.id),
+      SETTINGS_PANES.map((pane) => [pane.id, ...fieldsOf(pane.id).map((field) => field.id)]),
       [
-        "language",
-        "stopMode",
-        "preroll",
-        "bufferMode",
-        "confirmSync",
-        "showSyncDrift",
-        "clipboardLimit",
-        "fast",
-        "playBefore",
-        "quickMute",
-        "musicUnder",
-        "testUpdates",
+        ["general", "language", "testUpdates"],
+        ["appearance", "theme", "density", "motion"],
+        ["record", "stopMode", "preroll"],
+        ["listen", "bufferMode", "fast", "playBefore", "clipboardLimit"],
+        ["edit", "confirmSync", "showSyncDrift", "quickMute", "musicUnder"],
       ],
     );
+    assert.ok(SETTINGS_PANES.length <= 7, "Selkeä: at most seven panes");
   });
 
   test("choices have options, a range has bounds, every text exists in both catalogs", () => {
@@ -60,25 +59,19 @@ describe("the fields", () => {
       const words = catalog(lang);
       for (const field of PREFERENCE_FIELDS) {
         assert.ok(words[field.labelKey], `${lang}: ${field.labelKey}`);
+        assert.ok(words[helpKey(field)], `${lang}: ${helpKey(field)}`);
+        if (field.unit) assert.ok(words[field.labelKey].endsWith(`(${field.unit})`), field.id);
         for (const option of field.options ?? []) {
           assert.ok(words[option.labelKey], `${lang}: ${option.labelKey}`);
         }
       }
-      for (const link of PREFERENCE_LINKS)
-        assert.ok(words[link.labelKey], `${lang}: ${link.labelKey}`);
+      for (const pane of SETTINGS_PANES) assert.ok(words[`ui.prefs.pane.${pane.id}`], pane.id);
     }
     for (const field of PREFERENCE_FIELDS.filter((f) => f.kind === "choice")) {
       assert.ok(field.options.length >= 2, field.id);
     }
     const range = PREFERENCE_FIELDS.find((f) => f.kind === "range");
     assert.ok(range.min < range.max && range.step > 0);
-  });
-
-  test("the links open the Colab settings, the automixer and the key map", () => {
-    assert.deepEqual(
-      PREFERENCE_LINKS.map((link) => link.command),
-      ["app.colab_settings", "export.automix", "help.keys"],
-    );
   });
 });
 
@@ -93,9 +86,13 @@ describe("currentValues", () => {
         fast: { fast: 1.35 },
       },
       { stopMode: "hold", preroll: 30 },
+      { theme: "dark", density: "compact", motion: "off" },
     );
     assert.deepEqual(values, {
       language: "fi",
+      theme: "dark",
+      density: "compact",
+      motion: "off",
       bufferMode: "auto",
       stopMode: "hold",
       preroll: "30",
@@ -170,10 +167,10 @@ describe("currentValues", () => {
     ]);
   });
 
-  test("a slider's value reads with its unit", () => {
+  test("a slider's value is bare: its unit is in the label", () => {
     const field = (id) => PREFERENCE_FIELDS.find((f) => f.id === id);
-    assert.equal(readoutText(field("quickMute"), "0.5"), "0.5 s");
-    assert.equal(readoutText(field("musicUnder"), "-10"), "-10 dB");
+    assert.equal(readoutText(field("quickMute"), "0.5"), "0.50");
+    assert.equal(readoutText(field("musicUnder"), "-10"), "−10");
     assert.equal(readoutText(field("fast"), "1.35"), "1.35×");
   });
 
@@ -224,29 +221,40 @@ describe("applyField", () => {
   });
 });
 
-describe("the audio buffer stops", () => {
-  test("are Low delay, Auto, Safe, left to right, each with an icon and both languages' names", () => {
-    const field = PREFERENCE_FIELDS.find((f) => f.id === "bufferMode");
-    assert.equal(field.kind, "stops");
-    assert.deepEqual(
-      field.options.map((o) => o.value),
-      ["low", "auto", "safe"],
-    );
-    for (const option of field.options) {
-      assert.ok(option.icon, `${option.value} has an icon`);
-      for (const lang of ["en", "fi"]) {
-        assert.ok(catalog(lang)[option.labelKey], `${lang} names ${option.value}`);
-      }
-    }
-  });
-
+describe("the audio buffer", () => {
   test("start at Auto and apply a valid choice through the setter, never an invalid one", () => {
     assert.equal(currentValues({}, {}).bufferMode, "auto");
     const { calls, setters } = recorder();
     const current = currentValues({}, {});
     assert.equal(applyField("bufferMode", "safe", current, setters), true);
     assert.equal(applyField("bufferMode", "auto", current, setters), false, "unchanged");
-    assert.equal(applyField("bufferMode", "turbo", current, setters), false, "not a stop");
+    assert.equal(applyField("bufferMode", "turbo", current, setters), false, "not a choice");
     assert.deepEqual(calls, [["bufferMode", "safe"]]);
+  });
+});
+
+describe("the panes", () => {
+  const t = (key) => catalog("en")[key];
+
+  test("open on the one remembered, or the first when it is unknown", () => {
+    assert.equal(knownPane("listen"), "listen");
+    assert.equal(knownPane("gone"), "general");
+    assert.equal(knownPane(null), "general");
+  });
+
+  test("a search reads names, help and choices, and needs every word", () => {
+    const ids = (query) => searchSettings(query, t).map((field) => field.id);
+    assert.deepEqual(ids("suomi"), ["language"]);
+    assert.deepEqual(ids("CRACKLES"), ["bufferMode"]);
+    assert.deepEqual(ids("sync mark"), ["showSyncDrift"]);
+    assert.deepEqual(ids("zebra"), []);
+    assert.deepEqual(ids("  "), []);
+  });
+
+  test("the arrows step through the panes that have a match, around the ends", () => {
+    const matches = [{ pane: "general" }, { pane: "listen" }, { pane: "edit" }];
+    assert.equal(stepPane(matches, "general", 1), "listen");
+    assert.equal(stepPane(matches, "general", -1), "edit");
+    assert.equal(stepPane([{ pane: "edit" }], "edit", 1), null);
   });
 });

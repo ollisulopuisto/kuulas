@@ -172,7 +172,6 @@ import { createPerfDialog } from "./perf-dialog.js";
 import { createPlaceholderEditor } from "./placeholder-editor.js";
 import { normalisePlayBefore, PLAY_BEFORE_KEY } from "./play-before.js";
 import { createPlayheadClock } from "./playhead-clock.js";
-import { createPreferencesDialog } from "./preferences-dialog.js";
 import { loadPrefs } from "./prefs.js";
 import { nextPreroll, prerollLabel } from "./preroll.js";
 import { createProjectDialog } from "./project-dialog.js";
@@ -207,6 +206,7 @@ import { arrivedValues, windowChoice } from "./send-window-model.js";
 import { createSeriesDialog } from "./series-dialog.js";
 import { seriesChip } from "./series-model.js";
 import { adoptRequest, createSeriesShelf } from "./series-shelf.js";
+import { createSettingsWindow } from "./settings-window.js";
 import { setupKeyboard } from "./shell-keys.js";
 import { chipSpeed } from "./shuttle.js";
 import { tabAccessibleName, tabHint, tabTitle } from "./side-tabs-model.js";
@@ -2160,6 +2160,7 @@ $("follow").addEventListener("click", () => {
   if (state.followPaused) followEvent({ type: "show" });
   else setState({ followMode: state.followMode === "page" ? "continuous" : "page" });
 });
+let settingsWindow = null; // Settings (openPreferences), made when first opened
 // The theme: follow the OS unless the user picked light or dark. A per-viewer
 // convenience until remembered settings (WP35) own it; storage may be blocked.
 const THEME_KEY = "theme";
@@ -2211,11 +2212,12 @@ function applyDensity() {
     groupGap: tokenPx("--group-gap"),
   });
 }
-$("density").addEventListener("change", (event) => {
-  densityChoice = event.target.value === "compact" ? "compact" : "comfortable";
+function setDensity(choice) {
+  densityChoice = choice === "compact" ? "compact" : "comfortable";
   prefs.set(DENSITY_KEY, densityChoice); // not remembered if storage is blocked; it applies now
   applyDensity();
-});
+}
+$("density").addEventListener("change", (event) => setDensity(event.target.value));
 
 // Server stops (clip borders, transients) per head, mode and track, kept as promises so a
 // held Tab asks once. A new head is a new key, so an edit never serves the old stops.
@@ -2328,18 +2330,22 @@ function applyMotion() {
   document.documentElement.dataset.motion = mode;
   $("motion").value = mode;
 }
-$("motion").addEventListener("change", (event) => {
-  motionChoice = event.target.value;
+function setMotion(choice) {
+  motionChoice = choice;
   prefs.set(MOTION_KEY, motionChoice);
   applyMotion();
-});
+  settingsWindow?.refresh();
+}
+$("motion").addEventListener("change", (event) => setMotion(event.target.value));
 reducedMotion.addEventListener("change", () => applyMotion());
 
-$("theme").addEventListener("click", () => {
-  themeChoice = nextTheme(themeChoice);
+function setTheme(choice) {
+  themeChoice = choice;
   prefs.set(THEME_KEY, themeChoice);
   applyTheme();
-});
+  settingsWindow?.refresh();
+}
+$("theme").addEventListener("click", () => setTheme(nextTheme(themeChoice)));
 
 $("track-headers").addEventListener("scroll", (event) =>
   setState({ scrollY: event.target.scrollTop }),
@@ -4066,16 +4072,19 @@ async function removeMissingRecents() {
   });
 }
 
-// File > Preferences… (Cmd+,): every control calls the setter of the setting's own menu command.
-let preferencesDialog = null;
+// Settings… (Cmd+,): every control calls the setter of the setting's own menu command.
 function openPreferences() {
-  preferencesDialog ??= createPreferencesDialog({
+  settingsWindow ??= createSettingsWindow({
     t,
     read: () => ({
       state: getState(),
       record: { stopMode: recordView.stopMode, preroll: recordView.preroll },
+      look: { theme: themeChoice, density: densityChoice, motion: currentMotion() },
     }),
     setters: {
+      theme: setTheme,
+      density: setDensity,
+      motion: setMotion,
       language: (choice) => void actions.setLanguageChoice(choice),
       stopMode: (mode) => recordView.setStopMode(mode),
       preroll: (seconds) => recordView.setPreroll(seconds),
@@ -4095,11 +4104,12 @@ function openPreferences() {
       musicUnder: (db) => setMusicUnder(db),
       bufferMode: (mode) => setBufferMode(mode),
     },
-    run: (command) => keyboard.registry.run(command, null, getState()),
-    canRun: (command) => keyboard.registry.can(command, getState()),
+    prefs,
   });
-  preferencesDialog.open();
+  settingsWindow.open();
 }
+subscribe(() => settingsWindow?.refresh());
+onLanguageChange(() => settingsWindow?.translate());
 
 // The formats the server can write (ids, in its order); asked for once, at start.
 api

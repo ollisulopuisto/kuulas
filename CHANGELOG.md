@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- **Settings are sorted by topic.** Settings… now has five panes: General, Appearance, Recording, Listening and Editing, and a line under each setting says what it changes. Theme, density and animation are there too. The search field finds a setting by its name or by what it does, such as "crackles". The window no longer blocks your work: drag it aside and see the change at once. The Colab, automixer and keyboard shortcut buttons are gone from it; those are in the menus as before.
+
 - **Speech tracks can be repaired together.** Under Speech plug-ins in Mix with the automixer, choose for each speech track: On its own (as before), Together, or Not repaired. Tracks marked Together are summed and Earshot, or another plug-in, runs once on the sum. In the mix they are then one voice, with one level and one place in stereo. The choice is saved in the project, and Preview mix follows it. It needs an automixer that can do it; until then the choice is hidden.
 
 - **Kuulas installs Earshot and keeps it up to date.** Mix with the automixer has a button that installs Earshot, or updates one older than this Kuulas was made with. After a Kuulas update you are told once if a newer Earshot goes with it. The same is in File > More exports. Kuulas never changes it unasked: another version gives another sound, and each track is then repaired again in the next mix.
@@ -26,7 +28,7 @@
 
 - **A calmer status bar.** It says each thing once: how much of the timeline you see (click it to switch between the close and the wide view), at most three keys, the loudness, and the panels. With clips selected it shows how many and how long, "3 clips · 5:38", and the keys for them; point at it for their exact times. Loudness is LUFS only: the separate left and right level meter is gone. The meter stays in its place and is dimmed when nothing plays. The version number moved to the bottom of the View menu.
 
-- **Test versions through Check for Updates….** Turn on Help > Offer test versions too (also in Preferences), and Kuulas also offers versions that are still being tried out, marked "test" in the update window. It is off unless you choose it. When you turn it off, the test version stays until the next release replaces it.
+- **Test versions through Check for Updates….** Turn on Help > Offer test versions too (also in Settings > General), and Kuulas also offers versions that are still being tried out, marked "test" in the update window. It is off unless you choose it. When you turn it off, the test version stays until the next release replaces it.
 
 - **Silent parts of the timeline are quieter to look at.** The wave of a muted clip, and of a stretch Auto-Silence closed, is much fainter, and the crossed-out speaker of a muted clip shows only when you point at the clip or select it. The dark background says silent by itself.
 

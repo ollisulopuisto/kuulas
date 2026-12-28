@@ -9,6 +9,9 @@ export const ICONS = {
   // An open ring: the busy state of a toolbar button (it turns while the command runs).
   ring: s("M12 3a9 9 0 1 0 9 9"),
   bolt: s("M13 3 5 13.5h6L10 21l9-11h-6.5Z"),
+  gear: s(
+    "M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM10.3 3h3.4l.5 2.6 1.9 1.1 2.5-.9 1.7 3-2 1.7v3l2 1.7-1.7 3-2.5-.9-1.9 1.1-.5 2.6h-3.4l-.5-2.6-1.9-1.1-2.5.9-1.7-3 2-1.7v-3l-2-1.7 1.7-3 2.5.9 1.9-1.1Z",
+  ),
   shield: s("M12 3 5 6v6c0 4.5 3 7.6 7 9 4-1.4 7-4.5 7-9V6Z"),
   undo: s("M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"),
   redo: s("m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"),
