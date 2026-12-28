@@ -545,6 +545,11 @@ clearing the bus role leaves the tracks' kinds and ends following. While
 `min_reader` do not change: an older reader keeps both keys as unknown fields
 and an older build that edits the bus roles itself does not keep them in step.
 
+**As built (`repair`, 2026-12-28).** A track may have an optional `repair` (`"shared"` | `"none"`;
+absent: on its own): how the automixer's speech plug-in is run on it. Tracks that say `"shared"`
+are summed and repaired in one run; `"none"` is left as it is. It changes no sound in Kuulas, so
+`export.audio_key` leaves it out. An older reader keeps it as an unknown field.
+
 **As built (the `mastered` kind, 2026-12-09).** A track's `kind` (and a bus's) may also be
 `"mastered"`: finished audio, such as the clips of a clip show. No setting is added; an older
 reader that does not know the word treats the track like speech (everything that is not

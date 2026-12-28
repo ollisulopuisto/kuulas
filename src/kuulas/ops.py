@@ -20,6 +20,7 @@ from .clock import flicks_to_frames, frames_to_flicks
 from .join import join_adjacent
 from .messages import KuulasError
 from .model import (
+    REPAIRS,
     Bus,
     Clip,
     FxLayer,
@@ -181,6 +182,17 @@ def set_track(p: Project, track_id: str, **fields) -> Project:
     if "fx" in fields:
         fields["fx"] = _fx_layers(fields["fx"])
     return _replace_track(p, replace(_find_track(p, track_id), **fields))
+
+
+def set_speech_repair(p: Project, tracks: dict) -> Project:
+    """Set how the automixer's speech plug-in is run on tracks: ``{track id: choice}``
+    (``model.REPAIRS``), several tracks in one step."""
+    if not isinstance(tracks, dict) or any(c not in REPAIRS for c in tracks.values()):
+        raise EditError("error.edit.bad_arguments", name="set_speech_repair",
+                        detail="tracks")
+    for track_id, choice in tracks.items():
+        p = _replace_track(p, replace(_find_track(p, track_id), repair=choice))
+    return p
 
 
 def _fx_layers(raw) -> tuple:
@@ -2403,7 +2415,7 @@ OPS = {
     f.__name__: f
     for f in (
         add_track, delete_track, delete_empty_tracks, set_track, solo, move_track,
-        set_track_automation,
+        set_track_automation, set_speech_repair,
         add_bus, set_bus, delete_bus, set_master, reset_gains,
         add_clip, delete_clip, move_clip, trim_clip, split_clip, set_clip,
         set_fade_at, set_clip_envelope, ripple_delete, mute_ranges,

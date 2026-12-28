@@ -1272,6 +1272,10 @@ def create_app(session, engine, *, language: str | None = None,
                 "done_in_kuulas": automix.done_in_kuulas(session.state),
                 "balance_cap": balance_cap(tracks),
                 "balance_hand_adjusted": hand_adjusted(tracks),
+                # The speech tracks and how each is repaired (Track.repair).
+                "repair_tracks": [
+                    {"id": x.id, "name": x.name, "repair": x.repair}
+                    for x in session.state.tracks if x.kind == "speech"],
                 # What the installed tool accepts (its --help, cached; never an error).
                 "capabilities": _automix_capabilities(resolved)}
 
@@ -1282,6 +1286,8 @@ def create_app(session, engine, *, language: str | None = None,
                     "keep_music_level": automix.supports_keep_music_level(
                         resolved["command"], resolved["cwd"]),
                     "deliver": automix.supports_deliver(
+                        resolved["command"], resolved["cwd"]),
+                    "track_plugin": automix.supports_track_plugin(
                         resolved["command"], resolved["cwd"])}
         try:  # the tool that will render is the one on the other Mac
             automix_remote.check(remote)
@@ -1293,6 +1299,9 @@ def create_app(session, engine, *, language: str | None = None,
                     remote["command"], remote["cwd"], run_process=wrapped,
                     scope=remote["host"]),
                 "deliver": automix.supports_deliver(
+                    remote["command"], remote["cwd"], run_process=wrapped,
+                    scope=remote["host"]),
+                "track_plugin": automix.supports_track_plugin(
                     remote["command"], remote["cwd"], run_process=wrapped,
                     scope=remote["host"])}
 

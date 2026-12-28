@@ -24,6 +24,7 @@ from __future__ import annotations
 import contextlib
 import importlib.metadata
 import importlib.util
+import itertools
 import json
 import logging
 import os
@@ -385,7 +386,8 @@ def build_command(settings: dict, folder: Path, output: Path, *,
                   supported: dict[str, bool] | None = None,
                   events: bool = False,
                   deliver: tuple[str, int | None] | None = None,
-                  chapters: Path | None = None) -> list[str]:
+                  chapters: Path | None = None,
+                  tags: list[str] | None = None) -> list[str]:
     """The argument list (never a shell string): the command, the stems FOLDER (the
     one with ``tracks.json``; a list of files would take the automixer's in-memory
     route), ``-o``, the options of this run, ``--progress``, the switches that differ from
@@ -394,7 +396,8 @@ def build_command(settings: dict, folder: Path, output: Path, *,
     ``events`` (``supports_events``) adds ``--events``: the tool also prints structured
     ``@@kuulas`` lines (``parse_event``). It is not a user option. ``deliver`` is the
     finished file to make beside the WAV and ``chapters`` its chapters file
-    (``automix_delivery``)."""
+    (``automix_delivery``). ``tags`` (``repair_tags``) stand in for the speech plug-ins:
+    the tool gives those to every track without a tag."""
     cmd = [*settings["command"], str(folder), "-o", str(output),
            "--target-lufs", _shown(target_lufs), "--progress"]
     if events:
@@ -410,7 +413,11 @@ def build_command(settings: dict, folder: Path, output: Path, *,
             cmd += ["--deliver-kbps", str(kbps)]
         if chapters is not None:
             cmd += ["--chapters", str(chapters)]
-    cmd += option_flags(settings.get("options") or {}, supported)
+    options = settings.get("options") or {}
+    if tags is not None:
+        options = {k: v for k, v in options.items() if k != "speech_plugins"}
+        cmd += tags
+    cmd += option_flags(options, supported)
     return [*cmd, *settings["extra_args"]]
 
 
@@ -692,6 +699,44 @@ def option_flags(options: dict[str, Any],
     return words
 
 
+def repair_tags(options: dict[str, Any], listing: list[dict[str, Any]],
+                choices: dict[str, str]) -> tuple[list[str] | None, str | None]:
+    """``(words, warning key)``. The words are ``--track-plugin`` for the speech stems of
+    ``listing`` (tracks.json), or None when every one is repaired on its own, as
+    ``--speech-plugins`` does it. Tracks that share a run have one tag and the tool sums
+    them; one of its own gets a run number; one left out gets no tag. ``choices``: track
+    id -> ``Track.repair``. The warning says why a choice cannot be followed."""
+    chosen = options.get("speech_plugins") or []
+    voices = [x for x in listing if x.get("audible") and x.get("kind") == "speech"]
+    found = [(x["name"], choices.get(x["id"], "")) for x in voices]
+    if len(chosen) != 1 or not any(choice for _name, choice in found):
+        return None, None
+    plugin = "earshot" if chosen[0] == plugins.EARSHOT else chosen[0]
+    if "=" in plugin or "#" in plugin:  # the tool splits the tag at these
+        return None, "warn.automix.repair_unsupported"
+    if len({name.strip().casefold() for name, _choice in found}) < len(found):
+        return None, "warn.automix.repair_names"  # the tool finds a track by its name
+    words: list[str] = []
+    runs = itertools.count(2)
+    for name, choice in found:
+        if choice != "none":
+            run = "" if choice == "shared" else f"#{next(runs)}"
+            words += ["--track-plugin", f"{name}={plugin}{run}"]
+    return words, None
+
+
+def _bus_names(names: list[str], listing: list[dict[str, Any]],
+               choices: dict[str, str]) -> list[str]:
+    """``names`` as the tool reports them: the tracks that share a run are one."""
+    shared = [x["name"] for x in listing
+              if x["name"] in names and x.get("kind") == "speech"
+              and choices.get(x["id"]) == "shared"]
+    if len(shared) < 2:  # one track is itself
+        return names
+    joined = " + ".join(shared)
+    return [joined if n == shared[0] else n for n in names if n not in shared[1:]]
+
+
 #: Options only newer automixers accept: kuulas looks in ``--help`` before sending them.
 GATED = ("bed_under_speech_db", "balance_speakers_max_db")
 #: Seconds the ``--help`` probe may take (``uv run`` can need a moment to start).
@@ -806,6 +851,7 @@ _capability_lock = threading.Lock()
 _EVENTS_FLAG = re.compile(r"(?<![\w-])--events(?![\w-])")
 _KEEP_FLAG = re.compile(r"(?<![\w-])--keep-music-level(?![\w-])")
 _DELIVER_FLAG = re.compile(r"(?<![\w-])--deliver(?![\w-])")
+_TAG_FLAG = re.compile(r"(?<![\w-])--track-plugin(?![\w-])")
 
 
 def clear_capability_cache() -> None:
@@ -865,6 +911,15 @@ def supports_deliver(command: list[str], cwd: str | None, *,
                   scope=scope)["deliver"]
 
 
+def supports_track_plugin(command: list[str], cwd: str | None, *,
+                          run_process: RunProcess | None = None,
+                          timeout: float = PROBE_SECONDS, scope: str = "") -> bool:
+    """Whether the installed automixer can run a plug-in once on several tracks
+    (``--track-plugin``; the same cached probe; never raises, False when unknown)."""
+    return _probe(command, cwd, run_process=run_process, timeout=timeout,
+                  scope=scope)["track_plugin"]
+
+
 def resolve_music_level(options: dict[str, Any], keep_supported: bool,
                         ) -> tuple[dict[str, Any], str | None, bool]:
     """``(options, warning, bed_ignored)`` with the Music level choice settled. Unset
@@ -920,6 +975,7 @@ def _probe(command: list[str], cwd: str | None, *,
     found["events"] = _EVENTS_FLAG.search(help_text) is not None
     found["keep_music_level"] = _KEEP_FLAG.search(help_text) is not None
     found["deliver"] = _DELIVER_FLAG.search(help_text) is not None
+    found["track_plugin"] = _TAG_FLAG.search(help_text) is not None
     if scope and not help_text:
         return found
     with _capability_lock:
@@ -1508,6 +1564,18 @@ def run(session, params: dict, settings: dict, report: Report,
         warnings = [*([keep_warning] if keep_warning else []), *warnings]
         settings = {**settings, "options": kept}
         steps.options = kept
+        repairs = {tr.id: tr.repair for tr in session.state.tracks}
+        tags, untagged = repair_tags(kept, listing["tracks"], repairs)
+        if tags is not None and not supports_track_plugin(
+                settings["command"], settings["cwd"], run_process=probe,
+                scope=host_scope):
+            tags, untagged = None, "warn.automix.repair_unsupported"
+        if untagged:
+            warnings.append(t(untagged))
+        if tags is not None:
+            if not tags:  # nothing is repaired: no plug-in stage to wait for
+                steps.options = {k: v for k, v in kept.items() if k != "speech_plugins"}
+            steps.names = _bus_names(steps.names, listing["tracks"], repairs)
         events_on = supports_events(
             settings["command"], settings["cwd"], run_process=probe,
             scope=remote["host"] if remote else "")
@@ -1541,12 +1609,12 @@ def run(session, params: dict, settings: dict, report: Report,
                                 Path(f"{run_dir}/out.wav"), target_lufs=lufs,
                                 ad_spot=ad_spot, ad_duration=ad_duration,
                                 events=events_on, deliver=deliver,
-                                chapters=chapters_at(Path(f"{run_dir}/stems")))
+                                chapters=chapters_at(Path(f"{run_dir}/stems")), tags=tags)
         else:
             cmd = build_command(settings, stems, partial, target_lufs=lufs,
                                 ad_spot=ad_spot, ad_duration=ad_duration,
                                 events=events_on, deliver=deliver,
-                                chapters=chapters_at(stems))
+                                chapters=chapters_at(stems), tags=tags)
         report(stems_share, "", indeterminate=True)
         started = datetime.now(UTC).astimezone()
         stems_took = time.monotonic() - began

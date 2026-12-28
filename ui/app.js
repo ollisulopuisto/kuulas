@@ -2981,6 +2981,8 @@ async function openAutomix() {
     pickFolder: folderChooser(),
     prefs,
     earshotSetup,
+    onRepair: async (tracks) =>
+      apply(await api.edit({ op: "set_speech_repair", args: { tracks } })),
     onSetMusicLevel: () => openMusicLevel(),
     onLevelBlocks: () => openBlockLevel(),
     onDuckMusic: () => void duckMusic(),

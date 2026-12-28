@@ -39,6 +39,7 @@ import {
   validateOptions,
   withSpeechDefault,
 } from "./automix-options-model.js";
+import { createRepairBlock } from "./automix-repair.js";
 import { browserRoutes, copyText as copyToClipboard } from "./copy-text.js";
 import { enhanceDialog } from "./dialog-keys.js";
 import { el } from "./dom.js";
@@ -76,6 +77,7 @@ function saveForm(form, storage = globalThis.localStorage) {
  * `api`: { automixerSettings, saveAutomixerSettings }; `t` translates;
  * `onStart(body)` -> Promise queues the job; `pickFolder()` -> Promise<string|null> is the
  * desktop window's folder chooser (null in a plain browser: the folder is typed).
+ * `onRepair({ track id: choice })` -> Promise writes how tracks are repaired to the project.
  * `prefs` (ui/prefs.js) remembers which option groups the user opened or closed.
  * Returns { element, open() }.
  */
@@ -89,6 +91,7 @@ export function createAutomixDialog({
   onLevelBlocks = null,
   onDuckMusic = null,
   earshotSetup = null,
+  onRepair = null,
   copyText = (text) => copyToClipboard(text, browserRoutes()),
 }) {
   const dialog = el("dialog", "cheatsheet automix-dialog");
@@ -326,8 +329,11 @@ export function createAutomixDialog({
     );
     const install = installBlock();
     messages[spec.key].after(install.node);
-    optionControls[spec.key] = { input: field.input, wrap, field, install };
-    return wrap;
+    const own = { input: field.input, wrap, field, install };
+    optionControls[spec.key] = own;
+    if (spec.key !== "speech_plugins" || !onRepair) return [wrap];
+    own.repair = createRepairBlock({ t });
+    return [wrap, own.repair.node];
   };
   // Music level: keep my levels (the music is shifted with the speech) or fit to the speech
   // (the bed level below). Choosing keep greys the bed level, with the reason beside it.
@@ -542,7 +548,7 @@ export function createAutomixDialog({
     processing.replaceChildren(processing.firstChild, pluginNote);
     const cards = [];
     for (const { id, specs: members } of groupSpecs(specs)) {
-      const controls = members.map((spec) =>
+      const controls = members.flatMap((spec) =>
         spec.kind === "bool" && spec.key !== KEEP_KEY ? boolControl(spec) : fieldControl(spec),
       );
       if (id === "minimal") {
@@ -889,6 +895,11 @@ export function createAutomixDialog({
       }
       if (spec.kind !== "bool") input.setAttribute("aria-invalid", key ? "true" : "false");
     }
+    const speech = optionControls.speech_plugins;
+    speech?.repair?.show({
+      supported: capabilities.track_plugin === true,
+      plugins: speech.field.items().length,
+    });
     const bedControl = optionControls.bed_under_speech_db;
     if (bedControl?.why) bedControl.why.hidden = optionForm[KEEP_KEY] !== true;
     const lacking = unsupportedChanged(optionSpecs, optionForm, capabilities);
@@ -973,6 +984,8 @@ export function createAutomixDialog({
             }
           : {}),
       });
+      const repairs = optionControls.speech_plugins?.repair?.changes();
+      if (repairs) await onRepair(repairs);
       saveForm(values());
       dialog.close();
       const sent = requestOptions(optionSpecs, optionValues(), doneNow);
@@ -1022,6 +1035,7 @@ export function createAutomixDialog({
         if (token !== openToken) return;
         usePlugins(pluginScan);
         if (specs.length !== optionSpecs.length) buildOptions(specs);
+        optionControls.speech_plugins?.repair?.setTracks(answer.repair_tracks ?? []);
         doneData = answer.done_in_kuulas ?? {};
         storedOptions = resolved.options ?? stored.options ?? {};
         speechDefault = answer.speech_default ?? null;

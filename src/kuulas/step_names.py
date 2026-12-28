@@ -237,6 +237,7 @@ DESCRIBERS: dict[str, Describer] = {
     "move_track": _on_track,
     "set_track_automation": _on_track,
     "set_track_auto_silence": _on_track,
+    "set_speech_repair": _plain,
     "add_bus": _named,
     "set_bus": _bus,
     "delete_bus": _bus,

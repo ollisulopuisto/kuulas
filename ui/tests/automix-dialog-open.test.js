@@ -251,3 +251,33 @@ test("an older Earshot is still used, and the button updates it from here", asyn
   await button.listeners.click[0]();
   assert.equal(block.hidden, true);
 });
+
+test("a changed repair choice is written to the project before the mix starts", async () => {
+  const order = [];
+  const dialog = createAutomixDialog({
+    api: {
+      automixerSettings: async () => ({
+        option_specs: [{ key: "speech_plugins", kind: "list", group: "plugins", default: null }],
+        settings: { options: { speech_plugins: ["/x/Fix.vst3"] } },
+        capabilities: { track_plugin: true },
+        repair_tracks: [
+          { id: "a", name: "Olli", repair: "" },
+          { id: "b", name: "Tuija", repair: "" },
+        ],
+      }),
+      plugins: async () => ({ plugins: [] }),
+      saveAutomixerSettings: async () => {},
+    },
+    t: (key) => key,
+    onRepair: async (tracks) => order.push(tracks),
+    onStart: async () => order.push("start"),
+  });
+  await dialog.open();
+  const nodes = dialog.element.all();
+  const block = nodes.find((n) => n.className.includes("automix-repair "));
+  assert.equal(block.hidden, false);
+  block.all().find((n) => n.id === "automix-repair-1").value = "none";
+  const form = nodes.find((n) => n.tagName === "FORM");
+  await form.listeners.submit[0]({ preventDefault() {} });
+  assert.deepEqual(order, [{ b: "none" }, "start"]);
+});

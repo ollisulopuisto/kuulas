@@ -219,6 +219,10 @@ class FxLayer:
                    bypass=bool(d.get("bypass", False)))
 
 
+#: ``Track.repair``.
+REPAIRS = ("", "shared", "none")
+
+
 @dataclass(frozen=True)
 class Track:
     """``automation`` is in timeline frames: it is where the automixer writes
@@ -258,6 +262,9 @@ class Track:
     # Effect layers, in order (WP23a). Absent from the file when empty, so a track
     # without effects keeps its bytes; an older reader keeps the field in ``extra``.
     fx: tuple[FxLayer, ...] = ()
+    # How the automixer's speech plug-in is run on this track (``REPAIRS``): "" on its
+    # own, "shared" once on all the tracks that say so, "none" not at all.
+    repair: str = ""
     extra: dict = field(default_factory=dict, hash=False)
 
     def to_dict(self) -> dict:
@@ -279,6 +286,8 @@ class Track:
             del d["follow_bus_role"]
         if self.duck is None:
             del d["duck"]
+        if not self.repair:
+            del d["repair"]
         return d
 
     @classmethod
