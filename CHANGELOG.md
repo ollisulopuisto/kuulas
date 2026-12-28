@@ -1,10 +1,10 @@
 ## [Unreleased]
 
-- **Kuulas tells the automixer how you set the clips on a Mastered track.** An automixer that knows it can then bring the whole track to the level of the speech, and a clip you turned down stays down. With the automixers so far the track plays at its own level, as before.
+- **A Mastered track comes to the level of the speech in the automix.** The whole track is moved by one gain and nothing else is done to it, so the differences between its clips stay, and a clip you turned down stays down. If its peaks leave no room it comes up only as far as they allow, and the log says how much is missing. Before, it kept its own level. The automixer in the app is now 2026.12.28.3.
 
 - **Settings are sorted by topic.** Settings… now has five panes: General, Appearance, Recording, Listening and Editing, and a line under each setting says what it changes. Theme, density and animation are there too. The search field finds a setting by its name or by what it does, such as "crackles". The window no longer blocks your work: drag it aside and see the change at once. The Colab, automixer and keyboard shortcut buttons are gone from it; those are in the menus as before.
 
-- **Speech tracks can be repaired together.** Under Speech plug-ins in Mix with the automixer, choose for each speech track: On its own (as before), Together, or Not repaired. Tracks marked Together are summed and Earshot, or another plug-in, runs once on the sum. In the mix they are then one voice, with one level and one place in stereo. The choice is saved in the project, and Preview mix follows it. It needs an automixer that can do it; until then the choice is hidden.
+- **Speech tracks can be repaired together.** Under Speech plug-ins in Mix with the automixer, choose for each speech track: On its own (as before), Together, or Not repaired. Tracks marked Together are summed and Earshot, or another plug-in, runs once on the sum. In the mix they are then one voice, with one level and one place in stereo. The choice is saved in the project, and Preview mix follows it. The automixer in the app can do this; if you use an older one of your own, the choice is hidden.
 
 - **Kuulas installs Earshot and keeps it up to date.** Mix with the automixer has a button that installs Earshot, or updates one older than this Kuulas was made with. After a Kuulas update you are told once if a newer Earshot goes with it. The same is in File > More exports. Kuulas never changes it unasked: another version gives another sound, and each track is then repaired again in the next mix.
 

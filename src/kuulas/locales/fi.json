@@ -4141,6 +4141,8 @@
   "audio.earshot_missing": "Earshotia ei ole asennettu. Asenna se Päätteessä: {command}",
   "audio.earshot_old": "Earshot {version} on liian vanha: ennen versiota {wanted} se saattoi siirtää ääntä, keksiä ääniä hiljaisuuteen tai pudottaa lyhyitä vastauksia. Päivitä se Päätteessä: {command}",
   "audio.earshot_failed": "Earshot ei pystynyt korjaamaan ääntä: {error}",
+  "audio.earshot_no_uv": "Earshotin asennus tarvitsee uv:n. Asenna se osoitteesta https://docs.astral.sh/uv ja yritä uudelleen.",
+  "audio.earshot_install_failed": "Earshotia ei asennettu: {error}",
   "audio.earshot_channels": "Earshot korjaa yhden mikrofonin kerrallaan, ja tämän tiedoston kanavat eroavat toisistaan.",
   "audio.earshot_paused": "Earshot ei toimi klo 00.00–07.00 Suomen aikaa. Yritä uudelleen aamulla.",
   "audio.earshot_stopped": "Earshot pysäytettiin klo 00.00 Suomen aikaa, koska se ei toimi yöllä. Tämä raita jäi kesken; käsittele se uudelleen klo 07.00 jälkeen.",

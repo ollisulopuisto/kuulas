@@ -3,7 +3,7 @@ revision = 5
 requires-python = "==3.13.*"
 
 [manifest]
-requirements = [{ name = "colab-transcribe", git = "https://github.com/ollisulopuisto/podcast?subdirectory=colab-transcribe&rev=8a115462ca897294bc11bae63d09182a4e41843f" }]
+requirements = [{ name = "colab-transcribe", git = "https://github.com/ollisulopuisto/podcast?subdirectory=colab-transcribe&rev=3f8809b3c6643b001344db446bde6c0184786407" }]
 build-constraints = [{ name = "hatchling", specifier = "==1.29.0" }]
 
 [[package]]
@@ -134,7 +134,7 @@ wheels = [
 [[package]]
 name = "colab-transcribe"
 version = "2026.11.24.1"
-source = { git = "https://github.com/ollisulopuisto/podcast?subdirectory=colab-transcribe&rev=8a115462ca897294bc11bae63d09182a4e41843f#8a115462ca897294bc11bae63d09182a4e41843f" }
+source = { git = "https://github.com/ollisulopuisto/podcast?subdirectory=colab-transcribe&rev=3f8809b3c6643b001344db446bde6c0184786407#3f8809b3c6643b001344db446bde6c0184786407" }
 dependencies = [
     { name = "google-colab-cli" },
     { name = "lxml" },
@@ -863,7 +863,7 @@ wheels = [
 [[package]]
 name = "silencelearn"
 version = "2026.10.12.1"
-source = { git = "https://github.com/ollisulopuisto/podcast?subdirectory=packages%2Fsilencelearn&rev=8a115462ca897294bc11bae63d09182a4e41843f#8a115462ca897294bc11bae63d09182a4e41843f" }
+source = { git = "https://github.com/ollisulopuisto/podcast?subdirectory=packages%2Fsilencelearn&rev=3f8809b3c6643b001344db446bde6c0184786407#3f8809b3c6643b001344db446bde6c0184786407" }
 
 [[package]]
 name = "soundfile"
@@ -1051,7 +1051,7 @@ wheels = [
 [[package]]
 name = "wordalign"
 version = "2026.10.19.1"
-source = { git = "https://github.com/ollisulopuisto/podcast?subdirectory=packages%2Fwordalign&rev=8a115462ca897294bc11bae63d09182a4e41843f#8a115462ca897294bc11bae63d09182a4e41843f" }
+source = { git = "https://github.com/ollisulopuisto/podcast?subdirectory=packages%2Fwordalign&rev=3f8809b3c6643b001344db446bde6c0184786407#3f8809b3c6643b001344db446bde6c0184786407" }
 dependencies = [
     { name = "numpy" },
 ]
