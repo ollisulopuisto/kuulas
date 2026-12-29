@@ -142,9 +142,10 @@ def _recognise_or_fall_back(source, model, language, progress, cpu_threads) -> l
 
 
 def recognise(source: Path, model: str, language: str | None, progress,
-              cpu_threads: int | None, device: str) -> list[dict]:
+              cpu_threads: int | None, device: str,
+              compute_type: str | None = None) -> list[dict]:
     """Whisper's own segments and word times on ``device``, before the correction."""
-    options = {"device": device, "compute_type": COMPUTE_TYPES[device]}
+    options = {"device": device, "compute_type": compute_type or COMPUTE_TYPES[device]}
     if cpu_threads:
         options["cpu_threads"] = max(1, int(cpu_threads))
     recognizer = _model_factory()(model, **options)

@@ -120,3 +120,27 @@ def test_the_comparison_survives_no_words_in_common():
     found = _compare_module().compare(_words(("a", 0.0)), [])
     assert (found["same"], found["shifts_ms"], found["moved"]) == (0, [], 0)
     assert found["differences"] == [(0.0, "a", "")]
+
+
+def test_the_processor_speed_is_shown_even_if_metal_then_fails(
+        monkeypatch, tmp_path, capsys):
+    # The first run on a Mac failed on Metal and threw away the finished processor time.
+    module = _compare_module()
+
+    def run(command, **_options):
+        out = Path(command[command.index("--out") + 1])
+        if "mps" in command:
+            return SimpleNamespace(returncode=1)
+        out.write_text('{"seconds": 2.0, "segments": []}', encoding="utf-8")
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(module.subprocess, "run", run)
+    monkeypatch.setattr(local_whisper, "_align_words",
+                        lambda *_args, **_options: (_words(("hei", 0.0)), 0))
+    args = SimpleNamespace(model="tiny", language="fi", metal_type=None)
+    audio = tmp_path / "excerpt.wav"
+    assert module._measure("cpu", audio, 10.0, args, 2)["seconds"] == 2.0
+    assert module._measure("mps", audio, 10.0, args, 2) is None
+    shown = capsys.readouterr().out
+    assert "5.0 x real time" in shown
+    assert "mps FAILED" in shown

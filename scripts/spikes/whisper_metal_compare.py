@@ -1,10 +1,11 @@
 """Spike: is local Whisper on Metal faster than on the processor, with the same words?
 
     uv run --extra transcribe python scripts/spikes/whisper_metal_compare.py AUDIO \\
-        [--minutes 5] [--start 0] [--language fi] [--model large-v3-turbo]
+        [--minutes 5] [--start 0] [--language fi] [--model large-v3-turbo] \\
+        [--metal-type float16]
 
 Runs the same excerpt through kuulas's own recogniser on the processor (int8) and on the
-Apple GPU (float16), each in a process of its own, then gives both to the same word-time
+Apple GPU (float16 unless --metal-type says otherwise), each in a process of its own, then gives both to the same word-time
 correction the editor uses. Prints the times, how far the starts of the same words are
 apart, and the words that differ. Neither transcript is the truth: listen where they
 differ. Unlike the editor, it does not fall back: a Metal failure is shown as one.
@@ -62,7 +63,7 @@ def run_one(args) -> int:
 
     started = time.perf_counter()
     segments = local_whisper.recognise(Path(args.audio), args.model, args.language, None,
-                                       args.threads, args.device)
+                                       args.threads, args.device, args.metal_type)
     Path(args.out).write_text(json.dumps(
         {"seconds": time.perf_counter() - started, "segments": segments},
         ensure_ascii=False), encoding="utf-8")
@@ -80,13 +81,15 @@ def _excerpt(source: Path, target: Path, start: float, minutes: float) -> float:
     return soundfile.info(target).duration
 
 
-def _measure(device: str, audio: Path, args, threads: int) -> dict | None:
+def _measure(device: str, audio: Path, seconds: float, args, threads: int) -> dict | None:
     from kuulas import local_whisper  # noqa: PLC0415
 
     print(f"Whisper: {device} ...", flush=True)
     out = audio.with_name(f"{device}.json")
     command = [sys.executable, __file__, str(audio), "--device", device,
                "--out", str(out), "--model", args.model, "--threads", str(threads)]
+    if device == "mps" and args.metal_type:
+        command += ["--metal-type", args.metal_type]
     if args.language:
         command += ["--language", args.language]
     done = subprocess.run(command, check=False)  # noqa: S603 - this script, no shell
@@ -97,15 +100,18 @@ def _measure(device: str, audio: Path, args, threads: int) -> dict | None:
     print(f"Word times: {device} ...", flush=True)
     found["words"], found["rejected"] = local_whisper._align_words(
         audio, {"segments": found["segments"]}, threads=threads)
+    print(speed(device, found, seconds), flush=True)
     return found
 
 
-def report(runs: dict, seconds: float) -> None:
+def speed(device: str, run: dict, seconds: float) -> str:
+    return (f"{device:4} {run['seconds']:7.1f} s for {seconds:.0f} s of audio "
+            f"({seconds / run['seconds']:.1f} x real time), {len(run['words'])} words, "
+            f"{run['rejected']} without a corrected time")
+
+
+def report(runs: dict) -> None:
     print()
-    for device, run in runs.items():
-        print(f"{device:4} {run['seconds']:7.1f} s for {seconds:.0f} s of audio "
-              f"({seconds / run['seconds']:.1f} x real time), {len(run['words'])} words, "
-              f"{run['rejected']} without a corrected time")
     cpu, metal = runs["cpu"], runs["mps"]
     print(f"Metal is {cpu['seconds'] / metal['seconds']:.2f} x the processor's speed.")
     found = compare(cpu["words"], metal["words"])
@@ -131,6 +137,8 @@ def main() -> int:
     parser.add_argument("--start", type=float, default=0, help="minutes into the file")
     parser.add_argument("--language", help="for example fi; default: detected")
     parser.add_argument("--model", default="large-v3-turbo")
+    parser.add_argument("--metal-type", help="CTranslate2 compute type on Metal, "
+                        "for example float32; default: float16")
     parser.add_argument("--device", choices=("cpu", "mps"), help=argparse.SUPPRESS)
     parser.add_argument("--out", help=argparse.SUPPRESS)
     parser.add_argument("--threads", type=int, help=argparse.SUPPRESS)
@@ -151,11 +159,11 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="kuulas-whisper-metal-") as folder:
         audio = Path(folder) / "excerpt.wav"
         seconds = _excerpt(args.audio.expanduser(), audio, args.start, args.minutes)
-        runs = {device: _measure(device, audio, args, threads)
+        runs = {device: _measure(device, audio, seconds, args, threads)
                 for device in ("cpu", "mps")}
     if None in runs.values():
         return 1
-    report(runs, seconds)
+    report(runs)
     return 0
 
 
