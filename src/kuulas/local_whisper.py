@@ -22,8 +22,8 @@ from .messages import KuulasError
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "large-v3-turbo"
-#: A trial, off by default: ``mps`` (or ``metal``) runs Whisper on the Apple GPU. Nobody has
-#: measured it yet; scripts/spikes/whisper_metal_compare.py compares speed and word times.
+#: A trial, off by default: ``mps`` (or ``metal``) runs Whisper on the Apple GPU.
+#: Not measured on a Mac yet: scripts/spikes/whisper_metal_compare.py does that.
 DEVICE_ENV = "KUULAS_WHISPER_DEVICE"
 #: CTranslate2 (4.9.5, docs/hardware_support.md) advises float16 on Metal: its int8 is
 #: slower there and can change what is decoded.
