@@ -5,10 +5,10 @@
         [--metal-type float16]
 
 Runs the same excerpt through kuulas's own recogniser on the processor (int8) and on the
-Apple GPU (float16 unless --metal-type says otherwise), each in a process of its own, then gives both to the same word-time
-correction the editor uses. Prints the times, how far the starts of the same words are
-apart, and the words that differ. Neither transcript is the truth: listen where they
-differ. Unlike the editor, it does not fall back: a Metal failure is shown as one.
+Apple GPU (float16, or --metal-type), each in a process of its own, then gives both to the
+same word-time correction the editor uses. Prints the times, how far the starts of the
+same words are apart, and the words that differ. Neither transcript is the truth: listen
+where they differ. Unlike the editor, it does not fall back: a Metal failure is shown.
 
 AUDIO is only read. The model is downloaded before the clock starts. Use speech of the
 kind you edit; close other heavy programs first.
