@@ -23,7 +23,8 @@ log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "large-v3-turbo"
 #: A trial, off by default: ``mps`` (or ``metal``) runs Whisper on the Apple GPU.
-#: Not measured on a Mac yet: scripts/spikes/whisper_metal_compare.py does that.
+#: Not for real work: CTranslate2 4.9.5 failed there at random on minutes of audio (M2 and
+#: M1 Max, 2026-12-29), once with nan scores and no error, which no fallback can catch.
 DEVICE_ENV = "KUULAS_WHISPER_DEVICE"
 #: CTranslate2 (4.9.5, docs/hardware_support.md) advises float16 on Metal: its int8 is
 #: slower there and can change what is decoded.

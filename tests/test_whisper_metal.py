@@ -144,3 +144,11 @@ def test_the_processor_speed_is_shown_even_if_metal_then_fails(
     shown = capsys.readouterr().out
     assert "5.0 x real time" in shown
     assert "mps FAILED" in shown
+
+
+def test_mlx_words_take_the_shape_of_the_recognisers():
+    found = _compare_module().words_of([
+        {"words": [{"word": " hei", "start": 0, "end": 1, "probability": 0.9},
+                   {"word": " ", "start": 1, "end": 1}]},
+        {"text": "no words"}])
+    assert found == [{"words": [{"word": " hei", "start": 0.0, "end": 1.0}]}]
