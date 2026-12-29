@@ -1,0 +1,245 @@
+"""Local Whisper on the Apple GPU (mlx-whisper), and the processor whenever that fails."""
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+
+import numpy as np
+import pytest
+
+from kuulas import local_whisper, whisper_mlx_worker
+from kuulas.jobs import JobCancelledError
+
+SCRIPT = (Path(__file__).resolve().parents[1]
+          / "scripts" / "spikes" / "whisper_mlx_compare.py")
+CPU = [{"words": [{"word": " cpu", "start": 0.1, "end": 0.5}]}]
+GPU = [{"words": [{"word": " gpu", "start": 0.1, "end": 0.5}]}]
+
+
+def _mac(monkeypatch, version="15.8.3", machine="arm64", system="Darwin"):
+    monkeypatch.delenv(local_whisper.DEVICE_ENV, raising=False)
+    monkeypatch.setattr(local_whisper, "platform", SimpleNamespace(
+        system=lambda: system, machine=lambda: machine,
+        mac_ver=lambda: (version, ("", "", ""), machine)))
+
+
+@pytest.mark.parametrize(("mac", "model", "expected"), [
+    ({}, "large-v3-turbo", True),
+    ({}, "turbo", True),
+    ({"version": "14.0"}, "large-v3-turbo", True),
+    ({"version": "26.1"}, "large-v3-turbo", True),
+    ({"version": "13.7.8"}, "large-v3-turbo", False),
+    ({"version": ""}, "large-v3-turbo", False),
+    ({"machine": "x86_64"}, "large-v3-turbo", False),
+    ({"system": "Linux", "version": ""}, "large-v3-turbo", False),
+    ({}, "small", False),
+])
+def test_which_machines_and_models_use_the_gpu(monkeypatch, mac, model, expected):
+    _mac(monkeypatch, **mac)
+    assert local_whisper.uses_mlx(model) is expected
+
+
+def test_the_gpu_can_be_turned_off(monkeypatch):
+    _mac(monkeypatch)
+    monkeypatch.setenv(local_whisper.DEVICE_ENV, "cpu")
+    assert not local_whisper.uses_mlx("large-v3-turbo")
+
+
+@pytest.fixture
+def engines(monkeypatch, tmp_path):
+    """Both engines faked; ``gpu`` is what the GPU's does."""
+    _mac(monkeypatch)
+    state = SimpleNamespace(ran=[], gpu=lambda: GPU, audio=tmp_path / "speech.wav")
+    state.audio.touch()
+
+    def mlx(*_args):
+        state.ran.append("gpu")
+        return state.gpu()
+
+    def cpu(*_args):
+        state.ran.append("cpu")
+        return CPU
+
+    monkeypatch.setattr(local_whisper, "recognise_mlx", mlx)
+    monkeypatch.setattr(local_whisper, "recognise_cpu", cpu)
+    monkeypatch.setattr(local_whisper, "_align_words",
+                        lambda _path, raw, _progress, threads=None:
+                        (raw["segments"][0]["words"], 0))
+    state.run = lambda **options: [word["w"] for word in local_whisper.local(
+        state.audio, allow_low_memory=True, **options)]
+    return state
+
+
+def test_the_gpu_is_the_default_on_a_new_enough_mac(engines):
+    assert engines.run() == ["gpu"]
+    assert engines.ran == ["gpu"]
+
+
+def test_an_old_mac_goes_straight_to_the_processor(engines, monkeypatch):
+    _mac(monkeypatch, version="13.7.8")
+    assert engines.run() == ["cpu"]
+    assert engines.ran == ["cpu"]
+
+
+@pytest.mark.parametrize("error", [
+    RuntimeError("no network"), FileNotFoundError("uv"),
+    local_whisper.WhisperError("error.transcribe.whisper_failed", error="nan")])
+def test_a_gpu_failure_is_done_again_on_the_processor(engines, caplog, error):
+    def fail():
+        raise error
+
+    engines.gpu = fail
+    assert engines.run() == ["cpu"]
+    assert engines.ran == ["gpu", "cpu"]
+    assert "mlx-whisper failed" in caplog.text
+
+
+def test_a_cancelled_gpu_run_does_not_start_again_on_the_processor(engines):
+    def cancelled():
+        raise JobCancelledError
+
+    engines.gpu = cancelled
+    with pytest.raises(JobCancelledError):
+        engines.run()
+    assert engines.ran == ["gpu"]
+
+
+# -- the helper process --------------------------------------------------------------
+
+
+@pytest.fixture
+def helper(monkeypatch, tmp_path):
+    """10 s of audio with speech at 2-4 s and 7-9 s; the helper process is faked and
+    answers ``reply`` in the times of the joined speech."""
+    rate = local_whisper.RATE
+    state = SimpleNamespace(audio=tmp_path / "a.wav", heard=None, code=0, printed=[],
+                            reply=[{"words": [{"word": "yksi", "start": 0.5, "end": 1.0},
+                                              {"word": "kaksi", "start": 2.5,
+                                               "end": 3.0}]}])
+    state.audio.touch()
+    state.speech = [{"start": 2 * rate, "end": 4 * rate},
+                    {"start": 7 * rate, "end": 9 * rate}]
+    # CI does not install the optional engine.
+    monkeypatch.setitem(sys.modules, "faster_whisper", ModuleType("faster_whisper"))
+    monkeypatch.setitem(sys.modules, "faster_whisper.audio", SimpleNamespace(
+        decode_audio=lambda _path, sampling_rate: np.zeros(10 * sampling_rate)))
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", SimpleNamespace(
+        get_speech_timestamps=lambda _audio: state.speech))
+
+    def run(command, _cwd, on_line, _cancel):
+        audio, out = command[5:7]
+        state.heard = np.fromfile(audio, dtype=np.float32).size / rate
+        state.asked = command[7:]
+        for line in state.printed:
+            on_line(line)
+        Path(out).write_text(json.dumps({"segments": state.reply}), encoding="utf-8")
+        return state.code
+
+    monkeypatch.setattr(local_whisper, "run_process", run)
+    return state
+
+
+def test_the_gpu_hears_only_speech_and_the_times_are_put_back(helper):
+    segments = local_whisper.recognise_mlx(helper.audio, "fi", None)
+    assert helper.heard == 4.0, "the silence is left out"
+    assert helper.asked == [local_whisper.MLX_MODEL, local_whisper.MLX_REVISION, "fi"]
+    assert segments == [{"words": [{"word": "yksi", "start": 2.5, "end": 3.0},
+                                   {"word": "kaksi", "start": 7.5, "end": 8.0}]}]
+
+
+def test_the_helpers_progress_is_passed_on(helper):
+    helper.printed = ['{"progress": 0.5}', "Fetching 2 files", '{"progress": 1.0}']
+    seen = []
+    local_whisper.recognise_mlx(helper.audio, None, seen.append)
+    assert seen == [0.45, 0.9]
+
+
+@pytest.mark.parametrize(("start", "end"), [
+    (float("nan"), 1.0), (0.5, float("nan")), (0.5, float("inf")),
+    (-1.0, 0.5), (0.5, 60.0)])
+def test_impossible_times_are_a_failure_not_a_transcript(helper, start, end):
+    helper.reply = [{"words": [{"word": "x", "start": start, "end": end}]}]
+    with pytest.raises(local_whisper.WhisperError, match="Impossible"):
+        local_whisper.recognise_mlx(helper.audio, None, None)
+
+
+def test_no_words_is_a_failure(helper):
+    helper.reply = []
+    with pytest.raises(local_whisper.WhisperError, match="no word-timed"):
+        local_whisper.recognise_mlx(helper.audio, None, None)
+
+
+def test_no_speech_at_all_does_not_start_the_helper(helper):
+    helper.speech = []
+    with pytest.raises(local_whisper.WhisperError, match="no word-timed"):
+        local_whisper.recognise_mlx(helper.audio, None, None)
+    assert helper.heard is None
+
+
+def test_a_word_over_a_joint_stays_in_one_part(helper):
+    helper.reply = [{"words": [{"word": "x", "start": 1.9, "end": 2.3}]}]
+    word = local_whisper.recognise_mlx(helper.audio, None, None)[0]["words"][0]
+    assert (round(word["start"], 3), round(word["end"], 3)) == (6.9, 7.3)
+
+
+def test_a_failed_helper_says_why(helper):
+    helper.code, helper.printed = 1, ["Traceback", "OSError: no disk space"]
+    with pytest.raises(local_whisper.WhisperError, match="no disk space"):
+        local_whisper.recognise_mlx(helper.audio, None, None)
+
+
+def test_cancelling_stops_the_helper(helper):
+    progress = SimpleNamespace(cancelled=True)
+    helper.code = -15
+    with pytest.raises(JobCancelledError):
+        local_whisper.recognise_mlx(helper.audio, None, progress)
+
+
+def test_the_model_is_one_fixed_commit():
+    assert len(local_whisper.MLX_REVISION) == 40
+
+
+def test_the_workers_progress_and_words(capsys):
+    with whisper_mlx_worker.Progress(total=200, unit="frames") as bar:
+        bar.update(50)
+        bar.update(300)
+    assert [json.loads(line)["progress"]
+            for line in capsys.readouterr().out.splitlines()] == [0.25, 1.0]
+    assert whisper_mlx_worker.words_of([
+        {"words": [{"word": " hei", "start": 0, "end": 1, "probability": 0.9},
+                   {"word": " ", "start": 1, "end": 1}]},
+        {"text": "no words"}]) == [
+            {"words": [{"word": " hei", "start": 0.0, "end": 1.0}]}]
+
+
+# -- the comparison script -------------------------------------------------------------
+
+
+def _compare_module():
+    spec = importlib.util.spec_from_file_location("whisper_mlx_compare", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _words(*pairs):
+    return [{"word": word, "start": start, "end": start + 0.1} for word, start in pairs]
+
+
+def test_the_comparison_measures_shifts_only_between_the_same_words():
+    compare = _compare_module().compare
+    cpu = _words(("Hei,", 1.0), ("tämä", 2.0), ("on", 3.0), ("testi", 4.0))
+    gpu = _words(("hei", 1.01), ("tämä", 2.0), ("oli", 3.0), ("testi.", 4.2))
+    found = compare(cpu, gpu)
+    assert found["same"] == 3
+    assert found["shifts_ms"] == [0, 10, 200]
+    assert found["moved"] == 1, "over 50 ms"
+    assert found["differences"] == [(3.0, "on", "oli")]
+
+
+def test_the_comparison_survives_no_words_in_common():
+    found = _compare_module().compare(_words(("a", 0.0)), [])
+    assert (found["same"], found["shifts_ms"], found["moved"]) == (0, [], 0)
+    assert found["differences"] == [(0.0, "a", "")]

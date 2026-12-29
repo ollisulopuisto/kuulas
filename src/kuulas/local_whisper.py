@@ -1,20 +1,30 @@
 """Local Whisper transcription with Podcast's measured CTC word-time correction.
 
-Whisper inference runs in this worker. The shared ``wordalign`` package runs in a
-child process so its PyTorch libraries cannot conflict with CTranslate2.
+On an Apple-silicon Mac with macOS 14 or newer Whisper runs on the GPU, through
+mlx-whisper in a process of its own (``whisper_mlx_worker``). Everywhere else, and
+whenever that fails, faster-whisper runs in this worker on the processor. The shared
+``wordalign`` package runs in a child process so its PyTorch libraries cannot conflict
+with CTranslate2.
 """
 
 from __future__ import annotations
 
+import bisect
 import json
 import logging
+import math
 import os
+import platform
 import subprocess
 import sys
 import tempfile
+from itertools import accumulate
 from pathlib import Path
 
+import numpy as np
+
 from . import local_memory
+from .automix import run_process
 from .clock import FLICKS
 from .jobs import JobCancelledError
 from .messages import KuulasError
@@ -22,13 +32,18 @@ from .messages import KuulasError
 log = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "large-v3-turbo"
-#: A trial, off by default: ``mps`` (or ``metal``) runs Whisper on the Apple GPU.
-#: Not for real work: CTranslate2 4.9.5 failed there at random on minutes of audio (M2 and
-#: M1 Max, 2026-12-29), once with nan scores and no error, which no fallback can catch.
+#: ``cpu`` keeps Whisper off the GPU, for comparing the two and for a Mac where mlx fails.
 DEVICE_ENV = "KUULAS_WHISPER_DEVICE"
-#: CTranslate2 (4.9.5, docs/hardware_support.md) advises float16 on Metal: its int8 is
-#: slower there and can change what is decoded.
-COMPUTE_TYPES = {"cpu": "int8", "mps": "float16"}
+MLX_WORKER = Path(__file__).with_name("whisper_mlx_worker.py")
+#: The same weights as faster-whisper's turbo, converted for mlx (1.6 GB). A commit, so
+#: what is downloaded cannot change.
+MLX_MODEL = "mlx-community/whisper-large-v3-turbo"
+MLX_REVISION = "a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb"
+#: The names of the one model that has an mlx copy here; the others run on the processor.
+MLX_NAMES = frozenset({"large-v3-turbo", "turbo"})
+#: The oldest macOS mlx has a wheel for.
+MLX_MACOS = 14
+RATE = 16000
 #: A model is one of faster-whisper's own sizes. Any other name would be a folder or
 #: somebody's Hugging Face repository, and the name can come from a job file, so from a
 #: project that someone sent.
@@ -105,9 +120,7 @@ def local(path: str | Path, model: str = DEFAULT_MODEL,
           language: str | None = None, progress=None,
           cpu_threads: int | None = None, *,
           allow_low_memory: bool = False) -> list[dict]:
-    """Transcribe with faster-whisper, then correct word starts with Podcast.
-
-    On the processor (int8), or on the Apple GPU when ``DEVICE_ENV`` asks for it.
+    """Transcribe with Whisper, then correct word starts with Podcast.
 
     The turbo model is deliberately used without Whisper's short-audio ``-ac``
     optimization: podcast recordings must be decoded end to end.
@@ -121,32 +134,118 @@ def local(path: str | Path, model: str = DEFAULT_MODEL,
                            error=f"{type(exc).__name__}: {exc}") from exc
 
 
-def _device() -> str:
-    asked = os.environ.get(DEVICE_ENV, "").strip().lower()
-    return "mps" if asked in ("mps", "metal") else "cpu"
+def uses_mlx(model: str) -> bool:
+    """Whether this Mac runs ``model`` on its GPU."""
+    if os.environ.get(DEVICE_ENV, "").strip().lower() == "cpu" or model not in MLX_NAMES:
+        return False
+    if platform.system() != "Darwin" or platform.machine() != "arm64":
+        return False
+    major = platform.mac_ver()[0].partition(".")[0]
+    return major.isdigit() and int(major) >= MLX_MACOS
 
 
-def _recognise_or_fall_back(source, model, language, progress, cpu_threads) -> list[dict]:
-    """Metal support is experimental, so a failure there costs time, not the transcript:
-    the file is done again from the start on the processor."""
-    device = _device()
-    if device != "cpu":
+def _recognise(source: Path, model: str, language, progress, cpu_threads) -> list[dict]:
+    """A failure on the GPU costs time, not the transcript: the file is done again from
+    the start on the processor (also when the model or its packages cannot be fetched)."""
+    if uses_mlx(model):
         try:
-            return recognise(source, model, language, progress, cpu_threads, device)
+            return recognise_mlx(source, language, progress)
         except JobCancelledError:
             raise
-        except Exception as exc:  # noqa: BLE001 - any GPU failure has the same answer
-            log.warning("Whisper on Metal failed, using the processor: %s: %s",
+        except Exception as exc:  # noqa: BLE001 - every GPU failure has the same answer
+            log.warning("mlx-whisper failed, using the processor: %s: %s",
                         type(exc).__name__, exc)
-    # Outside the handler, whose traceback would keep the GPU's model in memory.
-    return recognise(source, model, language, progress, cpu_threads, "cpu")
+    return recognise_cpu(source, model, language, progress, cpu_threads)
 
 
-def recognise(source: Path, model: str, language: str | None, progress,
-              cpu_threads: int | None, device: str,
-              compute_type: str | None = None) -> list[dict]:
-    """Whisper's own segments and word times on ``device``, before the correction."""
-    options = {"device": device, "compute_type": compute_type or COMPUTE_TYPES[device]}
+def mlx_command(*args: str) -> list[str]:
+    return ["uv", "run", "--frozen", "--script", str(MLX_WORKER), *args]
+
+
+class _Cancel:
+    def __init__(self, progress):
+        self.progress = progress
+
+    def is_set(self) -> bool:
+        return bool(getattr(self.progress, "cancelled", False))
+
+
+def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
+    """Whisper's segments and word times from the GPU, before the correction.
+
+    mlx-whisper has no speech detector, and Whisper makes up words in silence (a mic whose
+    speaker is quiet for minutes). So it hears only what faster-whisper's detector passes,
+    joined together, and the times are put back afterwards."""
+    from faster_whisper.audio import decode_audio  # noqa: PLC0415 - optional extra
+    from faster_whisper.vad import get_speech_timestamps  # noqa: PLC0415
+
+    audio = decode_audio(str(source), sampling_rate=RATE)
+    speech = [(part["start"], part["end"]) for part in get_speech_timestamps(audio)]
+    if not speech:
+        raise WhisperError("error.transcribe.whisper_failed",
+                           error="Whisper returned no word-timed speech.")
+    lines: list[str] = []
+
+    def on_line(line: str) -> None:
+        try:
+            value = float(json.loads(line)["progress"])
+        except (ValueError, KeyError, TypeError):
+            lines.append(line)
+            del lines[:-20]
+            return
+        if progress is not None:
+            progress(min(0.9, max(0.0, value * 0.9)))
+
+    with tempfile.TemporaryDirectory(prefix="kuulas-whisper-mlx-") as directory:
+        heard, out = Path(directory) / "speech.f32", Path(directory) / "words.json"
+        np.concatenate([audio[start:end] for start, end in speech]).astype(
+            np.float32).tofile(heard)
+        code = run_process(
+            mlx_command(str(heard), str(out), MLX_MODEL, MLX_REVISION, language or ""),
+            None, on_line, _Cancel(progress))
+        if getattr(progress, "cancelled", False):
+            raise JobCancelledError
+        if code != 0:
+            raise WhisperError("error.transcribe.whisper_failed", error="\n".join(lines))
+        segments = json.loads(out.read_text(encoding="utf-8"))["segments"]
+    _check_times(segments, sum(end - start for start, end in speech) / RATE)
+    _put_back(segments, speech)
+    return segments
+
+
+def _put_back(segments: list[dict], speech: list[tuple[int, int]]) -> None:
+    """Times in the joined speech become times in the recording. A word belongs to the
+    part its middle is in, so one is never stretched over a silence."""
+    ends = list(accumulate(end - start for start, end in speech))
+    for word in (word for segment in segments for word in segment["words"]):
+        middle = (word["start"] + word["end"]) / 2 * RATE
+        part = min(bisect.bisect(ends, middle), len(ends) - 1)
+        skipped = (speech[part][1] - ends[part]) / RATE
+        word["start"] += skipped
+        word["end"] += skipped
+
+
+def _check_times(segments: list[dict], seconds: float) -> None:
+    """Refuse a result that would pass for a transcript: a GPU engine can return numbers
+    that are not numbers without an error (CTranslate2 4.9.5 on Metal did, 2026-12-29)."""
+    words = [word for segment in segments for word in segment["words"]]
+    if not words:
+        raise WhisperError("error.transcribe.whisper_failed",
+                           error="Whisper returned no word-timed speech.")
+    for word in words:
+        start, end = word["start"], word["end"]
+        # One second over: Whisper's last window is padded to 30 s.
+        if not (math.isfinite(start) and math.isfinite(end)
+                and 0 <= start <= seconds + 1 and end <= seconds + 1):
+            raise WhisperError("error.transcribe.whisper_failed",
+                               error=f"Impossible word time: {start} to {end} s")
+        word["end"] = max(start, end)
+
+
+def recognise_cpu(source: Path, model: str, language: str | None, progress,
+                  cpu_threads: int | None) -> list[dict]:
+    """The same from faster-whisper on the processor."""
+    options = {"device": "cpu", "compute_type": "int8"}
     if cpu_threads:
         options["cpu_threads"] = max(1, int(cpu_threads))
     recognizer = _model_factory()(model, **options)
@@ -185,8 +284,8 @@ def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
     if not source.is_file():
         raise WhisperError("error.transcribe.whisper_failed",
                            error=f"Audio file not found: {source}")
-    raw_segments = _recognise_or_fall_back(source, model or DEFAULT_MODEL, language,
-                                           progress, cpu_threads)
+    raw_segments = _recognise(source, model or DEFAULT_MODEL, language, progress,
+                              cpu_threads)
     try:
         aligned, _rejected = _align_words(source, {"segments": raw_segments}, progress,
                                          threads=cpu_threads)
