@@ -7,6 +7,7 @@ child process so its PyTorch libraries cannot conflict with CTranslate2.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -18,7 +19,15 @@ from .clock import FLICKS
 from .jobs import JobCancelledError
 from .messages import KuulasError
 
+log = logging.getLogger(__name__)
+
 DEFAULT_MODEL = "large-v3-turbo"
+#: A trial, off by default: ``mps`` (or ``metal``) runs Whisper on the Apple GPU. Nobody has
+#: measured it yet; scripts/spikes/whisper_metal_compare.py compares speed and word times.
+DEVICE_ENV = "KUULAS_WHISPER_DEVICE"
+#: CTranslate2 (4.9.5, docs/hardware_support.md) advises float16 on Metal: its int8 is
+#: slower there and can change what is decoded.
+COMPUTE_TYPES = {"cpu": "int8", "mps": "float16"}
 #: A model is one of faster-whisper's own sizes. Any other name would be a folder or
 #: somebody's Hugging Face repository, and the name can come from a job file, so from a
 #: project that someone sent.
@@ -95,7 +104,9 @@ def local(path: str | Path, model: str = DEFAULT_MODEL,
           language: str | None = None, progress=None,
           cpu_threads: int | None = None, *,
           allow_low_memory: bool = False) -> list[dict]:
-    """Transcribe with faster-whisper CPU int8, then correct word starts with Podcast.
+    """Transcribe with faster-whisper, then correct word starts with Podcast.
+
+    On the processor (int8), or on the Apple GPU when ``DEVICE_ENV`` asks for it.
 
     The turbo model is deliberately used without Whisper's short-audio ``-ac``
     optimization: podcast recordings must be decoded end to end.
@@ -109,20 +120,34 @@ def local(path: str | Path, model: str = DEFAULT_MODEL,
                            error=f"{type(exc).__name__}: {exc}") from exc
 
 
-def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
-    if not allow_low_memory and not local_memory.eligible():
-        raise WhisperError("error.whisper.memory")
-    if (model or DEFAULT_MODEL) not in MODELS:
-        raise WhisperError("error.transcribe.whisper_model", model=str(model)[:80])
-    source = Path(path).resolve()
-    if not source.is_file():
-        raise WhisperError("error.transcribe.whisper_failed",
-                           error=f"Audio file not found: {source}")
-    factory = _model_factory()
-    options = {"device": "cpu", "compute_type": "int8"}
+def _device() -> str:
+    asked = os.environ.get(DEVICE_ENV, "").strip().lower()
+    return "mps" if asked in ("mps", "metal") else "cpu"
+
+
+def _recognise_or_fall_back(source, model, language, progress, cpu_threads) -> list[dict]:
+    """Metal support is experimental, so a failure there costs time, not the transcript:
+    the file is done again from the start on the processor."""
+    device = _device()
+    if device != "cpu":
+        try:
+            return recognise(source, model, language, progress, cpu_threads, device)
+        except JobCancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - any GPU failure has the same answer
+            log.warning("Whisper on Metal failed, using the processor: %s: %s",
+                        type(exc).__name__, exc)
+    # Outside the handler, whose traceback would keep the GPU's model in memory.
+    return recognise(source, model, language, progress, cpu_threads, "cpu")
+
+
+def recognise(source: Path, model: str, language: str | None, progress,
+              cpu_threads: int | None, device: str) -> list[dict]:
+    """Whisper's own segments and word times on ``device``, before the correction."""
+    options = {"device": device, "compute_type": COMPUTE_TYPES[device]}
     if cpu_threads:
         options["cpu_threads"] = max(1, int(cpu_threads))
-    recognizer = factory(model or DEFAULT_MODEL, **options)
+    recognizer = _model_factory()(model, **options)
     segments, info = recognizer.transcribe(
         str(source), language=language or None, word_timestamps=True,
         vad_filter=True,
@@ -146,6 +171,20 @@ def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
     if not raw_segments:
         raise WhisperError("error.transcribe.whisper_failed",
                            error="Whisper returned no word-timed speech.")
+    return raw_segments
+
+
+def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
+    if not allow_low_memory and not local_memory.eligible():
+        raise WhisperError("error.whisper.memory")
+    if (model or DEFAULT_MODEL) not in MODELS:
+        raise WhisperError("error.transcribe.whisper_model", model=str(model)[:80])
+    source = Path(path).resolve()
+    if not source.is_file():
+        raise WhisperError("error.transcribe.whisper_failed",
+                           error=f"Audio file not found: {source}")
+    raw_segments = _recognise_or_fall_back(source, model or DEFAULT_MODEL, language,
+                                           progress, cpu_threads)
     try:
         aligned, _rejected = _align_words(source, {"segments": raw_segments}, progress,
                                          threads=cpu_threads)
