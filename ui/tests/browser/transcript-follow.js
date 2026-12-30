@@ -57,9 +57,10 @@ try {
   const pressedAtStart = early.getAttribute("aria-pressed");
   const inHeading = Boolean(early.closest(".tx-heading"));
 
+  const text = root.querySelector(".tx-scroll");
   // Simulate manual scroll down to the bottom while playing at word 0.
-  root.scrollTop = root.scrollHeight - root.clientHeight;
-  root.dispatchEvent(new Event("scroll"));
+  text.scrollTop = text.scrollHeight - text.clientHeight;
+  text.dispatchEvent(new Event("scroll"));
   await new Promise((r) => setTimeout(r, 100));
 
   const button = root.querySelector(".tx-follow");
@@ -67,20 +68,20 @@ try {
   const pressedAfterScroll = button.getAttribute("aria-pressed");
   const box = button.getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  const scrollBeforeClick = root.scrollTop;
+  const scrollBeforeClick = text.scrollTop;
   button.click();
   await new Promise((r) => setTimeout(r, 100));
 
   document.getElementById("result").textContent = JSON.stringify({
-    scrollHeight: root.scrollHeight,
-    clientHeight: root.clientHeight,
+    scrollHeight: text.scrollHeight,
+    clientHeight: text.clientHeight,
     buttonHiddenBefore,
     buttonBox: { top: box.top, left: box.left, width: box.width, height: box.height },
     hitIsButton: hit === button || button.contains(hit),
     hitTag: hit?.tagName,
     hitClass: hit?.className,
     scrollBeforeClick,
-    scrollAfterClick: root.scrollTop,
+    scrollAfterClick: text.scrollTop,
     visibleAtStart,
     pressedAtStart,
     inHeading,
