@@ -262,6 +262,7 @@ import { createTrackHeaders } from "./tracks.js";
 import { withoutMusic } from "./transcribable.js";
 import { createTranscript } from "./transcript.js";
 import { mutedInputsKey, pauseChoiceId } from "./transcript-model.js";
+import { DEFAULT_ENGINE } from "./transcript-offer.js";
 import { createTranscriptRerunConfirm } from "./transcript-rerun-confirm.js";
 import { dispatchTranscription } from "./transcription-route.js";
 import { createTransport } from "./transport.js";
@@ -3264,7 +3265,7 @@ async function duckMicrophones() {
  * Text > Transcribe > On this computer / On Colab: the focused track's recordings, else every
  * speech track's. Low-memory local requests route to Colab, which asks before uploading.
  */
-async function transcribeTrack(backend = "local", localEngine = "orukeet") {
+async function transcribeTrack(backend = "local", localEngine = DEFAULT_ENGINE) {
   const state = getState();
   const track = state.project?.tracks.find((item) => item.id === state.focusTrack);
   const asked = track ? [...new Set(track.clips.map((clip) => clip.media))] : undefined;
@@ -3280,7 +3281,7 @@ async function transcribeTrack(backend = "local", localEngine = "orukeet") {
 /** Send local-engine requests to Colab when this Mac cannot safely run them. */
 async function transcribeLocalOrColab(
   ids,
-  { backend = "local", force = false, localEngine = "orukeet", model, language } = {},
+  { backend = "local", force = false, localEngine = DEFAULT_ENGINE, model, language } = {},
 ) {
   await dispatchTranscription({
     ids,
@@ -3302,7 +3303,7 @@ async function transcribeLocalOrColab(
 
 /** Text > Transcribe > All on this computer: every recording used on any track, except
  * recordings whose only clips are on music tracks (they are not transcribed). */
-async function transcribeAll(backend = "local", localEngine = "orukeet") {
+async function transcribeAll(backend = "local", localEngine = DEFAULT_ENGINE) {
   const state = getState();
   const project = state.project;
   if (!project) return;

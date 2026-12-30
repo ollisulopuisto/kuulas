@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { DEFAULT_ENGINE } from "../transcript-offer.js";
 import { dispatchTranscription, transcriptionBackendForMemory } from "../transcription-route.js";
 
 const appSource = readFileSync(fileURLToPath(new URL("../app.js", import.meta.url)), "utf8");
@@ -55,4 +56,20 @@ test("bulk transcription uses transcript flow and routes local requests through 
     appSource,
     /transcribeLocal: \(ids, options\) => transcribeLocalOrColab\(ids, options\)/,
   );
+});
+
+test("the commands that name Whisper in the menu start Whisper", () => {
+  const en = JSON.parse(
+    readFileSync(new URL("../../src/kuulas/locales/en.json", import.meta.url), "utf8"),
+  );
+  assert.equal(DEFAULT_ENGINE, "whisper");
+  for (const name of ["app.transcribe", "app.transcribe_all"]) {
+    assert.match(en[`cmd.${name}`], /Whisper/);
+  }
+  for (const start of ["transcribeTrack", "transcribeAll"]) {
+    assert.match(
+      appSource,
+      new RegExp(`function ${start}\\(backend = "local", localEngine = DEFAULT_ENGINE\\)`),
+    );
+  }
 });

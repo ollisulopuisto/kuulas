@@ -6,6 +6,8 @@ existed (it has no ``local_engine``)."""
 
 import inspect
 import json
+import re
+from pathlib import Path
 
 from test_transcribe_worker import WORDS
 
@@ -31,6 +33,21 @@ def test_every_entry_point_defaults_to_the_one_named_default():
         "mcp transcribe_media": _default(mcp_server.AgentTools.transcribe_media),
     }
     assert pieces == dict.fromkeys(pieces, local_engines.DEFAULT)
+
+
+def test_the_default_is_whisper_and_old_job_files_stay_orukeet():
+    """Whisper is the more accurate one (owner, 2026-12-30)."""
+    assert (local_engines.DEFAULT, local_engines.LEGACY) == ("whisper", "orukeet")
+
+
+def test_the_page_has_the_same_default_in_one_place():
+    ui = Path(__file__).parents[1] / "ui"
+    offer = (ui / "transcript-offer.js").read_text(encoding="utf-8")
+    assert re.findall(r'export const DEFAULT_ENGINE = "(\w+)"', offer) == [
+        local_engines.DEFAULT]
+    for name in ("app.js", "transcript.js"):
+        text = (ui / name).read_text(encoding="utf-8")
+        assert not re.findall(r'(?:localEngine|engineChoice) = "\w+"', text), name
 
 
 def test_a_job_file_without_an_engine_means_the_legacy_one_and_an_explicit_one_wins():
