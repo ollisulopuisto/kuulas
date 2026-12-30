@@ -235,11 +235,18 @@ def test_the_comparison_measures_shifts_only_between_the_same_words():
     found = compare(cpu, gpu)
     assert found["same"] == 3
     assert found["shifts_ms"] == [0, 10, 200]
-    assert found["moved"] == 1, "over 50 ms"
+    assert found["moved"] == [(4.0, 4.2, "testi")], "over 50 ms"
     assert found["differences"] == [(3.0, "on", "oli")]
 
 
 def test_the_comparison_survives_no_words_in_common():
     found = _compare_module().compare(_words(("a", 0.0)), [])
-    assert (found["same"], found["shifts_ms"], found["moved"]) == (0, [], 0)
+    assert (found["same"], found["shifts_ms"], found["moved"]) == (0, [], [])
     assert found["differences"] == [(0.0, "a", "")]
+
+
+def test_the_report_says_which_words_moved_and_where(capsys):
+    word = {"seconds": 2.0, "words": _words(("testi", 61.0))}
+    moved = {"seconds": 1.0, "words": _words(("testi", 66.95))}
+    _compare_module().report("gpu", word, moved)
+    assert "testi: cpu 1:01.00  |  gpu 1:06.95" in capsys.readouterr().out

@@ -43,18 +43,20 @@ def compare(cpu: list[dict], gpu: list[dict]) -> dict:
     """Shifts (ms, sorted) between the starts of the same words, and what differs."""
     matcher = SequenceMatcher(None, [_plain(w["word"]) for w in cpu],
                               [_plain(w["word"]) for w in gpu], autojunk=False)
-    shifts, differences = [], []
+    pairs, differences = [], []
     for tag, a0, a1, b0, b1 in matcher.get_opcodes():
         if tag == "equal":
-            shifts += [round(abs(a["start"] - b["start"]) * 1000)
-                       for a, b in zip(cpu[a0:a1], gpu[b0:b1], strict=True)]
+            pairs += zip(cpu[a0:a1], gpu[b0:b1], strict=True)
             continue
         first = cpu[a0] if a1 > a0 else gpu[b0]
         differences.append((first["start"],
                             " ".join(w["word"].strip() for w in cpu[a0:a1]),
                             " ".join(w["word"].strip() for w in gpu[b0:b1])))
+    shifts = [round(abs(a["start"] - b["start"]) * 1000) for a, b in pairs]
     return {"same": len(shifts), "shifts_ms": sorted(shifts),
-            "moved": sum(shift > MOVED_MS for shift in shifts),
+            "moved": [(a["start"], b["start"], a["word"].strip())
+                      for (a, b), shift in zip(pairs, shifts, strict=True)
+                      if shift > MOVED_MS],
             "differences": differences}
 
 
@@ -113,6 +115,10 @@ def speed(device: str, run: dict, seconds: float) -> str:
             f"{run['rejected']} without a corrected time")
 
 
+def _clock(seconds: float) -> str:
+    return f"{int(seconds // 60)}:{seconds % 60:05.2f}"
+
+
 def report(name: str, cpu: dict, gpu: dict) -> None:
     print()
     print(f"{name} is {cpu['seconds'] / gpu['seconds']:.2f} x the processor's speed.")
@@ -122,10 +128,12 @@ def report(name: str, cpu: dict, gpu: dict) -> None:
     if shifts:
         print(f"Start times apart: median {statistics.median(shifts):.0f} ms, "
               f"95 % within {shifts[int(0.95 * (len(shifts) - 1))]} ms, "
-              f"most {shifts[-1]} ms; over {MOVED_MS} ms: {found['moved']}")
+              f"most {shifts[-1]} ms; over {MOVED_MS} ms: {len(found['moved'])}")
+    for ours, theirs, word in found["moved"][:SHOWN]:
+        print(f"  {word}: cpu {_clock(ours)}  |  {name} {_clock(theirs)}")
     print(f"Places where the words differ: {len(found['differences'])}")
     for start, ours, theirs in found["differences"][:SHOWN]:
-        print(f"  {int(start // 60)}:{start % 60:04.1f}  cpu: {ours or '-'}"
+        print(f"  {_clock(start)}  cpu: {ours or '-'}"
               f"  |  {name}: {theirs or '-'}")
     if len(found["differences"]) > SHOWN:
         print(f"  ... and {len(found['differences']) - SHOWN} more")
