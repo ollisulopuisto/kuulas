@@ -163,6 +163,8 @@
   "job.whisper.preparing": "Preparing Whisper. The first time, it downloads what it needs, which can take several minutes.",
   "job.whisper.downloading": "Downloading the Whisper model: {percent}% of 1.6 GB. This is needed only once.",
   "job.whisper.filling": "Going over parts of the speech that Whisper left out. The first time, this downloads another model (1.6 GB), which can take several minutes.",
+  "job.whisper.timing_preparing": "Getting ready to correct the word times. The first time, this downloads a model (1.2 GB), which can take several minutes.",
+  "job.whisper.timing": "Correcting the word times",
   "import.left.recordings": "Not found or not readable: {names}.",
   "import.left.effects": "Effects do not come along: {names}.",
   "import.left.stretched": {

@@ -1098,10 +1098,12 @@ def clean_output_line(line: str) -> str:
 
 def run_process(cmd: list[str], cwd: str | None, on_line: Callable[[str], None],
                 cancel: threading.Event,
-                stop: Callable[[subprocess.Popen], int] | None = None) -> int:
+                stop: Callable[[subprocess.Popen], int] | None = None,
+                env: dict[str, str] | None = None) -> int:
     """Run ``cmd`` without a shell, feeding each output line (stdout and stderr
     together) to ``on_line``. When ``cancel`` is set the whole process group is
     terminated (``uv run`` starts a child that a plain terminate would orphan).
+    ``env`` is added to the environment.
     Returns the exit code; ``FileNotFoundError`` if the program is missing."""
     # Resolved to an absolute path first: the program is found even when the app's own
     # PATH lacks its folder; a missing one stays a FileNotFoundError for the caller.
@@ -1111,7 +1113,7 @@ def run_process(cmd: list[str], cwd: str | None, on_line: Callable[[str], None],
     proc = subprocess.Popen(  # noqa: S603 - an argument list from settings, no shell
         cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT, text=True, errors="replace", bufsize=1,
-        env=_tool_env(), **processes.process_group_options())
+        env={**_tool_env(), **(env or {})}, **processes.process_group_options())
 
     def read() -> None:
         if proc.stdout is None:

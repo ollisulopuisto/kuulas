@@ -130,18 +130,23 @@ class _KeepAwake:
 
 class _Progress:
     """What ``transcribe.local`` calls: ``progress(fraction)``, ``.cancelled`` and
-    ``note(text)``, for a time with no fraction to tell (a model is downloaded)."""
+    ``note(text)``, for a time with no fraction to tell (a model is downloaded).
+    ``stage(text)`` names the step the fractions after it belong to."""
 
-    def __init__(self, cancel: threading.Event, report: Callable[[float], None],
+    def __init__(self, cancel: threading.Event, report: Callable[[float, str], None],
                  note: Callable[[str], None]):
         self._cancel, self._report, self.note = cancel, report, note
+        self._stage = ""
+
+    def stage(self, text: str) -> None:
+        self._stage = text
 
     @property
     def cancelled(self) -> bool:
         return self._cancel.is_set()
 
     def __call__(self, value: float, *_rest, **_kw) -> None:
-        self._report(value)
+        self._report(value, self._stage)
 
 
 def _error(exc: Exception) -> dict:
@@ -231,10 +236,11 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
     for index, item in enumerate(items):
         status.update(force=True, current=item["id"])
 
-        def share(fraction, index=index, name=item["name"]):
+        def share(fraction, stage="", index=index, name=item["name"]):
             status.update(progress=max(status.data["progress"], min(
                 1.0, (index + min(1.0, max(0.0, fraction))) / len(items))),
-                indeterminate=False, message=f"[{index + 1}/{len(items)}] {name}")
+                indeterminate=False, message=f"[{index + 1}/{len(items)}] {name}"
+                + (f" · {stage}" if stage else ""))
 
         def note(text):
             status.update(indeterminate=True, message=text)
