@@ -81,6 +81,11 @@ const REMOVED_DELAY_MS = 200;
 const JOB_POLL_MS = 1000;
 const LINE_HEIGHT_EM = 1.85;
 const CHAR_EM = 0.52;
+const PAGE_KEYS = new Map([
+  ["PageUp", -1],
+  ["PageDown", 1],
+]);
+const PAGE_SHARE = 0.875; // of the pane's height, so a line or two stays in view
 const NAVIGATION_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]);
 
 /**
@@ -96,6 +101,11 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   list.append(top, rows, bottom);
   const empty = el("div", "tx-empty");
   empty.hidden = true;
+  // Under the heading there are two panes side by side, each with its own scrolling: the text,
+  // and how it is made (the engine card and the recordings). Never one inside the other, and no
+  // control in the text's pane (owner, 2026-12-30).
+  const scroller = el("div", "tx-scroll");
+  const body = el("div", "tx-body");
   // Follow playback: always in the heading row (owner 2026-12-17), pressed while the list
   // follows the playhead, released by a manual scroll; a click follows again.
   const follow = el("button", "button tx-follow", t("ui.transcript.follow"));
@@ -161,7 +171,9 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   }
   labelHeading();
   onLanguageChange(labelHeading);
-  root.append(headingRow, removed, empty, list, pop);
+  scroller.append(list, pop);
+  body.append(scroller, empty);
+  root.append(headingRow, removed, body);
   list.setAttribute("role", "document");
 
   // -- derived from the words (rebuilt only when they change) -----------------------------
@@ -286,7 +298,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       if (row.kind === "paragraph") displayIndexByParagraph.set(row.paragraphIndex, index);
     });
     measured.clear();
-    listWidth = list.clientWidth || root.clientWidth;
+    listWidth = list.clientWidth || scroller.clientWidth;
     layout();
     now = -1;
     for (const node of nodes.values()) node.remove();
@@ -315,6 +327,8 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     const has = words.length > 0;
     const placeholders = getState().project?.placeholders ?? [];
     list.hidden = !has && placeholders.length === 0;
+    scroller.hidden = list.hidden;
+    body.dataset.view = list.hidden ? "run" : "text";
     const targets = transcribeTargets();
     const transcribed = transcribedMedia(getState(), words);
     const view = runRows({
@@ -351,7 +365,11 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     scheduleWindow();
   }
 
-  /** The C2 block: progress and the recordings on the left, the engine card on the right. */
+  /**
+   * The C2 block: progress and the recordings on the left, the engine card on the right. Beside
+   * the text there is one column: the card first, so its button is in view in a low dock, but
+   * the recordings first while a job runs, because then their progress and Cancel are wanted.
+   */
   function runBlock({ rows, done, startable }, total) {
     const block = el("div", "tx-run");
     const left = el("div", "tx-run-list");
@@ -391,7 +409,8 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     card.append(runButtons);
     for (const engine of ["whisper", "orukeet", "colab"]) card.append(engineRadio(engine));
     card.append(el("span", "tx-hint", t("ui.transcript.background")));
-    block.append(left, card);
+    const cardFirst = !list.hidden && !anyActive(rows);
+    block.append(...(cardFirst ? [card, left] : [left, card]));
     return block;
   }
 
@@ -613,7 +632,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
 
   // -- drawing the window --------------------------------------------------------------------------
   function viewTop() {
-    return Math.max(0, root.scrollTop - list.offsetTop);
+    return Math.max(0, scroller.scrollTop - list.offsetTop);
   }
 
   function firstVisible() {
@@ -730,7 +749,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     }
     const anchor = firstVisible();
     const anchorTop = offsets[anchor];
-    const { from, to } = visibleRange(offsets, viewTop(), root.clientHeight, MARGIN_PX);
+    const { from, to } = visibleRange(offsets, viewTop(), scroller.clientHeight, MARGIN_PX);
     for (const [index, node] of nodes) {
       if (index >= from && index < to) continue;
       const row = displayRows[index];
@@ -768,7 +787,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       top.style.height = `${offsets[from]}px`;
       bottom.style.height = `${offsets[displayRows.length] - offsets[to]}px`;
       const shift = offsets[anchor] - anchorTop;
-      if (shift !== 0) scrollTo(root.scrollTop + shift);
+      if (shift !== 0) scrollTo(scroller.scrollTop + shift);
     }
     placePop();
   }
@@ -798,7 +817,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   }
 
   function scrollTo(value) {
-    lastSetTop = scrollTranscript(root, value);
+    lastSetTop = scrollTranscript(scroller, value);
   }
 
   // -- the word under the play cursor and the selection (class changes only) ------------------
@@ -832,7 +851,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     const node = wordNodes.get(i);
     if (!node) return null;
     const box = node.getBoundingClientRect();
-    const frame = root.getBoundingClientRect();
+    const frame = scroller.getBoundingClientRect();
     return { top: box.top - frame.top, bottom: box.bottom - frame.top };
   }
 
@@ -845,15 +864,15 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     let rect = wordRect(i);
     const header = list.offsetTop;
     if (!rect) {
-      scrollTo(header + offsets[p] - root.clientHeight / 3);
+      scrollTo(header + offsets[p] - scroller.clientHeight / 3);
       renderWindow();
       rect = wordRect(i);
     }
     if (!rect) return;
-    const low = headingRow.offsetHeight + 8;
-    const high = root.clientHeight - 24;
+    const low = 8;
+    const high = scroller.clientHeight - 24;
     if (place || rect.top < low || rect.bottom > high) {
-      scrollTo(root.scrollTop + rect.top - root.clientHeight / 3);
+      scrollTo(scroller.scrollTop + rect.top - scroller.clientHeight / 3);
       renderWindow();
     }
   }
@@ -875,14 +894,14 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     follow.setAttribute("aria-pressed", String(!paused));
   }
 
-  root.addEventListener("scroll", () => {
-    if (Math.abs(root.scrollTop - lastSetTop) > 2) {
+  scroller.addEventListener("scroll", () => {
+    if (Math.abs(scroller.scrollTop - lastSetTop) > 2) {
       setPaused(
         transcriptFollowStep({ paused, playing: getState().playing }, { type: "manual-scroll" })
           .paused,
       );
     }
-    lastSetTop = root.scrollTop;
+    lastSetTop = scroller.scrollTop;
     scheduleWindow();
   });
   let windowQueued = false;
@@ -993,6 +1012,13 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     if (transcriptEscape(event, selection(), (next) => setState({ transcriptSelection: next }))) {
       return;
     }
+    // The keyboard is on the dock and the scrolling inside it, so the browser would page nothing.
+    if (PAGE_KEYS.has(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      const pane = scroller.hidden ? empty : scroller;
+      pane.scrollTop += PAGE_KEYS.get(event.key) * pane.clientHeight * PAGE_SHARE;
+      return;
+    }
     if (!NAVIGATION_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey) return;
     if (words.length === 0) return;
     event.preventDefault();
@@ -1017,10 +1043,10 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     if (next !== selection()) setState({ transcriptSelection: next });
     actions.contextMenu?.(event);
   });
-  root.addEventListener("wheel", () => {
+  scroller.addEventListener("wheel", () => {
     if (!paused) setPaused(true);
   });
-  root.addEventListener("touchmove", () => {
+  scroller.addEventListener("touchmove", () => {
     if (!paused) setPaused(true);
   });
   empty.addEventListener("click", (event) => {
@@ -1124,14 +1150,14 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     if (pop.hidden) return;
     const picked = chosen();
     if (picked.length === 0) return;
-    const frame = root.getBoundingClientRect();
+    const frame = scroller.getBoundingClientRect();
     const node = wordNodes.get(picked[0]);
     let x = 12;
     let y;
     if (node) {
       const box = node.getBoundingClientRect();
-      x = box.left - frame.left + root.scrollLeft;
-      y = box.top - frame.top + root.scrollTop;
+      x = box.left - frame.left + scroller.scrollLeft;
+      y = box.top - frame.top + scroller.scrollTop;
     } else {
       const paragraph = paragraphOf(paragraphs, picked[0]);
       const display = displayIndexByParagraph.get(paragraph) ?? 0;
@@ -1139,8 +1165,8 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     }
     const height = pop.offsetHeight;
     const above = y - height - 8;
-    pop.style.left = `${Math.max(8, Math.min(x, root.clientWidth - pop.offsetWidth - 8))}px`;
-    pop.style.top = `${above < root.scrollTop + 40 ? y + 32 : above}px`;
+    pop.style.left = `${Math.max(8, Math.min(x, scroller.clientWidth - pop.offsetWidth - 8))}px`;
+    pop.style.top = `${above < scroller.scrollTop + 4 ? y + 32 : above}px`;
   }
 
   pop.addEventListener("click", (event) => {
@@ -1558,7 +1584,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
 
   // -- state changes ---------------------------------------------------------------------------------------
   const observer = new ResizeObserver(() => {
-    const width = list.clientWidth || root.clientWidth;
+    const width = list.clientWidth || scroller.clientWidth;
     if (Math.abs(width - listWidth) < 2) {
       scheduleWindow();
       return;
@@ -1568,7 +1594,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     layout();
     scheduleWindow();
   });
-  observer.observe(root);
+  observer.observe(scroller);
 
   return {
     /** Called by app.js with every state change (and the patch, or null for "all"). */

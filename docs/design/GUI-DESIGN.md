@@ -284,6 +284,17 @@ yet." + "Transcribe Anna.wav, Ville.wav…" button + "Runs in the background;
 you can keep editing." While transcribing: the same with the job's progress
 bar. Error: the job's message and Retry.
 
+**Two panes, each with its own scrolling (owner, 2026-12-30).** The dock itself
+never scrolls. Its heading row (Follow, search) stays put, and under it the text
+is one pane and how it is made (the engine card, the recordings) another, at the
+right edge; in a dock under 720 px wide they are one over the other. The text and
+a control never share a scroller, and no scroller is inside another with the same
+direction (Apple's guidelines on split views and scroll views say the same). The
+start button comes first in its pane, so it is in view in the lowest dock (140 px);
+while a job runs the recordings come first, with their progress and Cancel. Before
+there is any text the transcribe view has the whole dock. Page Up and Page Down
+move the text. Guard: `ui/tests/transcript-panes-browser.test.js`.
+
 ### 3.6 Sidebar
 
 Tabs: Inspector · History · Markers · Clipboard · Material · Candidates (count

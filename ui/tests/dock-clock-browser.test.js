@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openPage } from "./browser-page.js";
 
-const measure = (width) => openPage("dock-clock.html", { size: `${width},900`, budget: 3000 });
+const measure = (width, height = 900) =>
+  openPage("dock-clock.html", { size: `${width},${height}`, budget: 3000 });
 
 for (const width of [1280, 1440, 1700]) {
   test(`the dock clock shows whole at ${width} px`, async () => {
@@ -16,3 +17,11 @@ for (const width of [1280, 1440, 1700]) {
     }
   });
 }
+
+test("the clock's column does not cover the first speaker's name", async () => {
+  for (const width of [1280, 1440, 1700]) {
+    const result = await measure(width, 1100); // a low window has only the heading row
+    assert.equal(result.overName, "", `${width}: ${JSON.stringify(result)}`);
+    assert.equal(result.numbersFill, "rgba(0, 0, 0, 0)", `${width}: ${JSON.stringify(result)}`);
+  }
+});
