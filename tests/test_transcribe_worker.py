@@ -135,11 +135,15 @@ def test_what_an_engine_says_of_a_download_is_in_the_job(folder):
         look()
         progress(0.5)
         look()
+        progress.stage("Correcting")
+        progress(0.6)
+        look()
         return []
 
     run_job(bgjobs.job_file(folder, job_id), local=engine, whisper=engine,
             status_interval=0)
-    assert seen == [("Downloading: 35 %", True), ("[1/1] a.wav", False)]
+    assert seen == [("Downloading: 35 %", True), ("[1/1] a.wav", False),
+                    ("[1/1] a.wav · Correcting", False)]
 
 
 def test_colab_success_keeps_timing_and_language(folder):

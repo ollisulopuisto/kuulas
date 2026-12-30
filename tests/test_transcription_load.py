@@ -67,24 +67,25 @@ def test_the_worker_lowers_its_priority_before_any_work(tmp_path, monkeypatch):
 def test_the_word_alignment_keeps_to_the_same_cores(tmp_path, monkeypatch):
     # The alignment runs in a process of its own (torch), which by default takes every
     # core: the owner's ps showed it at 14 min of CPU while the computer stalled.
-    import subprocess  # noqa: PLC0415
     import sys  # noqa: PLC0415
     import types  # noqa: PLC0415
 
     from kuulas import local_whisper  # noqa: PLC0415
 
     monkeypatch.setitem(sys.modules, "wordalign", types.ModuleType("wordalign"))
-    seen = {}
-
-    def run(argv, **kwargs):
-        seen.update(kwargs.get("env") or {})
-        out = argv[-1]
-        with open(out, "w", encoding="utf-8") as f:
-            json.dump({"words": [], "rejected": 0}, f)
-        return subprocess.CompletedProcess(argv, 0, "", "")
-
-    monkeypatch.setattr(local_whisper.subprocess, "run", run)
+    # A real process in the place of Python: what it is given is what counts. Only these
+    # variables are written: a failed test prints them, and others can be secrets.
+    env, program = tmp_path / "env", tmp_path / "python"
+    program.write_text(f'''#!/bin/sh
+env | grep -E '_THREADS=|^KUULAS_TEST_KEPT=' > "{env}"
+for out; do :; done
+echo '{{"words": [], "rejected": 0}}' > "$out"
+''', encoding="utf-8")
+    program.chmod(0o755)
+    monkeypatch.setattr(sys, "executable", str(program))
+    monkeypatch.setenv("KUULAS_TEST_KEPT", "yes")
     local_whisper._align_words(tmp_path / "a.wav", {"segments": []}, threads=6)
+    seen = env.read_text(encoding="utf-8").splitlines()
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
-        assert seen.get(name) == "6", name
-    assert seen.get("PATH") == __import__("os").environ.get("PATH"), "the rest is kept"
+        assert f"{name}=6" in seen, name
+    assert "KUULAS_TEST_KEPT=yes" in seen, "the rest is kept"

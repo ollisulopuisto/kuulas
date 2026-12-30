@@ -1,4 +1,9 @@
-"""Isolated Podcast word alignment, also routed by the macOS app launcher."""
+"""Isolated Podcast word alignment, also routed by the macOS app launcher.
+
+How far it is goes to the stream the process was started with as ``{"aligned": 0..1}``
+lines, the first one when the model is ready. Not to ``sys.stdout``: in the app that is
+the log file (``bundle._open_log``).
+"""
 
 from __future__ import annotations
 
@@ -9,10 +14,38 @@ from pathlib import Path
 from .messages import KuulasError
 
 
+def _tell(done: int, total: int) -> None:
+    if sys.__stdout__ is not None:
+        print(json.dumps({"aligned": min(1.0, done / max(1, total))}),
+              file=sys.__stdout__, flush=True)
+
+
+def _counted(aligner, total: int):
+    """``aligner`` that tells after each of its ``total`` pieces."""
+    done = 0
+    _tell(0, total)
+
+    def align(chunk, words):
+        nonlocal done
+        try:
+            return aligner(chunk, words)
+        finally:
+            done += 1
+            _tell(done, total)
+
+    return align
+
+
 def main(args: list[str] | None = None) -> int:
     import soundfile as sf  # noqa: PLC0415 - only in the alignment process
     import soxr  # noqa: PLC0415
-    from wordalign import align_raw, make_aligner, refined  # noqa: PLC0415
+    from wordalign import (  # noqa: PLC0415
+        align_raw,
+        groups_of,
+        make_aligner,
+        refined,
+        split_at_pauses,
+    )
 
     audio_path, raw_path, out_path = sys.argv[1:] if args is None else args
     samples, rate = sf.read(audio_path, dtype="float32", always_2d=True)
@@ -20,7 +53,8 @@ def main(args: list[str] | None = None) -> int:
     audio = soxr.resample(mono, rate, 16000, quality="HQ") if rate != 16000 else mono
     raw = json.loads(Path(raw_path).read_text(encoding="utf-8"))
     errors = []
-    rows = align_raw(raw, audio, make_aligner(), errors=errors)
+    aligner = _counted(make_aligner(), len(split_at_pauses(groups_of(raw))))
+    rows = align_raw(raw, audio, aligner, errors=errors)
     aligned = sum(row["ctc_start"] is not None for row in rows)
     if rows and not aligned:
         raise KuulasError("error.transcribe.whisper_alignment",

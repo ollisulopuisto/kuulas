@@ -15,7 +15,6 @@ import logging
 import math
 import os
 import platform
-import subprocess
 import sys
 import tempfile
 from itertools import accumulate
@@ -44,6 +43,9 @@ MLX_NAMES = frozenset({"large-v3-turbo", "turbo"})
 #: The oldest macOS mlx has a wheel for.
 MLX_MACOS = 14
 RATE = 16000
+#: Where on the bar the word times start. For 56 minutes the GPU took 275 s to recognise
+#: and the correction 300 s (M1 Max, 2026-12-30); the processor recognises more slowly.
+TIMING_FROM = 0.6
 #: Seconds of speech with no word that are done again on the processor. mlx-whisper left
 #: out 26 s of clear speech at once (M2, 2026-12-30); the pauses in the same recording,
 #: read sentences one after another, were at most 6 s.
@@ -101,18 +103,29 @@ def _align_words(path: Path, raw: dict, progress=None, *,
         root = Path(directory)
         raw_path, output_path = root / "raw.json", root / "aligned.json"
         raw_path.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
-        result = subprocess.run(  # noqa: S603 - fixed interpreter and script, no shell
+        lines: list[str] = []
+
+        def on_line(line: str) -> None:
+            try:
+                value = float(json.loads(line)["aligned"])
+            except (ValueError, KeyError, TypeError):
+                lines.append(line)
+                del lines[:-20]
+                return
+            if progress is not None:
+                if value == 0:
+                    _stage(progress, "job.whisper.timing")
+                progress(value)
+
+        _say(progress, "job.whisper.timing_preparing")  # its model may be fetched first
+        code = run_process(
             [sys.executable, "-m", "kuulas.whisper_align_worker",
              str(path), str(raw_path), str(output_path)],
-            capture_output=True,
-            text=True,
-            check=False,
-            env={**os.environ, **_thread_env(threads)},
-        )
-        if result.returncode:
-            detail = (
-                result.stderr or result.stdout or "word alignment exited unsuccessfully"
-            )[-2000:]
+            None, on_line, _Cancel(progress), env=_thread_env(threads))
+        if getattr(progress, "cancelled", False):
+            raise JobCancelledError
+        if code:
+            detail = "\n".join(lines)[-2000:] or "word alignment exited unsuccessfully"
             raise WhisperError("error.transcribe.whisper_alignment", error=detail.strip())
         try:
             aligned = json.loads(output_path.read_text(encoding="utf-8"))
@@ -121,8 +134,6 @@ def _align_words(path: Path, raw: dict, progress=None, *,
         except (OSError, ValueError, KeyError, TypeError) as exc:
             raise WhisperError("error.transcribe.whisper_alignment",
                                error=f"Invalid wordalign result: {exc}") from exc
-    if progress is not None:
-        progress(0.99)
     return words, rejected
 
 
@@ -174,6 +185,38 @@ def _say(progress, key: str, **params) -> None:
     note = getattr(progress, "note", None)
     if note is not None:
         note(str(t(key, **params)))
+
+
+def _stage(progress, key: str) -> None:
+    """Name the step whose progress comes next, beside the recording's name."""
+    stage = getattr(progress, "stage", None)
+    if stage is not None:
+        stage(str(t(key)))
+
+
+class _Share:
+    """One step's part of the bar: its 0..1 is ``start``..``end`` of the recording's."""
+
+    def __init__(self, progress, start: float, end: float):
+        self.progress, self.start, self.end = progress, start, end
+
+    @property
+    def cancelled(self) -> bool:
+        return bool(getattr(self.progress, "cancelled", False))
+
+    def __call__(self, value: float) -> None:
+        if self.progress is not None:
+            self.progress(self.start + (self.end - self.start) * value)
+
+    def note(self, text: str) -> None:
+        note = getattr(self.progress, "note", None)
+        if note is not None:
+            note(text)
+
+    def stage(self, text: str) -> None:
+        stage = getattr(self.progress, "stage", None)
+        if stage is not None:
+            stage(text)
 
 
 def mlx_command(*args: str) -> list[str]:
@@ -387,12 +430,14 @@ def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
     if not source.is_file():
         raise WhisperError("error.transcribe.whisper_failed",
                            error=f"Audio file not found: {source}")
-    raw_segments = _recognise(source, model or DEFAULT_MODEL, language, progress,
-                              cpu_threads)
+    # The recognisers end at 0.9.
+    raw_segments = _recognise(source, model or DEFAULT_MODEL, language,
+                              _Share(progress, 0.0, TIMING_FROM / 0.9), cpu_threads)
     try:
-        aligned, _rejected = _align_words(source, {"segments": raw_segments}, progress,
-                                         threads=cpu_threads)
-    except WhisperError:
+        aligned, _rejected = _align_words(source, {"segments": raw_segments},
+                                          _Share(progress, TIMING_FROM, 0.99),
+                                          threads=cpu_threads)
+    except (WhisperError, JobCancelledError):
         raise
     except Exception as exc:
         raise WhisperError("error.transcribe.whisper_alignment",
