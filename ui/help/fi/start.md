@@ -15,4 +15,4 @@ Aloitussivulla on viimeksi avatut projektit, uusin ylimpänä.
 
 Poistaminen muuttaa vain tätä listaa. Projektikansiota, äänityksiä tai tiedostoja ei koskaan poisteta, siirretä tai muuteta. Listalta poistetun projektin voi avata uudelleen kohdasta Avaa projekti…
 
-Paikallisen litteroinnin ensimmäinen käyttö avaa Orukeetin asennuksen, jos malli puuttuu. Voit ladata mallin tai valita asennetun mallikansion ilman komentoriviä. Sama ikkuna löytyy kohdasta Teksti > Litteroi > Orukeetin asennus.
+Paikallinen litterointi käyttää Whisperiä, joka on tarkempi. Sen malli ladataan ensimmäisellä käyttökerralla, ja litterointinäkymä näyttää latauksen etenemisen. Orukeet on nopeampi, ja voit valita sen tilalle: sen ensimmäinen käyttö avaa Orukeetin asennuksen, jos malli puuttuu. Voit ladata mallin tai valita asennetun mallikansion ilman komentoriviä. Sama ikkuna löytyy kohdasta Teksti > Litteroi > Orukeetin asennus.
