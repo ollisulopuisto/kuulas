@@ -4,6 +4,8 @@
 
 - **Whisper on the GPU needs about half the memory.** For 8 minutes of speech on an M1 Max, local transcription used at most 3.0 GB instead of 5.7 GB. The words, their times and the speed are the same.
 
+- **Local transcription uses Whisper unless you choose Orukeet.** Since 4 December the menu's Whisper commands had started Orukeet by mistake. If you have only used Orukeet, the next transcription downloads the Whisper model (1.6 GB).
+
 - **Speech that Whisper leaves out on the GPU is filled in.** Whisper sometimes passes over a stretch of clear speech and says nothing about it. When 10 seconds or more of speech has no words, Kuulas does that stretch again on the processor and puts the words in their place. Shorter gaps are not noticed.
 
 - **Whisper's word times are set on the Mac's GPU.** After a local Whisper transcription, the step that finds where each word starts used only the processor. On an Apple silicon Mac it now uses the GPU, and the processor takes over if there is none or it fails. In a test with 2.9 minutes of synthetic speech on a busy M1 Max it took 50 and 35 seconds instead of 81 and 71, and the word times were the same.
