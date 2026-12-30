@@ -129,9 +129,10 @@ def test_a_finished_transcript_is_added_automatically_with_a_notice(session):
 
     wait(finished)
     assert [w["w"] for w in session.transcripts()[ids(session)[0]]] == ["Olli"]
-    assert [n["job"] for n in notices] == [job_id]
-    assert notices[0]["kind"] == "ok"
-    assert "Olli" in notices[0]["text"]
+    # One notice, or one for each recording when a poll came between the two.
+    assert {n["job"] for n in notices} == {job_id}
+    assert {n["kind"] for n in notices} == {"ok"}
+    assert "Olli" in " ".join(n["text"] for n in notices)
     assert session.drain_notices() == []
     assert not bgjobs.job_file(session.package.path, job_id).exists()  # cleaned up
 
@@ -689,6 +690,35 @@ def test_a_finished_recording_goes_in_while_the_next_one_runs(session, second):
     wait(lambda: other in session.transcripts())
     wait(lambda: not bgjobs.job_file(session.package.path, job_id).exists())
     assert ["Maija" in n["text"] for n in wait(session.drain_notices)] == [True]
+
+
+def test_the_last_recording_waits_for_its_job_to_end(session, monkeypatch):
+    """Its notice says that all is done, so the job's files must be gone by then. The
+    worker writes the last result a moment before it writes that the job ended."""
+    hold_worker(monkeypatch)
+    first, other = ids(session)
+    (job_id,) = session.transcribe([first, other], local_engine="orukeet")
+    folder = session.package.path
+    status = bgjobs.status_file(folder, job_id)
+    running = {"state": "running", "pid": None, "host": bgjobs._hostname()}
+    with session._ingest_lock:
+        bgjobs.write_json_atomic(status, running)
+        for media, name in ((first, "Olli.wav"), (other, "Maija.wav")):
+            bgjobs.write_json_atomic(
+                bgjobs.result_file(folder, job_id, media),
+                bgjobs.words_to_file(fake_local(name), timing="orukeet", language="fi"))
+    session.poll_background()
+    assert session.transcripts() == {}
+    assert session.drain_notices() == []
+    # The job can end between the poll's two looks at its status.
+    with monkeypatch.context() as between, session._ingest_lock:
+        between.setattr(bgjobs, "describe", lambda *_args: {"state": "completed"})
+        session._ingest(job_id)
+        assert session.transcripts() == {}
+    bgjobs.write_json_atomic(status, {**running, "state": "completed"})
+    wait(lambda: len(session.transcripts()) == 2)
+    wait(session.drain_notices)
+    assert not bgjobs.job_file(folder, job_id).exists()
 
 
 def test_cancelling_the_second_recording_keeps_the_first(session, second):

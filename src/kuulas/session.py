@@ -3193,6 +3193,14 @@ class Session(SyncSession, ImportSession, PreviewSession):
         ``text_kept`` in the marker, since a restart still has those times to correct."""
         done = dict(marker.get("media") or {})
         new: dict[str, str] = {}
+        info = bgjobs.describe(self.package.path, job_id) or {}
+        if info.get("state") not in {"failed", "cancelled", "interrupted"} and all(
+                media_id in done
+                or bgjobs.result_file(self.package.path, job_id, media_id).is_file()
+                for media_id in names):
+            # The last one goes in when the worker says that the job ended: its notice
+            # means that all is done and the job's files are gone.
+            return
         for media_id in names:
             path = bgjobs.result_file(self.package.path, job_id, media_id)
             if media_id in done or not path.is_file():
