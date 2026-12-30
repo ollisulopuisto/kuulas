@@ -44,6 +44,16 @@ MLX_NAMES = frozenset({"large-v3-turbo", "turbo"})
 #: The oldest macOS mlx has a wheel for.
 MLX_MACOS = 14
 RATE = 16000
+#: Seconds of speech with no word that are done again on the processor. mlx-whisper left
+#: out 26 s of clear speech at once (M2, 2026-12-30); the pauses in the same recording,
+#: read sentences one after another, were at most 6 s.
+GAP = 10.0
+#: The longest one word can take: a longer one is stretched over words that are missing.
+LONGEST_WORD = 2.0
+#: How much before a gap its new try starts. The model itself skips speech when a window
+#: starts at an unlucky place, on the processor too: the same 26.7 s gave 17 words from
+#: the gap's own start and 50 from 3 s earlier (2026-12-30).
+LEADS = (3.0, 1.0, 5.0)
 #: A model is one of faster-whisper's own sizes. Any other name would be a folder or
 #: somebody's Hugging Face repository, and the name can come from a job file, so from a
 #: project that someone sent.
@@ -149,7 +159,7 @@ def _recognise(source: Path, model: str, language, progress, cpu_threads) -> lis
     the start on the processor (also when the model or its packages cannot be fetched)."""
     if uses_mlx(model):
         try:
-            return recognise_mlx(source, language, progress)
+            return recognise_mlx(source, language, progress, cpu_threads)
         except JobCancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - every GPU failure has the same answer
@@ -178,7 +188,8 @@ class _Cancel:
         return bool(getattr(self.progress, "cancelled", False))
 
 
-def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
+def recognise_mlx(source: Path, language: str | None, progress,
+                  cpu_threads: int | None = None) -> list[dict]:
     """Whisper's segments and word times from the GPU, before the correction.
 
     mlx-whisper has no speech detector, and Whisper makes up words in silence (a mic whose
@@ -210,8 +221,9 @@ def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
 
     with tempfile.TemporaryDirectory(prefix="kuulas-whisper-mlx-") as directory:
         heard, out = Path(directory) / "speech.f32", Path(directory) / "words.json"
-        np.concatenate([audio[start:end] for start, end in speech]).astype(
-            np.float32).tofile(heard)
+        joined = np.concatenate([audio[start:end] for start, end in speech]).astype(
+            np.float32)
+        joined.tofile(heard)
         _say(progress, "job.whisper.preparing")  # uv may fetch the packages first
         code = run_process(
             mlx_command(str(heard), str(out), MLX_MODEL, MLX_REVISION, language or ""),
@@ -221,9 +233,79 @@ def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
         if code != 0:
             raise WhisperError("error.transcribe.whisper_failed", error="\n".join(lines))
         segments = json.loads(out.read_text(encoding="utf-8"))["segments"]
-    _check_times(segments, sum(end - start for start, end in speech) / RATE)
+    _check_times(segments, len(joined) / RATE)
+    segments = _fill_gaps(segments, joined, language, progress, cpu_threads)
     _put_back(segments, speech)
     return segments
+
+
+class _Piece:
+    """The progress of one piece: it can be cancelled, but its share is not the file's."""
+
+    def __init__(self, progress):
+        self.progress = progress
+
+    def __call__(self, _value) -> None:
+        return None
+
+    @property
+    def cancelled(self) -> bool:
+        return bool(getattr(self.progress, "cancelled", False))
+
+
+def _longest_gap(words: list[dict], begin: float, end: float) -> float:
+    begins, ends = _gaps(words, begin, end)
+    return max(after - before for before, after in zip(begins, ends, strict=True))
+
+
+def _gaps(words: list[dict], begin: float, end: float) -> tuple[list, list]:
+    """Where each stretch without a word begins, and where each ends."""
+    return ([begin, *(min(word["end"], word["start"] + LONGEST_WORD) for word in words)],
+            [*(word["start"] for word in words), end])
+
+
+def _fill_gaps(segments: list[dict], joined, language: str | None, progress,
+               cpu_threads: int | None) -> list[dict]:
+    """The stretches of speech the GPU gave no words for, from the processor.
+
+    Whisper can pass over most of a window and say nothing of it, and a reader of the
+    transcript cannot see that something is missing."""
+    words = [word for segment in segments for word in segment["words"]]
+    filled = list(segments)
+    for begin, end in zip(*_gaps(words, 0.0, len(joined) / RATE), strict=True):
+        if end - begin < GAP:
+            continue
+        log.warning("mlx-whisper left out %.1f s of speech, asking the processor",
+                    end - begin)
+        found = _words_between(joined, begin, end, language, _Piece(progress),
+                               cpu_threads)
+        if found:
+            filled.append({"words": found})
+    return sorted(filled, key=lambda segment: segment["words"][0]["start"])
+
+
+def _words_between(joined, begin: float, end: float, language: str | None, progress,
+                   cpu_threads: int | None) -> list[dict]:
+    """The words of one gap: the fullest try, up to the first that has no gap itself."""
+    best: list[dict] = []
+    for start in dict.fromkeys(max(0.0, begin - lead) for lead in LEADS):
+        try:
+            segments = recognise_cpu(joined[int(start * RATE):int(end * RATE)],
+                                     DEFAULT_MODEL, language, progress, cpu_threads)
+        except JobCancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - laughter and music have no words
+            log.warning("No words for it on the processor: %s: %s",
+                        type(exc).__name__, exc)
+            break
+        words = [{**word, "start": word["start"] + start, "end": word["end"] + start}
+                 for segment in segments for word in segment["words"]]
+        # The words before the gap are there already.
+        words = [word for word in words if (word["start"] + word["end"]) / 2 > begin]
+        best = max(best, words, key=len)
+        if _longest_gap(words, begin, end) < GAP:
+            break
+    return best
 
 
 def _put_back(segments: list[dict], speech: list[tuple[int, int]]) -> None:
@@ -255,16 +337,17 @@ def _check_times(segments: list[dict], seconds: float) -> None:
         word["end"] = max(start, end)
 
 
-def recognise_cpu(source: Path, model: str, language: str | None, progress,
+def recognise_cpu(source: Path | np.ndarray, model: str, language: str | None, progress,
                   cpu_threads: int | None) -> list[dict]:
-    """The same from faster-whisper on the processor."""
+    """The same from faster-whisper on the processor; ``source`` is a file or samples."""
     options = {"device": "cpu", "compute_type": "int8"}
     if cpu_threads:
         options["cpu_threads"] = max(1, int(cpu_threads))
     _say(progress, "job.whisper.preparing")  # the first use of a model downloads it
     recognizer = _model_factory()(model, **options)
     segments, info = recognizer.transcribe(
-        str(source), language=language or None, word_timestamps=True,
+        source if isinstance(source, np.ndarray) else str(source),
+        language=language or None, word_timestamps=True,
         vad_filter=True,
     )
     raw_segments = []
