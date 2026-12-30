@@ -11,6 +11,7 @@ import pytest
 
 from kuulas import local_whisper, whisper_mlx_worker
 from kuulas.jobs import JobCancelledError
+from kuulas.messages import t
 
 SCRIPT = (Path(__file__).resolve().parents[1]
           / "scripts" / "spikes" / "whisper_mlx_compare.py")
@@ -154,6 +155,64 @@ def test_the_helpers_progress_is_passed_on(helper):
     seen = []
     local_whisper.recognise_mlx(helper.audio, None, seen.append)
     assert seen == [0.45, 0.9]
+
+
+class _Told:
+    """A job's progress that keeps what it was told, in order."""
+
+    cancelled = False
+
+    def __init__(self):
+        self.seen = []
+
+    def __call__(self, value):
+        self.seen.append(value)
+
+    def note(self, message):
+        self.seen.append(message)
+
+
+def test_the_first_run_says_that_it_downloads(helper):
+    """1.6 GB with an empty bar and no word looks like a crash (owner, 2026-12-30)."""
+    helper.printed = ["Installed 30 packages", '{"downloaded": 0.0}',
+                      '{"downloaded": 0.35}', '{"progress": 0.0}', '{"progress": 1.0}']
+    told = _Told()
+    local_whisper.recognise_mlx(helper.audio, None, told)
+    assert told.seen == [
+        str(t("job.whisper.preparing")), str(t("job.whisper.downloading", percent=0)),
+        str(t("job.whisper.downloading", percent=35)), 0.0, 0.9]
+    assert "35" in told.seen[2]
+
+
+def test_the_processor_says_so_too_before_it_fetches_its_model(monkeypatch, helper):
+    told = _Told()
+
+    def model(*_args, **_options):
+        assert told.seen == [str(t("job.whisper.preparing"))]
+        return SimpleNamespace(transcribe=lambda *_a, **_k: (
+            [SimpleNamespace(end=5.0, words=[SimpleNamespace(
+                word="yksi", start=0.5, end=1.0)])], SimpleNamespace(duration=10.0)))
+
+    monkeypatch.setattr(local_whisper, "_model_factory", lambda: model)
+    local_whisper.recognise_cpu(helper.audio, "small", None, told, None)
+    assert told.seen[1:] == [0.45]
+
+
+def test_the_worker_reports_the_download_of_the_weights_only(capsys):
+    bar = whisper_mlx_worker.Download(total=0, unit="B", desc="Reconstructing")
+    other = whisper_mlx_worker.Download(total=0, unit="B", desc="Downloading bytes")
+    bar.total = 300
+    bar.update(300)  # config.json alone is not worth a word
+    bar.total += 1_600_000_000
+    for _ in range(1000):
+        bar.update(1_600_000)
+        other.update(1_600_000)
+    lines = [json.loads(line)["downloaded"]
+             for line in capsys.readouterr().out.splitlines()]
+    assert lines[0] < 0.02
+    assert lines[-1] == 1.0
+    assert lines == sorted(lines)
+    assert len(lines) <= 101
 
 
 @pytest.mark.parametrize(("start", "end"), [

@@ -34,7 +34,12 @@ function jobsByMedia(jobs) {
  * done, and only the current one has the job's line. A job naming none is shown whole.
  */
 function partOf(job, status, id) {
-  const whole = { status, progress: job.progress ?? 0, message: job.message ?? "" };
+  const whole = {
+    status,
+    progress: job.progress ?? 0,
+    message: job.message ?? "",
+    indeterminate: Boolean(job.indeterminate),
+  };
   const index = job.media.indexOf(id);
   const at = job.current == null ? -1 : job.media.indexOf(job.current);
   if (status !== "running" || at < 0 || index < 0) return whole;
@@ -97,6 +102,7 @@ export function runRows({ media, transcribed, jobs, transcriptInfo = {} }) {
         status: aligning ? "aligning" : part.status,
         engine: done.has(item.id) ? engineOf(transcriptInfo[item.id]?.engine) : null,
         progress: part.progress,
+        indeterminate: Boolean(part.indeterminate),
         backend: found.job.backend ?? null,
         jobId: found.job.id ?? null,
         message: part.message,

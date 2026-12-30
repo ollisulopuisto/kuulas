@@ -27,7 +27,7 @@ from . import local_memory
 from .automix import run_process
 from .clock import FLICKS
 from .jobs import JobCancelledError
-from .messages import KuulasError
+from .messages import KuulasError, t
 
 log = logging.getLogger(__name__)
 
@@ -158,6 +158,14 @@ def _recognise(source: Path, model: str, language, progress, cpu_threads) -> lis
     return recognise_cpu(source, model, language, progress, cpu_threads)
 
 
+def _say(progress, key: str, **params) -> None:
+    """Tell the user what goes on while there is no progress to show: the first use
+    fetches a model, and minutes of an empty bar look like a crash (owner, 2026-12-30)."""
+    note = getattr(progress, "note", None)
+    if note is not None:
+        note(str(t(key, **params)))
+
+
 def mlx_command(*args: str) -> list[str]:
     return ["uv", "run", "--frozen", "--script", str(MLX_WORKER), *args]
 
@@ -188,18 +196,23 @@ def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
 
     def on_line(line: str) -> None:
         try:
-            value = float(json.loads(line)["progress"])
+            told = json.loads(line)
+            downloaded = "downloaded" in told
+            value = float(told["downloaded" if downloaded else "progress"])
         except (ValueError, KeyError, TypeError):
             lines.append(line)
             del lines[:-20]
             return
-        if progress is not None:
+        if downloaded:
+            _say(progress, "job.whisper.downloading", percent=round(100 * value))
+        elif progress is not None:
             progress(min(0.9, max(0.0, value * 0.9)))
 
     with tempfile.TemporaryDirectory(prefix="kuulas-whisper-mlx-") as directory:
         heard, out = Path(directory) / "speech.f32", Path(directory) / "words.json"
         np.concatenate([audio[start:end] for start, end in speech]).astype(
             np.float32).tofile(heard)
+        _say(progress, "job.whisper.preparing")  # uv may fetch the packages first
         code = run_process(
             mlx_command(str(heard), str(out), MLX_MODEL, MLX_REVISION, language or ""),
             None, on_line, _Cancel(progress))
@@ -248,6 +261,7 @@ def recognise_cpu(source: Path, model: str, language: str | None, progress,
     options = {"device": "cpu", "compute_type": "int8"}
     if cpu_threads:
         options["cpu_threads"] = max(1, int(cpu_threads))
+    _say(progress, "job.whisper.preparing")  # the first use of a model downloads it
     recognizer = _model_factory()(model, **options)
     segments, info = recognizer.transcribe(
         str(source), language=language or None, word_timestamps=True,

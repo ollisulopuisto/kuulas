@@ -19,7 +19,8 @@ only its model converter imports it::
     whisper_mlx_worker.py <audio> <out.json> <model> <revision> <language or "">
 
 ``<audio>`` is mono 16 kHz float32 without a header. Progress goes to stdout as
-``{"progress": 0..1}`` lines; anything else printed is a log.
+``{"downloaded": 0..1}`` lines while the model is fetched, the first time only, and then
+as ``{"progress": 0..1}`` lines; anything else printed is a log.
 """
 
 from __future__ import annotations
@@ -47,6 +48,44 @@ class Progress:
             print(json.dumps({"progress": min(1.0, self.done / self.total)}), flush=True)
 
 
+class Download:
+    """Stands in for the tqdm bars of ``snapshot_download``, of which there are three: the
+    files, the bytes received, and the bytes written, which alone is reported here.
+    Nothing is said when the model is on the disk already."""
+
+    #: The settings file comes with it and is small: 100 % of that says nothing.
+    WORTH_SAYING = 10_000_000
+
+    def __init__(self, iterable=None, total=0, desc="", initial=0, **_options):
+        self.iterable, self.total, self.n = iterable, total, initial
+        self.counts = str(desc).startswith("Reconstructing")
+        self.said = -1
+        self.format_dict: dict = {}
+
+    def __iter__(self):
+        return iter(self.iterable or ())
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_error):
+        return None
+
+    def update(self, count=1) -> None:
+        self.n += count or 0
+        if not self.counts or (self.total or 0) < self.WORTH_SAYING:
+            return
+        percent = min(100, int(100 * self.n / self.total))
+        if percent > self.said:
+            self.said = percent
+            print(json.dumps({"downloaded": percent / 100}), flush=True)
+
+    def refresh(self, *_args, **_options) -> None:
+        """Drawn by nobody."""
+
+    close = set_description = set_description_str = set_postfix_str = refresh
+
+
 def words_of(segments: list[dict]) -> list[dict]:
     """The segments that have timed words, with those alone."""
     kept = ([{"word": word["word"], "start": float(word["start"]),
@@ -65,7 +104,9 @@ def main(argv: list[str]) -> int:
 
     audio, out, model, revision, language = argv
     folder = snapshot_download(model, revision=revision,
-                               allow_patterns=["config.json", "weights.*"])
+                               allow_patterns=["config.json", "weights.*"],
+                               tqdm_class=Download)
+    print(json.dumps({"progress": 0.0}), flush=True)
     # The package's name ``transcribe`` is the function; its module is only here.
     sys.modules["mlx_whisper.transcribe"].tqdm = SimpleNamespace(tqdm=Progress)
     found = mlx_whisper.transcribe(np.fromfile(audio, dtype=np.float32),

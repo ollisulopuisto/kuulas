@@ -160,6 +160,8 @@
   "error.media.offline": "Lähdetiedosto {name} ei ole käytettävissä. Linkitä se uudelleen ennen litterointia.",
   "job.transcribe.waiting_local": "Odotetaan käynnissä olevan paikallisen litteroinnin valmistumista",
   "job.transcribe": "Litteroidaan: {name}",
+  "job.whisper.preparing": "Valmistellaan Whisperiä. Ensimmäisellä kerralla se lataa tarvitsemansa tiedostot, mikä voi kestää useita minuutteja.",
+  "job.whisper.downloading": "Ladataan Whisper-mallia: {percent} % / 1,6 Gt. Tämä tarvitsee tehdä vain kerran.",
   "import.left.recordings": "Ei löytynyt tai ei auennut: {names}.",
   "import.left.effects": "Efektit eivät tule mukana: {names}.",
   "import.left.stretched": {
