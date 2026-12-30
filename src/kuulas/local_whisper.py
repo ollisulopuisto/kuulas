@@ -272,15 +272,21 @@ def _fill_gaps(segments: list[dict], joined, language: str | None, progress,
     transcript cannot see that something is missing."""
     words = [word for segment in segments for word in segment["words"]]
     filled = list(segments)
-    for begin, end in zip(*_gaps(words, 0.0, len(joined) / RATE), strict=True):
-        if end - begin < GAP:
-            continue
+    gaps = [(begin, end) for begin, end
+            in zip(*_gaps(words, 0.0, len(joined) / RATE), strict=True)
+            if end - begin >= GAP]
+    if not gaps:
+        return filled
+    _say(progress, "job.whisper.filling")  # the processor's model may be fetched first
+    for begin, end in gaps:
         log.warning("mlx-whisper left out %.1f s of speech, asking the processor",
                     end - begin)
         found = _words_between(joined, begin, end, language, _Piece(progress),
                                cpu_threads)
         if found:
             filled.append({"words": found})
+    if progress is not None:
+        progress(0.9)  # the recording's own progress again, in place of the message
     return sorted(filled, key=lambda segment: segment["words"][0]["start"])
 
 
