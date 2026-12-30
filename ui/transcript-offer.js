@@ -56,6 +56,9 @@ export function engineOf(engine = {}) {
   return "whisper";
 }
 
+/** The local engine when nobody chose one; the same as local_engines.DEFAULT on the server. */
+export const DEFAULT_ENGINE = "whisper";
+
 /** The transcribe() options behind one engine choice ("whisper" | "orukeet" | "colab"). */
 export function engineOptions(engine) {
   if (engine === "colab") return { backend: "colab" };

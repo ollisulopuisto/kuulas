@@ -68,6 +68,7 @@ import {
 import {
   anyActive,
   colabAuthState,
+  DEFAULT_ENGINE,
   engineOptions,
   finishedJobs,
   runRows,
@@ -202,7 +203,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   let lastStartable = [];
   let lastRerunnable = [];
   // The engine the card's radios picked; survives the job-poll re-renders.
-  let engineChoice = "orukeet";
+  let engineChoice = DEFAULT_ENGINE;
   let colabAuthStatus = null;
   let colabAuthRequest = null;
 
@@ -534,7 +535,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     onlyIds,
     {
       force = false,
-      localEngine = "orukeet",
+      localEngine = DEFAULT_ENGINE,
       backend = "local",
       model,
       language,
