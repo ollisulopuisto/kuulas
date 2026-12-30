@@ -44,6 +44,12 @@ MLX_NAMES = frozenset({"large-v3-turbo", "turbo"})
 #: The oldest macOS mlx has a wheel for.
 MLX_MACOS = 14
 RATE = 16000
+#: Seconds of speech with no word that are done again on the processor. mlx-whisper left
+#: out 26 s of clear speech at once (M2, 2026-12-30); the pauses in the same recording,
+#: read sentences one after another, were at most 6 s.
+GAP = 10.0
+#: The longest one word can take: a longer one is stretched over words that are missing.
+LONGEST_WORD = 2.0
 #: A model is one of faster-whisper's own sizes. Any other name would be a folder or
 #: somebody's Hugging Face repository, and the name can come from a job file, so from a
 #: project that someone sent.
@@ -149,7 +155,7 @@ def _recognise(source: Path, model: str, language, progress, cpu_threads) -> lis
     the start on the processor (also when the model or its packages cannot be fetched)."""
     if uses_mlx(model):
         try:
-            return recognise_mlx(source, language, progress)
+            return recognise_mlx(source, language, progress, cpu_threads)
         except JobCancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - every GPU failure has the same answer
@@ -178,7 +184,8 @@ class _Cancel:
         return bool(getattr(self.progress, "cancelled", False))
 
 
-def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
+def recognise_mlx(source: Path, language: str | None, progress,
+                  cpu_threads: int | None = None) -> list[dict]:
     """Whisper's segments and word times from the GPU, before the correction.
 
     mlx-whisper has no speech detector, and Whisper makes up words in silence (a mic whose
@@ -210,8 +217,9 @@ def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
 
     with tempfile.TemporaryDirectory(prefix="kuulas-whisper-mlx-") as directory:
         heard, out = Path(directory) / "speech.f32", Path(directory) / "words.json"
-        np.concatenate([audio[start:end] for start, end in speech]).astype(
-            np.float32).tofile(heard)
+        joined = np.concatenate([audio[start:end] for start, end in speech]).astype(
+            np.float32)
+        joined.tofile(heard)
         _say(progress, "job.whisper.preparing")  # uv may fetch the packages first
         code = run_process(
             mlx_command(str(heard), str(out), MLX_MODEL, MLX_REVISION, language or ""),
@@ -221,9 +229,55 @@ def recognise_mlx(source: Path, language: str | None, progress) -> list[dict]:
         if code != 0:
             raise WhisperError("error.transcribe.whisper_failed", error="\n".join(lines))
         segments = json.loads(out.read_text(encoding="utf-8"))["segments"]
-    _check_times(segments, sum(end - start for start, end in speech) / RATE)
+    _check_times(segments, len(joined) / RATE)
+    segments = _fill_gaps(segments, joined, language, progress, cpu_threads)
     _put_back(segments, speech)
     return segments
+
+
+class _Piece:
+    """The progress of one piece: it can be cancelled, but its share is not the file's."""
+
+    def __init__(self, progress):
+        self.progress = progress
+
+    def __call__(self, _value) -> None:
+        return None
+
+    @property
+    def cancelled(self) -> bool:
+        return bool(getattr(self.progress, "cancelled", False))
+
+
+def _fill_gaps(segments: list[dict], joined, language: str | None, progress,
+               cpu_threads: int | None) -> list[dict]:
+    """The stretches of speech the GPU gave no words for, from the processor.
+
+    mlx-whisper can pass over most of a window and say nothing of it, and a reader of the
+    transcript cannot see that something is missing."""
+    words = [word for segment in segments for word in segment["words"]]
+    begins = [0.0, *(min(word["end"], word["start"] + LONGEST_WORD) for word in words)]
+    ends = [*(word["start"] for word in words), len(joined) / RATE]
+    filled = list(segments)
+    for begin, end in zip(begins, ends, strict=True):
+        if end - begin < GAP:
+            continue
+        log.warning("mlx-whisper left out %.1f s of speech, asking the processor",
+                    end - begin)
+        try:
+            found = recognise_cpu(joined[int(begin * RATE):int(end * RATE)],
+                                  DEFAULT_MODEL, language, _Piece(progress), cpu_threads)
+        except JobCancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - laughter and music have no words
+            log.warning("No words for it on the processor: %s: %s",
+                        type(exc).__name__, exc)
+            continue
+        for word in (word for segment in found for word in segment["words"]):
+            word["start"] += begin
+            word["end"] += begin
+        filled += found
+    return sorted(filled, key=lambda segment: segment["words"][0]["start"])
 
 
 def _put_back(segments: list[dict], speech: list[tuple[int, int]]) -> None:
@@ -255,16 +309,17 @@ def _check_times(segments: list[dict], seconds: float) -> None:
         word["end"] = max(start, end)
 
 
-def recognise_cpu(source: Path, model: str, language: str | None, progress,
+def recognise_cpu(source: Path | np.ndarray, model: str, language: str | None, progress,
                   cpu_threads: int | None) -> list[dict]:
-    """The same from faster-whisper on the processor."""
+    """The same from faster-whisper on the processor; ``source`` is a file or samples."""
     options = {"device": "cpu", "compute_type": "int8"}
     if cpu_threads:
         options["cpu_threads"] = max(1, int(cpu_threads))
     _say(progress, "job.whisper.preparing")  # the first use of a model downloads it
     recognizer = _model_factory()(model, **options)
     segments, info = recognizer.transcribe(
-        str(source), language=language or None, word_timestamps=True,
+        source if isinstance(source, np.ndarray) else str(source),
+        language=language or None, word_timestamps=True,
         vad_filter=True,
     )
     raw_segments = []
