@@ -123,6 +123,25 @@ def test_local_success_writes_one_result_per_media_in_the_contract_shape(folder)
         assert read["words"][0]["s"] == FLICKS // 4
 
 
+def test_what_an_engine_says_of_a_download_is_in_the_job(folder):
+    job_id, seen = make(folder, names=("a",)), []
+
+    def engine(_path, *, progress, **_options):
+        def look():
+            now = status(folder, job_id)
+            seen.append((now["message"], now["indeterminate"]))
+
+        progress.note("Downloading: 35 %")
+        look()
+        progress(0.5)
+        look()
+        return []
+
+    run_job(bgjobs.job_file(folder, job_id), local=engine, whisper=engine,
+            status_interval=0)
+    assert seen == [("Downloading: 35 %", True), ("[1/1] a.wav", False)]
+
+
 def test_colab_success_keeps_timing_and_language(folder):
     job_id = make(folder, "colab", settings={"command": ["x"]})
 

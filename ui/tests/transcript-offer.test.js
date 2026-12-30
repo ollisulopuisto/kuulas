@@ -149,6 +149,27 @@ describe("runRows", () => {
     assert.deepEqual(rerunnable, ["a", "b", "c"]);
   });
 
+  test("a job that cannot tell how far it is says so for the recording it is on only", () => {
+    const jobs = [
+      job({
+        media: ["a", "b", "c"],
+        current: "b",
+        progress: 1 / 3,
+        indeterminate: true,
+        message: "Downloading the Whisper model: 35%",
+      }),
+    ];
+    const { rows } = runRows({ media, transcribed: [], jobs });
+    assert.deepEqual(
+      rows.map((row) => [row.id, row.indeterminate, row.message]),
+      [
+        ["a", false, ""],
+        ["b", true, "Downloading the Whisper model: 35%"],
+        ["c", false, ""],
+      ],
+    );
+  });
+
   test("a Colab transcript is labelled colab whatever the tool was", () => {
     const { rows } = runRows({
       media: [{ id: "a", name: "Anna.wav" }],

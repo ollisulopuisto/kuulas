@@ -160,6 +160,8 @@
   "error.media.offline": "The source file {name} is offline. Relink it before transcription.",
   "job.transcribe.waiting_local": "Waiting for the current local transcription to finish",
   "job.transcribe": "Transcribing {name}",
+  "job.whisper.preparing": "Preparing Whisper. The first time, it downloads what it needs, which can take several minutes.",
+  "job.whisper.downloading": "Downloading the Whisper model: {percent}% of 1.6 GB. This is needed only once.",
   "import.left.recordings": "Not found or not readable: {names}.",
   "import.left.effects": "Effects do not come along: {names}.",
   "import.left.stretched": {

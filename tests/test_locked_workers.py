@@ -8,13 +8,20 @@ from pathlib import Path
 
 import pytest
 
-from kuulas import colab_transcribe, filled_pauses, live_engine, local_models
+from kuulas import (
+    colab_transcribe,
+    filled_pauses,
+    live_engine,
+    local_models,
+    local_whisper,
+)
 
 COMMANDS = {
     local_models.INSTALLER: local_models.install_command(),
     live_engine.WORKER: live_engine.worker_command(),
     filled_pauses.WORKER: filled_pauses.worker_command("install"),
     colab_transcribe.TOOL: colab_transcribe.public_command(),
+    local_whisper.MLX_WORKER: local_whisper.mlx_command("audio"),
 }
 SCRIPTS = pytest.mark.parametrize("script", COMMANDS, ids=lambda p: p.name)
 #: Our own repository, fetched by its commit: the commit is the checksum.
