@@ -129,10 +129,12 @@ class _KeepAwake:
 
 
 class _Progress:
-    """What ``transcribe.local`` calls: ``progress(fraction)`` and ``.cancelled``."""
+    """What ``transcribe.local`` calls: ``progress(fraction)``, ``.cancelled`` and
+    ``note(text)``, for a time with no fraction to tell (a model is downloaded)."""
 
-    def __init__(self, cancel: threading.Event, report: Callable[[float], None]):
-        self._cancel, self._report = cancel, report
+    def __init__(self, cancel: threading.Event, report: Callable[[float], None],
+                 note: Callable[[str], None]):
+        self._cancel, self._report, self.note = cancel, report, note
 
     @property
     def cancelled(self) -> bool:
@@ -234,10 +236,14 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                 1.0, (index + min(1.0, max(0.0, fraction))) / len(items))),
                 indeterminate=False, message=f"[{index + 1}/{len(items)}] {name}")
 
+        def note(text):
+            status.update(indeterminate=True, message=text)
+
         memory_options = ({"allow_low_memory": True}
                           if job.get("allow_low_memory") is True else {})
         words = engine(item["path"], model=model,
-                       language=job.get("language"), progress=_Progress(cancel, share),
+                       language=job.get("language"),
+                       progress=_Progress(cancel, share, note),
                        cpu_threads=job.get("cpu_threads"), **memory_options)
         _stop_if_cancelled(cancel)
         timing = "ctc-v1" if use_whisper else "orukeet"

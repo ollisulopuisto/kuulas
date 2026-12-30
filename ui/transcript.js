@@ -444,7 +444,8 @@ export function createTranscript({ root, getState, setState, api, actions }) {
       if (row.status !== "queued") {
         const bar = el("progress");
         bar.max = 1;
-        bar.value = row.progress;
+        // Without a value the bar moves by itself: something goes on, a download for one.
+        if (!row.indeterminate) bar.value = row.progress;
         bar.setAttribute("aria-label", t("ui.transcript.progress"));
         detail.append(bar);
       }
