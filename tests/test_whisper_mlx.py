@@ -356,3 +356,90 @@ def test_a_last_try_that_is_good_enough_or_silence_is_kept():
 def test_one_windows_tries_are_not_the_next_ones():
     found = _attempts(_attempt(0.0, -0.1), _attempt(0.0, -1.2), _attempt(1.0, -3.0))
     assert found[-1].avg_logprob == -1.2
+
+
+@pytest.fixture
+def long_helper(helper, monkeypatch):
+    """60 s of speech; ``cpu`` is what the processor finds in a piece it is given."""
+    rate = local_whisper.RATE
+    monkeypatch.setattr(sys.modules["faster_whisper.audio"], "decode_audio",
+                        lambda _path, sampling_rate:
+                        np.arange(100 * sampling_rate) / rate)
+    helper.speech = [{"start": 0, "end": 20 * rate}, {"start": 50 * rate,
+                                                      "end": 90 * rate}]
+    helper.pieces = []
+    helper.cpu = lambda: [{"words": [{"word": "puuttui", "start": 5.0, "end": 6.0}]}]
+
+    def cpu(audio, model, language, progress, _threads):
+        helper.pieces.append((round(float(audio[0]), 2), len(audio) / rate, language))
+        assert model == "large-v3-turbo"
+        if progress is not None:
+            progress(0.3)
+        return helper.cpu()
+
+    monkeypatch.setattr(local_whisper, "recognise_cpu", cpu)
+    helper.reply = [{"words": _words(*((f"w{at}", at) for at in range(0, 20, 4)))},
+                    {"words": _words(*((f"w{at}", at) for at in range(44, 60, 4)))}]
+    return helper
+
+
+def _found(segments):
+    return [(word["word"], word["start"]) for segment in segments
+            for word in segment["words"]]
+
+
+def test_a_stretch_of_speech_the_gpu_left_out_is_done_on_the_processor(long_helper):
+    """mlx-whisper left out 40 words in a row of read Finnish, the same ones on each of
+    three runs, and nothing in its answer says so (M2, 2026-12-30)."""
+    seen = []
+    found = _found(local_whisper.recognise_mlx(long_helper.audio, "fi", seen.append))
+    [(first, seconds, language)] = long_helper.pieces
+    end = long_helper.reply[0]["words"][-1]["end"]
+    assert (seconds, language) == (pytest.approx(44 - 16, abs=1), "fi")
+    assert first < 20, "from where the words stopped"
+    assert [word for word, _ in found] == [
+        "w0", "w4", "w8", "w12", "w16", "puuttui", "w44", "w48", "w52", "w56"]
+    assert dict(found)["puuttui"] == pytest.approx(end + 5.0 + 30.0, abs=0.01), \
+        "in the recording's time, after the silence"
+    assert seen == [], "the piece's own progress is not the recording's"
+
+
+def test_speech_left_out_at_the_start_or_the_end_is_found_too(long_helper):
+    long_helper.reply = [{"words": _words(*((f"w{at}", at) for at in range(16, 40, 4)))}]
+    local_whisper.recognise_mlx(long_helper.audio, None, None)
+    assert [round(seconds) for _, seconds, _ in long_helper.pieces] == [16, 60 - 36]
+
+
+def test_a_word_stretched_over_the_missing_ones_does_not_hide_them(long_helper):
+    long_helper.reply[0]["words"][-1]["end"] = 44.0
+    found = local_whisper.recognise_mlx(long_helper.audio, None, None)
+    assert len(long_helper.pieces) == 1
+    assert "puuttui" in dict(_found(found))
+
+
+@pytest.mark.parametrize("error", [
+    local_whisper.WhisperError("error.transcribe.whisper_failed", error="no speech"),
+    OSError("net")])
+def test_a_gap_the_processor_finds_nothing_in_stays(long_helper, error, caplog):
+    """Laughter and music pass the speech detector too."""
+    def fail():
+        raise error
+
+    long_helper.cpu = fail
+    assert len(_found(local_whisper.recognise_mlx(long_helper.audio, None, None))) == 9
+    assert "left out" in caplog.text
+
+
+def test_cancelling_while_a_gap_is_filled_is_a_cancel(long_helper):
+    def cancel():
+        raise JobCancelledError
+
+    long_helper.cpu = cancel
+    with pytest.raises(JobCancelledError):
+        local_whisper.recognise_mlx(long_helper.audio, None, None)
+
+
+def test_ordinary_pauses_are_not_filled(long_helper):
+    long_helper.reply = [{"words": _words(*((f"w{at}", at) for at in range(0, 60, 9)))}]
+    local_whisper.recognise_mlx(long_helper.audio, None, None)
+    assert long_helper.pieces == []
