@@ -26,7 +26,12 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
+
+#: Whisper's own limits, and the temperatures it tries a window at until one passes.
+TEMPERATURES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
+COMPRESSION, LOGPROB, NO_SPEECH = 2.4, -1.0, 0.6
 
 
 class Progress:
@@ -45,6 +50,30 @@ class Progress:
         self.done += count
         if self.total:
             print(json.dumps({"progress": min(1.0, self.done / self.total)}), flush=True)
+
+
+def least_bad(decode):
+    """``decode`` that gives the likeliest try for a window where every one failed.
+
+    mlx-whisper then keeps the last, drawn at temperature 1.0, which is random words and
+    different ones on each run. faster-whisper chooses like this."""
+    tries: list = []
+
+    def wrapped(model, window, options):
+        if options.temperature == TEMPERATURES[0]:
+            tries.clear()
+        found = decode(model, window, options)
+        tries.append(found)
+        if (options.temperature < TEMPERATURES[-1] or found.no_speech_prob > NO_SPEECH
+                or (found.compression_ratio <= COMPRESSION
+                    and found.avg_logprob >= LOGPROB)):
+            return found
+        varied = [one for one in tries if one.compression_ratio <= COMPRESSION]
+        best = max(varied or tries, key=lambda one: one.avg_logprob)
+        # The last temperature keeps an uncertain text out of the next window's context.
+        return replace(best, temperature=options.temperature)
+
+    return wrapped
 
 
 def words_of(segments: list[dict]) -> list[dict]:
@@ -68,9 +97,14 @@ def main(argv: list[str]) -> int:
                                allow_patterns=["config.json", "weights.*"])
     # The package's name ``transcribe`` is the function; its module is only here.
     sys.modules["mlx_whisper.transcribe"].tqdm = SimpleNamespace(tqdm=Progress)
+    whisper = sys.modules["mlx_whisper.whisper"].Whisper
+    whisper.decode = least_bad(whisper.decode)
     found = mlx_whisper.transcribe(np.fromfile(audio, dtype=np.float32),
                                    path_or_hf_repo=folder, language=language or None,
-                                   word_timestamps=True)
+                                   word_timestamps=True, temperature=TEMPERATURES,
+                                   compression_ratio_threshold=COMPRESSION,
+                                   logprob_threshold=LOGPROB,
+                                   no_speech_threshold=NO_SPEECH)
     Path(out).write_text(json.dumps({"segments": words_of(found["segments"])}),
                          encoding="utf-8")
     return 0
