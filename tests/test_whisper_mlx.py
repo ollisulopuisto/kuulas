@@ -432,7 +432,18 @@ def test_a_stretch_of_speech_the_gpu_left_out_is_done_on_the_processor(long_help
         "w0", "w4", "w8", "w12", "w16", "puuttui", "w44", "w48", "w52", "w56"]
     assert dict(found)["puuttui"] == pytest.approx(13.1 + 15.0 + 30.0), \
         "in the recording's time, after the silence"
-    assert seen == [], "the piece's own progress is not the recording's"
+    assert seen == [0.9], "the piece's own progress (0.3) is not the recording's"
+
+
+def test_filling_a_gap_says_what_goes_on_and_then_takes_it_back(long_helper):
+    """The processor has a model of its own: 1.6 GB more on a Mac that has only used the
+    GPU, and minutes of a bar that stands still look like a crash (owner, 2026-12-30)."""
+    long_helper.reply = [{"words": _words(("yksi", 25.0))}]
+    told = _Told()
+    local_whisper.recognise_mlx(long_helper.audio, None, told)
+    assert len({end for _start, end, _ in long_helper.pieces}) > 1, "two gaps"
+    assert told.seen == [str(t("job.whisper.preparing")), str(t("job.whisper.filling")),
+                         0.9], "once, and the bar moves again before the word times"
 
 
 def test_speech_left_out_at_the_start_or_the_end_is_found_too(long_helper):
@@ -471,8 +482,10 @@ def test_cancelling_while_a_gap_is_filled_is_a_cancel(long_helper):
 
 def test_ordinary_pauses_are_not_filled(long_helper):
     long_helper.reply = [{"words": _words(*((f"w{at}", at) for at in range(0, 60, 9)))}]
-    local_whisper.recognise_mlx(long_helper.audio, None, None)
+    told = _Told()
+    local_whisper.recognise_mlx(long_helper.audio, None, told)
     assert long_helper.pieces == []
+    assert told.seen == [str(t("job.whisper.preparing"))]
 
 
 def test_a_try_that_skips_too_is_made_again_from_another_place(long_helper):

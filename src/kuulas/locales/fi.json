@@ -162,6 +162,7 @@
   "job.transcribe": "Litteroidaan: {name}",
   "job.whisper.preparing": "Valmistellaan Whisperiä. Ensimmäisellä kerralla se lataa tarvitsemansa tiedostot, mikä voi kestää useita minuutteja.",
   "job.whisper.downloading": "Ladataan Whisper-mallia: {percent} % / 1,6 Gt. Tämä tarvitsee tehdä vain kerran.",
+  "job.whisper.filling": "Käydään läpi kohtia, jotka jäivät Whisperiltä väliin. Ensimmäisellä kerralla ladataan toinen malli (1,6 Gt), mikä voi kestää useita minuutteja.",
   "import.left.recordings": "Ei löytynyt tai ei auennut: {names}.",
   "import.left.effects": "Efektit eivät tule mukana: {names}.",
   "import.left.stretched": {
