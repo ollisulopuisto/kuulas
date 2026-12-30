@@ -33,6 +33,9 @@ from pathlib import Path
 #: Whisper's own limits, and the temperatures it tries a window at until one passes.
 TEMPERATURES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 COMPRESSION, LOGPROB, NO_SPEECH = 2.4, -1.0, 0.6
+#: How much memory it is done with mlx may keep for later. Without a limit it keeps all of
+#: it: at most 5.4 GB in use in place of 2.7 GB for 8 minutes (M1 Max, 2026-12-30).
+KEPT_BYTES = 100_000_000
 
 
 class Progress:
@@ -127,11 +130,13 @@ def words_of(segments: list[dict]) -> list[dict]:
 def main(argv: list[str]) -> int:
     from types import SimpleNamespace  # noqa: PLC0415
 
+    import mlx.core as mx  # noqa: PLC0415 - the helper environment only
     import mlx_whisper  # noqa: PLC0415 - the helper environment only
     import numpy as np  # noqa: PLC0415
     from huggingface_hub import snapshot_download  # noqa: PLC0415
 
     audio, out, model, revision, language = argv
+    mx.set_cache_limit(KEPT_BYTES)
     folder = snapshot_download(model, revision=revision,
                                allow_patterns=["config.json", "weights.*"],
                                tqdm_class=Download)
