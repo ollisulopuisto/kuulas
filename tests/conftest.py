@@ -193,6 +193,7 @@ def _private_other_files(_private_user_state_dir, monkeypatch):
                        ("KUULAS_AUTOMIXER_FILE", "automixer.json"),
                        ("KUULAS_UI_PREFS_FILE", "ui-prefs.json"),
                        ("KUULAS_LOCAL_QUEUE_DIR", "queue"),
+                       ("KUULAS_UNFINISHED_DIR", "unfinished"),
                        ("XDG_CONFIG_HOME", "config")):
         monkeypatch.setenv(name, str(folder / file))
 

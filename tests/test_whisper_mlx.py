@@ -56,18 +56,18 @@ def engines(monkeypatch, tmp_path):
     state = SimpleNamespace(ran=[], gpu=lambda: GPU, audio=tmp_path / "speech.wav")
     state.audio.touch()
 
-    def mlx(*_args):
+    def mlx(*_args, **_options):
         state.ran.append("gpu")
         return state.gpu()
 
-    def cpu(*_args):
+    def cpu(*_args, **_options):
         state.ran.append("cpu")
         return CPU
 
     monkeypatch.setattr(local_whisper, "recognise_mlx", mlx)
     monkeypatch.setattr(local_whisper, "recognise_cpu", cpu)
     monkeypatch.setattr(local_whisper, "_align_words",
-                        lambda _path, raw, _progress, threads=None:
+                        lambda _path, raw, _progress, threads=None, kept=None:
                         (raw["segments"][0]["words"], 0))
     state.run = lambda **options: [word["w"] for word in local_whisper.local(
         state.audio, allow_low_memory=True, **options)]

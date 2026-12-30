@@ -35,6 +35,7 @@ from . import (
     bgjobs,
     colab_signin,
     colab_transcribe,
+    kept_work,
     local_engines,
     local_transcription_queue,
     local_whisper,
@@ -247,16 +248,32 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
 
         memory_options = ({"allow_low_memory": True}
                           if job.get("allow_low_memory") is True else {})
-        words = engine(item["path"], model=model,
-                       language=job.get("language"),
-                       progress=_Progress(cancel, share, note),
-                       cpu_threads=job.get("cpu_threads"), **memory_options)
-        _stop_if_cancelled(cancel)
-        timing = "ctc-v1" if use_whisper else "orukeet"
         provenance = {"backend": "local", "tool": "whisper" if use_whisper else "orukeet",
                       "model": model, "language": job.get("language")}
+        kept = (kept_work.of(item["id"], item["path"], model, job.get("language"))
+                if use_whisper else None)
+        try:
+            words = engine(item["path"], model=model,
+                           language=job.get("language"),
+                           progress=_Progress(cancel, share, note),
+                           cpu_threads=job.get("cpu_threads"), **memory_options,
+                           **({"kept": kept} if kept else {}))
+            _stop_if_cancelled(cancel)
+        except JobCancelledError:
+            raw = kept.raw() if kept else None
+            # The text is whole, only its times are not corrected. Not over a transcript
+            # there was: a stopped rerun may be one that was regretted.
+            if raw and (job.get("previous") or {}).get(item["id"]) is None:
+                _write_result(folder, job_id, item["id"], {
+                    "words": local_whisper.stored(
+                        [word for segment in raw for word in segment["words"]]),
+                    "timing": "whisper", "engine": provenance}, language)
+            raise
+        timing = "ctc-v1" if use_whisper else "orukeet"
         _write_result(folder, job_id, item["id"], {"words": words, "timing": timing,
                                                    "engine": provenance}, language)
+        if kept:
+            kept.discard()
     return None
 
 
@@ -317,6 +334,7 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
             status.update(force=True, message=str(t("job.transcribe.waiting_local")))
             with local_transcription_queue.slot(cancel):
                 status.update(force=True, state="running", message="")
+                kept_work.sweep()
                 _run_engines(job, folder, status, cancel, local, whisper, colab)
         else:
             follow = _run_engines(job, folder, status, cancel, local, whisper, colab)

@@ -248,6 +248,13 @@ describe("one job, its recordings one at a time (owner 2026-12-11)", () => {
     assert.equal(rows[0].message, "");
   });
 
+  test("one whose words are in is transcribed, and its row cancels nothing any more", () => {
+    const [first, second] = runRows({ media, transcribed: ["a"], jobs }).rows;
+    assert.equal(first.status, "transcribed");
+    assert.equal(first.jobId, null);
+    assert.equal(second.status, "running");
+  });
+
   test("all three still carry the job, so cancelling any row cancels it", () => {
     assert.deepEqual(
       rows.map((row) => row.jobId),

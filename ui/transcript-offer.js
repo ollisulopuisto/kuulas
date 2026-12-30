@@ -44,7 +44,7 @@ function partOf(job, status, id) {
   const at = job.current == null ? -1 : job.media.indexOf(job.current);
   if (status !== "running" || at < 0 || index < 0) return whole;
   if (index > at) return { status: "queued", progress: 0, message: "" };
-  if (index < at) return { status: "running", progress: 1, message: "" };
+  if (index < at) return { status: "running", progress: 1, message: "", finished: true };
   const own = (job.progress ?? 0) * job.media.length - at;
   return { ...whole, progress: Math.min(1, Math.max(0, own)) };
 }
@@ -95,8 +95,10 @@ export function runRows({ media, transcribed, jobs, transcriptInfo = {} }) {
   const byMedia = jobsByMedia(jobs);
   const rows = media.map((item) => {
     const found = byMedia.get(item.id);
-    if (found?.status === "queued" || found?.status === "running") {
-      const part = partOf(found.job, found.status, item.id);
+    const active = found?.status === "queued" || found?.status === "running";
+    const part = active ? partOf(found.job, found.status, item.id) : null;
+    // A recording the job is done with is in the project while the job goes on with the next.
+    if (part && !(part.finished && done.has(item.id))) {
       // WP88: the words are in; an align job is correcting their times.
       const aligning = found.job.backend === "colab-align" && done.has(item.id);
       return {

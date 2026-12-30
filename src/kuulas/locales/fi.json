@@ -3045,6 +3045,7 @@
   "error.transcribe.cannot_start": "Litterointiprosessia ei voitu käynnistää: {error}",
   "error.transcribe.bad_job": "Työtiedostoa {path} ei voi lukea.",
   "notice.transcribe.added": "Litteraatti lisätty: {names}. Kumoa ottaa sen pois.",
+  "notice.transcribe.text_kept": "Litterointi keskeytyi. Teksti on projektissa: {names}. Sanojen ajat ovat Whisperin omia. Litteroi uudelleen, niin ne tarkennetaan; tekstiä ei tunnisteta uudelleen.",
   "notice.transcribe.align_failed": "Sanojen aikoja ei saatu tarkennettua ({names}): {error} Litteraatti jää Whisperin omiin aikoihin.",
   "notice.transcribe.align_conflict": "Tarkkoja sanojen aikoja ei käytetty ({names}): litteraatti ei ole enää se, jota varten ne tehtiin. Sanat pysyvät ennallaan.",
   "notice.transcribe.aligned": "Tarkat sanojen ajat tulivat: {names}. Korjauksesi säilyivät. Kumoa palauttaa aiemmat ajat.",

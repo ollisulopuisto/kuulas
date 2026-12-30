@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from kuulas import bgjobs, ops
 from kuulas.clock import FLICKS
+from kuulas.messages import t
 from kuulas.server import create_app
 from kuulas.session import Session
 from kuulas.transcribe_worker import run_job
@@ -128,9 +129,10 @@ def test_a_finished_transcript_is_added_automatically_with_a_notice(session):
 
     wait(finished)
     assert [w["w"] for w in session.transcripts()[ids(session)[0]]] == ["Olli"]
-    assert [n["job"] for n in notices] == [job_id]
-    assert notices[0]["kind"] == "ok"
-    assert "Olli" in notices[0]["text"]
+    # One notice, or one for each recording when a poll came between the two.
+    assert {n["job"] for n in notices} == {job_id}
+    assert {n["kind"] for n in notices} == {"ok"}
+    assert "Olli" in " ".join(n["text"] for n in notices)
     assert session.drain_notices() == []
     assert not bgjobs.job_file(session.package.path, job_id).exists()  # cleaned up
 
@@ -651,6 +653,131 @@ def test_cancel_stops_a_running_engine_and_stores_nothing(session, monkeypatch):
     session.cancel_background(job_id)
     wait(lambda: session.background_jobs()[0]["state"] == "cancelled")
     assert session.transcripts() == {}
+
+
+# -- what a stop leaves behind (owner, 2026-12-30) ----------------------------------
+
+
+class Second:
+    """An engine that finishes the first recording and holds the second one."""
+
+    def __init__(self):
+        self.ran, self.go = [], threading.Event()
+
+    def __call__(self, path, progress=None, **_options):
+        self.ran.append(path)
+        if len(self.ran) == 2:
+            wait(lambda: progress.cancelled or self.go.is_set())
+        return fake_local(path)
+
+
+@pytest.fixture
+def second(monkeypatch):
+    engine = Second()
+    monkeypatch.setattr("kuulas.transcribe.local", engine)
+    return engine
+
+
+def test_a_finished_recording_goes_in_while_the_next_one_runs(session, second):
+    first, other = ids(session)
+    (job_id,) = session.transcribe([first, other], local_engine="orukeet")
+    wait(lambda: first in session.transcripts())
+    assert session.background_jobs()[0]["state"] == "running"
+    notices = wait(session.drain_notices)
+    assert "Olli" in notices[0]["text"]
+    assert "Maija" not in notices[0]["text"]
+    second.go.set()
+    wait(lambda: other in session.transcripts())
+    wait(lambda: not bgjobs.job_file(session.package.path, job_id).exists())
+    assert ["Maija" in n["text"] for n in wait(session.drain_notices)] == [True]
+
+
+def test_the_last_recording_waits_for_its_job_to_end(session, monkeypatch):
+    """Its notice says that all is done, so the job's files must be gone by then. The
+    worker writes the last result a moment before it writes that the job ended."""
+    hold_worker(monkeypatch)
+    first, other = ids(session)
+    (job_id,) = session.transcribe([first, other], local_engine="orukeet")
+    folder = session.package.path
+    status = bgjobs.status_file(folder, job_id)
+    running = {"state": "running", "pid": None, "host": bgjobs._hostname()}
+    with session._ingest_lock:
+        bgjobs.write_json_atomic(status, running)
+        for media, name in ((first, "Olli.wav"), (other, "Maija.wav")):
+            bgjobs.write_json_atomic(
+                bgjobs.result_file(folder, job_id, media),
+                bgjobs.words_to_file(fake_local(name), timing="orukeet", language="fi"))
+    session.poll_background()
+    assert session.transcripts() == {}
+    assert session.drain_notices() == []
+    # The job can end between the poll's two looks at its status.
+    with monkeypatch.context() as between, session._ingest_lock:
+        between.setattr(bgjobs, "describe", lambda *_args: {"state": "completed"})
+        session._ingest(job_id)
+        assert session.transcripts() == {}
+    bgjobs.write_json_atomic(status, {**running, "state": "completed"})
+    wait(lambda: len(session.transcripts()) == 2)
+    wait(session.drain_notices)
+    assert not bgjobs.job_file(folder, job_id).exists()
+
+
+def test_cancelling_the_second_recording_keeps_the_first(session, second):
+    first, other = ids(session)
+    (job_id,) = session.transcribe([first, other], local_engine="orukeet")
+    wait(lambda: len(second.ran) == 2)
+    session.cancel_background(job_id)
+    wait(lambda: session.background_jobs()[0]["state"] == "cancelled")
+    assert list(session.transcripts()) == [first]
+    session.undo()  # its owner's to take back, and it does not come again
+    session.poll_background()
+    assert session.transcripts() == {}
+
+
+@pytest.mark.parametrize("state", ["cancelled", "failed", "interrupted"])
+def test_a_result_is_taken_in_before_its_job_is_dismissed_or_restarted(
+        session, monkeypatch, state):
+    holder = hold_worker(monkeypatch)
+    monkeypatch.setattr(session, "poll_background", lambda: None)  # nobody looked yet
+    first, other = ids(session)
+    (job_id,) = session.transcribe([first, other], local_engine="orukeet")
+    folder = session.package.path
+    bgjobs.write_json_atomic(bgjobs.result_file(folder, job_id, first),
+                             bgjobs.words_to_file(fake_local("Olli.wav"),
+                                                  timing="orukeet", language="fi"))
+    bgjobs.write_json_atomic(bgjobs.status_file(folder, job_id), {
+        "state": state, "progress": 0.5, "host": bgjobs._hostname()})
+    if state == "interrupted":
+        bgjobs.write_json_atomic(bgjobs.status_file(folder, job_id), {
+            "state": "running", "pid": 2 ** 22 + 1, "host": bgjobs._hostname()})
+        session.restart_background(job_id)
+        job = bgjobs.read_json(bgjobs.job_file(folder, job_id))
+        assert [item["id"] for item in job["items"]] == [other], "not done twice"
+        assert job["names"] == ["Maija.wav"]
+    else:
+        session.cancel_background(job_id)
+        assert not bgjobs.job_file(folder, job_id).exists()
+    assert list(session.transcripts()) == [first]
+    assert holder.hold
+
+
+def test_the_text_of_a_stopped_word_timing_goes_in_and_says_so(session, monkeypatch):
+    hold_worker(monkeypatch)
+    first = ids(session)[0]
+    (job_id,) = session.transcribe([first], local_engine="whisper")
+    folder = session.package.path
+    bgjobs.write_json_atomic(bgjobs.result_file(folder, job_id, first),
+                             bgjobs.words_to_file(fake_local("Olli.wav"),
+                                                  timing="whisper", language="fi"))
+    bgjobs.write_json_atomic(bgjobs.status_file(folder, job_id), {
+        "state": "cancelled", "progress": 0.7, "host": bgjobs._hostname()})
+    session.poll_background()
+    assert session.state.media_item(first).timing == "whisper"
+    (notice,) = session.drain_notices()
+    assert notice["text"] == str(t("notice.transcribe.text_kept", names="Olli.wav"))
+    # The times are not done, so a restart does this recording again.
+    session.restart_background(job_id)
+    job = bgjobs.read_json(bgjobs.job_file(folder, job_id))
+    assert [item["id"] for item in job["items"]] == [first]
 
 
 # -- the API ---------------------------------------------------------------------

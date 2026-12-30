@@ -3117,7 +3117,11 @@ class Session(SyncSession, ImportSession, PreviewSession):
         marker = bgjobs.read_json(bgjobs.marker_file(folder, job_id)) or {}
         done: dict[str, str] = dict(marker.get("media") or {})
         state = status.get("state")
+        names = {i["id"]: i["name"] for i in job.get("items", [])}
         if state != "completed":
+            if job.get("backend") == "local":
+                self._ingest_finished(job, job_id, names, marker)
+                marker = bgjobs.read_json(bgjobs.marker_file(folder, job_id)) or {}
             info = bgjobs.describe(folder, job_id) or {}
             lost = info.get("state") in {"failed", "interrupted"}
             if lost and not marker.get("reported"):
@@ -3129,7 +3133,8 @@ class Session(SyncSession, ImportSession, PreviewSession):
                              names=", ".join(job.get("names") or []),
                              error=error.get("text", ""))
                 bgjobs.write_json_atomic(bgjobs.marker_file(folder, job_id),
-                                         {"media": {}, "reported": True})
+                                         {**marker, "media": marker.get("media") or {},
+                                          "reported": True})
             return
         follows = job.get("after")
         fast_outcomes = None
@@ -3144,7 +3149,6 @@ class Session(SyncSession, ImportSession, PreviewSession):
             if isinstance(fast_marker.get("media"), dict) and fast_marker["media"]:
                 fast_outcomes = fast_marker["media"]
         mine = bgjobs.job_is_mine(job)
-        names = {i["id"]: i["name"] for i in job.get("items", [])}
         new: dict[str, str] = {}
         for media_id in names:
             if media_id in done:
@@ -3154,7 +3158,7 @@ class Session(SyncSession, ImportSession, PreviewSession):
             outcome = self._ingest_one(job, job_id, media_id, mine)
             if outcome:
                 new[media_id] = outcome
-        if not new:
+        if not new and (marker.get("reported") or len(done) < len(names)):
             return
         done.update(new)
         bgjobs.write_json_atomic(bgjobs.marker_file(folder, job_id),
@@ -3177,14 +3181,48 @@ class Session(SyncSession, ImportSession, PreviewSession):
                  if job.get("backend") == "colab"
                  and (job.get("settings") or {}).get("align") is True
                  else "notice.transcribe.added")
-        for what, key in (("added", added),
-                          ("conflict", "notice.transcribe.align_conflict" if aligning
-                           else "notice.transcribe.conflict"),
-                          ("invalid", "notice.transcribe.invalid"),
-                          ("missing", "notice.transcribe.missing")):
+        conflict = ("notice.transcribe.align_conflict" if aligning
+                    else "notice.transcribe.conflict")
+        self._tell_outcomes(job_id, names, new, added=added, conflict=conflict)
+
+    def _ingest_finished(self, job: dict, job_id: str, names: dict[str, str],
+                         marker: dict) -> None:
+        """Add the recordings a local job has finished while it goes on with the others,
+        or has stopped: what is done stays done (owner, 2026-12-30). A recording stopped
+        in the correction of its word times has its text, with Whisper's own times:
+        ``text_kept`` in the marker, since a restart still has those times to correct."""
+        done = dict(marker.get("media") or {})
+        new: dict[str, str] = {}
+        info = bgjobs.describe(self.package.path, job_id) or {}
+        if info.get("state") not in {"failed", "cancelled", "interrupted"} and all(
+                media_id in done
+                or bgjobs.result_file(self.package.path, job_id, media_id).is_file()
+                for media_id in names):
+            # The last one goes in when the worker says that the job ended: its notice
+            # means that all is done and the job's files are gone.
+            return
+        for media_id in names:
+            path = bgjobs.result_file(self.package.path, job_id, media_id)
+            if media_id in done or not path.is_file():
+                continue
+            timing = (bgjobs.read_json(path) or {}).get("timing")
+            outcome = self._ingest_one(job, job_id, media_id, mine=True)
+            if outcome == "added" and timing == "whisper":
+                outcome = "text_kept"
+            done[media_id] = new[media_id] = outcome
+            # At once: after a crash here the words would be taken for changed ones.
+            bgjobs.write_json_atomic(bgjobs.marker_file(self.package.path, job_id),
+                                     {**marker, "media": done})
+        self._tell_outcomes(job_id, names, new)
+
+    def _tell_outcomes(self, job_id: str, names: dict[str, str], new: dict[str, str],
+                       **keys: str) -> None:
+        """One notice for each kind of outcome; ``keys`` replaces a kind's message."""
+        for what in ("added", "text_kept", "conflict", "invalid", "missing"):
             listed = [names[m] for m, o in new.items() if o == what]
             if listed:
-                self._notify("ok" if what == "added" else "error", job_id, key,
+                self._notify("ok" if what in {"added", "text_kept"} else "error", job_id,
+                             keys.get(what, f"notice.transcribe.{what}"),
                              names=", ".join(listed))
 
     def _ingest_one(self, job: dict, job_id: str, media_id: str, mine: bool) -> str:
@@ -3261,13 +3299,17 @@ class Session(SyncSession, ImportSession, PreviewSession):
             # Another computer's job: keep the stop request until its worker
             # takes it; deleting it here (sync may be paused) would let the
             # remote transcription run on (Devin review on #238).
-            bgjobs.remove_files(folder, job_id, keep_cancel=info["foreign"])
+            with self._ingest_lock:
+                if not self.read_only:
+                    self._ingest(job_id)  # a recording it finished before it stopped
+                bgjobs.remove_files(folder, job_id, keep_cancel=info["foreign"])
         elif info["state"] != "completed":
             bgjobs.request_cancel(folder, job_id)
 
     def restart_background(self, job_id: str) -> None:
-        """Run a failed, cancelled or interrupted job again from the start (a local
-        run starts over; so does the Colab run), against the transcripts as they are
+        """Run a failed, cancelled or interrupted job again (a Colab run and local Orukeet
+        start over, local Whisper goes on from its ``kept_work``; the recordings that are
+        in the project already are not done again), against the transcripts as they are
         now: restarting after "changed meanwhile" replaces the newer text."""
         folder = self.package.path
         info = bgjobs.describe(folder, job_id)
@@ -3281,12 +3323,19 @@ class Session(SyncSession, ImportSession, PreviewSession):
                                             host=info["host"])
         if info["state"] not in {"failed", "cancelled", "interrupted"}:
             raise bgjobs.BackgroundJobError("error.transcribe.not_restartable")
+        with self._ingest_lock:
+            self._ingest(job_id)
+            marker = bgjobs.read_json(bgjobs.marker_file(folder, job_id)) or {}
+        finished = {media for media, outcome in (marker.get("media") or {}).items()
+                    if outcome == "added"}
         with self.lock:
             self.history._check_writable()
             previous, items = {}, []
             music = (set() if job.get("forced")
                      else transcribable.music_only_ids(self.history.state))
             for item in job["items"]:
+                if item["id"] in finished:
+                    continue
                 if item["id"] in music:  # a track became music since the job was made
                     raise ops.EditError("error.transcribe.music_only", names=item["name"])
                 try:
@@ -3308,6 +3357,7 @@ class Session(SyncSession, ImportSession, PreviewSession):
                     path.unlink(missing_ok=True)
             package.write_json_atomic(bgjobs.job_file(folder, job_id),
                                       {**job, "items": items, "previous": previous,
+                                       "names": [item["name"] for item in items],
                                        "settings": {"align": (job.get("settings") or {}
                                                               ).get("align")},
                                        "allow_low_memory": False})

@@ -10,6 +10,7 @@ with CTranslate2.
 from __future__ import annotations
 
 import bisect
+import hashlib
 import json
 import logging
 import math
@@ -26,6 +27,7 @@ from . import local_memory
 from .automix import run_process
 from .clock import FLICKS
 from .jobs import JobCancelledError
+from .kept_work import Kept
 from .messages import KuulasError, t
 
 log = logging.getLogger(__name__)
@@ -52,6 +54,8 @@ TIMING_FROM = 0.6
 GAP = 10.0
 #: The longest one word can take: a longer one is stretched over words that are missing.
 LONGEST_WORD = 2.0
+#: Seconds of a recording too short to go on with: no word is in them.
+SHORTEST = 0.1
 #: How much before a gap its new try starts. The model itself skips speech when a window
 #: starts at an unlucky place, on the processor too: the same 26.7 s gave 17 words from
 #: the gap's own start and 50 from 3 s earlier (2026-12-30).
@@ -88,7 +92,8 @@ def _thread_env(threads: int | None) -> dict[str, str]:
 
 
 def _align_words(path: Path, raw: dict, progress=None, *,
-                 threads: int | None = None) -> tuple[list[dict], int]:
+                 threads: int | None = None,
+                 kept: Kept | None = None) -> tuple[list[dict], int]:
     """Use Podcast's wordalign in an isolated process and return corrected words.
 
     ``threads``: the cores the transcription may use. The process is Kuulas's, so Kuulas
@@ -120,7 +125,8 @@ def _align_words(path: Path, raw: dict, progress=None, *,
         _say(progress, "job.whisper.timing_preparing")  # its model may be fetched first
         code = run_process(
             [sys.executable, "-m", "kuulas.whisper_align_worker",
-             str(path), str(raw_path), str(output_path)],
+             str(path), str(raw_path), str(output_path),
+             *([str(kept.path("aligned.jsonl"))] if kept else [])],
             None, on_line, _Cancel(progress), env=_thread_env(threads))
         if getattr(progress, "cancelled", False):
             raise JobCancelledError
@@ -140,14 +146,17 @@ def _align_words(path: Path, raw: dict, progress=None, *,
 def local(path: str | Path, model: str = DEFAULT_MODEL,
           language: str | None = None, progress=None,
           cpu_threads: int | None = None, *,
-          allow_low_memory: bool = False) -> list[dict]:
+          allow_low_memory: bool = False, kept: Kept | None = None) -> list[dict]:
     """Transcribe with Whisper, then correct word starts with Podcast.
+
+    ``kept``: where the work is kept as it goes, and gone on from when some is there.
 
     The turbo model is deliberately used without Whisper's short-audio ``-ac``
     optimization: podcast recordings must be decoded end to end.
     """
     try:
-        return _transcribe(path, model, language, progress, cpu_threads, allow_low_memory)
+        return _transcribe(path, model, language, progress, cpu_threads,
+                           allow_low_memory, kept)
     except (WhisperError, JobCancelledError):
         raise
     except Exception as exc:
@@ -165,18 +174,21 @@ def uses_mlx(model: str) -> bool:
     return major.isdigit() and int(major) >= MLX_MACOS
 
 
-def _recognise(source: Path, model: str, language, progress, cpu_threads) -> list[dict]:
+def _recognise(source: Path, model: str, language, progress, cpu_threads, *,
+               kept: Kept | None = None) -> list[dict]:
     """A failure on the GPU costs time, not the transcript: the file is done again from
     the start on the processor (also when the model or its packages cannot be fetched)."""
     if uses_mlx(model):
         try:
-            return recognise_mlx(source, language, progress, cpu_threads)
+            return recognise_mlx(source, language, progress, cpu_threads, kept=kept)
         except JobCancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - every GPU failure has the same answer
             log.warning("mlx-whisper failed, using the processor: %s: %s",
                         type(exc).__name__, exc)
-    return recognise_cpu(source, model, language, progress, cpu_threads)
+            if kept is not None:  # it may be what is wrong
+                kept.drop("gpu-*")
+    return recognise_cpu(source, model, language, progress, cpu_threads, kept=kept)
 
 
 def _say(progress, key: str, **params) -> None:
@@ -232,7 +244,8 @@ class _Cancel:
 
 
 def recognise_mlx(source: Path, language: str | None, progress,
-                  cpu_threads: int | None = None) -> list[dict]:
+                  cpu_threads: int | None = None, *,
+                  kept: Kept | None = None) -> list[dict]:
     """Whisper's segments and word times from the GPU, before the correction.
 
     mlx-whisper has no speech detector, and Whisper makes up words in silence (a mic whose
@@ -268,8 +281,14 @@ def recognise_mlx(source: Path, language: str | None, progress,
             np.float32)
         joined.tofile(heard)
         _say(progress, "job.whisper.preparing")  # uv may fetch the packages first
+        done = []
+        if kept is not None:
+            # The times in it are in the joined speech, so it is for these cuts alone.
+            cuts = hashlib.sha256(json.dumps([MLX_REVISION, speech]).encode())
+            done = [str(kept.path(f"gpu-{cuts.hexdigest()[:16]}.jsonl"))]
         code = run_process(
-            mlx_command(str(heard), str(out), MLX_MODEL, MLX_REVISION, language or ""),
+            mlx_command(str(heard), str(out), MLX_MODEL, MLX_REVISION, language or "",
+                        *done),
             None, on_line, _Cancel(progress))
         if getattr(progress, "cancelled", False):
             raise JobCancelledError
@@ -387,8 +406,18 @@ def _check_times(segments: list[dict], seconds: float) -> None:
 
 
 def recognise_cpu(source: Path | np.ndarray, model: str, language: str | None, progress,
-                  cpu_threads: int | None) -> list[dict]:
-    """The same from faster-whisper on the processor; ``source`` is a file or samples."""
+                  cpu_threads: int | None, *, kept: Kept | None = None) -> list[dict]:
+    """The same from faster-whisper on the processor; ``source`` is a file or samples.
+    With ``kept`` it goes on from the end of the last segment that was finished."""
+    done = kept.lines("cpu.jsonl") if kept is not None else []
+    raw_segments = [{"words": item["words"]} for item in done if item["words"]]
+    begin = float(done[-1]["end"]) if done else 0.0
+    if done:
+        from faster_whisper.audio import decode_audio  # noqa: PLC0415 - optional extra
+        source = decode_audio(str(source), sampling_rate=RATE)[int(begin * RATE):]
+        language = language or done[-1].get("language")
+        if len(source) < RATE * SHORTEST:
+            return raw_segments
     options = {"device": "cpu", "compute_type": "int8"}
     if cpu_threads:
         options["cpu_threads"] = max(1, int(cpu_threads))
@@ -399,7 +428,6 @@ def recognise_cpu(source: Path | np.ndarray, model: str, language: str | None, p
         language=language or None, word_timestamps=True,
         vad_filter=True,
     )
-    raw_segments = []
     duration = max(0.0, float(getattr(info, "duration", 0) or 0))
     for segment in segments:
         if progress is not None and getattr(progress, "cancelled", False):
@@ -409,19 +437,23 @@ def recognise_cpu(source: Path | np.ndarray, model: str, language: str | None, p
             if word.start is None or not str(word.word).strip():
                 continue
             end = word.end if word.end is not None else word.start
-            words.append({"word": word.word, "start": float(word.start),
-                          "end": float(end)})
+            words.append({"word": word.word, "start": begin + float(word.start),
+                          "end": begin + float(end)})
         if words:
             raw_segments.append({"words": words})
+        if kept is not None:
+            kept.add("cpu.jsonl", {"words": words, "end": begin + float(segment.end),
+                                   "language": getattr(info, "language", None)})
         if progress is not None and duration:
-            progress(min(0.9, max(0.0, float(segment.end) / duration * 0.9)))
+            progress(min(0.9, max(0.0, (begin + float(segment.end))
+                                  / (begin + duration) * 0.9)))
     if not raw_segments:
         raise WhisperError("error.transcribe.whisper_failed",
                            error="Whisper returned no word-timed speech.")
     return raw_segments
 
 
-def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
+def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory, kept):
     if not allow_low_memory and not local_memory.eligible():
         raise WhisperError("error.whisper.memory")
     if (model or DEFAULT_MODEL) not in MODELS:
@@ -431,12 +463,17 @@ def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
         raise WhisperError("error.transcribe.whisper_failed",
                            error=f"Audio file not found: {source}")
     # The recognisers end at 0.9.
-    raw_segments = _recognise(source, model or DEFAULT_MODEL, language,
-                              _Share(progress, 0.0, TIMING_FROM / 0.9), cpu_threads)
+    raw_segments = kept.raw() if kept is not None else None
+    if raw_segments is None:
+        raw_segments = _recognise(source, model or DEFAULT_MODEL, language,
+                                  _Share(progress, 0.0, TIMING_FROM / 0.9), cpu_threads,
+                                  kept=kept)
+        if kept is not None:
+            kept.save_raw(raw_segments)
     try:
         aligned, _rejected = _align_words(source, {"segments": raw_segments},
                                           _Share(progress, TIMING_FROM, 0.99),
-                                          threads=cpu_threads)
+                                          threads=cpu_threads, kept=kept)
     except (WhisperError, JobCancelledError):
         raise
     except Exception as exc:
@@ -445,13 +482,19 @@ def _transcribe(path, model, language, progress, cpu_threads, allow_low_memory):
     if not aligned:
         raise WhisperError("error.transcribe.whisper_alignment",
                            error="Word alignment returned no words.")
+    output = stored(aligned)
+    if progress is not None:
+        progress(1.0)
+    return output
+
+
+def stored(words: list[dict]) -> list[dict]:
+    """Words in seconds as a transcript stores them, in order."""
     output = []
-    for word in aligned:
+    for word in words:
         start = round(float(word["start"]) * FLICKS)
         end = max(start + 1, round(float(word["end"]) * FLICKS))
         output.append({"w": str(word["word"]).strip(), "s": start,
                        "e": end, "spk": ""})
     output.sort(key=lambda item: (item["s"], item["e"]))
-    if progress is not None:
-        progress(1.0)
     return output
