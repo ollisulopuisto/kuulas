@@ -12,4 +12,9 @@ const seen = (text, hour) => {
   };
 };
 const out = { minute: seen("59:51,908", false), hour: seen("1:02:19,065", true) };
+// The first speaker name is right under the clock: nothing of the numbers may lie over it.
+const name = document.querySelector(".tx-speaker b");
+const at = name.getBoundingClientRect();
+out.overName = document.elementFromPoint(at.left + 4, at.top + at.height / 2)?.className ?? "";
+out.numbersFill = getComputedStyle(document.querySelector(".tx-numbers")).backgroundColor;
 document.getElementById("result").textContent = JSON.stringify(out);

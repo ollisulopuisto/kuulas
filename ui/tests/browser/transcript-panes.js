@@ -117,6 +117,7 @@ try {
     result.textMoved = text.scrollTop - place;
     result.stillFollows = follow.getAttribute("aria-pressed");
     const last = [...root.querySelectorAll(".tx-engine, .tx-run-file")].at(-1);
+    last.scrollIntoView({ block: "nearest" });
     result.lastSettingReached = inView(last);
   }
   document.getElementById("result").textContent = JSON.stringify(result);
