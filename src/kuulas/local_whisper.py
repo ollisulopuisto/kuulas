@@ -50,6 +50,10 @@ RATE = 16000
 GAP = 10.0
 #: The longest one word can take: a longer one is stretched over words that are missing.
 LONGEST_WORD = 2.0
+#: How much before a gap its new try starts. The model itself skips speech when a window
+#: starts at an unlucky place, on the processor too: the same 26.7 s gave 17 words from
+#: the gap's own start and 50 from 3 s earlier (2026-12-30).
+LEADS = (3.0, 1.0, 5.0)
 #: A model is one of faster-whisper's own sizes. Any other name would be a folder or
 #: somebody's Hugging Face repository, and the name can come from a job file, so from a
 #: project that someone sent.
@@ -249,35 +253,59 @@ class _Piece:
         return bool(getattr(self.progress, "cancelled", False))
 
 
+def _longest_gap(words: list[dict], begin: float, end: float) -> float:
+    begins, ends = _gaps(words, begin, end)
+    return max(after - before for before, after in zip(begins, ends, strict=True))
+
+
+def _gaps(words: list[dict], begin: float, end: float) -> tuple[list, list]:
+    """Where each stretch without a word begins, and where each ends."""
+    return ([begin, *(min(word["end"], word["start"] + LONGEST_WORD) for word in words)],
+            [*(word["start"] for word in words), end])
+
+
 def _fill_gaps(segments: list[dict], joined, language: str | None, progress,
                cpu_threads: int | None) -> list[dict]:
     """The stretches of speech the GPU gave no words for, from the processor.
 
-    mlx-whisper can pass over most of a window and say nothing of it, and a reader of the
+    Whisper can pass over most of a window and say nothing of it, and a reader of the
     transcript cannot see that something is missing."""
     words = [word for segment in segments for word in segment["words"]]
-    begins = [0.0, *(min(word["end"], word["start"] + LONGEST_WORD) for word in words)]
-    ends = [*(word["start"] for word in words), len(joined) / RATE]
     filled = list(segments)
-    for begin, end in zip(begins, ends, strict=True):
+    for begin, end in zip(*_gaps(words, 0.0, len(joined) / RATE), strict=True):
         if end - begin < GAP:
             continue
         log.warning("mlx-whisper left out %.1f s of speech, asking the processor",
                     end - begin)
+        found = _words_between(joined, begin, end, language, _Piece(progress),
+                               cpu_threads)
+        if found:
+            filled.append({"words": found})
+    return sorted(filled, key=lambda segment: segment["words"][0]["start"])
+
+
+def _words_between(joined, begin: float, end: float, language: str | None, progress,
+                   cpu_threads: int | None) -> list[dict]:
+    """The words of one gap: the fullest try, up to the first that has no gap itself."""
+    best: list[dict] = []
+    for start in dict.fromkeys(max(0.0, begin - lead) for lead in LEADS):
         try:
-            found = recognise_cpu(joined[int(begin * RATE):int(end * RATE)],
-                                  DEFAULT_MODEL, language, _Piece(progress), cpu_threads)
+            segments = recognise_cpu(joined[int(start * RATE):int(end * RATE)],
+                                     DEFAULT_MODEL, language, progress, cpu_threads)
         except JobCancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - laughter and music have no words
             log.warning("No words for it on the processor: %s: %s",
                         type(exc).__name__, exc)
-            continue
-        for word in (word for segment in found for word in segment["words"]):
-            word["start"] += begin
-            word["end"] += begin
-        filled += found
-    return sorted(filled, key=lambda segment: segment["words"][0]["start"])
+            break
+        words = [{**word, "start": word["start"] + start, "end": word["end"] + start}
+                 for segment in segments for word in segment["words"]]
+        # The words before the gap are there already.
+        words = [word for word in words if (word["start"] + word["end"]) / 2 > begin]
+        best = max(best, words, key=len)
+        if _longest_gap(words, begin, end) < GAP:
+            break
+    return best
 
 
 def _put_back(segments: list[dict], speech: list[tuple[int, int]]) -> None:

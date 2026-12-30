@@ -368,7 +368,7 @@ def long_helper(helper, monkeypatch):
     helper.speech = [{"start": 0, "end": 20 * rate}, {"start": 50 * rate,
                                                       "end": 90 * rate}]
     helper.pieces = []
-    helper.cpu = lambda: [{"words": [{"word": "puuttui", "start": 5.0, "end": 6.0}]}]
+    helper.cpu = lambda: [{"words": [{"word": "puuttui", "start": 15.0, "end": 16.0}]}]
 
     def cpu(audio, model, language, progress, _threads):
         helper.pieces.append((round(float(audio[0]), 2), len(audio) / rate, language))
@@ -393,13 +393,11 @@ def test_a_stretch_of_speech_the_gpu_left_out_is_done_on_the_processor(long_help
     three runs, and nothing in its answer says so (M2, 2026-12-30)."""
     seen = []
     found = _found(local_whisper.recognise_mlx(long_helper.audio, "fi", seen.append))
-    [(first, seconds, language)] = long_helper.pieces
-    end = long_helper.reply[0]["words"][-1]["end"]
-    assert (seconds, language) == (pytest.approx(44 - 16, abs=1), "fi")
-    assert first < 20, "from where the words stopped"
+    assert long_helper.pieces[0] == (13.1, pytest.approx(44 - 13.1), "fi"), \
+        "from a little before the words stopped"
     assert [word for word, _ in found] == [
         "w0", "w4", "w8", "w12", "w16", "puuttui", "w44", "w48", "w52", "w56"]
-    assert dict(found)["puuttui"] == pytest.approx(end + 5.0 + 30.0, abs=0.01), \
+    assert dict(found)["puuttui"] == pytest.approx(13.1 + 15.0 + 30.0), \
         "in the recording's time, after the silence"
     assert seen == [], "the piece's own progress is not the recording's"
 
@@ -407,13 +405,12 @@ def test_a_stretch_of_speech_the_gpu_left_out_is_done_on_the_processor(long_help
 def test_speech_left_out_at_the_start_or_the_end_is_found_too(long_helper):
     long_helper.reply = [{"words": _words(*((f"w{at}", at) for at in range(16, 40, 4)))}]
     local_whisper.recognise_mlx(long_helper.audio, None, None)
-    assert [round(seconds) for _, seconds, _ in long_helper.pieces] == [16, 60 - 36]
+    assert [round(seconds) for _, seconds, _ in long_helper.pieces][:2] == [16, 60 - 33]
 
 
 def test_a_word_stretched_over_the_missing_ones_does_not_hide_them(long_helper):
     long_helper.reply[0]["words"][-1]["end"] = 44.0
     found = local_whisper.recognise_mlx(long_helper.audio, None, None)
-    assert len(long_helper.pieces) == 1
     assert "puuttui" in dict(_found(found))
 
 
@@ -443,3 +440,20 @@ def test_ordinary_pauses_are_not_filled(long_helper):
     long_helper.reply = [{"words": _words(*((f"w{at}", at) for at in range(0, 60, 9)))}]
     local_whisper.recognise_mlx(long_helper.audio, None, None)
     assert long_helper.pieces == []
+
+
+def test_a_try_that_skips_too_is_made_again_from_another_place(long_helper):
+    """The model skips speech when a window starts at an unlucky place, on the processor
+    as well: 17 words of 50 from one start, all from another (2026-12-30)."""
+    late = [{"words": _words(("myöhä", 26.0))}]
+    full = [{"words": _words(("vanha", 0.5),
+                             *((f"p{at}", at) for at in range(4, 28, 4)))}]
+    tries = [late, full]
+    long_helper.cpu = lambda: tries.pop(0)
+    found = [word for word, _ in _found(
+        local_whisper.recognise_mlx(long_helper.audio, None, None))]
+    assert len(long_helper.pieces) == 2, "no more once there is no gap"
+    assert "myöhä" not in found, "the fuller try, not both"
+    assert [word for word in found if word.startswith("p")] == [
+        "p4", "p8", "p12", "p16", "p20", "p24"]
+    assert "vanha" not in found, "a word from before the gap is there already"
