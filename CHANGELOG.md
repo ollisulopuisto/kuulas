@@ -14,6 +14,10 @@
 
 - **You see when the word times are being corrected, and can cancel it.** After a local Whisper transcription the job now says that it is correcting the word times, the bar keeps moving, and Cancel works then too. The first time, a model is downloaded (1.2 GB).
 
+- **Cancelling a local transcription keeps what is done.** Each recording's transcript is now added as soon as it is ready, so cancelling the next one no longer loses it. If you cancel while the word times are being corrected, the text stays with Whisper's own times, unless the recording had a transcript already. Transcribe a cancelled recording again with Whisper within 14 days, and it goes on from about where it stopped. Orukeet still starts the recording from the beginning.
+
+- **The transcript and the transcription settings scroll separately.** In the transcript panel each now has its own scroll area.
+
 - **A Mastered track comes to the level of the speech in the automix.** The whole track is moved by one gain and nothing else is done to it, so the differences between its clips stay, and a clip you turned down stays down. If its peaks leave no room it comes up only as far as they allow, and the log says how much is missing. Before, it kept its own level. The automixer in the app is now 2026.12.28.4.
 
 - **Settings are sorted by topic.** Settings… now has five panes: General, Appearance, Recording, Listening and Editing, and a line under each setting says what it changes. Theme, density and animation are there too. The search field finds a setting by its name or by what it does, such as "crackles". The window no longer blocks your work: drag it aside and see the change at once. The Colab, automixer and keyboard shortcut buttons are gone from it; those are in the menus as before.
