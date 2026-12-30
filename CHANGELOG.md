@@ -1,6 +1,10 @@
 ## [Unreleased]
 
-- **Whisper's word times are set on the Mac's GPU.** After a local Whisper transcription, the step that finds where each word starts used only the processor. On an Apple silicon Mac it now uses the GPU, and the processor takes over if there is none or it fails. In a test with 2.9 minutes of synthetic speech on a busy M1 Max it took 50 and 35 seconds instead of 81 and 71, and the word times were the same. Whisper itself still runs on the processor.
+- **Local Whisper runs on the Mac's GPU.** On an Apple silicon Mac with macOS 14 or newer, Whisper large-v3-turbo now uses the GPU. In a test with 3 min 13 s of speech on an M2 it took 25 seconds instead of 67, word times included. The first use downloads about 1.6 GB more, and the recording's row says so. If the GPU run fails, the processor does the work as before. The other Whisper sizes still run on the processor.
+
+- **Speech that Whisper leaves out on the GPU is filled in.** Whisper sometimes passes over a stretch of clear speech and says nothing about it. When 10 seconds or more of speech has no words, Kuulas does that stretch again on the processor and puts the words in their place. Shorter gaps are not noticed.
+
+- **Whisper's word times are set on the Mac's GPU.** After a local Whisper transcription, the step that finds where each word starts used only the processor. On an Apple silicon Mac it now uses the GPU, and the processor takes over if there is none or it fails. In a test with 2.9 minutes of synthetic speech on a busy M1 Max it took 50 and 35 seconds instead of 81 and 71, and the word times were the same.
 
 - **A Mastered track comes to the level of the speech in the automix.** The whole track is moved by one gain and nothing else is done to it, so the differences between its clips stay, and a clip you turned down stays down. If its peaks leave no room it comes up only as far as they allow, and the log says how much is missing. Before, it kept its own level. The automixer in the app is now 2026.12.28.4.
 
