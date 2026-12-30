@@ -3045,6 +3045,7 @@
   "error.transcribe.cannot_start": "The transcription worker could not be started: {error}",
   "error.transcribe.bad_job": "The job file {path} cannot be read.",
   "notice.transcribe.added": "Transcript added: {names}. Undo takes it back.",
+  "notice.transcribe.text_kept": "Transcription stopped. The text is in the project: {names}. The word times are Whisper's own. Transcribe again to correct them; the text is not recognised again.",
   "notice.transcribe.align_failed": "The word times of {names} could not be corrected: {error} The transcript stays with Whisper's own times.",
   "notice.transcribe.align_conflict": "The exact word times for {names} were not used: the transcript is no longer the one they were made for. The words stay as they are.",
   "notice.transcribe.aligned": "Exact word times in: {names}. Your corrections were kept. Undo goes back to the earlier times.",

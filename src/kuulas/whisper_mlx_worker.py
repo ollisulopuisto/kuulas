@@ -16,11 +16,14 @@ and checksums are in ``whisper_mlx_worker.py.lock``, renewed with ``uv lock --sc
 mlx 0.32 is the last line for macOS 14 (0.33 needs 15). mlx-whisper asks for torch, but
 only its model converter imports it::
 
-    whisper_mlx_worker.py <audio> <out.json> <model> <revision> <language or "">
+    whisper_mlx_worker.py <audio> <out.json> <model> <revision> <language or ""> [<kept>]
 
 ``<audio>`` is mono 16 kHz float32 without a header. Progress goes to stdout as
 ``{"downloaded": 0..1}`` lines while the model is fetched, the first time only, and then
 as ``{"progress": 0..1}`` lines; anything else printed is a log.
+
+``<kept>`` gets a line after each window of speech, and a run that finds lines there goes
+on from the last of them: a stop loses one window (at most 30 s of speech), not the hour.
 """
 
 from __future__ import annotations
@@ -28,11 +31,14 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 #: Whisper's own limits, and the temperatures it tries a window at until one passes.
 TEMPERATURES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 COMPRESSION, LOGPROB, NO_SPEECH = 2.4, -1.0, 0.6
+#: mlx-whisper does not tell the next window the text of one warmer than this.
+GUESSED = 0.5
 #: How much memory it is done with mlx may keep for later. Without a limit it keeps all of
 #: it: at most 5.4 GB in use in place of 2.7 GB for 8 minutes (M1 Max, 2026-12-30).
 KEPT_BYTES = 100_000_000
@@ -41,10 +47,13 @@ KEPT_BYTES = 100_000_000
 class Progress:
     """Stands in for the tqdm bar mlx-whisper moves after each window."""
 
-    def __init__(self, total=0, **_options):
-        self.total, self.done = total, 0
+    def __init__(self, total=0, windows=None, **_options):
+        self.total, self.windows = total, windows
+        self.done = windows.begin if windows is not None else 0
 
     def __enter__(self):
+        if self.done:  # where an earlier run got to
+            self._say()
         return self
 
     def __exit__(self, *_error):
@@ -52,6 +61,11 @@ class Progress:
 
     def update(self, count) -> None:
         self.done += count
+        if self.windows is not None:
+            self.windows.finished(count)
+        self._say()
+
+    def _say(self) -> None:
         if self.total:
             print(json.dumps({"progress": min(1.0, self.done / self.total)}), flush=True)
 
@@ -127,6 +141,71 @@ def words_of(segments: list[dict]) -> list[dict]:
     return [{"words": words} for words in kept if words]
 
 
+class Windows:
+    """The finished windows, a line for each: its segments, where the next one starts (in
+    frames of 10 ms) and what the next one is told of the text before it.
+
+    mlx-whisper returns only when all is done. It calls ``add_word_timestamps`` for each
+    window that has speech and moves its bar when the segments are final, so the two give
+    each window as it is finished, and the words are the ones it would return."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.segments: list[dict] = []
+        self.done: list[dict] = []
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            text = ""
+        for line in text.splitlines():
+            try:
+                self.done.append(json.loads(line))
+            except ValueError:
+                break
+        # Without the line a stop cut short, so that the next one is not joined to it.
+        self._write("w", self.done)
+
+    @property
+    def begin(self) -> int:
+        return self.done[-1]["seek"] if self.done else 0
+
+    def watch(self, add_word_timestamps):
+        def wrapped(**options):
+            self.segments = options["segments"]
+            return add_word_timestamps(**options)
+
+        return wrapped
+
+    def finished(self, count: int) -> None:
+        if not self.segments:
+            return
+        self._write("a", [{
+            "seek": int(self.segments[0]["seek"] + count),
+            "text": "".join(segment["text"] for segment in self.segments),
+            "guessed": self.segments[0]["temperature"] > GUESSED,
+            "segments": words_of(self.segments)}])
+        self.segments = []
+
+    def _write(self, mode: str, windows: list[dict]) -> None:
+        try:
+            with self.path.open(mode, encoding="utf-8") as file:
+                file.writelines(json.dumps(one) + "\n" for one in windows)
+        except OSError as exc:  # a full disk costs the keeping, not the transcript
+            print(f"cannot keep the finished windows: {exc}", flush=True)
+
+    def options(self) -> dict:
+        """What makes ``transcribe`` go on from the last window."""
+        if not self.done:
+            return {}
+        before: list[str] = []
+        for one in self.done:
+            before = [] if one["guessed"] else [*before, one["text"]]
+        # Whisper itself uses the last 223 tokens of it.
+        prompt = "".join(before)[-2000:].strip()
+        return {"clip_timestamps": str(self.begin / 100),
+                **({"initial_prompt": prompt} if prompt else {})}
+
+
 def main(argv: list[str]) -> int:
     from types import SimpleNamespace  # noqa: PLC0415
 
@@ -135,23 +214,31 @@ def main(argv: list[str]) -> int:
     import numpy as np  # noqa: PLC0415
     from huggingface_hub import snapshot_download  # noqa: PLC0415
 
-    audio, out, model, revision, language = argv
+    audio, out, model, revision, language, *kept = argv
     mx.set_cache_limit(KEPT_BYTES)
     folder = snapshot_download(model, revision=revision,
                                allow_patterns=["config.json", "weights.*"],
                                tqdm_class=Download)
-    print(json.dumps({"progress": 0.0}), flush=True)
     # The package's name ``transcribe`` is the function; its module is only here.
-    sys.modules["mlx_whisper.transcribe"].tqdm = SimpleNamespace(tqdm=Progress)
+    module = sys.modules["mlx_whisper.transcribe"]
+    windows = Windows(Path(kept[0])) if kept else None
+    module.tqdm = SimpleNamespace(tqdm=partial(Progress, windows=windows))
+    if windows is not None:
+        module.add_word_timestamps = windows.watch(module.add_word_timestamps)
     whisper = sys.modules["mlx_whisper.whisper"].Whisper
     whisper.decode = least_bad(whisper.decode)
+    if windows is None or not windows.begin:
+        print(json.dumps({"progress": 0.0}), flush=True)
     found = mlx_whisper.transcribe(np.fromfile(audio, dtype=np.float32),
                                    path_or_hf_repo=folder, language=language or None,
                                    word_timestamps=True, temperature=TEMPERATURES,
                                    compression_ratio_threshold=COMPRESSION,
                                    logprob_threshold=LOGPROB,
-                                   no_speech_threshold=NO_SPEECH)
-    Path(out).write_text(json.dumps({"segments": words_of(found["segments"])}),
+                                   no_speech_threshold=NO_SPEECH,
+                                   **(windows.options() if windows else {}))
+    before = [segment for one in windows.done for segment in one["segments"]] \
+        if windows else []
+    Path(out).write_text(json.dumps({"segments": before + words_of(found["segments"])}),
                          encoding="utf-8")
     return 0
 

@@ -42,8 +42,8 @@ def test_whisper_uses_turbo_word_timestamps_and_refines_with_wordalign(
     monkeypatch.setattr(
         local_whisper,
         "_align_words",
-        lambda path, raw, progress, threads=None: ([{"word": "hello", "start": 0.16,
-                                      "end": 0.5}], 0),
+        lambda path, raw, progress, threads=None, kept=None: (
+            [{"word": "hello", "start": 0.16, "end": 0.5}], 0),
     )
     progress = []
 
@@ -76,7 +76,7 @@ def test_whisper_fails_when_word_alignment_is_unavailable(monkeypatch, tmp_path)
             return iter([segment]), SimpleNamespace(duration=1.0)
 
     monkeypatch.setattr(local_whisper, "_model_factory", lambda: FakeModel)
-    def fail_alignment(*_args):
+    def fail_alignment(*_args, **_options):
         raise RuntimeError
 
     monkeypatch.setattr(local_whisper, "_align_words", fail_alignment)
@@ -194,7 +194,7 @@ def test_the_word_timing_says_what_it_does_and_moves_the_bar(aligner):
 
 def test_cancelling_stops_the_word_timing(monkeypatch, aligner):
     monkeypatch.setattr(local_whisper.local_memory, "eligible", lambda: True)
-    monkeypatch.setattr(local_whisper, "_recognise", lambda *_args: [])
+    monkeypatch.setattr(local_whisper, "_recognise", lambda *_args, **_options: [])
     job = _Job()
     job.cancelled = True
     with pytest.raises(JobCancelledError):
@@ -210,7 +210,7 @@ def test_a_failed_word_timing_says_why(aligner):
 def test_the_two_steps_share_the_bar(monkeypatch, aligner):
     monkeypatch.setattr(local_whisper.local_memory, "eligible", lambda: True)
 
-    def recognise(_source, _model, _language, progress, _threads):
+    def recognise(_source, _model, _language, progress, _threads, **_options):
         progress(0.45)
         progress(0.9)
         return []
