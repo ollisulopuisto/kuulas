@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -250,3 +251,49 @@ def test_the_report_says_which_words_moved_and_where(capsys):
     moved = {"seconds": 1.0, "words": _words(("testi", 66.95))}
     _compare_module().report("gpu", word, moved)
     assert "testi: cpu 1:01.00  |  gpu 1:06.95" in capsys.readouterr().out
+
+
+def _attempts(*attempts):
+    """What Whisper's decoder gives at each temperature, the way mlx-whisper asks."""
+    given = iter(attempts)
+    decode = whisper_mlx_worker.least_bad(lambda _model, _window, _options: next(given))
+    return [decode(None, None, SimpleNamespace(temperature=attempt.temperature))
+            for attempt in attempts]
+
+
+def _attempt(temperature, logprob, compression=1.5, no_speech=0.0):
+    return Attempt(f"at {temperature}", temperature, logprob, compression, no_speech)
+
+
+@dataclass(frozen=True)
+class Attempt:
+    text: str
+    temperature: float
+    avg_logprob: float
+    compression_ratio: float
+    no_speech_prob: float
+
+
+def test_a_window_no_temperature_can_read_gets_the_likeliest_try_not_the_last():
+    """mlx-whisper keeps the last try, which is drawn at temperature 1.0: random words,
+    others on every run ("tut damage on ju ...", Olli's laptop, 2026-12-30)."""
+    found = _attempts(_attempt(0.0, -1.1), _attempt(0.2, -1.4), _attempt(1.0, -3.0))
+    assert found[-1].text == "at 0.0"
+    assert found[-1].temperature == 1.0, "so it is not the next window's context"
+
+
+def test_a_repeating_try_is_chosen_only_when_all_repeat():
+    loop = _attempt(0.0, -0.1, compression=9.0)
+    assert _attempts(loop, _attempt(0.4, -1.5), _attempt(1.0, -3.0))[-1].text == "at 0.4"
+    assert _attempts(loop, _attempt(1.0, -3.0, compression=5.0))[-1].text == "at 0.0"
+
+
+def test_a_last_try_that_is_good_enough_or_silence_is_kept():
+    assert _attempts(_attempt(0.0, -1.1), _attempt(1.0, -0.9))[-1].text == "at 1.0"
+    silent = _attempt(1.0, -3.0, no_speech=0.9)
+    assert _attempts(_attempt(0.0, -1.1), silent)[-1].text == "at 1.0"
+
+
+def test_one_windows_tries_are_not_the_next_ones():
+    found = _attempts(_attempt(0.0, -0.1), _attempt(0.0, -1.2), _attempt(1.0, -3.0))
+    assert found[-1].avg_logprob == -1.2
