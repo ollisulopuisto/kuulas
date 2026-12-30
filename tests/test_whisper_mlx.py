@@ -274,6 +274,39 @@ def test_the_workers_progress_and_words(capsys):
             {"words": [{"word": " hei", "start": 0.0, "end": 1.0}]}]
 
 
+def test_the_worker_caps_what_mlx_keeps_before_it_loads_the_model(monkeypatch, tmp_path):
+    """mlx otherwise holds every buffer it is done with: 5.4 GB at most in place of 2.7 GB
+    for 8 minutes, with the same words in the same time (M1 Max, 2026-12-30)."""
+    done = []
+
+    class Whisper:
+        def decode(self, _window, _options):
+            """Wrapped by the worker."""
+
+    def transcribe(*_args, **_options):
+        done.append("transcribe")
+        return {"segments": []}
+
+    def download(*_args, **_options):
+        return "folder"
+
+    for name, module in {
+            "mlx": ModuleType("mlx"),
+            "mlx.core": SimpleNamespace(set_cache_limit=done.append),
+            "mlx_whisper": SimpleNamespace(transcribe=transcribe),
+            "mlx_whisper.transcribe": SimpleNamespace(),
+            "mlx_whisper.whisper": SimpleNamespace(Whisper=Whisper),
+            "huggingface_hub": SimpleNamespace(snapshot_download=download)}.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    sys.modules["mlx"].core = sys.modules["mlx.core"]
+    audio = tmp_path / "speech.f32"
+    np.zeros(16, np.float32).tofile(audio)
+    out = tmp_path / "words.json"
+    assert whisper_mlx_worker.main([str(audio), str(out), "m", "r", ""]) == 0
+    assert done == [whisper_mlx_worker.KEPT_BYTES, "transcribe"]
+    assert whisper_mlx_worker.KEPT_BYTES == 100_000_000
+
+
 # -- the comparison script -------------------------------------------------------------
 
 
