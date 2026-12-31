@@ -311,6 +311,19 @@ def test_stored_default_command_upgrades_the_previous_pin(tmp_path):
     assert got == ct.default_command(tmp_path)
 
 
+def test_stored_default_command_upgrades_the_earshot_pin(tmp_path):
+    """A stored command naming the f15a728 pin is upgraded to the current
+    _REMOTE_SOURCE when read back (the pin moved for Earshot 26.12.31.1)."""
+    old = [
+        "uvx", "--python", "3.13",
+        "--from",
+        "git+https://github.com/ollisulopuisto/podcast@f15a7287696c696652ab71e4171019affe651475#subdirectory=colab-transcribe",
+        "colab-transcribe",
+    ]
+    got = ct.resolve_settings({"command": old})["command"]
+    assert got == ct.default_command(tmp_path)
+
+
 def test_stored_default_command_upgrades_the_large_upload_revision(tmp_path):
     old = [
         "uvx", "--python", "3.13",
