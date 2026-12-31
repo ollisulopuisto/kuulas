@@ -84,6 +84,8 @@ _STALE_REMOTE_SOURCES = (
     "#subdirectory=colab-transcribe",
     "git+https://github.com/ollisulopuisto/podcast@484f265c85206208c405ff93ae7765ed5bacd1db"
     "#subdirectory=colab-transcribe",
+    "git+https://github.com/ollisulopuisto/podcast@f15a7287696c696652ab71e4171019affe651475"
+    "#subdirectory=colab-transcribe",
 )
 #: The command the settings held before the lock file: read back as the public command.
 _UNLOCKED_COMMAND = [
