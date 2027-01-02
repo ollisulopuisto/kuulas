@@ -136,6 +136,25 @@ def check_speech() -> str:
     return "speech detector and aligner run"
 
 
+def check_tinyasr() -> str:
+    """Bundled TinyASR starts, loads its model and hears nothing in silence."""
+    if not _in_bundle():
+        return "not bundled (running from source: scripts/build_tinyasr.sh makes it)"
+    import numpy as np  # noqa: PLC0415
+    import soundfile as sf  # noqa: PLC0415
+
+    from . import local_tinyasr  # noqa: PLC0415
+
+    with tempfile.TemporaryDirectory(prefix="kuulas-selftest-") as tmp:
+        path = Path(tmp) / "silence.wav"
+        sf.write(path, np.zeros(96_000, dtype=np.float32), 48_000)
+        words = local_tinyasr.local(path)
+    if words:
+        problem = f"TinyASR heard words in silence: {[word['w'] for word in words]}"
+        raise SelftestError(problem)
+    return "the program runs and its model loads"
+
+
 def check_recorder() -> str:
     """The recorder (WP12a) starts from this installation as its own process and records
     one second from its fake source (no microphone, no permission prompt): proof that the
@@ -308,9 +327,9 @@ def check_automixer() -> str:
 
 #: In the order they run; each is the function ``check_<name>`` in this module, looked
 #: up when it runs (so a test can replace one).
-CHECKS = ("build", "libraries", "ffmpeg", "ui", "server", "meter", "speech", "recorder",
-          "worker", "analysis_worker", "automixer", "tools", "model_tls", "updater",
-          "mac_menus")
+CHECKS = ("build", "libraries", "ffmpeg", "ui", "server", "meter", "speech", "tinyasr",
+          "recorder", "worker", "analysis_worker", "automixer", "tools", "model_tls",
+          "updater", "mac_menus")
 
 
 def check_updater() -> str:

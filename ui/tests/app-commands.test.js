@@ -98,6 +98,8 @@ describe("the commands the app registers", () => {
       transcribeOrukeet: () => calls.push(["transcribeOrukeet"]),
       transcribeAll: (backend = "local") => calls.push(["transcribeAll", backend]),
       transcribeAllOrukeet: () => calls.push(["transcribeAllOrukeet"]),
+      transcribeTinyasr: () => calls.push(["transcribeTinyasr"]),
+      transcribeAllTinyasr: () => calls.push(["transcribeAllTinyasr"]),
       toggleProcessed: () => calls.push(["toggleProcessed"]),
     };
     registerAppCommands(registry, { actions, app });
@@ -149,6 +151,8 @@ describe("the commands the app registers", () => {
       "app.auto_silence",
       "app.automix",
       "app.duck_music",
+      "app.transcribe_tinyasr",
+      "app.transcribe_all_tinyasr",
       "app.transcribe",
       "app.transcribe_all",
       "app.transcribe_orukeet",
@@ -167,6 +171,8 @@ describe("the commands the app registers", () => {
         "autoSilence",
         "duckMicrophones",
         "duckMusic",
+        "transcribeTinyasr",
+        "transcribeAllTinyasr",
         "transcribeTrack",
         "transcribeAll",
         "transcribeOrukeet",

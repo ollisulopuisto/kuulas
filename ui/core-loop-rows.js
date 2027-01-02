@@ -47,6 +47,8 @@ export const CORE_LOOP = Object.freeze([
         "app.transcribe",
         "app.transcribe_orukeet",
         "app.transcribe_all_orukeet",
+        "app.transcribe_tinyasr",
+        "app.transcribe_all_tinyasr",
         "app.transcribe_colab",
         "app.transcribe_all_colab",
       ],

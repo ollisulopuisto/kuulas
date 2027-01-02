@@ -1,6 +1,9 @@
+import { DEFAULT_ENGINE, LOCAL_ENGINES } from "./transcript-offer.js";
+
 const TOOL_KEYS = {
   whisper: "ui.transcript.tool.whisper",
   orukeet: "ui.transcript.tool.orukeet",
+  tinyasr: "ui.transcript.tool.tinyasr",
   nhsx: "ui.transcript.tool.nhsx",
 };
 
@@ -25,6 +28,6 @@ export function rerunOptions(engine = {}) {
     backend: engine.backend === "colab" ? "colab" : "local",
     model: engine.model,
     language: engine.language,
-    localEngine: engine.tool === "orukeet" ? "orukeet" : "whisper",
+    localEngine: LOCAL_ENGINES.includes(engine.tool) ? engine.tool : DEFAULT_ENGINE,
   };
 }

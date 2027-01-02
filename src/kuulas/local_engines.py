@@ -13,9 +13,18 @@ Two questions, two answers (both are names of the engines the UI offers):
 
 from __future__ import annotations
 
-ENGINES = ("whisper", "orukeet")
+#: Each engine and the model a request that names none gets.
+MODELS = {"whisper": "large-v3-turbo", "orukeet": "small", "tinyasr": "hu-fi-et"}
+ENGINES = tuple(MODELS)
 DEFAULT = "whisper"
 LEGACY = "orukeet"
+#: The engines with a model of gigabytes: they need the memory ``local_memory`` asks for.
+_LARGE = frozenset({"whisper", "orukeet"})
+
+
+def needs_memory(engine: str) -> bool:
+    """Is the engine refused on a computer with little memory?"""
+    return engine in _LARGE
 
 
 def of_job(job: dict) -> str:

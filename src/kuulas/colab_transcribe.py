@@ -103,7 +103,7 @@ TAIL_LINES = 15
 RESULT_SUFFIX = ".words.json"
 #: Backend-native word times, plus ``ctc-v<N>`` (forced alignment). The alignment number
 #: changes when its rule or model does, so a later version must not be refused.
-_TIMING = re.compile(r"whisper|parakeet-ultra|orukeet|ctc-v[0-9]+")
+_TIMING = re.compile(r"whisper|parakeet-ultra|orukeet|tinyasr|ctc-v[0-9]+")
 #: The Colab CLI's own update notice: noise in a progress line or an error text.
 _NOISE = re.compile(
     r"^\[colab\] (A new version of Colab CLI|Run 'colab update'|To silence this check)")

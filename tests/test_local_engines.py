@@ -22,7 +22,7 @@ def _default(function):
 def test_the_two_defaults_are_named_and_are_valid_engines():
     assert local_engines.DEFAULT in local_engines.ENGINES
     assert local_engines.LEGACY in local_engines.ENGINES
-    assert set(local_engines.ENGINES) == {"whisper", "orukeet"}
+    assert set(local_engines.ENGINES) == {"whisper", "orukeet", "tinyasr"}
 
 
 def test_every_entry_point_defaults_to_the_one_named_default():

@@ -49,21 +49,23 @@ function partOf(job, status, id) {
   return { ...whole, progress: Math.min(1, Math.max(0, own)) };
 }
 
-/** The short engine name of an existing transcript: "whisper" | "orukeet" | "colab". */
+/** The engines that run on this computer, in the order they are offered. */
+export const LOCAL_ENGINES = Object.freeze(["whisper", "orukeet", "tinyasr"]);
+
+/** The short engine name of an existing transcript: one of LOCAL_ENGINES or "colab". */
 export function engineOf(engine = {}) {
   if (engine.backend === "colab") return "colab";
-  if (engine.tool === "orukeet") return "orukeet";
+  if (LOCAL_ENGINES.includes(engine.tool)) return engine.tool;
   return "whisper";
 }
 
 /** The local engine when nobody chose one; the same as local_engines.DEFAULT on the server. */
 export const DEFAULT_ENGINE = "whisper";
 
-/** The transcribe() options behind one engine choice ("whisper" | "orukeet" | "colab"). */
+/** The transcribe() options behind one engine choice (one of LOCAL_ENGINES or "colab"). */
 export function engineOptions(engine) {
   if (engine === "colab") return { backend: "colab" };
-  if (engine === "orukeet") return { localEngine: "orukeet" };
-  return { localEngine: "whisper" };
+  return { localEngine: LOCAL_ENGINES.includes(engine) ? engine : DEFAULT_ENGINE };
 }
 
 /**

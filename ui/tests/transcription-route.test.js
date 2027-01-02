@@ -32,6 +32,18 @@ test("bulk local transcription uses Colab when local memory is insufficient", as
   assert.deepEqual(calls, [["colab", ["recording-1", "recording-2"]]]);
 });
 
+test("TinyASR stays on this computer however little memory it has", async () => {
+  const calls = [];
+  await dispatchTranscription({
+    ids: ["recording-1"],
+    localEngine: "tinyasr",
+    getLocalStatus: async () => ({ eligible: false }),
+    transcribeLocal: (ids) => calls.push(["local", ids]),
+    transcribeColab: (ids) => calls.push(["colab", ids]),
+  });
+  assert.deepEqual(calls, [["local", ["recording-1"]]]);
+});
+
 test("explicit Colab transcription skips the local memory check", async () => {
   const calls = [];
   await dispatchTranscription({

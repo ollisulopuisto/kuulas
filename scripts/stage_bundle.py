@@ -90,6 +90,11 @@ uv and uvx (Contents/Resources/bin) run isolated tool environments. Their MIT an
 Apache-2.0 license texts and exact version are in Contents/Resources/licenses/uv.
 Source: https://github.com/astral-sh/uv.
 
+TinyASR (Contents/Resources/tinyasr: the recogniser in kuulas-tinyasr and its model
+hu-fi-et.tzf) is licensed Apache-2.0; the text is in LICENSE there. The speech detector
+silero_vad.onnx is MIT (https://github.com/snakers4/silero-vad), LICENSE-SILERO.
+Source: https://github.com/dkaraush/tinyasr.
+
 ffmpeg and ffprobe (Contents/Resources/bin) are static builds from
 https://ffmpeg.martin-riedl.de, licensed GPL version 3 (built with --enable-gpl
 --enable-version3). They run as separate programs; their source is available from
