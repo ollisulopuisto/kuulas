@@ -188,6 +188,7 @@ Estimated for 5 tracks × 5400 s × 48 kHz stereo, worst first.
 | Automix run (`automix.run` → `podcast/apps/automixer` child) | `sf.read` of whole stems, float64 (`domain/track.py:194`) | 10–20 GB in the child | **Open**: the automixer's own code. No ceiling yet. |
 | Local transcription (faster-whisper in `transcribe_worker`) | one file decoded to 16 kHz float32 | ~0.9 GB per file, one at a time | Acceptable; own process. |
 | Local Whisper on the GPU (`whisper_mlx_worker`, macOS 14+) | the 1.6 GB model in half precision and the file's speech at 16 kHz float32 | Not measured | Own process, gone when the file is done; the row above holds the audio meanwhile. |
+| Local TinyASR (`native/tinyasr`) | the 42 MB model and a few seconds of speech; Kuulas's side reads 30 s at a time | ~0.2 GB (90 min, measured 2027-01-02) | Own process; the file as 16 kHz float32 is on disk meanwhile (~350 MB). |
 | Onsets (`onsets.detect_from_peaks`) | ~10 per-millisecond arrays | ~0.4 GB transient per file | Open, low priority. Window it later. |
 | Level envelopes (`levels.block_energy`) | one float64 per 60 frames, per file | 35 MB per track, 173 MB in total | Acceptable: 1/60 of the audio, disk-backed (`caches/analysis/*.npy`). `energy_upto` rebuilds a whole-file cumsum per clip (~70 MB transient). |
 | Peak pyramid | min/max per 256 frames | 8 MB per track | Disk-backed (`caches/peaks/*.npz`), loaded through the budget. |

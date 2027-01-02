@@ -1906,6 +1906,18 @@ export const DEFAULT_KEYMAP = [
     labelKey: "cmd.app.transcribe_all_orukeet",
   },
   {
+    id: "app.transcribe_tinyasr",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.app.transcribe_tinyasr",
+  },
+  {
+    id: "app.transcribe_all_tinyasr",
+    keys: { mac: null, other: null },
+    context: "global",
+    labelKey: "cmd.app.transcribe_all_tinyasr",
+  },
+  {
     id: "app.transcribe_all_colab",
     keys: { mac: null, other: null },
     context: "global",

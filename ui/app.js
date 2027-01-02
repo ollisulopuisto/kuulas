@@ -2045,6 +2045,8 @@ const keyboard = setupKeyboard({
     // Transcribe every recording on any track (music-only ones stay untouched).
     transcribeAll: (backend = "local") => void transcribeAll(backend),
     transcribeAllOrukeet: () => void transcribeAll("local", "orukeet"),
+    transcribeTinyasr: () => void transcribeTrack("local", "tinyasr"),
+    transcribeAllTinyasr: () => void transcribeAll("local", "tinyasr"),
     restartTranscriptions: () => void restartTranscriptions(),
     openColabSettings: () => void colabDialogsFor().openSettings(),
     openOrukeetSetup: () => void orukeetDialogFor().open().catch(showError),
@@ -3286,6 +3288,7 @@ async function transcribeLocalOrColab(
   await dispatchTranscription({
     ids,
     backend,
+    localEngine,
     getLocalStatus: () => api.localModel(),
     onLowMemory: () => showNotice(t("ui.transcript.low_memory_colab"), "warn"),
     transcribeColab: (targetIds) => transcribeOnColab(targetIds, { model, language, force }),

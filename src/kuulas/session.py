@@ -3002,7 +3002,8 @@ class Session(SyncSession, ImportSession, PreviewSession):
                    language: str | None = None, backend: str = "local",
                    force: bool = False, allow_low_memory: bool = False,
                    local_engine: str = local_engines.DEFAULT) -> list[str]:
-        """Start one background transcription job (local Whisper or Orukeet; or Colab).
+        """Start one background transcription job (local Whisper, Orukeet or
+        TinyASR; or Colab).
         The job is a file in the
         project and a separate worker process (``kuulas.transcribe_worker``) that
         goes on when the window or the app is closed; the finished words are
@@ -3015,7 +3016,8 @@ class Session(SyncSession, ImportSession, PreviewSession):
             raise ops.EditError("error.server.bad_request", detail="backend")
         if local_engine not in local_engines.ENGINES:
             raise ops.EditError("error.server.bad_request", detail="local_engine")
-        if backend == "local" and not allow_low_memory and not local_memory.eligible():
+        if (backend == "local" and local_engines.needs_memory(local_engine)
+                and not allow_low_memory and not local_memory.eligible()):
             key = ("error.whisper.memory" if local_engine == "whisper"
                    else "error.orukeet.memory")
             raise ops.EditError(key)
@@ -3045,7 +3047,7 @@ class Session(SyncSession, ImportSession, PreviewSession):
         job_id = bgjobs.create_job(
             self.package.path, backend="colab" if colab else "local", items=items,
             previous=previous, names=names, model=model if colab else (model or (
-                "large-v3-turbo" if local_engine == "whisper" else "small")),
+                local_engines.MODELS[local_engine])),
             language=language, cpu_threads=bgjobs.transcription_threads(os.cpu_count()),
             # Never the command: the worker reads it from the user's own settings.
             settings={"align": colab_module.resolve_settings(
@@ -3316,7 +3318,8 @@ class Session(SyncSession, ImportSession, PreviewSession):
         job = bgjobs.read_json(bgjobs.job_file(folder, job_id))
         if info is None or job is None:
             raise bgjobs.BackgroundJobError("error.jobs.unknown", job_id=job_id)
-        if job.get("backend") != "colab" and not local_memory.eligible():
+        if (job.get("backend") != "colab" and not local_memory.eligible()
+                and local_engines.needs_memory(local_engines.of_job(job))):
             raise ops.EditError("error.orukeet.memory")
         if info["foreign"]:
             raise bgjobs.BackgroundJobError("error.transcribe.foreign_host",

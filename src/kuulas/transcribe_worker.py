@@ -2,8 +2,8 @@
 
 Started by the editor in its own session (``bgjobs.launch_worker``), so it keeps
 going when the window, the app or the project is closed. It reads the job file,
-runs the engine (local Whisper or Orukeet, or ``colab-transcribe`` through the WP78
-runner), keeps ``<id>.status.json`` current and writes one
+runs the engine (local Whisper, Orukeet or TinyASR, or ``colab-transcribe`` through the
+WP78 runner), keeps ``<id>.status.json`` current and writes one
 ``<id>.<media>.words.json`` per media. It never opens the project database or
 takes its lock: the editor ingests the results (``Session``).
 
@@ -37,6 +37,7 @@ from . import (
     colab_transcribe,
     kept_work,
     local_engines,
+    local_tinyasr,
     local_transcription_queue,
     local_whisper,
     offload,
@@ -175,7 +176,8 @@ def _stop_if_cancelled(cancel: threading.Event) -> None:
 
 def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Event,
                  local: Callable | None, whisper: Callable | None,
-                 colab: Callable | None) -> str | None:
+                 colab: Callable | None,
+                 tinyasr: Callable | None = None) -> str | None:
     """Run the chosen engine over the job's media and write the result files. Returns the
     id of the align job to run next, when this one queued it."""
     job_id, items = str(job["id"]), job["items"]
@@ -230,10 +232,12 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
         return _queue_align(job, folder) if params.get("mode") == "fast" else None
     # A job file with no engine predates the selector (local_engines.LEGACY); new Session
     # jobs persist the explicit local_engine value.
-    use_whisper = local_engines.of_job(job) == "whisper"
-    engine = ((whisper or local_whisper.local) if use_whisper
-              else (local or transcribe.local))
-    model = job.get("model") or (local_whisper.DEFAULT_MODEL if use_whisper else "small")
+    tool = local_engines.of_job(job)
+    use_whisper = tool == "whisper"
+    engine = {"whisper": whisper or local_whisper.local,
+              "orukeet": local or transcribe.local,
+              "tinyasr": tinyasr or local_tinyasr.local}[tool]
+    model = job.get("model") or local_engines.MODELS[tool]
     for index, item in enumerate(items):
         status.update(force=True, current=item["id"])
 
@@ -248,7 +252,7 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
 
         memory_options = ({"allow_low_memory": True}
                           if job.get("allow_low_memory") is True else {})
-        provenance = {"backend": "local", "tool": "whisper" if use_whisper else "orukeet",
+        provenance = {"backend": "local", "tool": tool,
                       "model": model, "language": job.get("language")}
         kept = (kept_work.of(item["id"], item["path"], model, job.get("language"))
                 if use_whisper else None)
@@ -269,7 +273,7 @@ def _run_engines(job: dict, folder: Path, status: _Status, cancel: threading.Eve
                         [word for segment in raw for word in segment["words"]]),
                     "timing": "whisper", "engine": provenance}, language)
             raise
-        timing = "ctc-v1" if use_whisper else "orukeet"
+        timing = "ctc-v1" if use_whisper else tool
         _write_result(folder, job_id, item["id"], {"words": words, "timing": timing,
                                                    "engine": provenance}, language)
         if kept:
@@ -294,7 +298,8 @@ def _queue_align(job: dict, folder: Path) -> str:
 
 def run_job(job_path: Path | str, *, local: Callable | None = None,
             whisper: Callable | None = None,
-            colab: Callable | None = None, status_interval: float = STATUS_INTERVAL_S,
+            colab: Callable | None = None, tinyasr: Callable | None = None,
+            status_interval: float = STATUS_INTERVAL_S,
             cancel: threading.Event | None = None, keep_awake=None) -> str:
     """Run the job to its end and return the final state (``completed``, ``failed``
     or ``cancelled``). Engine arguments replace their backends (tests)."""
@@ -335,9 +340,11 @@ def run_job(job_path: Path | str, *, local: Callable | None = None,
             with local_transcription_queue.slot(cancel):
                 status.update(force=True, state="running", message="")
                 kept_work.sweep()
-                _run_engines(job, folder, status, cancel, local, whisper, colab)
+                _run_engines(job, folder, status, cancel, local, whisper, colab,
+                             tinyasr)
         else:
-            follow = _run_engines(job, folder, status, cancel, local, whisper, colab)
+            follow = _run_engines(job, folder, status, cancel, local, whisper, colab,
+                                  tinyasr)
     except JobCancelledError:
         final, fields = "cancelled", {}
     except Exception as exc:

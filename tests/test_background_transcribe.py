@@ -913,3 +913,17 @@ def test_an_align_job_is_listed_with_its_own_title(session):
     listed = {j["id"]: j for j in session.background_jobs()}
     assert listed[job_id]["backend"] == "colab-align"
     assert listed[job_id]["title"].startswith("Correcting")
+
+
+def test_tinyasr_runs_and_restarts_however_little_memory_there_is(session, monkeypatch):
+    from kuulas import local_memory  # noqa: PLC0415
+    monkeypatch.setattr(local_memory, "physical_memory", lambda: 8 * 1024**3)
+    monkeypatch.setattr(session, "_launch_background", lambda *_: None)
+    job_id = session.transcribe(ids(session), local_engine="tinyasr")[0]
+    path = session.package.path
+    job = bgjobs.read_json(bgjobs.job_file(path, job_id))
+    assert (job["local_engine"], job["model"]) == ("tinyasr", "hu-fi-et")
+    status = bgjobs.read_json(bgjobs.status_file(path, job_id))
+    bgjobs.write_json_atomic(bgjobs.status_file(path, job_id),
+                             {**status, "state": "failed"})
+    session.restart_background(job_id)

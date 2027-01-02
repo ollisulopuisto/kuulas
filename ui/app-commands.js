@@ -372,9 +372,11 @@ export function registerAppCommands(registry, { actions, app }) {
   def("app.duck_music", () => app.duckMusic(), hasProject);
   def("app.transcribe", () => app.transcribeTrack("local"), hasProject);
   def("app.transcribe_orukeet", () => app.transcribeOrukeet(), hasProject);
+  def("app.transcribe_tinyasr", () => app.transcribeTinyasr(), hasProject);
   // Transcribe every recording on any track (music-only ones stay untouched).
   def("app.transcribe_all", () => app.transcribeAll(), hasProject);
   def("app.transcribe_all_orukeet", () => app.transcribeAllOrukeet(), hasProject);
+  def("app.transcribe_all_tinyasr", () => app.transcribeAllTinyasr(), hasProject);
   // Transcribe on Colab (WP78): after a notice that the audio is uploaded to Google.
   def("app.transcribe_colab", () => app.transcribeTrack("colab"), hasProject);
   def("app.transcribe_all_colab", () => app.transcribeAll("colab"), hasProject);

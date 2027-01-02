@@ -131,7 +131,7 @@ The tools are `project_summary`, `list_media`, `read_transcript`, `list_jobs`, `
 
 1. Read the summary and media list, then select the media to process.
 2. Call `transcribe_media` with `confirm=true`. Local transcription uses the selected local
-   engine (Whisper by default or Orukeet); `backend="colab"` sends the selected audio to Google
+   engine (Whisper by default, Orukeet, or TinyASR for Finnish); `backend="colab"` sends the selected audio to Google
    and requires Kuulas to be signed in to Colab first.
 3. Poll `list_jobs`, then read `read_transcript` after jobs complete.
 4. Call `list_commands` to discover candidate detection and transcript editing commands.

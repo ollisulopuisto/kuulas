@@ -17,6 +17,9 @@ what the bundle carries for it.
 | soxr (python-soxr, libsoxr) | LGPL-2.1-or-later | imported, a replaceable extension module |
 | libsndfile (inside soundfile, `_soundfile_data`) | LGPL-2.1 | a replaceable dylib |
 
+TinyASR (`Contents/Resources/tinyasr`, added 2027-01-02) is a separate program with its model,
+Apache-2.0, and the speech detector Silero VAD, MIT. Both licence texts are in that folder.
+
 Everything else is permissive: MIT, BSD (2/3-clause), Apache-2.0, PSF-2.0, MIT-0, 0BSD,
 Zlib, CC0 (numpy, scipy, numba/llvmlite, fastapi, starlette, uvicorn, pydantic, lxml,
 psutil, pyloudnorm, sounddevice/PortAudio, pywebview, pyobjc, websockets, python-multipart,

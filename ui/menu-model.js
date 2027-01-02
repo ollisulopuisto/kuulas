@@ -150,6 +150,8 @@ const TRANSCRIBE_LOCAL = submenu("menu.transcribe.local", [
   item("app.transcribe_all"),
   item("app.transcribe_orukeet"),
   item("app.transcribe_all_orukeet"),
+  item("app.transcribe_tinyasr"),
+  item("app.transcribe_all_tinyasr"),
   SEP,
   item("app.orukeet_setup"),
   item("app.transcribe_restart"),

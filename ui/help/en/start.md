@@ -15,4 +15,4 @@ The start page lists the projects you opened lately, newest first.
 
 Removing only changes this list. The project folder and its recordings and files are never deleted, moved or changed. A project you removed can be opened again with Open project…
 
-Local transcription uses Whisper, which is more accurate; its model is downloaded on the first use, and the transcript view shows how far the download is. Orukeet is faster and can be chosen instead: its first use opens Orukeet setup if the model is missing. Download it or choose an installed model folder without terminal commands. The same dialog is under Text > Transcribe > Orukeet setup.
+Local transcription uses Whisper, which is more accurate; its model is downloaded on the first use, and the transcript view shows how far the download is. Orukeet is faster and can be chosen instead: its first use opens Orukeet setup if the model is missing. Download it or choose an installed model folder without terminal commands. The same dialog is under Text > Transcribe > Orukeet setup. TinyASR transcribes Finnish only. Its model is small, it needs no setup, and it also works on a computer with little memory.

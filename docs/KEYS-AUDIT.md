@@ -30,7 +30,7 @@ the owner corrects it. "plain key?" or "modifier?" says where the key disagrees 
 | Use suggestion: frequent, but no plain key (plain key?) | 5 |
 | Use suggestion: rare, but a plain key (modifier?) | 0 |
 
-Commands: 370, with a default key: 189.
+Commands: 372, with a default key: 189.
 
 ## Open from the 2026-10-21 audit
 
@@ -340,6 +340,8 @@ Status: partly done: the layered Esc and the fixes below are built and tested. N
 | `app.transcribe_all` | Transcribe every recording locally with Whisper · more accurate | Text > On this computer |  | global |  | rare |  |  |
 | `app.transcribe_orukeet` | Transcribe the track locally with Orukeet · faster | Text > On this computer |  | global |  | rare |  |  |
 | `app.transcribe_all_orukeet` | Transcribe every recording locally with Orukeet · faster | Text > On this computer |  | global |  | rare |  |  |
+| `app.transcribe_tinyasr` | Transcribe the track locally with TinyASR · Finnish only, lightest | Text > On this computer |  | global |  | rare |  |  |
+| `app.transcribe_all_tinyasr` | Transcribe every recording locally with TinyASR · Finnish only, lightest | Text > On this computer |  | global |  | rare |  |  |
 | `app.orukeet_setup` | Orukeet setup… | Text > On this computer |  | global |  | rare |  |  |
 | `app.transcribe_restart` | Restart interrupted transcriptions | Text > On this computer |  | global |  | rare |  |  |
 | `app.transcribe_colab` | Transcribe the track on Colab (audio is uploaded to Google)… | Text > On Colab |  | global |  | rare |  |  |

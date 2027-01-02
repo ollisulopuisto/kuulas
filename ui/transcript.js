@@ -71,6 +71,7 @@ import {
   DEFAULT_ENGINE,
   engineOptions,
   finishedJobs,
+  LOCAL_ENGINES,
   runRows,
 } from "./transcript-offer.js";
 import { provenanceLabel, rerunOptions } from "./transcript-provenance.js";
@@ -407,7 +408,7 @@ export function createTranscript({ root, getState, setState, api, actions }) {
     // The start button comes first: the panel is short, and the button must be in view
     // without scrolling past the engine choices.
     card.append(runButtons);
-    for (const engine of ["whisper", "orukeet", "colab"]) card.append(engineRadio(engine));
+    for (const engine of [...LOCAL_ENGINES, "colab"]) card.append(engineRadio(engine));
     card.append(el("span", "tx-hint", t("ui.transcript.background")));
     const cardFirst = !list.hidden && !anyActive(rows);
     block.append(...(cardFirst ? [card, left] : [left, card]));
@@ -417,11 +418,13 @@ export function createTranscript({ root, getState, setState, api, actions }) {
   const ENGINE_LABEL = {
     whisper: "ui.transcript.transcribe",
     orukeet: "ui.transcript.transcribe_orukeet",
+    tinyasr: "ui.transcript.transcribe_tinyasr",
     colab: "ui.transcript.transcribe_colab",
   };
   const ENGINE_NAME = {
     whisper: "ui.transcript.tool.whisper",
     orukeet: "ui.transcript.tool.orukeet",
+    tinyasr: "ui.transcript.tool.tinyasr",
     colab: "ui.transcript.transcribe_colab",
   };
 

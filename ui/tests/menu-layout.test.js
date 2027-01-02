@@ -214,6 +214,8 @@ describe("Text", () => {
       "app.transcribe_all",
       "app.transcribe_orukeet",
       "app.transcribe_all_orukeet",
+      "app.transcribe_tinyasr",
+      "app.transcribe_all_tinyasr",
       "app.orukeet_setup",
       "app.transcribe_restart",
     ]);

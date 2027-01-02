@@ -31,6 +31,10 @@ test("rerun repeats known settings and falls back safely for imported transcript
   });
 });
 
+test("rerunning a TinyASR transcript keeps the local engine", () => {
+  assert.equal(rerunOptions({ backend: "local", tool: "tinyasr" }).localEngine, "tinyasr");
+});
+
 test("rerunning an Orukeet transcript keeps the local engine", () => {
   assert.deepEqual(rerunOptions({ backend: "local", tool: "orukeet", model: "small" }), {
     backend: "local",

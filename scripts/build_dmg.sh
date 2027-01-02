@@ -9,6 +9,7 @@
 #   2. builds the wheels of speechmix, nhsx, silencelearn and the automixer app from the
 #      podcast repo's origin/main
 #      (build_wheels.sh) and fetches static ffmpeg and ffprobe (fetch_ffmpeg.sh),
+#      and builds TinyASR's helper program and fetches its model (build_tinyasr.sh, needs Rust),
 #   3. stages a Briefcase project (stage_bundle.py), downloads the packages of uv.lock by
 #      checksum, creates Kuulas.app from them, takes out what it never uses
 #      (slim_bundle.py) and builds it,
@@ -21,7 +22,7 @@
 #      when APPLE_SIGNING_IDENTITY is set, otherwise ad-hoc signed), mounts it and runs
 #      --selftest again on the app inside, and prints the file, its size and its checksum.
 #
-# Needs: macOS on Apple silicon, uv, git, network (Briefcase template and wheels, ffmpeg).
+# Needs: macOS on Apple silicon, uv, git, Rust, network (Briefcase template and wheels, ffmpeg).
 # Everything it writes is under <repo>/build/dmg and the --out folder; the Briefcase
 # cache is kept in build/dmg too (BRIEFCASE_HOME), not in ~/Library/Caches. Nothing is
 # registered with Launch Services and nothing needs sudo. The selftest runs with a
@@ -70,6 +71,8 @@ echo "== wheels"
 "$here/scripts/build_wheels.sh" "$work/wheels"
 echo "== ffmpeg"
 "$here/scripts/fetch_ffmpeg.sh" "$work/ffmpeg"
+echo "== tinyasr"
+"$here/scripts/build_tinyasr.sh" "$work/tinyasr"
 echo "== sparkle"
 "$here/scripts/fetch_sparkle.sh" "$work/sparkle"
 
@@ -100,6 +103,9 @@ python3 "$here/scripts/slim_bundle.py" "$app"
 # Before `build`, which signs the app: anything added later would break the signature.
 mkdir -p "$app/Contents/Resources/bin"
 cp "$work/ffmpeg/ffmpeg" "$work/ffmpeg/ffprobe" "$app/Contents/Resources/bin/"
+# TinyASR's helper program and its model (src/kuulas/local_tinyasr.py), with its licence.
+mkdir -p "$app/Contents/Resources/tinyasr"
+cp "$work/tinyasr/"* "$app/Contents/Resources/tinyasr/"
 # The GUI model installer must not require a separate Terminal install of uv.
 # The release workflow pins the tool version; copy both self-contained executables
 # before signing, then exercise these exact files in the packaged selftest.
